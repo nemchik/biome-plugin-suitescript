@@ -1,26 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "baseBranchPatterns": ["$default"],
   "extends": [
-    "config:best-practices",
+    "github>nemchik/renovate-config",
     "config:js-lib",
-    "customManagers:biomeVersions",
-    "customManagers:githubActionsVersions",
-    ":automergeDigest",
-    ":automergeLinters",
-    ":automergePr",
-    ":automergeRequireAllStatusChecks",
-    ":automergeStableNonMajor",
-    ":automergeTesters",
-    ":automergeTypes",
-    ":disableRateLimiting",
-    ":enableVulnerabilityAlerts",
-    ":renovatePrefix"
+    ":disableRateLimiting"
   ],
   "gitIgnoredAuthors": [
     "41898282+github-actions[bot]@users.noreply.github.com"
   ],
-  "lockFileMaintenance": { "automerge": true, "enabled": true },
   "packageRules": [
     {
       "description": "Biome and its plugin runtime must always be the same version.",
