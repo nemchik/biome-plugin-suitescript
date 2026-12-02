@@ -10,9 +10,9 @@ A repo may depart from any part of this workflow. It records each departure and 
 - A question, a one-line fix or a small edit needs no skill.
 - **Small change:** one concern, no new ADR, and no change to how the agent's own tools run, however few files the work touches. `/grill-with-docs`, then `/implement`, in the same session. The build needs the grilling's reasoning, not a summary of it. If the grilling records an ADR or changes how the agent's own tools run, the decision summary says the work is now larger work; a build that finds this out stops and says so.
 - **Larger work:** `/grill-with-docs` → `/to-spec` → `/to-tickets` in one unbroken window. Don't `/clear` or `/compact` until `/to-tickets` is done. `/to-spec` may be skipped: `/to-tickets` can run straight from the grilling thread.
-  - Then build in a **fresh session**. The spec and tickets carry everything the build needs.
-  - Multi-ticket work: `/implement-spec` (the default).
-  - A single ticket, or when the user wants to steer each ticket: `/implement`, with `/clear` between tickets.
+    - Then build in a **fresh session**. The spec and tickets carry everything the build needs.
+    - Multi-ticket work: `/implement-spec` (the default).
+    - A single ticket, or when the user wants to steer each ticket: `/implement`, with `/clear` between tickets.
 - Work that won't fit one session even after grilling: `/wayfinder`. A question that needs runnable code to answer: `/prototype`.
 
 ### Approval words
@@ -24,8 +24,8 @@ Grilling ends with a summary of the decisions and stops. "yes" or "lgtm" approve
 - `/code-review` diffs commits (`<fixed-point>...HEAD`), so uncommitted work is never reviewed. Commit first.
 - Before recommending `/code-review`, run `git status` and check for commits not yet pushed. Report any uncommitted or unpushed work with a recommendation (commit it, push it, stash it, or leave it out on purpose and say why).
 - Every build gets at least two review passes: the **built-in review** the build skill runs itself, then `/code-review` in a fresh session.
-  - `/implement`: commit, then run the built-in review. This order overrides the skill's, which reviews before committing. The implement session fixes those findings, commits, and recommends the fresh-session `/code-review`.
-  - `/implement-spec`: the built-in review runs as the skill describes, and one fresh implementer subagent fixes its findings. Then the orchestrator recommends the fresh-session `/code-review` against the integration branch.
+    - `/implement`: commit, then run the built-in review. This order overrides the skill's, which reviews before committing. The implement session fixes those findings, commits, and recommends the fresh-session `/code-review`.
+    - `/implement-spec`: the built-in review runs as the skill describes, and one fresh implementer subagent fixes its findings. Then the orchestrator recommends the fresh-session `/code-review` against the integration branch.
 - **Evidence comes from the real thing.** A claim about how a tool, shell or harness behaves (in an ADR, a commit message or a PR's Evidence) is checked where it runs: a new session, a hook the harness itself fires, CI. A stand-in check, such as sourcing a file by hand or replaying a hook, is labelled "simulated". A build whose main claim is only simulated isn't ready for review: the build session runs the real check first, or hands the user a numbered check prompt with the expected output for each step and waits for the results.
 
 ### Fixing review findings

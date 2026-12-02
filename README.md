@@ -213,16 +213,16 @@ does.
 - **Pick rules.** `log-args`' two options are the separate `logRequireTitle` / `logRequireDetails` rules.
 - **Scope with `includes`.** For example, keep `noRecordInLoop` away from Map/Reduce `map` files:
 
-  ```jsonc
-  { "path": "biome-plugin-suitescript/noRecordInLoop", "includes": ["src/**", "!src/**/map-reduce/**"] }
-  ```
+    ```jsonc
+    { "path": "biome-plugin-suitescript/noRecordInLoop", "includes": ["src/**", "!src/**/map-reduce/**"] }
+    ```
 - **Custom module identifiers.** Generate a rule with your own mapping (and omit `moduleVars`):
 
-  ```sh
-  npx biome-plugin-suitescript generate module-vars --set N/record=nRecord --out plugins/module-vars.js
-  ```
+    ```sh
+    npx biome-plugin-suitescript generate module-vars --set N/record=nRecord --out plugins/module-vars.js
+    ```
 
-  then add `"./plugins/module-vars.js"` to `plugins`.
+    then add `"./plugins/module-vars.js"` to `plugins`.
 
 ## Tag checker
 
