@@ -303,6 +303,7 @@ test("every probe tag is the package's or one registered here", () => {
       "writes",
       "param",
       "permission",
+      "timeout",
       "see",
       "link",
       "example",

@@ -4,9 +4,12 @@
  * whether the method exists and which error each bad input throws. Oracle
  * validates `scriptId`, `deploymentId` and `urlParams`; the SAFE guide uses a
  * `params` option; the type definitions say only `external: true` works.
+ * `@writes` because suitescript-verify 3 classes `N/https` as a writing module;
+ * it calls only this account's own scripts and saves no record.
  *
  * @NApiVersion 2.1
  * @scriptType Restlet
+ * @writes
  * @contradiction C-016
  */
 define(["N/https"], (https) => ({
