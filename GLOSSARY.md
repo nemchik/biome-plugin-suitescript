@@ -60,6 +60,10 @@ _Avoid_: Runner role (the role the runner's token logs in with)
 A probe that declares `@writes` or a permission level above `VIEW`. It may import a writing module such as `N/https`, runs under its execution role with the scratch area, and needs the stronger approval at deploy.
 _Avoid_: Write probe, mutating probe
 
+**Scratch area**:
+The custom record type and File Cabinet folder the verification package gives writing probes to write into. The host deletes what a run created there when the probe ends, and `cleanup` empties it. Every writing probe's execution role holds FULL on both.
+_Avoid_: Sandbox (the sandbox is the whole NetSuite account)
+
 **Verification package**:
 The separate npm package, `suitescript-verify`, that holds the runner, its CLI and its guardrails so any project can run probes in a sandbox.
 _Avoid_: Harness, verification tool

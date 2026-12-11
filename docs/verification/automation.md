@@ -40,7 +40,7 @@ A probe is `verification/probes/<slug>.js`. Besides the package's tags (`@script
 
 A probe that needs a record or setup permission declares it with `@permission <permkey> VIEW`; the next deploy writes it to the probe's execution role, and the probe then runs in a slot (and, for a RESTlet probe, the RESTlet host) instead of the runner. Never ask for a permission to be added to a role by hand: no deploy removes it, and the probe would depend on a role nobody can read from the repository.
 
-A probe that imports a writing module (`N/https`, `N/email`, `N/file`, `N/task`) or makes a write declares `@writes`, which makes it a writing probe ([ADR 0011](../adr/0011-suitescript-verify-3-runs-probes-under-execution-roles.md)). The package refuses an unknown module; relay the issue link it prints to the user.
+A probe that imports a writing module (such as `N/https`, `N/email`, `N/file` or `N/task`) or makes a write no permission shows declares `@writes`; that, or a `@permission` level above `VIEW`, makes it a writing probe ([ADR 0011](../adr/0011-suitescript-verify-3-runs-probes-under-execution-roles.md)). The package refuses an unknown module; relay the issue link it prints to the user.
 
 ## After a deploy
 
@@ -60,9 +60,9 @@ This repository uses the package defaults: the runner is the RESTlet `customscri
 
 4. **`verification/.env.local` is gitignored, so a git worktree does not have it.** `doctor`, `deploy` and `run` fail there. Run them from the main checkout (merge the probes into the branch you run from first), and a probe added after a deploy needs a new real deploy before `run` can find it. Deploying from the main checkout also matters because the deploy retires execution roles it finds in the gitignored `verification/sdf` folder.
 
-5. **The old hand-built role hid missing permissions.** Under the role every deploy now writes, a SuiteQL query on `scriptnote` answers `Record 'scriptnote' was not found.`, a missing permission worded as a missing table; [script-note-read](results/script-note-read.md) declares SuiteScript for it. After a role change, rerun every probe, not only the ones with an `expect.json`.
+5. **The old hand-built role hid missing permissions.** Under the role 2.0's deploy wrote, a SuiteQL query on `scriptnote` answered `Record 'scriptnote' was not found.`, a missing permission worded as a missing table; [script-note-read](results/script-note-read.md) declares SuiteScript for it, which 3.0 writes to its execution role. After a role change, rerun every probe, not only the ones with an `expect.json`.
 
-When you hit a problem that is not specific to this repository, open an issue or pull request in the [suitescript-verify](https://github.com/nemchik/suitescript-verify) repository so it ships in the package guide; add one that is, here, in the same pull request, and correct an entry that proves wrong. Never put an account number, id, token or real record id in it.
+When you hit a problem that is not specific to this repository, open an issue or pull request in the [suitescript-verify](https://github.com/nemchik/suitescript-verify) repository so it ships in the package guide (where "Adding a lesson" in `guide/troubleshooting.md` says); add one that is, here, in the same pull request, and correct an entry that proves wrong. Never put an account number, id, token or real record id in it.
 
 ## Not automated yet
 
