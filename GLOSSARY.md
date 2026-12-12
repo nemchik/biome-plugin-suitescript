@@ -49,8 +49,20 @@ A version-controlled script module that exercises one platform behavior and retu
 _Avoid_: Test (a test is what `npm test` runs), snippet (a snippet is pasted by hand and not recorded)
 
 **Runner**:
-The RESTlet deployed to a sandbox that runs a probe on request, identified by name from a fixed list of probes. A probe may receive declared, pattern-checked data parameters; it never runs code supplied in the request. A Suitelet probe runs in the Suitelet host deployed beside it, which the runner calls.
+The RESTlet deployed to a sandbox that runs a probe on request, identified by name from a fixed list of probes. A probe may receive declared, pattern-checked data parameters; it never runs code supplied in the request. A probe that runs under an execution role (every Suitelet probe, and a RESTlet probe that declares a permission or writes) runs in a slot of the Suitelet host deployed beside it, which the runner calls; a RESTlet one is forwarded from that slot to the RESTlet host.
 _Avoid_: Harness
+
+**Execution role**:
+The role a probe runs under when it does not run in the runner itself. It holds exactly the permissions the probe declares (plus the scratch area's, for a writing probe), and every deploy writes it; probes that declare the same set share one. The runner's own role holds only what logging in needs.
+_Avoid_: Runner role (the role the runner's token logs in with)
+
+**Writing probe**:
+A probe that declares `@writes` or a permission level above `VIEW`. It may import a writing module such as `N/https`, runs under its execution role with the scratch area, and needs the stronger approval at deploy.
+_Avoid_: Write probe, mutating probe
+
+**Scratch area**:
+The custom record type and File Cabinet folder the verification package gives writing probes to write into. The host deletes what a run created there when the probe ends, and `cleanup` empties it. Every writing probe's execution role holds FULL on both.
+_Avoid_: Sandbox (the sandbox is the whole NetSuite account)
 
 **Verification package**:
 The separate npm package, `suitescript-verify`, that holds the runner, its CLI and its guardrails so any project can run probes in a sandbox.

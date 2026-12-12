@@ -1,10 +1,12 @@
 /**
  * What `Content-Type` does `https.post` send by default? The `N/https` default
  * table contradicts the `https.post` page. Posts dummy data to a public echo
- * service and reads back the header it saw.
+ * service and reads back the header it saw. `@writes` because suitescript-verify
+ * 3 classes `N/https` as a writing module; the post leaves nothing behind.
  *
  * @NApiVersion 2.1
  * @scriptType Restlet
+ * @writes
  * @contradiction C-005
  */
 define(["N/https"], (https) => ({

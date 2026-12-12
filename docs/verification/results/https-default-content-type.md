@@ -8,6 +8,7 @@
 - **Probe:** [verification/probes/https-default-content-type.js](../../../verification/probes/https-default-content-type.js)
 - **Contradictions settled:** C-005
 - **Issue:** [#71](https://github.com/nemchik/biome-plugin-suitescript/issues/71)
+- **Rerun pending:** recorded under suitescript-verify 2.0 in the runner. From 3.0 the probe runs under an execution role in the RESTlet host ([ADR 0011](../../adr/0011-suitescript-verify-3-runs-probes-under-execution-roles.md)); the results below stand until a rerun under 3.0 confirms or changes them.
 
 ## Test
 
