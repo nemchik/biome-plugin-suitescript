@@ -2,13 +2,12 @@
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
-- **Date:** 2026-11-13, rerun 2026-11-18 under suitescript-verify 2.0.0
-- **Method:** deployed RESTlet (the suitescript-verify runner)
+- **Date:** 2026-11-13, rerun 2026-11-18 under suitescript-verify 2.0.0 and 2026-12-11 under 3.0.0
+- **Method:** deployed RESTlet (the suitescript-verify runner; from 3.0.0, its RESTlet host under the probe's execution role)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/script-note-read.js](../../../verification/probes/script-note-read.js)
 - **Contradictions settled:** C-017
 - **Issue:** [#130](https://github.com/nemchik/biome-plugin-suitescript/issues/130)
-- **Rerun pending:** recorded under suitescript-verify 2.0 in the runner. From 3.0 the probe runs under an execution role in the RESTlet host ([ADR 0011](../../adr/0011-suitescript-verify-3-runs-probes-under-execution-roles.md)); the results below stand until a rerun under 3.0 confirms or changes them.
 
 ## Test
 
@@ -177,6 +176,16 @@ From 2.0 every deploy writes the runner's role: Log in using OAuth 2.0 Access To
 
 The same for `suiteql types`, `suiteql first row, column kinds` and `suiteql the guide's ERROR filter`. With `@permission ADMI_CUSTOMSCRIPT VIEW` added and redeployed, all four returned rows again (the same column kinds and log levels as above; the counts differ, as they do on every run). `search.create` and `query.create` gave the same results as in the first run.
 
+### Rerun under suitescript-verify 3.0.0 (2026-12-11)
+
+From 3.0 the probe runs in the RESTlet host under an execution role that holds only what it declares ([ADR 0011](../../adr/0011-suitescript-verify-3-runs-probes-under-execution-roles.md)), not the runner's role. The output's `permissions` object read the role's level in the host:
+
+```json
+"permissions": { "ADMI_CUSTOMSCRIPT": "VIEW" }
+```
+
+Every result matched the earlier runs: SuiteQL returned rows with the same column kinds and log levels (counts differ, as on every run), `search.create` threw `INVALID_RCRD_TYPE`, `query.create` gave "no rows", and `query.Type.SCRIPT_NOTE` is `scriptnote`.
+
 ## Explanation
 
 - **SuiteQL reads `scriptnote`.** The table holds tens of thousands of rows in this sandbox, and each row has `date`, `type`, `title`, `detail` and a numeric `scripttype`. That confirms the SAFE guide's claim. The guide writes the last column `scriptType`; SuiteQL returned it as `scripttype`, which is only a case difference.
@@ -185,7 +194,7 @@ The same for `suiteql types`, `suiteql first row, column kinds` and `suiteql the
 - **`search.create` does not work.** `search.create({ type: "scriptnote" })` throws `INVALID_RCRD_TYPE`, and `search.Type` has no member for it (the note-like members it does have are other records). Oracle's "Server Script Log search" is therefore not a `search.create` type.
 - **`query.create` found no rows.** The probe's result was "no rows" for the column check on the query-module path, which does not show whether the query-module path is unusable, because the probe did not say why. Do not rely on this result.
 - **Oracle documents no `scriptnote` table.** Its silence is not a contradiction of the behavior above; it only means the SuiteQL table is undocumented.
-- **Reading the log needs the SuiteScript permission.** A role with only the token-login and REST web services permissions is refused, and the refusal is worded as a missing table (`Record 'scriptnote' was not found.`), not as a permission error. Adding SuiteScript (`ADMI_CUSTOMSCRIPT`) at View alone made the rows readable. Whether another permission would also do is not tested.
+- **Reading the log needs the SuiteScript permission.** A role with only the token-login and REST web services permissions is refused, and the refusal is worded as a missing table (`Record 'scriptnote' was not found.`), not as a permission error. Adding SuiteScript (`ADMI_CUSTOMSCRIPT`) at View made the rows readable, and under 3.0 a role holding only that permission (plus _Other Addresses_, which NetSuite adds) read them. Whether another permission would also do is not tested.
 
 ## Decision
 
