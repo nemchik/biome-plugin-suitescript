@@ -2,13 +2,12 @@
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
-- **Date:** 2026-11-05
-- **Method:** deployed RESTlet (the verification runner)
+- **Date:** 2026-11-05, rerun 2026-12-11 under suitescript-verify 3.0.0
+- **Method:** deployed RESTlet (the verification runner; from suitescript-verify 3.0.0, its RESTlet host under the probe's execution role)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/https-default-content-type.js](../../../verification/probes/https-default-content-type.js)
 - **Contradictions settled:** C-005
 - **Issue:** [#71](https://github.com/nemchik/biome-plugin-suitescript/issues/71)
-- **Rerun pending:** recorded under suitescript-verify 2.0 in the runner. From 3.0 the probe runs under an execution role in the RESTlet host ([ADR 0011](../../adr/0011-suitescript-verify-3-runs-probes-under-execution-roles.md)); the results below stand until a rerun under 3.0 confirms or changes them.
 
 ## Test
 
@@ -62,6 +61,10 @@ define(["N/https"], (https) => ({
     "string body, no headers": "text/xml; charset=UTF-8"
 }
 ```
+
+### Rerun under suitescript-verify 3.0.0 (2026-12-11)
+
+From 3.0 the probe declares `@writes`, because the package classes `N/https` as a writing module, so it runs in the RESTlet host under the scratch-only execution role ([ADR 0011](../../adr/0011-suitescript-verify-3-runs-probes-under-execution-roles.md)). The output matched `https-default-content-type.expect.json` unchanged, so every result above still holds.
 
 ## Explanation
 
