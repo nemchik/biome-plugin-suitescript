@@ -76,6 +76,8 @@ const recommended = [
   "noHardcodedAuthPasswords",
   "noSecretKeyGuidAndSecret",
   "requireOrderByForPagedSuiteQL",
+  "noOneBasedSublistLoop",
+  "noFindLineGreaterThanZero",
   "requireApiVersion",
   "noOldApiVersion",
   "noUntaggedSuiteScript1",
@@ -99,6 +101,7 @@ const all = [
   "noClientLog",
   "noServerConsole",
   "preferEntryPointInit",
+  "preferUserEventTypeEnum",
 ];
 
 const minimal = ["noExtraDeps", "noExtraParams", "noInvalidModules"];
