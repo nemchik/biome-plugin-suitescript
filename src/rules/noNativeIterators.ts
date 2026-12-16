@@ -5,6 +5,7 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 // samples use `for...of`, so that is not flagged. Generator methods (`*foo() {}`)
 // are generators too. The failure claim comes only from this skill and has not been
 // checked against Oracle's documentation.
+// ADR 0013: keeps `error`, unverified; the level waits on the probe in #235.
 export const noNativeIterators = defineRule({
   query: ast(
     "JS_FUNCTION_DECLARATION",

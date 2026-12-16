@@ -11,6 +11,8 @@ const PASSWORD_OPTIONS: Record<string, string[]> = {
 // change an email or user password. Both the auth.changeEmail(options) and
 // auth.changePassword(options) methods allow you to include a plaintext string for
 // the password."
+// ADR 0013: `error`, at the OWASP skill's level for hardcoded credentials
+// (OSCP-006, Critical).
 export const noHardcodedAuthPasswords = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
@@ -25,7 +27,7 @@ export const noHardcodedAuthPasswords = defineRule({
       if (value && stringValue(value)) {
         registerDiagnostic(
           value,
-          "warning",
+          "error",
           `Do not hard-code the ${key} in a script.`,
         );
       }

@@ -23,11 +23,13 @@ for (const file of readdirSync(sourceRules).sort()) {
   }
 }
 
-// Rules go in `recommended` when breaking them fails at runtime or on upload, or
-// when an Oracle source states them as a requirement (see docs/rule-priority.md).
-// They never fire on libraries. `all` adds the recommendations and house styles.
-// Rules in neither list are opt-in: they guess, so a consumer enables them
-// knowingly (noLogModule, noUtilModule, noHardcodedSecrets and the low-confidence rules).
+// Rules go in `recommended` when breaking them fails at runtime or on upload
+// (`error`), or when an Oracle source states them as a requirement (see
+// docs/rule-priority.md and ADR 0013). They never fire on libraries. `all` adds
+// the recommendations, the style rules (a consumer cannot drop one rule from a
+// preset) and the `error` rules that guess (noClientLog). Rules in neither list
+// are opt-in: they guess, so a consumer enables them knowingly (noLogModule,
+// noUtilModule, noHardcodedSecrets and the low-confidence rules).
 const recommended = [
   "noAmdName",
   "noExtraDeps",
@@ -38,8 +40,6 @@ const recommended = [
   "noMultipleDefine",
   "noRequireInsteadOfDefine",
   "noDynamicRequire",
-  "moduleVars",
-  "logRequireTitle",
   "entryPoints",
   "noMissingModules",
   "noGlobalShadowing",
@@ -81,6 +81,8 @@ const recommended = [
 
 const all = [
   ...recommended,
+  "moduleVars",
+  "logRequireTitle",
   "logRequireDetails",
   "noUnknownOptions",
   "noInvalidEnumMember",

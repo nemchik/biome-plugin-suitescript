@@ -9,7 +9,7 @@
 
 No `'*'` target origin in `postMessage`.
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 window.parent.postMessage(data, '*');
 ```
 
-Reported as warning: Pass postMessage() a specific target origin, never '*'. (`r-client.js`, line 3).
+Reported as error: Pass postMessage() a specific target origin, never '*'. (`r-client.js`, line 3).
 
 ## Rule source
 

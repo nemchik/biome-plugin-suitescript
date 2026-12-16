@@ -6,6 +6,8 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 // methods" (`.getFieldValue()`, `.setFieldValue()`) and "Old error handling"
 // (`e.getCode()`). Only method names that exist in no 2.1 module are flagged, so a
 // 2.1 method of the same name on another object is never hit.
+// ADR 0013: `error`. The skill rates the getters, setters and error methods Medium,
+// but calling a method no 2.1 object has throws a TypeError.
 const GLOBAL_OBJECTS = ["window", "globalThis", "self", "top", "this"];
 const V1_METHODS = new Set([
   "getLineItemCount",
