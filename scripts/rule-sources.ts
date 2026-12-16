@@ -524,6 +524,13 @@ export const RULES: Record<string, RuleInfo> = {
       help("validation errors", "section_4503568059"),
     ],
   },
+  requireApiVersion21: {
+    description:
+      "Every file, custom modules included, declares `@NApiVersion 2.1`",
+    optIn:
+      "Oracle makes `@NApiVersion` optional on custom modules; turn it on to require 2.1 everywhere before 2028.2",
+    sources: [help("JSDoc tags", "bridgehead_4387808822")],
+  },
   requireClientValidateReturn: {
     description:
       "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged), and `saveRecord` is not `async` (NetSuite treats the promise as true, verified)",
