@@ -4,6 +4,8 @@ import { parseDefine } from "../lib/define.ts";
 // More dependencies than callback parameters: the extra modules load but cannot
 // be used. NetSuite does not fail on it, so this is a warning. The matching
 // check for parameters without a dependency is noExtraParams.
+// ADR 0013: `warn`, in `recommended`. Reviewed as a possible style rule and kept: an
+// unused dependency is dead code that still loads, not a naming or logging style.
 export const noExtraDeps = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
