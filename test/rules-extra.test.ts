@@ -176,3 +176,24 @@ test("the opt-in security rules fail the build for Critical and High pitfalls an
     /×/,
   );
 });
+
+test("requireServerWidgetOptions fails the build on the options verified as required (C-003)", () => {
+  const found = messages(
+    lint(rule("requireServerWidgetOptions"), "r-server.js"),
+  );
+  assert.ok(found.includes("× addButton() needs the 'id' option."));
+  assert.ok(
+    found.includes(
+      "× addSecretKeyField() needs the 'restrictToScriptIds' option.",
+    ),
+  );
+});
+
+test("noInsecureCookie fails the build on a literal cookie without its security attributes (#39)", () => {
+  const found = messages(lint(rule("noInsecureCookie"), "r-server.js"));
+  assert.ok(
+    found.includes(
+      "× Set-Cookie needs the HttpOnly, Secure and SameSite attributes.",
+    ),
+  );
+});

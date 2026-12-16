@@ -4199,6 +4199,7 @@ export const TYPINGS: Typings = {
         "CHECKBOX",
         "CURRENCY",
         "DATE",
+        "DATETIME",
         "DATETIMETZ",
         "EMAIL",
         "FILE",

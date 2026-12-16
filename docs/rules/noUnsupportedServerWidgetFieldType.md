@@ -26,5 +26,6 @@ Reported as error: DATETIME is not supported by addField; use DATETIMETZ. (`r-se
 
 - Tier 2: [headintheclouddev `N/ui/serverWidget`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/ui/serverWidget.d.ts)
 - Tier 3: [Oracle help: serverWidget.FieldType](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4332671056.html)
+- Verified: [serverwidget-options](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/serverwidget-options.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noUnsupportedServerWidgetFieldType"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

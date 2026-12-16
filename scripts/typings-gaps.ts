@@ -116,4 +116,14 @@ export const ENUM_GAPS: EnumGap[] = [
     module: "N/crypto",
     source: "docs/verification/results/crypto-hashalg.md",
   },
+  {
+    enum: "FieldType",
+    members: ["DATETIME"],
+    // C-004 (docs/verification/contradictions.md): DATETIME exists at runtime,
+    // but addField and List.addColumn reject it, as Oracle's FieldType page says.
+    // noUnsupportedServerWidgetFieldType reports its use; noInvalidEnumMember
+    // must not.
+    module: "N/ui/serverWidget",
+    source: "docs/verification/results/serverwidget-options.md",
+  },
 ];

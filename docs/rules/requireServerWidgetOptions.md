@@ -26,5 +26,6 @@ Reported as error: addField() needs the 'type' option. (`r-server.js`, line 29).
 
 - Tier 2: [headintheclouddev `N/ui/serverWidget`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/ui/serverWidget.d.ts)
 - Tier 3: [Oracle help: N/ui/serverWidget](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4321345532.html)
+- Verified: [serverwidget-options](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/serverwidget-options.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireServerWidgetOptions"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

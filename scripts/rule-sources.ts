@@ -304,7 +304,7 @@ export const RULES: Record<string, RuleInfo> = {
     description:
       "A literal `Set-Cookie` value has `HttpOnly`, `Secure` and `SameSite`",
     optIn:
-      "only literal values are checked, and we have not confirmed a Suitelet may set `Set-Cookie`",
+      "only a literal or a call's text is checked, so a cookie built elsewhere is missed and a helper call can be reported",
     sources: [owasp()],
   },
   noInsecureHttpsUrl: {
@@ -840,18 +840,25 @@ export const TIER_ZERO: Record<string, string[]> = {
 
 /** Rules whose behavior claims rest on a verification (a page in docs/verification/results), by rule name. */
 export const VERIFICATIONS: Record<string, string[]> = {
+  noBlockedResponseHeader: [
+    "suitelet-hsts-header",
+    "suitelet-blocked-header-control",
+  ],
   noDeprecatedMember: ["https-request-suitelet"],
-  noGlobalShadowing: ["globals-shadowing"],
-  noInvalidEnumMember: ["crypto-hashalg"],
+  noGlobalShadowing: ["globals-shadowing", "globals-shadowing-suitelet"],
+  noInsecureCookie: ["suitelet-set-cookie"],
+  noInvalidEnumMember: ["crypto-hashalg", "serverwidget-options"],
   noModuleScopeApiCalls: [
     "module-scope-record-calls",
     "module-scope-search-call",
     "module-scope-runtime-calls",
   ],
+  noUnsupportedServerWidgetFieldType: ["serverwidget-options"],
   preferEntryPointInit: ["module-scope-runtime-calls"],
   preferUtilEach: ["util-each"],
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],
+  requireServerWidgetOptions: ["serverwidget-options"],
 };
 
 /** Descriptions and Biome documentation slugs for the native rules in `NATIVE_RULES`. */
