@@ -106,3 +106,12 @@ test("a custom record action script returns isQualified and executeAction", () =
     ["CustomRecordActionScript"],
   );
 });
+
+test("a client script's 1.0 recalc points to sublistChanged", () => {
+  assert.match(
+    declaredProblems("ClientScript", ["recalc"])[0] ?? "",
+    /'recalc' is SuiteScript 1.0.*'sublistChanged'/,
+  );
+  assert.deepEqual(declaredProblems("Restlet", ["get", "recalc"]), []);
+  assert.deepEqual(inferredProblems(["recalc"]), []);
+});

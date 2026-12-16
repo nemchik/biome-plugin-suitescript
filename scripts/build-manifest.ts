@@ -45,6 +45,7 @@ const recommended = [
   "noGlobalShadowing",
   "noDynamicSuiteQL",
   "noSuiteScript1Api",
+  "noSubrecordCommit",
   "noModuleScopeApiCalls",
   "noNativeIterators",
   "noWrongScriptTypeModules",
