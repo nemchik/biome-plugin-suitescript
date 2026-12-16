@@ -351,6 +351,14 @@ export const RULES: Record<string, RuleInfo> = {
     optIn: "it guesses from the key name",
     sources: [owasp()],
   },
+  noSensitiveLog: {
+    description:
+      "No entry point request headers or whole `https` response in a `log.*` call",
+    sources: [
+      owasp(),
+      owasp("OWASP skill: logging", "references/10-logging-monitoring.md"),
+    ],
+  },
   noServerConsole: {
     description:
       "`console` output goes nowhere in server scripts; use `log.*` (`console` is for client scripts, so Biome's native `noConsole`, which cannot tell them apart, does not fit alongside this rule)",
@@ -361,6 +369,18 @@ export const RULES: Record<string, RuleInfo> = {
     optIn:
       "a stack returned from a RESTlet is not detected, and the skill's own logging example includes `e.stack`",
     sources: [owasp()],
+  },
+  noStringCryptoKey: {
+    description:
+      "No string `key` for `crypto.createCipher`, `createDecipher` or `createHmac`; use a `SecretKey`",
+    sources: [
+      owasp(),
+      owasp(
+        "OWASP skill: cryptography",
+        "references/06-cryptography-data-protection.md",
+      ),
+      typings("crypto"),
+    ],
   },
   noSuiteQLSelectStar: {
     description: "No `SELECT *` in a literal SuiteQL query",
@@ -417,6 +437,17 @@ export const RULES: Record<string, RuleInfo> = {
     optIn:
       "it cannot tell a security use from a vendor integration that requires MD5 or SHA-1, and the type definitions list only `SHA256` and `SHA512` for `crypto.HashAlg`, so the member names come from the skill alone",
     sources: [owasp()],
+  },
+  noWeakOriginCheck: {
+    description:
+      "No `includes`/`indexOf` or unanchored regex check of a `message` event's `origin`",
+    sources: [
+      owasp(),
+      owasp(
+        "OWASP skill: client-side",
+        "references/09-client-side-security.md",
+      ),
+    ],
   },
   noWildcardCors: {
     description: "No `Access-Control-Allow-Origin: *` response header",

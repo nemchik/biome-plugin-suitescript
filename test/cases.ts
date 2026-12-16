@@ -88,6 +88,9 @@ export const CASES: [string, string, number][] = [
   ["noOldApiVersion", "tags-ok.js", 0],
   ["noOldApiVersion", "requireApiVersion-invalid.js", 0],
   ["noOldApiVersion", "requireApiVersion-empty.js", 0],
+  ["noSensitiveLog", "noSensitiveLog.js", 6],
+  ["noStringCryptoKey", "noStringCryptoKey.js", 3],
+  ["noWeakOriginCheck", "noWeakOriginCheck.js", 9],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */
