@@ -87,6 +87,23 @@ test("modules are checked against the inferred script side", () => {
   assert.doesNotMatch(server, /N\/record is only/);
 });
 
+test("a declared @NScriptType decides the modules and entry points (moved from the CLI test)", () => {
+  const side = lint(rule("noWrongScriptTypeModules"), "tags-side.js");
+  assert.match(side, /N\/file is only available in server scripts/);
+  assert.doesNotMatch(side, /N\/currentRecord is only/);
+  const tool = lint(rule("noWrongScriptTypeModules"), "tags-tool.js");
+  assert.match(tool, /N\/https is not supported in custom tool scripts/);
+  assert.doesNotMatch(tool, /N\/record is not supported/);
+  assert.match(
+    lint(rule("entryPoints"), "tags-bad.js"),
+    /@NScriptType UserEventScript does not support returned entry point execute/,
+  );
+  assert.match(
+    lint(rule("entryPoints"), "declared-mr-missing.js"),
+    /MapReduceScript requires entry point getInputData/,
+  );
+});
+
 test("browser globals are flagged in server scripts only when unbound", () => {
   const out = lint(ALL, "side-server.js");
   assert.match(out, /'document' does not exist in server scripts/);

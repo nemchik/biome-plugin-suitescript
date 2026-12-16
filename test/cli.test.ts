@@ -25,25 +25,10 @@ test("clean files exit 0", () => {
   assert.match(r.out, /No problems found/);
 });
 
-test("modules from the wrong side of the declared script type are reported", () => {
-  const r = run(["check", fx("tags-side.js")]);
-  assert.equal(r.code, 1);
-  assert.match(r.out, /modules {2}N\/file is only available in server scripts/);
-  assert.doesNotMatch(r.out, /N\/currentRecord is only/);
-});
-
-test("modules a script type does not support are reported", () => {
-  const r = run(["check", fx("tags-tool.js")]);
-  assert.equal(r.code, 1);
-  assert.match(r.out, /N\/https is not supported in custom tool scripts/);
-  assert.doesNotMatch(r.out, /N\/record is not supported/);
-});
-
 test("old version, bad entry points and missing tags exit 1", () => {
   const r = run(["check", fx("tags-bad.js"), fx("tags-missing.ts")]);
   assert.equal(r.code, 1);
   assert.match(r.out, /@NApiVersion must be 2\.1, found '2\.x'/);
-  assert.match(r.out, /does not support returned entry point execute/);
   assert.match(r.out, /Missing @NApiVersion 2\.1 tag/);
   assert.match(r.out, /netsuite-suitescript-upgrade/);
 });

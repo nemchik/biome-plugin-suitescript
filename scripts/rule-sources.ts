@@ -111,7 +111,7 @@ const learning = () => skill("learning skill", "netsuite-suitescript-learning");
 export const RULES: Record<string, RuleInfo> = {
   entryPoints: {
     description:
-      "Returned entry points must belong to one script type, include its required ones and not use a 1.0 name (`recalc`)",
+      "Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`)",
     sources: [
       upgrade("upgrade skill", "references/script-type-changes.md"),
       help("entry point validation", "chapter_4527904430"),
@@ -643,7 +643,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noWrongScriptTypeModules: {
     description:
-      "No client-only module (`N/currentRecord`, `N/ui/dialog`) in a server script, or a server-only one in a client script",
+      "No client-only module (`N/currentRecord`, `N/ui/dialog`) in a server script, a server-only one in a client script, or a module the script type does not support; the declared `@NScriptType` decides the type",
     sources: [help("SuiteScript 2.1 modules", "chapter_4220488571")],
   },
   preferEntryPointInit: {
