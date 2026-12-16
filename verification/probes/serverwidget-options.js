@@ -26,10 +26,17 @@ define(["N/ui/serverWidget"], (ui) => ({
         result[key] = `THROWS: ${e.name}: ${e.message}`;
       }
     };
-    // Engine fingerprints (#192 user story 41; unverified which one is reliable).
+    // Engine report: docs/verification/automation.md, "Engine report".
     t("engine", () => ({
-      "typeof Graal": typeof Graal,
-      "typeof Object.prototype.toSource": typeof Object.prototype.toSource,
+      graal: typeof Graal,
+      guess:
+        typeof Object.prototype.toSource === "function"
+          ? "2.0"
+          : typeof Promise === "function"
+            ? "2.1"
+            : "unknown",
+      promise: typeof Promise,
+      toSource: typeof Object.prototype.toSource,
     }));
     const form = ui.createForm({ title: "probe" });
 

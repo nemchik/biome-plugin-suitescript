@@ -1,9 +1,36 @@
-# Probes written for the next deploy that have not run yet: one slug per line,
-# sorted. The ticket that writes a probe's results page deletes its line.
+# Probes written for a deploy that has not run yet, one slug per line, sorted.
+# A results page comes with each probe's first run; delete its line then.
 amd-module-loading
+crypto-api-secret
+crypto-hmac-algorithms
+date-locale-string
+ecmascript-level
+email-send-scalar-cc
+engine-tagged-2-0
+engine-untagged
+error-serialisation
 globals-log-util-suitelet
 globals-shadowing-suitelet
+governance-lookup-fields
+https-securestring-hash
+json-parse-invalid
+module-member-gaps
+n-types-load
+record-decimal-trailing-zeros
+record-mode-mismatch
+record-sublist-line-index
+recordview-scalar-fields
+reserved-word-property
+rhino-leftovers
+server-console
+server-globals
+server-promises
 serverwidget-options
+strict-mode
 suitelet-blocked-header-control
 suitelet-hsts-header
 suitelet-set-cookie
+suiteql-syntax
+suiteql-transaction-lines
+suitescript-1-methods
+to-source

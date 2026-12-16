@@ -36,11 +36,31 @@ A probe is `verification/probes/<slug>.js`. Besides the package's tags (`@script
 | `@rule`          | A rule name from `src/rules/`. Repeat it for several.                                                    |
 | `@tooling`       | For a probe that verifies the tooling itself. A probe needs a `@contradiction`, a `@rule` or `@tooling`. |
 
-`npm test` checks that every probe has a results page linking it, that cited ids and rules exist, that no `TODO(verify)` is left, and that probes contain no identifier. A probe that settles a contradiction should also commit `<slug>.expect.json`, so `run` reports drift (exit code 2) on a later NetSuite version.
+`npm test` checks that every probe has a results page linking it (a probe written for a deploy that has not run yet is listed in `verification/awaiting-first-run.txt` instead, until its results page lands and its line is deleted), that cited ids and rules exist, that no `TODO(verify)` is left, and that probes contain no identifier. A probe that settles a contradiction should also commit `<slug>.expect.json`, so `run` reports drift (exit code 2) on a later NetSuite version.
 
 A probe that needs a record or setup permission declares it with `@permission <permkey> VIEW`; the next deploy writes it to the probe's execution role, and the probe then runs in a slot (and, for a RESTlet probe, the RESTlet host) instead of the runner. Never ask for a permission to be added to a role by hand: no deploy removes it, and the probe would depend on a role nobody can read from the repository.
 
 A probe that imports a writing module (such as `N/https`, `N/email`, `N/file` or `N/task`) or makes a write no permission shows declares `@writes`; that, or a `@permission` level above `VIEW`, makes it a writing probe ([ADR 0011](../adr/0011-suitescript-verify-3-runs-probes-under-execution-roles.md)). The package refuses an unknown module; relay the issue link it prints to the user.
+
+### Engine report
+
+A probe whose result could differ between SuiteScript 2.0 (Rhino) and 2.1 (GraalJS) reports which engine ran it, as an `engine` key with this shape, so results pages compare across probes:
+
+```js
+t("engine", () => ({
+    graal: typeof Graal,
+    guess:
+        typeof Object.prototype.toSource === "function"
+            ? "2.0"
+            : typeof Promise === "function"
+              ? "2.1"
+              : "unknown",
+    promise: typeof Promise,
+    toSource: typeof Object.prototype.toSource,
+}));
+```
+
+The fingerprints are the candidates in [the 2.0 and 2.1 research](../research/suitescript-2-0-vs-2-1.md) ("Engine fingerprint candidates"), all **unverified** until the first batch runs: `Object.prototype.toSource` is expected in Rhino only, `Promise` in 2.1 only, and `Graal` is GraalJS's own global. `guess` is a guess from them, not a documented API. `runtime.getCurrentScript().apiVersion` names the entry script's version (the runner's), not the probe module's, so it is not part of the report. A Suitelet probe that writes its own response puts the same object in its JSON body; a 2.0-tagged probe computes it in ECMAScript 5 ([engine-tagged-2-0](../../verification/probes/engine-tagged-2-0.js)).
 
 ## After a deploy
 
@@ -63,6 +83,8 @@ This repository uses the package defaults: the runner is the RESTlet `customscri
 5. **The old hand-built role hid missing permissions.** Under the role 2.0's deploy wrote, a SuiteQL query on `scriptnote` answered `Record 'scriptnote' was not found.`, a missing permission worded as a missing table; [script-note-read](results/script-note-read.md) declares SuiteScript for it, which 3.0 writes to its execution role. After a role change, rerun every probe, not only the ones with an `expect.json`.
 
 6. **An agent's isolation worktree can be refused on Windows as a `core.worktree` redirect.** Claude Code refused every subagent of a batch ("git resolves its working tree to ... (a core.worktree redirect, or a checkout discovered above it)") when no `core.worktree` was set: the session path began with `c:\`, git reported `C:/`, and the drive letter's case alone read as a redirect. Each refused agent left a locked stub under `.claude/worktrees/` to remove by hand with `git worktree remove -f -f` and `git worktree prune`. Create worktrees with plain `git worktree add` and hand each agent its absolute path instead; the commands are in [docs/agents/worktrees.md](../agents/worktrees.md#an-agents-isolation-worktree-is-refused). Probe deploys and runs still go from the main checkout (lesson 4).
+
+7. **The formatter and linter rewrite ECMAScript 5 into ES2015.** A probe tagged `@NApiVersion 2.0` (or untagged, as [engine-tagged-2-0](../../verification/probes/engine-tagged-2-0.js) and [engine-untagged](../../verification/probes/engine-untagged.js) are) must stay ECMAScript 5, since upload validates a 2.0 file with 2.0 syntax rules and one failing file fails the whole deploy. `npm run format` turned its `function` expressions into arrow functions (`useArrowFunction` is a safe fix) and adds a trailing comma to any call it wraps over several lines (ES2017). Such a probe carries `// biome-ignore-all` comments for `useArrowFunction` and `useTemplate` and keeps every call on one line; check it by eye after formatting.
 
 When you hit a problem that is not specific to this repository, open an issue or pull request in the [suitescript-verify](https://github.com/nemchik/suitescript-verify) repository so it ships in the package guide (where "Adding a lesson" in `guide/troubleshooting.md` says); add one that is, here, in the same pull request, and correct an entry that proves wrong. Never put an account number, id, token or real record id in it.
 

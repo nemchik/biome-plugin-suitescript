@@ -190,27 +190,30 @@ test("every probe declares its script type and what it verifies", () => {
   }
 });
 
-/**
- * Probes written for a batch that has not been deployed yet: one slug per line
- * in verification/awaiting-first-run.txt (`#` starts a comment). Each results
- * ticket deletes its line when it writes the page.
- */
-const awaitingFirstRun = read(
-  join(root, "verification", "awaiting-first-run.txt"),
-)
-  .split("\n")
-  .map((line) => line.replace(/#.*/, "").trim())
-  .filter(Boolean);
+// Probes written for a deploy that has not run yet: their results page comes
+// with their first run. Each results ticket deletes its slugs from the list.
+const awaitingFile = join(root, "verification", "awaiting-first-run.txt");
+const awaiting = existsSync(awaitingFile)
+  ? read(awaitingFile)
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith("#"))
+  : [];
 
 test("a probe awaiting its first run exists and has no results page yet", () => {
-  for (const slug of awaitingFirstRun) {
+  assert.deepEqual(
+    awaiting,
+    [...new Set(awaiting)].sort(),
+    "verification/awaiting-first-run.txt lists each slug once, sorted",
+  );
+  for (const slug of awaiting) {
     assert.ok(
       probeFiles.includes(`${slug}.js`),
       `verification/awaiting-first-run.txt lists ${slug}, which has no probe`,
     );
     assert.ok(
       !existsSync(join(results, `${slug}.md`)),
-      `${slug} has a results page now: delete its line from verification/awaiting-first-run.txt`,
+      `${slug} has a results page now: delete it from verification/awaiting-first-run.txt`,
     );
   }
 });
@@ -218,7 +221,7 @@ test("a probe awaiting its first run exists and has no results page yet", () => 
 test("every probe has a results page that links back to it", () => {
   for (const file of probeFiles) {
     const slug = slugOf(file);
-    if (awaitingFirstRun.includes(slug)) continue;
+    if (awaiting.includes(slug)) continue;
     const page = join(results, `${slug}.md`);
     assert.ok(
       existsSync(page),

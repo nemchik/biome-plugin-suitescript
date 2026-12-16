@@ -1,0 +1,48 @@
+/**
+ * How many governance units do `search.lookupFields` and `record.load` cost on
+ * a customer? The SAFE guide and Oracle's `search.lookupFields` page say
+ * lookupFields costs 1 unit and the upgrade skill's breaking-changes reference
+ * says 5; the SAFE guide says `record.load` costs 5 on a non-transaction record
+ * and the upgrade skill says 10. Read-only: it finds the first customer with a
+ * search, then measures the remaining usage around each call. It returns unit
+ * counts only, never the customer's id or values.
+ *
+ * @NApiVersion 2.1
+ * @scriptType Restlet
+ * @contradiction C-037
+ * @rule preferLookupFields
+ * @permission LIST_CUSTJOB VIEW
+ */
+define(["N/record", "N/runtime", "N/search"], (record, runtime, search) => ({
+  run() {
+    const result = {};
+    const script = runtime.getCurrentScript();
+    const cost = (key, fn) => {
+      const before = script.getRemainingUsage();
+      try {
+        fn();
+        result[key] = before - script.getRemainingUsage();
+      } catch (e) {
+        result[key] = `THROWS: ${e.name}: ${e.message}`;
+      }
+    };
+    let id;
+    try {
+      const rows = search
+        .create({ columns: ["internalid"], type: "customer" })
+        .run()
+        .getRange({ end: 1, start: 0 });
+      id = rows[0]?.id;
+    } catch (e) {
+      return { search: `THROWS: ${e.name}: ${e.message}` };
+    }
+    if (!id) return { search: "no customer found" };
+    cost("search.lookupFields on a customer", () =>
+      search.lookupFields({ columns: ["entityid"], id, type: "customer" }),
+    );
+    cost("record.load on a customer", () =>
+      record.load({ id, type: "customer" }),
+    );
+    return result;
+  },
+}));

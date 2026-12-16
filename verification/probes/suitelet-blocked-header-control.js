@@ -13,10 +13,17 @@ define([], () => ({
     response.setHeader({ name: "Server", value: "probe" });
     response.write({
       output: JSON.stringify({
-        // Engine fingerprints (#192 user story 41; unverified which one is reliable).
+        // Engine report: docs/verification/automation.md, "Engine report".
         engine: {
-          "typeof Graal": typeof Graal,
-          "typeof Object.prototype.toSource": typeof Object.prototype.toSource,
+          graal: typeof Graal,
+          guess:
+            typeof Object.prototype.toSource === "function"
+              ? "2.0"
+              : typeof Promise === "function"
+                ? "2.1"
+                : "unknown",
+          promise: typeof Promise,
+          toSource: typeof Object.prototype.toSource,
         },
       }),
     });
