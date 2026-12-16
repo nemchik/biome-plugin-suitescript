@@ -161,6 +161,11 @@ export const CASES: [string, string, number][] = [
   ["noModernSyntaxInSuiteScript20", "noModernSyntaxInSuiteScript20.js", 18],
   ["noModernSyntaxInSuiteScript20", "noModernSyntaxInSuiteScript20-ok.js", 0],
   ["noModernSyntaxInSuiteScript20", "noModernSyntaxInSuiteScript20-21.js", 0],
+  ["noUnsafeCsp", "noUnsafeCsp.js", 4],
+  ["noPublicSavedSearch", "noPublicSavedSearch.js", 2],
+  ["noInsecureRandom", "noInsecureRandom.js", 4],
+  ["noRequestDrivenAccess", "noRequestDrivenAccess.js", 5],
+  ["noRequestDrivenAccess", "noRequestDrivenAccess-restlet.js", 4],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

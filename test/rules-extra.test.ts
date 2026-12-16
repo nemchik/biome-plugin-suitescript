@@ -145,3 +145,21 @@ test("requireArrayOption fails the build", () => {
     /× email\.send\(\) throws unless 'cc' is an array/,
   );
 });
+
+test("the opt-in security rules fail the build for Critical and High pitfalls and only warn for the rest", () => {
+  assert.match(
+    lint(rule("noRequestDrivenAccess"), "noRequestDrivenAccess.js"),
+    /×.*comes straight from the request/,
+  );
+  assert.match(
+    lint(rule("noInsecureRandom"), "noInsecureRandom.js"),
+    /×.*N\/crypto\/random/,
+  );
+  const csp = lint(rule("noUnsafeCsp"), "noUnsafeCsp.js");
+  assert.match(csp, /'unsafe-inline'/);
+  assert.doesNotMatch(csp, /×/);
+  assert.doesNotMatch(
+    lint(rule("noPublicSavedSearch"), "noPublicSavedSearch.js"),
+    /×/,
+  );
+});
