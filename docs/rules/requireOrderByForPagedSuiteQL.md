@@ -9,7 +9,7 @@
 
 A literal `runSuiteQLPaged` query has an `ORDER BY`.
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 query.runSuiteQLPaged({ query: 'SELECT id FROM customer', pageSize: 50 });
 ```
 
-Reported as warning: A paged SuiteQL query needs an ORDER BY to avoid duplicate or missing results. (`r-server.js`, line 18).
+Reported as error: A paged SuiteQL query needs an ORDER BY to avoid duplicate or missing results. (`r-server.js`, line 18).
 
 ## Rule source
 

@@ -10,7 +10,7 @@
 Conventional identifier per `N/` module (`N/record` → `record`).
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** all
 
 ## Example
 

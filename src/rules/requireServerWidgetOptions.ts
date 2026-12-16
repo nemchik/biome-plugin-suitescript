@@ -22,6 +22,7 @@ const REQUIRED: Record<string, string[]> = {
 // definitions (unverified: docs/verification/contradictions.md, C-003). The receiver cannot
 // be typed, so a method of the same name on another object can misfire. Only an
 // options object literal without a spread is checked.
+// ADR 0013: keeps `error`, unverified; the level waits on the probe in #231.
 export const requireServerWidgetOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
