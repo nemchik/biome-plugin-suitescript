@@ -5,6 +5,8 @@ import { moduleOfReceiver, typingsOf } from "../lib/module-calls.ts";
 // (`record.Type.CUSTOMR`) evaluates to undefined, which then fails a required
 // option at runtime. The enum's module is resolved from the define() or import
 // binding of the receiver.
+// ADR 0013: `warn`, in `all`, until verified: the type definitions can lag a
+// release, so a valid member may be reported.
 export const noInvalidEnumMember = defineRule({
   query: ast("JS_STATIC_MEMBER_EXPRESSION", { semantic: true }),
   run(node, { model }) {

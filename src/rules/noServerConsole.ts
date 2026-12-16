@@ -4,7 +4,9 @@ import { scriptSide } from "../lib/script-side.ts";
 // Tier 1 (SAFE guide, quick-reference.md, pitfall 107): "Use `log.debug()` only for
 // server-side scripts", with `console.log()` for client scripts.
 // Tier 4 (platform behavior): `console` runs in a server script, but its output goes
-// nowhere, so only N/log produces logs there. This is a convention, not a runtime failure.
+// nowhere, so only N/log produces logs there (unverified).
+// ADR 0013: `warn`, in `all`, waiting on a verification: if a probe shows the output
+// is lost, this is a silent no-op and becomes `error`.
 // Only a module positively inferred as a server script is checked: a library or a mixed
 // module may be shared with client scripts, where `console` is correct.
 const LOG_LEVEL: Record<string, string> = {

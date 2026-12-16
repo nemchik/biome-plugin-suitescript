@@ -10,6 +10,7 @@ const SENSITIVE = /token|password|secret|api[_-]?key|ssn|credit|card|auth/i;
 // tokens, PII, or session data can be exfiltrated", and "Never store tokens or PII
 // in localStorage". LOW CONFIDENCE, so no preset includes it: it guesses from the
 // key name.
+// ADR 0013: `warn`, at the OWASP skill's level (OSCP-041, Medium).
 export const noSensitiveBrowserStorage = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
