@@ -315,6 +315,9 @@
         "requireApiVersion": "./dist/rules/requireApiVersion.js"
       },
       {
+        "requireApiVersion21": "./dist/rules/requireApiVersion21.js"
+      },
+      {
         "requireClientValidateReturn": "./dist/rules/requireClientValidateReturn.js"
       },
       {

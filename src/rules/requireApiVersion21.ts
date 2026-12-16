@@ -1,0 +1,44 @@
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
+
+// Tier 3, Oracle's "SuiteScript 2.1 JSDoc Tags" page: `@NApiVersion` is "Required for
+// entry point scripts" and "Optional for custom modules": "For SuiteScript custom modules
+// that are not entry point scripts, this tag is an optional declaration to specify the
+// script version. This tag can be used to prevent compatibility issues if a script that
+// references your custom module uses another SuiteScript version with language features or
+// syntax that your custom module does not support." The same page: "Scripts that use
+// SuiteScript 2.0 or 2.x will soon be removed in the NetSuite 2028.2 release."
+//
+// Tier 0, spec #192 (user story 19): an opt-in rule, in no preset, that reports any file,
+// custom modules included, without `@NApiVersion 2.1`, as `error`, so a project can
+// require the tag everywhere before 2028.2. It is opt-in because Oracle makes the tag
+// optional on custom modules; it does not guess. Which version an untagged custom module
+// runs as under a 2.1 script is unverified here (spec #192, user story 18); that only
+// informs the docs, not what this rule reports. Scope it to SuiteScript sources with
+// Biome's `includes`. It overlaps `requireApiVersion` and `noOldApiVersion` on scripts by
+// design. Tag names match without regard to case, as in `requireApiVersion`.
+export const requireApiVersion21 = defineRule({
+  query: ast(...FILE_ROOTS),
+  run(root) {
+    const tag = findTag(fileComments(root), "NApiVersion");
+    if (!tag) {
+      registerDiagnostic(
+        rootItems(root)[0] ?? root,
+        "error",
+        "Missing @NApiVersion 2.1 tag: this project requires it on every file, custom modules included.",
+      );
+    } else if (!tag.value) {
+      registerDiagnostic(
+        tag.comment,
+        "error",
+        "No @NApiVersion value provided; use @NApiVersion 2.1.",
+      );
+    } else if (tag.value !== "2.1") {
+      registerDiagnostic(
+        tag.comment,
+        "error",
+        `@NApiVersion ${tag.value} is not 2.1; this project requires @NApiVersion 2.1 on every file.`,
+      );
+    }
+  },
+});
