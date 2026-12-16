@@ -9,7 +9,7 @@
 
 The `id` of a UI object added to an existing page (`context.form.addField`, ...) starts with `custpage`.
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 context.form.addField({ id: 'name', label: 'Name', type: 'text' });
 ```
 
-Reported as warning: The id of a UI object added to an existing page must start with 'custpage'. (`r-form.js`, line 3).
+Reported as error: The id of a UI object added to an existing page must start with 'custpage'. (`r-form.js`, line 3).
 
 ## Rule source
 

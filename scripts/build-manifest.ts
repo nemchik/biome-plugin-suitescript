@@ -36,7 +36,6 @@ const recommended = [
   "noExtraParams",
   "noInvalidDefine",
   "noInvalidModules",
-  "noModuleExtensions",
   "noMultipleDefine",
   "noRequireInsteadOfDefine",
   "noDynamicRequire",
@@ -100,6 +99,7 @@ const recommended = [
 
 const all = [
   ...recommended,
+  "noModuleExtensions",
   "moduleVars",
   "logRequireTitle",
   "logRequireDetails",
