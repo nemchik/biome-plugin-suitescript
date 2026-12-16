@@ -59,6 +59,7 @@ const recommended = [
   "requireClientValidateReturn",
   "noPostMessageWildcard",
   "noInnerHtml",
+  "noStackInResponse",
   "noWildcardCors",
   "noSuiteQLTypeInSearch",
   "requireEachReturn",

@@ -15,13 +15,14 @@ test("the minimal config keeps Biome's recommended rules and drops unused-parame
   const out = lint([], NATIVE, ["minimal"], false);
   assert.match(out, /lint\/security\/noGlobalEval/);
   assert.doesNotMatch(out, /noUnusedFunctionParameters/);
-  assert.doesNotMatch(out, /noImpliedEval|noVar/);
+  assert.doesNotMatch(out, /noImpliedEval|noVar|noAlert/);
 });
 
 test("the recommended config adds the Oracle-backed native rules", () => {
   const out = lint([], NATIVE, ["recommended"], false);
   assert.match(out, /lint\/security\/noGlobalEval/);
   assert.match(out, /lint\/nursery\/noImpliedEval/);
+  assert.match(out, /lint\/suspicious\/noAlert/);
   assert.doesNotMatch(out, /noVar/);
 });
 
@@ -29,6 +30,18 @@ test("the all config adds the modernizing rules", () => {
   const out = lint([], NATIVE, ["all"], false);
   assert.match(out, /lint\/suspicious\/noVar/);
   assert.match(out, /lint\/nursery\/noImpliedEval/);
+  assert.match(out, /lint\/suspicious\/noAlert/);
+});
+
+test("the recommended preset reports a stack returned from a tagged RESTlet", () => {
+  const out = lint(
+    ["biome-plugin-suitescript/presets/recommended"],
+    "noStackInResponse.js",
+  );
+  assert.equal(
+    (out.match(/Do not send a stack trace to the client/g) ?? []).length,
+    3,
+  );
 });
 
 test("noMissingModules no longer asks for N/log", () => {

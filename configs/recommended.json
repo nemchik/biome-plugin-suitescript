@@ -13,6 +13,9 @@
       "preset": "recommended",
       "security": {
         "noGlobalEval": "error"
+      },
+      "suspicious": {
+        "noAlert": "warn"
       }
     }
   },

@@ -7,11 +7,11 @@
 
 # `noSuiteQLSelectStar`
 
-No `SELECT *` in a literal SuiteQL query.
+No `SELECT *` in a literal SuiteQL query, inline or in a same-file `const`.
 
 - **Severity:** warn
 - **Presets:** none (opt-in)
-- **Opt-in:** the guide itself recommends a `SELECT * ... ROWNUM <= 1` probe, and only literal queries are seen
+- **Opt-in:** the guide itself recommends a `SELECT * ... ROWNUM <= 1` probe, and only literal queries (inline or in a same-file `const`) are seen
 
 ## Example
 

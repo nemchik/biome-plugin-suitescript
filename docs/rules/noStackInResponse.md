@@ -7,11 +7,10 @@
 
 # `noStackInResponse`
 
-No `.stack` inside `response.write`/`writeLine` arguments.
+No `.stack` inside `response.write`/`writeLine` arguments, or returned from a RESTlet entry point in a file that declares `@NScriptType Restlet` (untagged files' returns are not checked).
 
 - **Severity:** warn
-- **Presets:** none (opt-in)
-- **Opt-in:** a stack returned from a RESTlet is not detected, and the skill's own logging example includes `e.stack`
+- **Presets:** recommended, all
 
 ## Example
 
