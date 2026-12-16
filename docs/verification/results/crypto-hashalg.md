@@ -8,6 +8,7 @@
 - **Probe:** [verification/probes/crypto-hashalg.js](../../../verification/probes/crypto-hashalg.js)
 - **Contradictions settled:** C-008
 - **Issue:** [#41](https://github.com/nemchik/biome-plugin-suitescript/issues/41)
+- **Type definitions repo:** [crypto-hashalg](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/crypto-hashalg.md) ran the same probe in a sandbox on 2026.2 (2026-11-14, rerun 2026-11-19) and got the same results
 
 ## Test
 
