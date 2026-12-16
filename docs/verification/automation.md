@@ -62,6 +62,8 @@ This repository uses the package defaults: the runner is the RESTlet `customscri
 
 5. **The old hand-built role hid missing permissions.** Under the role 2.0's deploy wrote, a SuiteQL query on `scriptnote` answered `Record 'scriptnote' was not found.`, a missing permission worded as a missing table; [script-note-read](results/script-note-read.md) declares SuiteScript for it, which 3.0 writes to its execution role. After a role change, rerun every probe, not only the ones with an `expect.json`.
 
+6. **An agent's isolation worktree can be refused on Windows as a `core.worktree` redirect.** Claude Code refused every subagent of a batch ("git resolves its working tree to ... (a core.worktree redirect, or a checkout discovered above it)") when no `core.worktree` was set: the session path began with `c:\`, git reported `C:/`, and the drive letter's case alone read as a redirect. Each refused agent left a locked stub under `.claude/worktrees/` to remove by hand with `git worktree remove -f -f` and `git worktree prune`. Create worktrees with plain `git worktree add` and hand each agent its absolute path instead; the commands are in [docs/agents/worktrees.md](../agents/worktrees.md#an-agents-isolation-worktree-is-refused). Probe deploys and runs still go from the main checkout (lesson 4).
+
 When you hit a problem that is not specific to this repository, open an issue or pull request in the [suitescript-verify](https://github.com/nemchik/suitescript-verify) repository so it ships in the package guide (where "Adding a lesson" in `guide/troubleshooting.md` says); add one that is, here, in the same pull request, and correct an entry that proves wrong. Never put an account number, id, token or real record id in it.
 
 ## Not automated yet
