@@ -7,11 +7,10 @@
 
 # `noWeakHash`
 
-No `HashAlg.MD5` or `HashAlg.SHA1`.
+No MD5 or SHA-1 in `crypto.createHash` (enum member or string) or `crypto.createHmac` (enum member): both throw `HASHING_ALGORITHM_IS_NO_LONGER_VALID`.
 
-- **Severity:** warn
-- **Presets:** none (opt-in)
-- **Opt-in:** it cannot tell a security use from a vendor integration that requires MD5 or SHA-1, and the type definitions list only `SHA256` and `SHA512` for `crypto.HashAlg`, so the member names come from the skill alone
+- **Severity:** error
+- **Presets:** recommended, all
 
 ## Example
 
@@ -21,11 +20,16 @@ Flagged when this rule alone is enabled:
 crypto.createHash({ algorithm: crypto.HashAlg.MD5 });
 ```
 
-Reported as warning: MD5 and SHA-1 are broken; use SHA-256 or stronger for security-sensitive hashing. (`r-server.js`, line 13).
+Reported as error: crypto.createHash() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512. (`r-server.js`, line 13).
 
 ## Rule source
 
 - Tier 0: [ADR 0005](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0005-guessing-rules-are-in-no-preset.md)
+- Tier 0: [ADR 0013](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
+- Verified: [crypto-hashalg](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/crypto-hashalg.md)
+- Verified: [crypto-hmac-algorithms](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/crypto-hmac-algorithms.md)
+- Verified: [crypto-api-secret](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/crypto-api-secret.md)
+- Verified: [https-securestring-hash](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-securestring-hash.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noWeakHash"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

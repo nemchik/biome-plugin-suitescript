@@ -1,8 +1,6 @@
 # Probes written for a deploy that has not run yet, one slug per line, sorted.
 # A results page comes with each probe's first run; delete its line then.
 amd-module-loading
-crypto-api-secret
-crypto-hmac-algorithms
 date-locale-string
 ecmascript-level
 email-send-scalar-cc
@@ -12,7 +10,6 @@ error-serialisation
 globals-log-util-suitelet
 globals-shadowing-suitelet
 governance-lookup-fields
-https-securestring-hash
 json-parse-invalid
 module-member-gaps
 n-types-load
