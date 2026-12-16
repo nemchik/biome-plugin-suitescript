@@ -11,7 +11,7 @@ Every file, custom modules included, declares `@NApiVersion 2.1`.
 
 - **Severity:** error
 - **Presets:** none (opt-in)
-- **Opt-in:** Oracle makes `@NApiVersion` optional on custom modules; turn it on to require 2.1 everywhere before 2028.2
+- **Opt-in:** Oracle makes `@NApiVersion` optional on custom modules, and under a 2.1 script an untagged or 2.0-tagged module runs as 2.1 (verified; a 2.0 script record ran on Rhino); turn it on to require 2.1 everywhere before 2028.2
 
 ## Example
 
@@ -26,5 +26,7 @@ Reported as error: Missing @NApiVersion 2.1 tag: this project requires it on eve
 ## Rule source
 
 - Tier 3: [Oracle help: JSDoc tags](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/bridgehead_4387808822.html)
+- Verified: [engine-untagged](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/engine-untagged.md)
+- Verified: [engine-tagged-2-0](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/engine-tagged-2-0.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireApiVersion21"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

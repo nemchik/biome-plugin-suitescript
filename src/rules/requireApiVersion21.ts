@@ -12,10 +12,14 @@ import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 // Tier 0, spec #192 (user story 19): an opt-in rule, in no preset, that reports any file,
 // custom modules included, without `@NApiVersion 2.1`, as `error`, so a project can
 // require the tag everywhere before 2028.2. It is opt-in because Oracle makes the tag
-// optional on custom modules; it does not guess. Which version an untagged custom module
-// runs as under a 2.1 script is unverified here (spec #192, user story 18); that only
-// informs the docs, not what this rule reports. Scope it to SuiteScript sources with
-// Biome's `includes`. It overlaps `requireApiVersion` and `noOldApiVersion` on scripts by
+// optional on custom modules; it does not guess. Verified at 2026.2 (spec #192, user
+// story 18): under a 2.1 entry script, an untagged module and a module tagged 2.0 both run
+// as 2.1, so a module's own tag does not pick the engine there
+// (docs/verification/results/engine-untagged.md,
+// docs/verification/results/engine-tagged-2-0.md); a 2.0 script record ran on Rhino (a
+// hand check on the second page). Which engine runs a module under a 2.0 entry script is
+// unverified. That only informs the docs, not what this rule reports. Scope it to
+// SuiteScript sources with Biome's `includes`. It overlaps `requireApiVersion` and `noOldApiVersion` on scripts by
 // design. Tag names match without regard to case, as in `requireApiVersion`.
 export const requireApiVersion21 = defineRule({
   query: ast(...FILE_ROOTS),

@@ -703,7 +703,7 @@ export const RULES: Record<string, RuleInfo> = {
     description:
       "Every file, custom modules included, declares `@NApiVersion 2.1`",
     optIn:
-      "Oracle makes `@NApiVersion` optional on custom modules; turn it on to require 2.1 everywhere before 2028.2",
+      "Oracle makes `@NApiVersion` optional on custom modules, and under a 2.1 script an untagged or 2.0-tagged module runs as 2.1 (verified; a 2.0 script record ran on Rhino); turn it on to require 2.1 everywhere before 2028.2",
     sources: [help("JSDoc tags", "bridgehead_4387808822")],
   },
   requireArrayOption: {
@@ -852,6 +852,7 @@ export const VERIFICATIONS: Record<string, string[]> = {
   preferUtilEach: ["util-each"],
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],
+  requireApiVersion21: ["engine-untagged", "engine-tagged-2-0"],
 };
 
 /** Descriptions and Biome documentation slugs for the native rules in `NATIVE_RULES`. */
