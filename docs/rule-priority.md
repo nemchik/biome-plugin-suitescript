@@ -52,6 +52,13 @@ A verification is a test run in a NetSuite account, recorded in [`docs/verificat
 
 Document every verification: the test performed, the NetSuite version, the results, the explanation and the decision. [`docs/verification/README.md`](verification/README.md) has the methods and the template.
 
+## Contradictions
+
+No rule ships with a platform claim that rests on an unverified contradiction, and 1.0 waits until every such contradiction is verified.
+
+- A **recommendation conflict**, where two sources state opposite advice, can't be tested. It is decided by source tier, recorded as "not testable" in [`contradictions.md`](verification/contradictions.md), and can back only a rule in no preset.
+- A **code sample** that breaks another source's advice is evidence about behavior, not advice. It is recorded in `contradictions.md`, but it is not a recommendation conflict, so it does not move the rule that follows the advice.
+
 ## Severity and presets
 
 Defaults, which a rule's author may override with a recorded reason:
