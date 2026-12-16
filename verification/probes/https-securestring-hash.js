@@ -3,7 +3,7 @@
  * which members does `https.HashAlg` have at runtime (Oracle lists SHA256 and
  * SHA512; the type definitions declare the enum without exporting it, C-032),
  * which key types does `hmac` take (Oracle: a `crypto.SecretKey` or an
- * `https.SecureString`; the type definitions: a `SecretKey` only, C-033), and
+ * `https.SecureString`; the type definitions: a `SecretKey` only, C-035), and
  * which options does `https.createSecretKey` take without a real secret (C-006;
  * the cases that need the API secret are in crypto-api-secret).
  * `@writes` because suitescript-verify 3 classes `N/https` as a writing
@@ -14,7 +14,7 @@
  * @writes
  * @contradiction C-006
  * @contradiction C-032
- * @contradiction C-033
+ * @contradiction C-035
  * @rule noWeakHash
  */
 define(["N/crypto", "N/https", "N/runtime"], (crypto, https, runtime) => ({

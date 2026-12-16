@@ -5,7 +5,7 @@
  * option the `crypto.createSecretKey` page names but does not list;
  * `https.createSecretKey` with each option (C-006, #71 part 2); an AES cipher
  * with a real key beside a string key (the OWASP skill's OSCP-027); and a
- * `SecureString` key from a `{custsecret...}` input (C-033).
+ * `SecureString` key from a `{custsecret...}` input (C-035).
  *
  * Needs the API secret `custsecret_bps_crypto_probe` (the maintainer's step;
  * docs/verification/results/crypto-api-secret.md says how to create it).
@@ -18,7 +18,7 @@
  * @scriptType Restlet
  * @writes
  * @contradiction C-006
- * @contradiction C-033
+ * @contradiction C-035
  * @rule noWeakHash
  * @rule noSecretKeyGuidAndSecret
  */

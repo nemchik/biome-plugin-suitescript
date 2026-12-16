@@ -8,7 +8,7 @@
 - **Method:** deployed RESTlet (the verification runner; a writing probe, so it runs in the RESTlet host)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/crypto-api-secret.js](../../../verification/probes/crypto-api-secret.js)
-- **Contradictions settled:** none yet (tests C-006 and C-033)
+- **Contradictions settled:** none yet (tests C-006 and C-035)
 - **Issue:** [#226](https://github.com/nemchik/biome-plugin-suitescript/issues/226), [#71](https://github.com/nemchik/biome-plugin-suitescript/issues/71) part 2
 
 ## Setup: the API secret
@@ -30,7 +30,7 @@ The probe, [verification/probes/crypto-api-secret.js](../../../verification/prob
 - `crypto.createHmac` with MD5, SHA-1, SHA-256 and SHA-512 and the real key, with a secret that does not exist, and with a key from `https.createSecretKey`;
 - an AES encrypt and decrypt round trip with the real key (the control) and with a 32-character string key (`noStringCryptoKey`);
 - `https.createSecretKey` with `secret`, with `secret` and `encoding`, and with `guid` and `secret` (C-006, #71 part 2: what `noSecretKeyGuidAndSecret` reports);
-- `SecureString.hmac` with MD5, SHA-1 and SHA-256, each with a key from `https.createSecretKey`, from `crypto.createSecretKey` and a `SecureString` of `{custsecret_bps_crypto_probe}` (C-033);
+- `SecureString.hmac` with MD5, SHA-1 and SHA-256, each with a key from `https.createSecretKey`, from `crypto.createSecretKey` and a `SecureString` of `{custsecret_bps_crypto_probe}` (C-035);
 - `SecureString.hash` of a `SecureString` of the secret, and of one that does not exist.
 
 ## Results

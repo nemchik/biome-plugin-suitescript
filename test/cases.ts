@@ -71,6 +71,23 @@ export const CASES: [string, string, number][] = [
   ["preferUtilExtend", "r-util-library.js", 0],
   ["preferUtilEach", "r-util-library.js", 0],
   ["requireUtilModule", "r-util-library.js", 0],
+  ["requireApiVersion", "requireApiVersion.js", 1],
+  ["requireApiVersion", "requireApiVersion-empty.js", 1],
+  ["requireApiVersion", "requireApiVersion-invalid.js", 1],
+  ["requireApiVersion", "requireApiVersion-case.js", 0],
+  ["requireApiVersion", "tags-missing.ts", 1],
+  ["requireApiVersion", "tags-bad.js", 0],
+  ["requireApiVersion", "tags-ok.js", 0],
+  ["requireApiVersion", "factory-callback.js", 0],
+  ["requireApiVersion", "lib.ts", 0],
+  ["noOldApiVersion", "noOldApiVersion.js", 1],
+  ["noOldApiVersion", "noOldApiVersion-1.js", 1],
+  ["noOldApiVersion", "noOldApiVersion-case.js", 1],
+  ["noOldApiVersion", "noOldApiVersion-only.js", 1],
+  ["noOldApiVersion", "tags-bad.js", 1],
+  ["noOldApiVersion", "tags-ok.js", 0],
+  ["noOldApiVersion", "requireApiVersion-invalid.js", 0],
+  ["noOldApiVersion", "requireApiVersion-empty.js", 0],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

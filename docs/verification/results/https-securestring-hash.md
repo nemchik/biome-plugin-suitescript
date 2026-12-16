@@ -8,7 +8,7 @@
 - **Method:** deployed RESTlet (the verification runner; a writing probe, so it runs in the RESTlet host)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/https-securestring-hash.js](../../../verification/probes/https-securestring-hash.js)
-- **Contradictions settled:** none yet (tests C-006, C-032 for `https.HashAlg`, and C-033)
+- **Contradictions settled:** none yet (tests C-006, C-032 for `https.HashAlg`, and C-035)
 - **Issue:** [#226](https://github.com/nemchik/biome-plugin-suitescript/issues/226), [#71](https://github.com/nemchik/biome-plugin-suitescript/issues/71) part 2
 
 ## Test
@@ -19,7 +19,7 @@ The probe, [verification/probes/https-securestring-hash.js](../../../verificatio
 - the runtime members of `https.HashAlg` (Oracle lists `SHA256` and `SHA512`; the type definitions declare the enum without exporting it, C-032);
 - whether `https.createSecureString` takes plain text (Oracle lists the inputs it accepts: a `{GUID}`, a `{custsecret...}` or a payment token);
 - `SecureString.hash` with MD5, SHA-1 and SHA-256, by `https.HashAlg` member, by `crypto.HashAlg` member and by string. The result's text is never returned, only its type and the length of `String(result)`, so a call that returns without hashing shows up too;
-- `SecureString.hmac` with MD5, SHA-1 and SHA-256, each with no key, a string key, a `SecureString` key (Oracle allows one; the type definitions do not, C-033) and a `SecretKey` from the GUID in Oracle's sample, naming the step that threw;
+- `SecureString.hmac` with MD5, SHA-1 and SHA-256, each with no key, a string key, a `SecureString` key (Oracle allows one; the type definitions do not, C-035) and a `SecretKey` from the GUID in Oracle's sample, naming the step that threw;
 - `https.createSecretKey` with no options, `guid` only, `guid` and `encoding`, `passwordGuid` only (an option the `crypto.createSecretKey` page names but does not list), and a `secret` that does not exist (C-006; the cases with a real secret are in [crypto-api-secret](crypto-api-secret.md)).
 
 ## Results
@@ -32,7 +32,7 @@ Not run yet. What each outcome would mean:
 
 - `hash` or `hmac` rejecting MD5 and SHA-1 means `noWeakHash` reports those calls as code that cannot run. Returning a `SecureString` for them is not proof that they work: a `SecureString` may be computed only when it is sent, so read the `String()` length and the API-secret probe beside it.
 - `https.HashAlg` members tell the typings gap in C-032 which members to add.
-- A `SecureString` key accepted by `hmac` settles C-033 for Oracle's page.
+- A `SecureString` key accepted by `hmac` settles C-035 for Oracle's page.
 
 ## Decision
 
