@@ -3,7 +3,7 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { callArguments } from "../lib/options.ts";
 import { isFunction } from "../lib/script-side.ts";
 
-const EACH = /\.(run|iterator)\(\)\.each$/;
+const EACH = /\.(run|iterator)\(\)\.each(\.promise)?$/;
 
 /** Whether a function body returns a value, ignoring nested functions. */
 function returnsValue(node: AnyJsAstNode): boolean {
@@ -18,7 +18,10 @@ function returnsValue(node: AnyJsAstNode): boolean {
 
 // Oracle's upgrade skill: "`.each()` callback must return `true` to continue
 // (stops on `false`)". A callback that never returns a value stops after the first
-// row without an error. Only `.run().each` and `.iterator().each` are checked. A
+// row without an error. Only `.run().each` and `.iterator().each` are checked, and
+// their `.each.promise` form: the type definitions repo's server-promise-apis
+// verification (2026.2) shows its callback's return still controls the loop ("stop
+// after 5" ran five callbacks), https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/server-promise-apis.md. A
 // block body must return some value; an expression body that is a call (such as
 // `ids.push(id)`) returns whatever the call does, which is not `true`.
 export const requireEachReturn = defineRule({

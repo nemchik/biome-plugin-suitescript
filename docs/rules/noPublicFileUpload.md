@@ -21,7 +21,7 @@ Flagged when this rule alone is enabled:
 file.isOnline = true;
 ```
 
-Reported as warning: isOnline: true makes the file publicly accessible. (`r-server.js`, line 60).
+Reported as warning: isOnline: true makes the file publicly accessible. (`r-server.js`, line 64).
 
 ## Rule source
 

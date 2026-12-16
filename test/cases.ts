@@ -24,7 +24,7 @@ export const CASES: [string, string, number][] = [
   ["noConflictingClientScriptProps", "r-server.js", 1],
   ["noHardcodedAuthPasswords", "r-server.js", 2],
   ["noSecretKeyGuidAndSecret", "r-server.js", 1],
-  ["requireEachReturn", "r-server.js", 2],
+  ["requireEachReturn", "r-server.js", 3],
   ["noPublicFileUpload", "r-server.js", 2],
   ["noSuiteScript1Api", "r-old-api.js", 5],
   ["requireOptions", "r-typings.js", 4],
@@ -49,6 +49,8 @@ export const CASES: [string, string, number][] = [
   ["noExtraDeps", "define-shapes.js", 1],
   ["noExtraParams", "define-shapes.js", 1],
   ["noDynamicRequire", "dynamic-require.js", 2],
+  ["noInvalidModules", "noInvalidModules-types.js", 4],
+  ["noInvalidModules", "noInvalidModules-types.ts", 0],
   ["requireLogModule", "r-log.js", 1],
   ["noGlobalShadowing", "r-amd.js", 1],
   ["noGlobalShadowing", "r-realworld.js", 0],
@@ -88,6 +90,8 @@ export const CASES: [string, string, number][] = [
   ["noOldApiVersion", "tags-ok.js", 0],
   ["noOldApiVersion", "requireApiVersion-invalid.js", 0],
   ["noOldApiVersion", "requireApiVersion-empty.js", 0],
+  ["requireArrayOption", "requireArrayOption.js", 4],
+  ["noDeprecatedMember", "noDeprecatedMember.js", 9],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

@@ -155,8 +155,10 @@ test("libraries are never flagged", () => {
   assert.equal(count(lint(ALL, "lib.ts")), 0);
 });
 
-test("N/types is a valid module", () => {
-  assert.doesNotMatch(lint(ALL, "types-module.js"), /Invalid NetSuite module/);
+test("N/types is a known module that NetSuite cannot load", () => {
+  const out = lint(ALL, "types-module.js");
+  assert.doesNotMatch(out, /Invalid NetSuite module/);
+  assert.match(out, /N\/types exists only in the type definitions/);
 });
 
 test("minimal preset is quiet on good.js", () => {

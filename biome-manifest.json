@@ -65,6 +65,8 @@
         "requireOrderByForPagedSuiteQL",
         "requireApiVersion",
         "noOldApiVersion",
+        "noDeprecatedMember",
+        "requireArrayOption",
         "logRequireDetails",
         "noUnknownOptions",
         "noInvalidEnumMember",
@@ -127,7 +129,9 @@
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
         "requireApiVersion",
-        "noOldApiVersion"
+        "noOldApiVersion",
+        "noDeprecatedMember",
+        "requireArrayOption"
       ]
     },
     "rules": [
@@ -166,6 +170,9 @@
       },
       {
         "noConflictingClientScriptProps": "./dist/rules/noConflictingClientScriptProps.js"
+      },
+      {
+        "noDeprecatedMember": "./dist/rules/noDeprecatedMember.js"
       },
       {
         "noDynamicRequire": "./dist/rules/noDynamicRequire.js"
@@ -313,6 +320,9 @@
       },
       {
         "requireApiVersion": "./dist/rules/requireApiVersion.js"
+      },
+      {
+        "requireArrayOption": "./dist/rules/requireArrayOption.js"
       },
       {
         "requireClientValidateReturn": "./dist/rules/requireClientValidateReturn.js"
