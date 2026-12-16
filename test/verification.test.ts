@@ -191,9 +191,38 @@ test("every probe declares its script type and what it verifies", () => {
   }
 });
 
+// Probes written for a deploy that has not run yet: their results page comes
+// with their first run. Each results ticket deletes its slugs from the list.
+const awaitingFile = join(root, "verification", "awaiting-first-run.txt");
+const awaiting = existsSync(awaitingFile)
+  ? read(awaitingFile)
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith("#"))
+  : [];
+
+test("a probe awaiting its first run exists and has no results page yet", () => {
+  assert.deepEqual(
+    awaiting,
+    [...new Set(awaiting)].sort(),
+    "verification/awaiting-first-run.txt lists each slug once, sorted",
+  );
+  for (const slug of awaiting) {
+    assert.ok(
+      probeFiles.includes(`${slug}.js`),
+      `verification/awaiting-first-run.txt lists ${slug}, which has no probe`,
+    );
+    assert.ok(
+      !existsSync(join(results, `${slug}.md`)),
+      `${slug} has a results page now: delete it from verification/awaiting-first-run.txt`,
+    );
+  }
+});
+
 test("every probe has a results page that links back to it", () => {
   for (const file of probeFiles) {
     const slug = slugOf(file);
+    if (awaiting.includes(slug)) continue;
     const page = join(results, `${slug}.md`);
     assert.ok(
       existsSync(page),
