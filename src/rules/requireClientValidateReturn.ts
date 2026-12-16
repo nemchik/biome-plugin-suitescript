@@ -11,6 +11,17 @@ const VALIDATORS = [
 
 // Oracle: saveRecord and validateField return "true ... false otherwise". Only a
 // body with no `return <value>` at all is flagged; code paths are not analysed.
+//
+// An `async saveRecord` is an `error` (ADR 0013: it silently does the wrong thing).
+// Tier 2: the type definitions, `N/types.d.ts` (commit 47f9069,
+// https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/types.d.ts#L151-L160):
+// "Must be synchronous. NetSuite does not wait for a returned promise and treats it
+// as true, so an async version cannot stop the action (verified for saveRecord on
+// NetSuite 2026.2)." Verified by the type definitions repository on 2026.2
+// (https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/async-entry-points.md):
+// "With `return false` after the awaits, the record **still saved**." The
+// `validate*` entry points carry the same comment but were not tested, so an async
+// one is not reported until a client check settles it.
 export const requireClientValidateReturn = defineRule({
   query: ast(
     "JS_FUNCTION_DECLARATION",
@@ -21,8 +32,17 @@ export const requireClientValidateReturn = defineRule({
   run(node) {
     const name = functionName(node);
     if (!name || !VALIDATORS.includes(name)) return;
+    if (scriptSide(node) !== "client") return;
+    if (name === "saveRecord" && node.asyncToken) {
+      registerDiagnostic(
+        node,
+        "error",
+        "'saveRecord' cannot be async: NetSuite does not wait for the promise and treats it as true, so the record saves whatever it resolves to.",
+      );
+      return;
+    }
     const body = node.children().find((c) => c.kind === "JS_FUNCTION_BODY");
-    if (!body || scriptSide(node) !== "client") return;
+    if (!body) return;
     for (const d of descendants(body)) {
       if (d.kind === "JS_RETURN_STATEMENT" && d.children().length > 0) return;
     }

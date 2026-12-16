@@ -86,7 +86,11 @@ test("every cited results page and contradiction id exists", () => {
   for (const file of citing()) {
     const text = read(file);
     const name = relative(root, file).replace(/\\/g, "/");
-    for (const match of text.matchAll(/results\/([a-z0-9-]+)\.md/g)) {
+    // A commit permalink into another repository's verification folder (the type
+    // definitions') cites a page there, not here.
+    for (const match of text.matchAll(
+      /(?<!\/blob\/[0-9a-f]{40}\/verification\/)results\/([a-z0-9-]+)\.md/g,
+    )) {
       assert.ok(
         existsSync(join(results, `${match[1]}.md`)),
         `${name} cites docs/verification/results/${match[1]}.md, which does not exist`,

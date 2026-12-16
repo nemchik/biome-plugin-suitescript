@@ -184,6 +184,24 @@ export const RULES: Record<string, RuleInfo> = {
     description: "A returned entry point with an empty body",
     sources: [help("script architecture", "subsect_0804042112")],
   },
+  noErrorInstanceof: {
+    description:
+      "No `e instanceof Error` on a caught value: a NetSuite error is a plain object, so the test is false for it (verified); test `e.type === 'error.SuiteScriptError'`",
+    optIn:
+      "a `catch` can also see a plain JavaScript error, for which the test is right, and the rule cannot tell which one the `try` throws",
+    sources: [
+      {
+        label: "headintheclouddev `N/error` (commit 47f9069)",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/error.d.ts#L16-L22",
+      },
+      {
+        label: "headintheclouddev verification: SuiteScriptError shape",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/error-suitescripterror-shape.md",
+      },
+    ],
+  },
   noExtraDeps: {
     description:
       "More dependencies than callback parameters (the extra modules load but are unused)",
@@ -436,8 +454,18 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireClientValidateReturn: {
     description:
-      "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged)",
+      "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged), and `saveRecord` is not `async` (NetSuite treats the promise as true, verified)",
     sources: [
+      {
+        label: "headintheclouddev `N/types` (commit 47f9069)",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/types.d.ts#L151-L160",
+      },
+      {
+        label: "headintheclouddev verification: async entry points",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/async-entry-points.md",
+      },
       help("saveRecord", "section_4410693749"),
       help("validateField", "section_4410693152"),
     ],
@@ -503,6 +531,7 @@ export const RULES: Record<string, RuleInfo> = {
 export const TIER_ZERO: Record<string, string[]> = {
   logRequireDetails: ["0002-options-are-separate-rules"],
   logRequireTitle: ["0002-options-are-separate-rules"],
+  noErrorInstanceof: ["0005-guessing-rules-are-in-no-preset"],
   noHardcodedSecrets: ["0005-guessing-rules-are-in-no-preset"],
   noInsecureCookie: ["0005-guessing-rules-are-in-no-preset"],
   noLocationHeader: ["0005-guessing-rules-are-in-no-preset"],

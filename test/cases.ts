@@ -71,6 +71,7 @@ export const CASES: [string, string, number][] = [
   ["preferUtilExtend", "r-util-library.js", 0],
   ["preferUtilEach", "r-util-library.js", 0],
   ["requireUtilModule", "r-util-library.js", 0],
+  ["noErrorInstanceof", "noErrorInstanceof.js", 2],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */
