@@ -1,8 +1,24 @@
-// SuiteScript script types and the entry points each one supports.
+// SuiteScript script types (the valid `@NScriptType` values) and the entry points
+// each one supports. A value is valid when one of its sources shows it; each
+// entry records where it comes from (spec #192, #210).
 export interface ScriptType {
   name: string;
   entryPoints: string[];
+  /** Where the value comes from: Oracle pages by title and id, or a file in a package. */
+  sources: string[];
 }
+
+const HELP = "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/";
+/** Oracle, "SuiteScript 2.1 JSDoc Tags": the 20 `@NScriptType` values. */
+const JSDOC_TAGS = `${HELP}bridgehead_4387808822.html`;
+/** Oracle's SDF templates, in `@oracle/suitecloud-sdk-core` (build/resources/templates/suitescript/). */
+const SDF_TEMPLATE = (file: string) =>
+  `@oracle/suitecloud-sdk-core template ${file}`;
+/** `@hitc/netsuite-types`, the entry point context types in `N/types.d.ts`. */
+const TYPINGS = (namespace: string) =>
+  `@hitc/netsuite-types N/types.d.ts EntryPoints.${namespace}`;
+/** Oracle's SAFE guide skill, script types table. */
+const SAFE = ".agents/skills/netsuite-sdf-safe-guide/SKILL.md (script types)";
 
 export const SCRIPT_TYPES: ScriptType[] = [
   {
@@ -11,6 +27,7 @@ export const SCRIPT_TYPES: ScriptType[] = [
       "downloadPreviousDayBankStatementFile",
     ],
     name: "BankConnectivityPlugin",
+    sources: [`${HELP}section_3910289724.html`],
   },
   {
     entryPoints: [
@@ -21,6 +38,7 @@ export const SCRIPT_TYPES: ScriptType[] = [
       "beforeUpdate",
     ],
     name: "BundleInstallationScript",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: [
@@ -38,97 +56,128 @@ export const SCRIPT_TYPES: ScriptType[] = [
       "localizationContextExit",
     ],
     name: "ClientScript",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: [],
     name: "ConsolidatedRateAdjustorPlugin",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["customizeGlImpact"],
     name: "CustomGLPlugin",
+    sources: [JSDOC_TAGS],
+  },
+  {
+    entryPoints: ["executeAction", "isQualified"],
+    name: "CustomRecordActionScript",
+    sources: [
+      SDF_TEMPLATE("ss_2_1_custom_record_action_impl.js"),
+      TYPINGS("CustomRecordAction"),
+    ],
   },
   {
     entryPoints: [],
     name: "CustomTool",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["createDataset"],
     name: "DatasetBuilderPlugin",
+    sources: [`${HELP}article_160129974584.html`],
   },
   {
     entryPoints: [],
     name: "EmailCapturePlugin",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["handle"],
     name: "EventSubscriber",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["getInputData", "map", "reduce", "summarize"],
     name: "MapReduceScript",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["each"],
     name: "MassUpdateScript",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: [],
     name: "PaymentGatewayPlugin",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: [],
     name: "PluginTypeImpl",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["render"],
     name: "Portlet",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: [],
     name: "PromotionsPlugin",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["delete", "get", "post", "put"],
     name: "Restlet",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["execute"],
     name: "ScheduledScript",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["run"],
     name: "SDFInstallationScript",
+    sources: [
+      SDF_TEMPLATE("ss_2_1_sdf_installation.js"),
+      SAFE,
+      TYPINGS("SDFInstallation"),
+    ],
   },
   {
     entryPoints: [],
     name: "ShippingPartnersPlugin",
-  },
-  {
-    entryPoints: ["run"],
-    name: "SpaClientScript",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["initializeSpa"],
     name: "SpaServerScript",
+    sources: [`${HELP}article_161796599785.html`],
   },
   {
     entryPoints: ["onRequest"],
     name: "Suitelet",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: [],
     name: "TaxCalculationPlugin",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["afterSubmit", "beforeLoad", "beforeSubmit"],
     name: "UserEventScript",
+    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["createWorkbook"],
     name: "WorkbookBuilderPlugin",
+    sources: [`${HELP}article_160131052559.html`],
   },
   {
     entryPoints: ["onAction"],
     name: "WorkflowActionScript",
+    sources: [JSDOC_TAGS],
   },
 ];

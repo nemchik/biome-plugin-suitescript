@@ -65,6 +65,7 @@
         "requireOrderByForPagedSuiteQL",
         "requireApiVersion",
         "noOldApiVersion",
+        "requireScriptType",
         "logRequireDetails",
         "noUnknownOptions",
         "noInvalidEnumMember",
@@ -127,7 +128,8 @@
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
         "requireApiVersion",
-        "noOldApiVersion"
+        "noOldApiVersion",
+        "requireScriptType"
       ]
     },
     "rules": [
@@ -334,6 +336,9 @@
       },
       {
         "requireQueryOptions": "./dist/rules/requireQueryOptions.js"
+      },
+      {
+        "requireScriptType": "./dist/rules/requireScriptType.js"
       },
       {
         "requireServerResponseOptions": "./dist/rules/requireServerResponseOptions.js"

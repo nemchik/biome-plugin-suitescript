@@ -62,3 +62,20 @@ test("noOldApiVersion only warns and points to Oracle's upgrade skill", () => {
   assert.match(out, /@NApiVersion 2\.x/);
   assert.match(out, /netsuite-suitescript-upgrade/);
 });
+
+test("requireScriptType fails the build and says what is wrong with the tag", () => {
+  const missing = lint(rule("requireScriptType"), "tags-missing.ts");
+  assert.match(missing, /×/);
+  assert.match(
+    missing,
+    /Missing @NScriptType tag; the returned entry points imply UserEventScript/,
+  );
+  assert.match(
+    lint(rule("requireScriptType"), "requireScriptType-empty.js"),
+    /No @NScriptType value provided/,
+  );
+  assert.match(
+    lint(rule("requireScriptType"), "requireScriptType-invalid.js"),
+    /Invalid @NScriptType value 'SuiteletScript'/,
+  );
+});
