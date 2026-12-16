@@ -26,5 +26,6 @@ Reported as warning: This record is loaded only to read body fields; search.look
 
 - Tier 1: [SAFE guide, pitfall 47](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
 - Tier 3: [Oracle help: search.lookupFields](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4345776651.html)
+- Verified: [governance-lookup-fields](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-lookup-fields.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/preferLookupFields"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

@@ -26,5 +26,6 @@ Reported as error: Sublist lines start at 0 in SuiteScript 2.1: this loop skips 
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/breaking-changes.md)
 - Tier 3: [Oracle help: Record.findSublistLineWithValue](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4273157398.html)
+- Verified: [record-sublist-line-index](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/record-sublist-line-index.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noOneBasedSublistLoop"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

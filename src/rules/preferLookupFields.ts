@@ -21,7 +21,10 @@ const READS = ["getValue", "getText"];
 //
 // Governance costs are a platform claim the skills disagree on (C-037): the SAFE guide
 // and Oracle's `search.lookupFields` page say 1 unit, the upgrade skill's
-// `references/breaking-changes.md` says 5. Unverified; the message states no unit counts.
+// `references/breaking-changes.md` says 5. Verified on a customer
+// (docs/verification/results/governance-lookup-fields.md): `lookupFields` cost 1 unit
+// and `record.load` 5, as the SAFE guide says. The message still states no unit counts,
+// since `load` costs more on a transaction.
 export const preferLookupFields = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {

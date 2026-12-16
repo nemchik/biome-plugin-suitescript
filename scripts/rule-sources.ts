@@ -202,6 +202,17 @@ export const RULES: Record<string, RuleInfo> = {
     description: "A returned entry point with an empty body",
     sources: [help("script architecture", "subsect_0804042112")],
   },
+  noEntryPointPositionalParams: {
+    description:
+      "No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object, so the rest are `undefined` (verified)",
+    sources: [
+      upgrade("upgrade skill", "references/conversion-guide.md"),
+      upgrade(
+        "upgrade skill: script type changes",
+        "references/script-type-changes.md",
+      ),
+    ],
+  },
   noErrorInstanceof: {
     description:
       "No `e instanceof Error` on a caught value: NetSuite errors are not instances of `Error` (verified), so check `e.type === 'error.SuiteScriptError'`",
@@ -372,6 +383,11 @@ export const RULES: Record<string, RuleInfo> = {
       "A module used (`record.load()`) must be loaded in `define`/`import` (`log` and `util` are globals)",
     sources: [upgrade(), learning()],
   },
+  noMixedRecordMode: {
+    description:
+      "No dynamic-mode line calls (`selectNewLine`, `commitLine`, ...) on a standard-mode record, nor `setSublistValue` on a dynamic-mode one: they are not functions there (verified)",
+    sources: [upgrade("upgrade skill", "references/breaking-changes.md")],
+  },
   noModernSyntaxInSuiteScript20: {
     description:
       "No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, destructuring, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: it fails upload (`const` is not reported, C-026)",
@@ -515,7 +531,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noStackInResponse: {
     description:
-      "No `.stack` inside `response.write`/`writeLine` arguments, or returned from a RESTlet entry point; only in files that declare `@NScriptType Suitelet` or `Restlet` (untagged files are not checked)",
+      "No `.stack`, or `JSON.stringify(e)` of a caught error (it carries the stack, verified), inside `response.write`/`writeLine` arguments or returned from a RESTlet entry point; only in files that declare `@NScriptType Suitelet` or `Restlet` (untagged files are not checked)",
     sources: [owasp()],
   },
   noStringCryptoKey: {
@@ -536,6 +552,16 @@ export const RULES: Record<string, RuleInfo> = {
     sources: [
       upgrade("upgrade skill", "references/breaking-changes.md"),
       typings("record"),
+    ],
+  },
+  noSuiteQLLimit: {
+    description:
+      "No `LIMIT` in a literal SuiteQL query, inline or in a same-file `const`: it fails to parse (verified); use `FETCH FIRST n ROWS ONLY` or `ROWNUM`",
+    sources: [
+      safe(
+        "SAFE guide: SuiteQL syntax reminders",
+        "references/appendices/appendix-perf-queries.md",
+      ),
     ],
   },
   noSuiteQLSelectStar: {
@@ -841,17 +867,27 @@ export const TIER_ZERO: Record<string, string[]> = {
 /** Rules whose behavior claims rest on a verification (a page in docs/verification/results), by rule name. */
 export const VERIFICATIONS: Record<string, string[]> = {
   noDeprecatedMember: ["https-request-suitelet"],
+  noEntryPointPositionalParams: ["entry-point-positional-params"],
+  noFindLineGreaterThanZero: ["record-sublist-line-index"],
   noGlobalShadowing: ["globals-shadowing"],
   noInvalidEnumMember: ["crypto-hashalg"],
+  noInvalidModules: ["n-types-load"],
+  noMixedRecordMode: ["record-mode-mismatch"],
   noModuleScopeApiCalls: [
     "module-scope-record-calls",
     "module-scope-search-call",
     "module-scope-runtime-calls",
   ],
+  noOneBasedSublistLoop: ["record-sublist-line-index"],
+  noStackInResponse: ["error-serialisation"],
+  noSuiteQLLimit: ["suiteql-syntax"],
+  noSuiteScript1Api: ["suitescript-1-methods"],
   preferEntryPointInit: ["module-scope-runtime-calls"],
+  preferLookupFields: ["governance-lookup-fields"],
   preferUtilEach: ["util-each"],
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],
+  requireArrayOption: ["email-send-scalar-cc", "recordview-scalar-fields"],
 };
 
 /** Descriptions and Biome documentation slugs for the native rules in `NATIVE_RULES`. */

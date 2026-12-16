@@ -27,8 +27,11 @@ const SCALARS = [
 // The call throws, so this is `error` in `recommended` (ADR 0013). Only the
 // verified options are checked: `viewWebsite`'s `fields` is typed `string |
 // string[]` and its string form is untested. Only literals are reported, since a
-// variable may hold an array. The spec #192 verification batch reruns both checks
-// in this repository's sandbox.
+// variable may hold an array. Our own runs (NetSuite 2026.2) confirm both:
+// docs/verification/results/email-send-scalar-cc.md (`cc` and `bcc` throw
+// `WRONG_PARAMETER_TYPE`, so no mail is sent) and
+// docs/verification/results/recordview-scalar-fields.md (`fields` throws
+// `SSS_INVALID_TYPE_ARG` before any lookup).
 export const requireArrayOption = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {

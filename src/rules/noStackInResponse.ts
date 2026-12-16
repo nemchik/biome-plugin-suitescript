@@ -1,5 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { callArguments } from "../lib/options.ts";
 import { declaredType, functionName, isFunction } from "../lib/script-side.ts";
 
 const WRITE = /response\.(write|writeLine)$/i;
@@ -32,6 +33,28 @@ function isReturnedFrom(node: AnyJsAstNode, entryPoints: string[]): boolean {
   return false;
 }
 
+/** Whether `name` is the parameter of a `catch` clause around `node`. */
+function isCaughtValue(node: AnyJsAstNode, name: string): boolean {
+  return node.ancestors().some((ancestor) => {
+    if (ancestor.kind !== "JS_CATCH_CLAUSE") return false;
+    const binding = ancestor.declaration?.binding;
+    return (
+      binding?.kind === "JS_IDENTIFIER_BINDING" && binding.text.trim() === name
+    );
+  });
+}
+
+/** Whether `node` is `JSON.stringify(e)` of a caught value `e`. */
+function isSerialisedError(node: AnyJsAstNode): boolean {
+  if (node.kind !== "JS_CALL_EXPRESSION") return false;
+  if (node.callee?.text !== "JSON.stringify") return false;
+  const first = callArguments(node)[0];
+  return (
+    first?.kind === "JS_IDENTIFIER_EXPRESSION" &&
+    isCaughtValue(node, first.text.trim())
+  );
+}
+
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.
 // Oracle's OWASP skill: "Returning stack traces, internal IDs, script file paths,
 // or record structure details in error responses gives attackers a map of the
@@ -41,14 +64,24 @@ function isReturnedFrom(node: AnyJsAstNode, entryPoints: string[]): boolean {
 // name) (#40). An untagged file gets nothing: inferring its type, or reading
 // `response` by name in an unknown script, is a guess (ADR 0005). With the declared
 // type the rule no longer guesses, so it is in `recommended`.
+// A serialised error counts too: `JSON.stringify(e)` of a caught value, written or
+// returned the same way. A SuiteScriptError serialises with its `stack` (an array,
+// also inside `cause` for a platform error), while a native Error serialises to `{}`
+// (docs/verification/results/error-serialisation.md); a catch can see either, and
+// NetSuite's own calls throw SuiteScriptErrors. A bare error passed to `write` is not
+// reported: what `write` makes of an object is unverified.
 // Logging `e.stack` is allowed (C-024, not testable), so a logged stack is not reported.
 // ADR 0013: `warn`, at the OWASP skill's level for verbose errors (OSCP-021,
 // Medium). Its quick reference rates stack traces High (P32); `SKILL.md` outranks it:
 // docs/verification/contradictions.md, C-035 (not testable).
 export const noStackInResponse = defineRule({
-  query: ast("JS_STATIC_MEMBER_EXPRESSION"),
+  query: ast("JS_STATIC_MEMBER_EXPRESSION", "JS_CALL_EXPRESSION"),
   run(node) {
-    if (node.children()[1]?.text !== "stack") return;
+    const serialised = isSerialisedError(node);
+    const stack =
+      node.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
+      node.children()[1]?.text === "stack";
+    if (!serialised && !stack) return;
     const type = declaredType(node);
     if (type?.name !== "Suitelet" && type?.name !== "Restlet") return;
     const restletReturn =
@@ -57,7 +90,9 @@ export const noStackInResponse = defineRule({
     registerDiagnostic(
       node,
       "warning",
-      "Do not send a stack trace to the client.",
+      serialised
+        ? "A serialised NetSuite error carries its stack trace: send only the message (e.message)."
+        : "Do not send a stack trace to the client.",
     );
   },
 });
