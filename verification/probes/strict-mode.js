@@ -6,7 +6,8 @@
  * `new Function`, so the directive is the only difference between a pair,
  * and run once from the probe's own module code for comparison. Names are
  * prefixed `ssvStrict` so a sloppy-mode assignment leaks nothing that matters;
- * each is deleted afterwards.
+ * each is deleted afterwards. The runs with and without the directive assign
+ * different names, so the first cannot hide the second's ReferenceError.
  *
  * @NApiVersion 2.1
  * @scriptType Restlet
@@ -37,12 +38,16 @@ define([], () => ({
       "arguments.callee": "return typeof arguments.callee",
       "this in a plain call":
         "return (function () { return this === undefined ? 'undefined' : typeof this })()",
-      "undeclared assignment": "ssvStrictLeak = 1; return 'assigned'",
+      // Each run gets its own global name: a sloppy run's leaked global would
+      // make the strict run's assignment succeed (#228).
+      "undeclared assignment": (global) => `${global} = 1; return 'assigned'`,
     };
     for (const name of Object.keys(cases)) {
-      t(`${name}, no directive`, () => new Function(cases[name])());
+      const body = (global) =>
+        typeof cases[name] === "function" ? cases[name](global) : cases[name];
+      t(`${name}, no directive`, () => new Function(body("ssvStrictSloppy"))());
       t(`${name}, 'use strict'`, () =>
-        new Function(`'use strict'; ${cases[name]}`)(),
+        new Function(`'use strict'; ${body("ssvStrictStrict")}`)(),
       );
     }
     // The probe's own module code, with no directive in this file.
@@ -57,7 +62,8 @@ define([], () => ({
     });
     t("cleanup", () => {
       const global = Function("return this")() || {};
-      delete global.ssvStrictLeak;
+      delete global.ssvStrictSloppy;
+      delete global.ssvStrictStrict;
       delete global.ssvStrictFile;
       return "done";
     });

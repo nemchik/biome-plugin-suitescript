@@ -7,6 +7,10 @@
  * written; `record.create` needs the record's `CREATE` permission even with
  * nothing saved (package guide, Permissions), which makes this a writing
  * probe. A mode-matched call is the control for each mismatched one.
+ * A setter returns the record for chaining, and a serialised record carries
+ * internal ids the output scrubber does not catch, so only plain values are
+ * returned: a record becomes "returned the record", any other object its
+ * type (#228).
  *
  * No rule or contradiction yet: #234 builds `noMixedRecordMode` from it.
  *
@@ -18,15 +22,24 @@
 define(["N/record"], (record) => ({
   run() {
     const result = {};
+    const records = [];
+    // Never return a Record or another platform object: only plain values.
+    const plain = (value) => {
+      if (value === undefined) return "ok";
+      if (records.includes(value)) return "returned the record";
+      if (value !== null && typeof value === "object") {
+        return `returned ${Object.prototype.toString.call(value)}`;
+      }
+      return value;
+    };
     const t = (key, fn) => {
       try {
-        const value = fn();
-        result[key] = value === undefined ? "ok" : value;
+        result[key] = plain(fn());
       } catch (e) {
         result[key] = `THROWS: ${e.name}: ${e.message}`;
       }
     };
-    t("engine", () => ({
+    result.engine = {
       graal: typeof Graal,
       guess:
         typeof Object.prototype.toSource === "function"
@@ -36,13 +49,14 @@ define(["N/record"], (record) => ({
             : "unknown",
       promise: typeof Promise,
       toSource: typeof Object.prototype.toSource,
-    }));
+    };
     const line = { sublistId: "line" };
     const memo = { fieldId: "memo", sublistId: "line" };
 
     let standard;
     t("standard: record.create", () => {
       standard = record.create({ isDynamic: false, type: "journalentry" });
+      records.push(standard);
       return `isDynamic ${standard.isDynamic}`;
     });
     if (standard) {
@@ -73,6 +87,7 @@ define(["N/record"], (record) => ({
     let dynamic;
     t("dynamic: record.create", () => {
       dynamic = record.create({ isDynamic: true, type: "journalentry" });
+      records.push(dynamic);
       return `isDynamic ${dynamic.isDynamic}`;
     });
     if (dynamic) {

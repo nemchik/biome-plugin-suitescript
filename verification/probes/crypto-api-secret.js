@@ -5,7 +5,8 @@
  * option the `crypto.createSecretKey` page names but does not list;
  * `https.createSecretKey` with each option (C-006, #71 part 2); an AES cipher
  * with a real key beside a string key (the OWASP skill's OSCP-027); and a
- * `SecureString` key from a `{custsecret...}` input (C-040).
+ * `SecureString` key from a `{custsecret...}` input (C-040), passed with
+ * `keyEncoding`, which the first run showed it needs.
  *
  * Needs the API secret `custsecret_bps_crypto_probe`, which the maintainer
  * creates by hand (Setup > Company > Preferences > API Secrets; an agent never
@@ -184,14 +185,17 @@ define(["N/crypto", "N/encode", "N/https"], (crypto, encode, https) => ({
     );
 
     // SecureString.hmac with a real key, and with a SecureString key.
-    const secureHmac = (algorithm, makeKey) =>
+    // A SecureString key needs `keyEncoding`: without it hmac threw
+    // SSS_MISSING_REQD_ARGUMENT options.keyEncoding at 2026.2 (#228). The
+    // secret is 32 hex characters, so UTF_8 and HEX both decode it.
+    const secureHmac = (algorithm, makeKey, extra = {}) =>
       steps((at) => {
         at.step = "createSecureString";
         const s = https.createSecureString({ input: "probe" });
         at.step = "key";
         const key = makeKey();
         at.step = "hmac";
-        return shape(s.hmac({ algorithm, key }));
+        return shape(s.hmac({ algorithm, key, ...extra }));
       });
     const keys = {
       "a SecureString of the secret": () =>
@@ -204,10 +208,26 @@ define(["N/crypto", "N/encode", "N/https"], (crypto, encode, https) => ({
       for (const [keyName, makeKey] of Object.entries(keys)) {
         t(
           `hmac with the string '${name}' and ${keyName}`,
-          secureHmac(name, makeKey),
+          secureHmac(
+            name,
+            makeKey,
+            keyName === "a SecureString of the secret"
+              ? { keyEncoding: https.Encoding.UTF_8 }
+              : {},
+          ),
         );
       }
     }
+    t(
+      "hmac with the string 'SHA256' and a SecureString of the secret, keyEncoding HEX",
+      secureHmac("SHA256", keys["a SecureString of the secret"], {
+        keyEncoding: https.Encoding.HEX,
+      }),
+    );
+    t(
+      "hmac with the string 'SHA256' and a SecureString of the secret, no keyEncoding",
+      secureHmac("SHA256", keys["a SecureString of the secret"]),
+    );
     t(
       "hash of a SecureString of the secret with the string 'SHA256'",
       steps((at) => {

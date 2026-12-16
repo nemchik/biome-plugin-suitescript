@@ -3,7 +3,9 @@
  * which members does `https.HashAlg` have at runtime (Oracle lists SHA256 and
  * SHA512; the type definitions declare the enum without exporting it, C-032),
  * which key types does `hmac` take (Oracle: a `crypto.SecretKey` or an
- * `https.SecureString`; the type definitions: a `SecretKey` only, C-040), and
+ * `https.SecureString`; the type definitions: a `SecretKey` only, C-040; a
+ * SecureString key is passed with `keyEncoding` UTF_8, which the first run
+ * showed it needs, and once without as the control), and
  * which options does `https.createSecretKey` take without a real secret (C-006;
  * the cases that need the API secret are in crypto-api-secret).
  * `@writes` because suitescript-verify 3 classes `N/https` as a writing
@@ -91,7 +93,10 @@ define(["N/crypto", "N/https"], (crypto, https) => ({
       "a string key": () => "probe-string-key",
       "no key": () => undefined,
     };
-    const hmac = (algorithm, makeKey) =>
+    // A SecureString key needs `keyEncoding`: without it hmac threw
+    // SSS_MISSING_REQD_ARGUMENT options.keyEncoding at 2026.2 (#228). Oracle's
+    // page and the type definitions do not name the option.
+    const hmac = (algorithm, makeKey, extra = {}) =>
       steps((at) => {
         at.step = "createSecureString";
         const s = https.createSecureString({ input: "probe" });
@@ -99,14 +104,30 @@ define(["N/crypto", "N/https"], (crypto, https) => ({
         const key = makeKey();
         at.step = "hmac";
         return shape(
-          s.hmac(key === undefined ? { algorithm } : { algorithm, key }),
+          s.hmac(
+            key === undefined
+              ? { algorithm, ...extra }
+              : { algorithm, key, ...extra },
+          ),
         );
       });
+    const keyEncoding = { keyEncoding: https.Encoding.UTF_8 };
     for (const name of ["MD5", "SHA1", "SHA256"]) {
       for (const [keyName, makeKey] of Object.entries(keys)) {
-        t(`hmac with the string '${name}' and ${keyName}`, hmac(name, makeKey));
+        t(
+          `hmac with the string '${name}' and ${keyName}`,
+          hmac(
+            name,
+            makeKey,
+            keyName === "a SecureString key" ? keyEncoding : {},
+          ),
+        );
       }
     }
+    t(
+      "hmac with the string 'SHA256' and a SecureString key, no keyEncoding",
+      hmac("SHA256", keys["a SecureString key"]),
+    );
 
     // https.createSecretKey options that need no real secret (C-006).
     const secretKey = (options) => () => {
