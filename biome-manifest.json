@@ -63,6 +63,8 @@
         "noHardcodedAuthPasswords",
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
+        "requireApiVersion",
+        "noOldApiVersion",
         "logRequireDetails",
         "noUnknownOptions",
         "noInvalidEnumMember",
@@ -124,7 +126,9 @@
         "noUnsupportedServerWidgetFieldType",
         "noHardcodedAuthPasswords",
         "noSecretKeyGuidAndSecret",
-        "requireOrderByForPagedSuiteQL"
+        "requireOrderByForPagedSuiteQL",
+        "requireApiVersion",
+        "noOldApiVersion"
       ]
     },
     "rules": [
@@ -234,6 +238,9 @@
         "noNativeIterators": "./dist/rules/noNativeIterators.js"
       },
       {
+        "noOldApiVersion": "./dist/rules/noOldApiVersion.js"
+      },
+      {
         "noPositionalOptions": "./dist/rules/noPositionalOptions.js"
       },
       {
@@ -307,6 +314,9 @@
       },
       {
         "preferUtilTypeChecks": "./dist/rules/preferUtilTypeChecks.js"
+      },
+      {
+        "requireApiVersion": "./dist/rules/requireApiVersion.js"
       },
       {
         "requireClientValidateReturn": "./dist/rules/requireClientValidateReturn.js"

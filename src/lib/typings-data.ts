@@ -6,7 +6,7 @@ import type { Typings } from "./typings.ts";
 export const TYPINGS: Typings = {
   "N/action": {
     enums: {},
-    exports: ["execute", "executeBulk", "find", "get"],
+    exports: ["execute", "executeBulk", "find", "get", "getBulkStatus"],
     functions: {
       execute: [
         [
@@ -74,6 +74,8 @@ export const TYPINGS: Typings = {
       "findCertificates",
       "findUsages",
       "loadCertificate",
+      "lock",
+      "unlock",
     ],
     functions: {
       createCertificate: [
@@ -810,6 +812,7 @@ export const TYPINGS: Typings = {
           ],
         ],
       ],
+      delete: [[["id"], ["id"]]],
       load: 0,
     },
   },
@@ -1339,10 +1342,12 @@ export const TYPINGS: Typings = {
     exports: [
       "CacheDuration",
       "Encoding",
+      "HashAlg",
       "Method",
       "RedirectType",
       "createSecretKey",
       "createSecureString",
+      "delete",
       "get",
       "post",
       "put",
@@ -1354,6 +1359,7 @@ export const TYPINGS: Typings = {
     functions: {
       createSecretKey: [[[], ["encoding", "guid", "secret"]]],
       createSecureString: [[["input"], ["input", "inputEncoding"]]],
+      delete: [[["url"], ["credentials", "headers", "url"]]],
       get: [[["url"], ["credentials", "headers", "url"]]],
       post: [
         [
@@ -1441,7 +1447,15 @@ export const TYPINGS: Typings = {
   },
   "N/keyControl": {
     enums: { Operator: ["CONTAINS", "ENDS_WITH", "EQUALS", "STARTS_WITH"] },
-    exports: ["Operator", "createKey", "deleteKey", "findKeys", "loadKey"],
+    exports: [
+      "Operator",
+      "createKey",
+      "deleteKey",
+      "findKeys",
+      "loadKey",
+      "lock",
+      "unlock",
+    ],
     functions: {
       createKey: [
         [
@@ -1464,6 +1478,14 @@ export const TYPINGS: Typings = {
   "N/llm": {
     enums: {},
     exports: [
+      "ChatRole",
+      "EmbedModelFamily",
+      "ModelFamily",
+      "ReRankModelFamily",
+      "ReasoningEffort",
+      "SafetyMode",
+      "ToolParameterType",
+      "Truncate",
       "chat",
       "chatStreamed",
       "createChatMessage",
@@ -1698,7 +1720,7 @@ export const TYPINGS: Typings = {
   },
   "N/machineTranslation": {
     enums: {},
-    exports: ["createDocument", "translate"],
+    exports: ["Language", "createDocument", "translate"],
     functions: {
       createDocument: [
         [
@@ -2605,6 +2627,9 @@ export const TYPINGS: Typings = {
       "DateId",
       "FieldContext",
       "Operator",
+      "PeriodAdjustment",
+      "PeriodCode",
+      "PeriodType",
       "RelativeDateRange",
       "ReturnType",
       "SortLocale",
@@ -3710,7 +3735,15 @@ export const TYPINGS: Typings = {
     enums: {
       Sort: ["DATE", "DATE_DESC", "NAME", "NAME_DESC", "SIZE", "SIZE_DESC"],
     },
-    exports: ["Sort", "createConnection"],
+    exports: [
+      "DEFAULT_PORT_NUMBER",
+      "MAX_CONNECT_TIMEOUT",
+      "MAX_PORT_NUMBER",
+      "MIN_CONNECT_TIMEOUT",
+      "MIN_PORT_NUMBER",
+      "Sort",
+      "createConnection",
+    ],
     functions: {
       createConnection: [
         [
@@ -3819,6 +3852,7 @@ export const TYPINGS: Typings = {
       ],
     },
     exports: [
+      "ActionCondition",
       "DedupeEntityType",
       "DedupeMode",
       "MapReduceStage",
@@ -3887,7 +3921,7 @@ export const TYPINGS: Typings = {
   },
   "N/task/accounting/recognition": {
     enums: {},
-    exports: ["checkStatus", "create"],
+    exports: ["TaskStatus", "TaskType", "checkStatus", "create"],
     functions: {
       checkStatus: [[["taskId"], ["taskId"]]],
       create: [[["taskType"], ["taskType"]]],
@@ -4213,8 +4247,26 @@ export const TYPINGS: Typings = {
   "N/workbook": {
     enums: {},
     exports: [
+      "Aggregation",
+      "AspectType",
+      "ChartType",
       "ChildNodesSelector",
+      "ConstantType",
+      "DateTimeHierarchy",
+      "DateTimeProperty",
       "DescendantOrSelfNodesSelector",
+      "ExpressionType",
+      "FontStyle",
+      "FontWeight",
+      "Image",
+      "Position",
+      "Stacking",
+      "TemporalUnit",
+      "TextAlign",
+      "TextDecorationLine",
+      "TextDecorationStyle",
+      "TotalLine",
+      "Unit",
       "create",
       "createAspect",
       "createCalculatedMeasure",

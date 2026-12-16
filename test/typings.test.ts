@@ -24,6 +24,15 @@ test("the generated data describes the functions the rules depend on", () => {
   );
 });
 
+test("a member re-exported under a name its source module aliases is listed (https.delete)", () => {
+  const https = extractTypings(false)["N/https"];
+  assert.ok(https?.exports?.includes("delete"));
+  assert.deepEqual(
+    https?.functions.delete,
+    TYPINGS["N/http"]?.functions.delete,
+  );
+});
+
 test("each known typings gap is still a gap (remove it from scripts/typings-gaps.ts once fixed)", () => {
   const raw = extractTypings(false);
   for (const gap of GAPS) {

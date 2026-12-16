@@ -81,3 +81,24 @@ test("preferEntryPointInit warns on the other N/ calls at module scope", () => {
     ],
   );
 });
+
+test("requireApiVersion fails the build and says what is wrong with the tag", () => {
+  const missing = lint(rule("requireApiVersion"), "tags-missing.ts");
+  assert.match(missing, /×/);
+  assert.match(missing, /Missing @NApiVersion 2\.1 tag/);
+  assert.match(
+    lint(rule("requireApiVersion"), "requireApiVersion-empty.js"),
+    /No @NApiVersion value provided/,
+  );
+  assert.match(
+    lint(rule("requireApiVersion"), "requireApiVersion-invalid.js"),
+    /Invalid @NApiVersion value '3\.0'/,
+  );
+});
+
+test("noOldApiVersion only warns and points to Oracle's upgrade skill", () => {
+  const out = lint(rule("noOldApiVersion"), "tags-bad.js");
+  assert.doesNotMatch(out, /×/);
+  assert.match(out, /@NApiVersion 2\.x/);
+  assert.match(out, /netsuite-suitescript-upgrade/);
+});

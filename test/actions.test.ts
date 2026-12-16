@@ -72,3 +72,16 @@ test("only the setup action sets the license variable, off by default, and skips
   assert.match(setup, /suitecloud-sdk:[\s\S]*?default: "false"/);
   assert.match(setup, /npm ci --ignore-scripts/);
 });
+
+test("the PR title check runs on every title change under a stable job name a ruleset can require", () => {
+  const workflow = readFileSync(
+    join(github, "workflows", "pr-title.yml"),
+    "utf8",
+  );
+  assert.match(
+    workflow,
+    /pull_request:\s*\n\s*types:\s*\[opened, edited, reopened, synchronize\]/,
+  );
+  assert.match(workflow, /^ {2}pr-title:\r?\n {4}name: PR title\r?$/m);
+  assert.match(workflow, /uses: amannn\/action-semantic-pull-request@/);
+});
