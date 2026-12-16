@@ -2,12 +2,14 @@ engine biome(1.0)
 language js(typescript, jsx)
 
 // Dependencies in the define() array must not carry a `.js` extension.
-// ADR 0013: keeps `error`, unverified; the level waits on the probe in #235.
+// ADR 0013: `warn`, a convention: a `.js` dependency loads the same module as
+// the path without it, at upload, script record creation and runtime
+// (docs/verification/results/amd-module-loading.md). Tier 4, so it is in `all`.
 `define($args)` where {
   $args <: contains JsArrayExpression() as $deps,
   $deps <: contains JsStringLiteralExpression() as $dep where {
     $dep <: r"(['\"])(.*)\.js(['\"])"($q1, $name, $q2),
-    register_diagnostic(span=$dep, message="Module name should not include file extension.", severity="error", fix_kind="safe"),
+    register_diagnostic(span=$dep, message="Module name should not include file extension.", severity="warn", fix_kind="safe"),
     $dep => `$q1$name$q2`
   }
 }

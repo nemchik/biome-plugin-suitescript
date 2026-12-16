@@ -36,7 +36,6 @@ const recommended = [
   "noExtraParams",
   "noInvalidDefine",
   "noInvalidModules",
-  "noModuleExtensions",
   "noMultipleDefine",
   "noRequireInsteadOfDefine",
   "noDynamicRequire",
@@ -50,6 +49,7 @@ const recommended = [
   "noNativeIterators",
   "noWrongScriptTypeModules",
   "noBrowserGlobals",
+  "noServerConsole",
   "noInsecureHttpsUrl",
   "noBeforeSubmitRecordReload",
   "noEmptyEntryPoints",
@@ -99,6 +99,7 @@ const recommended = [
 
 const all = [
   ...recommended,
+  "noModuleExtensions",
   "moduleVars",
   "logRequireTitle",
   "logRequireDetails",
@@ -112,7 +113,6 @@ const all = [
   "noRecordInLoop",
   "noMapReduceSearchResults",
   "noClientLog",
-  "noServerConsole",
   "preferEntryPointInit",
   "preferUserEventTypeEnum",
   "noHardcodedInternalIds",
