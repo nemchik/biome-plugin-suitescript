@@ -3,6 +3,7 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { unparenthesized } from "../lib/bindings.ts";
 import { stringValue } from "../lib/options.ts";
 import { functionName, inferredTypes, isFunction } from "../lib/script-side.ts";
+import { fileComments, findTag } from "../lib/tags.ts";
 
 const ENTRY_POINTS = new Set(["afterSubmit", "beforeLoad", "beforeSubmit"]);
 const EQUALITY = new Set(["==", "===", "!=", "!=="]);
@@ -47,8 +48,9 @@ const MEMBERS = new Set([
 // literal's upper case is one.
 // Reported: `context.type` (the first parameter of beforeLoad, beforeSubmit or afterSubmit,
 // or a `type` destructured from it) compared with a string literal by `==`, `===`, `!=` or
-// `!==`, or used as a `switch` discriminant with string-literal cases, in a module inferred as
-// a user event script. Client `context.mode` has no enum and is not checked.
+// `!==`, or used as a `switch` discriminant with string-literal cases, in a module that is
+// a user event script: declared by `@NScriptType`, or inferred from the entry points when no
+// tag is declared. Client `context.mode` has no enum and is not checked.
 export const preferUserEventTypeEnum = defineRule({
   query: ast("JS_BINARY_EXPRESSION", "JS_CASE_CLAUSE", { semantic: true }),
   run(node, { model }) {
@@ -72,7 +74,7 @@ export const preferUserEventTypeEnum = defineRule({
     if (value === undefined || !literal) return;
     const entryPoint = eventTypeEntryPoint(unparenthesized(typeRead), model);
     if (!entryPoint) return;
-    if (!inferredTypes(node)?.some((t) => t.name === "UserEventScript")) return;
+    if (!isUserEventScript(node)) return;
     const member = value.toUpperCase();
     const suggestion = MEMBERS.has(member)
       ? `context.UserEventType.${member}`
@@ -84,6 +86,14 @@ export const preferUserEventTypeEnum = defineRule({
     );
   },
 });
+
+/** Whether the file declares `@NScriptType UserEventScript`, or declares none and returns user event entry points. */
+function isUserEventScript(node: AnyJsAstNode): boolean {
+  const root = node.ancestors().at(-1) ?? node;
+  const declared = findTag(fileComments(root), "NScriptType")?.value;
+  if (declared) return declared.toLowerCase() === "usereventscript";
+  return !!inferredTypes(node)?.some((t) => t.name === "UserEventScript");
+}
 
 /** The entry point name when `node` reads its context's `type`, else undefined. */
 function eventTypeEntryPoint(

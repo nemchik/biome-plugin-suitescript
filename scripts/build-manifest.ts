@@ -77,6 +77,8 @@ const recommended = [
   "requireOrderByForPagedSuiteQL",
   "noOneBasedSublistLoop",
   "noFindLineGreaterThanZero",
+  "requireApiVersion",
+  "noOldApiVersion",
 ];
 
 const all = [

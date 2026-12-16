@@ -302,6 +302,14 @@ export const RULES: Record<string, RuleInfo> = {
     description: "No generator functions or `Symbol.iterator` (GraalJS)",
     sources: [safe()],
   },
+  noOldApiVersion: {
+    description:
+      "No `@NApiVersion` 1.0, 2.0 or 2.x: NetSuite removes them in 2028.2; upgrade to 2.1 with Oracle's upgrade skill",
+    sources: [
+      upgrade(),
+      help("Transitioning To SuiteScript 2.1", "article_7161922360"),
+    ],
+  },
   noOneBasedSublistLoop: {
     description:
       "No sublist loop from 1 to `<=` the line count that passes the counter as `line` (lines are 0-based)",
@@ -455,6 +463,15 @@ export const RULES: Record<string, RuleInfo> = {
       "Use `util.isArray`/`isString`/`isNumber`/`isBoolean`/`isFunction`/`isAsyncFunction`/`isDate`/`isRegExp` instead of the native patterns (`Array.isArray`, `typeof`, `instanceof`, `Object.prototype.toString.call`); `typeof` differs only for boxed values",
     sources: [opinion("house preference")],
   },
+  requireApiVersion: {
+    description:
+      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value",
+    sources: [
+      upgrade(),
+      help("JSDoc tags", "bridgehead_4387808822"),
+      help("validation errors", "section_4503568059"),
+    ],
+  },
   requireClientValidateReturn: {
     description:
       "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged)",
@@ -533,6 +550,10 @@ export const TIER_ZERO: Record<string, string[]> = {
   ],
   noMissingModules: [
     "0006-suitescript-globals-have-two-opposite-loading-styles",
+  ],
+  noOldApiVersion: [
+    "0004-assume-suitescript-2-1-only",
+    "0013-rule-severity-means-it-breaks-or-it-should-not-be-done",
   ],
   noPublicFileUpload: ["0005-guessing-rules-are-in-no-preset"],
   noSensitiveBrowserStorage: ["0005-guessing-rules-are-in-no-preset"],

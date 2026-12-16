@@ -86,7 +86,9 @@ test("every cited results page and contradiction id exists", () => {
   for (const file of citing()) {
     const text = read(file);
     const name = relative(root, file).replace(/\\/g, "/");
-    for (const match of text.matchAll(/results\/([a-z0-9-]+)\.md/g)) {
+    // A results page in another repository is a URL, not a citation of ours.
+    const local = text.replace(/https?:\/\/[^\s)]+/g, "");
+    for (const match of local.matchAll(/results\/([a-z0-9-]+)\.md/g)) {
       assert.ok(
         existsSync(join(results, `${match[1]}.md`)),
         `${name} cites docs/verification/results/${match[1]}.md, which does not exist`,
@@ -96,6 +98,21 @@ test("every cited results page and contradiction id exists", () => {
       assert.ok(
         ids.has(match[0]),
         `${name} cites ${match[0]}, which is not in docs/verification/contradictions.md`,
+      );
+    }
+  }
+});
+
+test("a link to the type definitions repository is pinned to a commit", () => {
+  const link =
+    /https:\/\/github\.com\/headintheclouddev\/typings-suitescript-2\.1\/(?:blob|tree)\/([^/\s)]+)/g;
+  for (const file of citing()) {
+    const name = relative(root, file).replace(/\\/g, "/");
+    for (const match of read(file).matchAll(link)) {
+      assert.match(
+        match[1] ?? "",
+        /^[a-f0-9]{40}$/,
+        `${name} links the type definitions repository at ${match[1]}: use a commit permalink (press y on GitHub)`,
       );
     }
   }
@@ -232,9 +249,14 @@ const identifierPatterns: Array<[string, RegExp]> = [
   ["an email address", /[\w.+-]+@[\w-]+\.[\w.-]+/],
 ];
 
+/** A commit SHA in a GitHub permalink is public, not a token. */
+const commitPermalink =
+  /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:blob|tree|commit)\/[a-f0-9]{40}\b/gi;
+
 function identifiers(text: string): string[] {
+  const scrubbed = text.replace(commitPermalink, "");
   return identifierPatterns
-    .filter(([, pattern]) => pattern.test(text))
+    .filter(([, pattern]) => pattern.test(scrubbed))
     .map(([label]) => label);
 }
 
@@ -251,6 +273,18 @@ test("the identifier check flags account numbers, hosts, tokens and emails", () 
     assert.ok(identifiers(sample).length > 0, sample);
   }
   assert.deepEqual(identifiers("N/search returns a result set"), []);
+});
+
+test("the identifier check lets a commit permalink to a public repository through", () => {
+  assert.deepEqual(
+    identifiers(
+      `https://github.com/headintheclouddev/typings-suitescript-2.1/blob/${"a".repeat(40)}/verification/results/crypto-hashalg.md`,
+    ),
+    [],
+  );
+  assert.deepEqual(identifiers(`token ${"a".repeat(40)}`), [
+    "a long hex token",
+  ]);
 });
 
 test("probes and results pages contain no account number, host, token or email", () => {

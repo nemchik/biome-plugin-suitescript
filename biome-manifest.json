@@ -65,6 +65,8 @@
         "requireOrderByForPagedSuiteQL",
         "noOneBasedSublistLoop",
         "noFindLineGreaterThanZero",
+        "requireApiVersion",
+        "noOldApiVersion",
         "logRequireDetails",
         "noUnknownOptions",
         "noInvalidEnumMember",
@@ -128,7 +130,9 @@
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
         "noOneBasedSublistLoop",
-        "noFindLineGreaterThanZero"
+        "noFindLineGreaterThanZero",
+        "requireApiVersion",
+        "noOldApiVersion"
       ]
     },
     "rules": [
@@ -241,6 +245,9 @@
         "noNativeIterators": "./dist/rules/noNativeIterators.js"
       },
       {
+        "noOldApiVersion": "./dist/rules/noOldApiVersion.js"
+      },
+      {
         "noOneBasedSublistLoop": "./dist/rules/noOneBasedSublistLoop.js"
       },
       {
@@ -317,6 +324,9 @@
       },
       {
         "preferUtilTypeChecks": "./dist/rules/preferUtilTypeChecks.js"
+      },
+      {
+        "requireApiVersion": "./dist/rules/requireApiVersion.js"
       },
       {
         "requireClientValidateReturn": "./dist/rules/requireClientValidateReturn.js"

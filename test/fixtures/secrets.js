@@ -1,3 +1,4 @@
+/** @NApiVersion 2.1 */
 define(['N/https'], (https) => {
 	const password = 'hunter2';
 	const passwordId = 'custsecret_x';
