@@ -24,6 +24,8 @@ Reported as warning: @NApiVersion 2.0 is removed in NetSuite 2028.2; upgrade the
 
 ## Rule source
 
+- Tier 0: [ADR 0004](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0004-assume-suitescript-2-1-only.md)
+- Tier 0: [ADR 0013](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/SKILL.md)
 - Tier 3: [Oracle help: Transitioning To SuiteScript 2.1](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_7161922360.html)
 

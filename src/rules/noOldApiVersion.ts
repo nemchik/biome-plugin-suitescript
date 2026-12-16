@@ -11,9 +11,9 @@ import { FILE_ROOTS, fileComments, findTag } from "../lib/tags.ts";
 // as SuiteScript 2.1 by default", and in 2028.2 "All new and existing scripts must use
 // SuiteScript 2.1."
 //
-// `warn`, in `recommended`, although the skill says Critical: the code still runs until
-// 2028.2, and a legacy project sees every file left to upgrade without failing CI. It
-// becomes `error` when NetSuite removes those versions. `2.X` counts as `2.x` (Oracle's
+// Tier 0, ADR 0013: `warn`, in `recommended`, although the skill says Critical, because
+// the code still runs until 2028.2, and a legacy project sees every file left to upgrade
+// without failing CI. It becomes `error` when NetSuite removes those versions. `2.X` counts as `2.x` (Oracle's
 // "Entry Point Script Validation Error Reference": "2.x and 2.X are equivalent").
 //
 // The transitioning page also says "If a feature or product area still requires an
@@ -21,8 +21,8 @@ import { FILE_ROOTS, fileComments, findTag } from "../lib/tags.ts";
 // feature". Some still do: Oracle's "Available Core Plug-ins" table lists the Financial
 // Institution Connectivity, Bank Connectivity, Financial Institution Parser and Bank
 // Statement Parser plug-ins as SuiteScript 2.0 only (and Custom GL Lines and Email Capture
-// as 1.0 only, C-018), and Scriptable Cart says "SuiteScript 2.1 client scripts are not
-// currently supported". The rule still reports those files: ADR 0004 assumes 2.1 only,
+// as 1.0 only, C-026), and Scriptable Cart says "SuiteScript 2.1 client scripts are not
+// currently supported". The rule still reports those files: Tier 0, ADR 0004 assumes 2.1 only,
 // a tag can't tell a Scriptable Cart client script from any other, and it is a `warn`.
 const OLD = new Set(["1.0", "2.0", "2.x"]);
 

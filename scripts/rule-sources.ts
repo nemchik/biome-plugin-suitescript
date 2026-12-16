@@ -530,6 +530,10 @@ export const TIER_ZERO: Record<string, string[]> = {
   noMissingModules: [
     "0006-suitescript-globals-have-two-opposite-loading-styles",
   ],
+  noOldApiVersion: [
+    "0004-assume-suitescript-2-1-only",
+    "0013-rule-severity-means-it-breaks-or-it-should-not-be-done",
+  ],
   noPublicFileUpload: ["0005-guessing-rules-are-in-no-preset"],
   noSensitiveBrowserStorage: ["0005-guessing-rules-are-in-no-preset"],
   noStackInResponse: ["0005-guessing-rules-are-in-no-preset"],

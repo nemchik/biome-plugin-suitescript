@@ -19,7 +19,9 @@ import {
 // A script is a file with an `@NScriptType` tag, or whose entry points imply a script
 // type. Untagged libraries are left alone (the opt-in rule for them is separate). The
 // value `1.0` is not invalid here: the upgrade skill reads `@NApiVersion 1.0` as a
-// SuiteScript 1.0 script, and `noOldApiVersion` reports it (C-019). Tag names match
+// SuiteScript 1.0 script, and `noOldApiVersion` reports it. Oracle's error reference
+// lists only 2.0, 2.1, 2.x and 2.X as valid, so whether NetSuite accepts 1.0 is
+// unverified (C-027) and must be settled before 1.0 ships. Tag names match
 // without regard to case until a validate run settles how NetSuite reads them.
 const VALID = new Set(["1.0", "2.0", "2.x", "2.1"]);
 
