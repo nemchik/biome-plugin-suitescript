@@ -3,7 +3,7 @@ import { dependencies } from "../lib/biome-modules.ts";
 import { MODULES } from "../lib/modules.ts";
 
 // Conventional identifiers: N/record -> record, N/ui/serverWidget -> serverWidget.
-// Use `biome-plugin-suitescript generate module-vars` for a custom mapping.
+// ADR 0013: `warn`, in `all`, because it enforces only a naming style.
 export const moduleVars = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
   run(node) {

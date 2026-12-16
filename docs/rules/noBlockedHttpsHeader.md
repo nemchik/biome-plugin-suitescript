@@ -9,7 +9,7 @@
 
 No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...).
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 https.get({ url: 'https://example.com', headers: { Host: 'x', 'X-Ok': '1' } });
 ```
 
-Reported as warning: NetSuite discards the Host header set in an N/https request. (`r-server.js`, line 24).
+Reported as error: NetSuite discards the Host header set in an N/https request. (`r-server.js`, line 24).
 
 ## Rule source
 

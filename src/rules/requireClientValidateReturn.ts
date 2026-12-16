@@ -11,6 +11,8 @@ const VALIDATORS = [
 
 // Oracle: saveRecord and validateField return "true ... false otherwise". Only a
 // body with no `return <value>` at all is flagged; code paths are not analysed.
+// ADR 0013: `error`, because a validator that returns no value is falsy, so the
+// save or the change is silently rejected (unverified).
 export const requireClientValidateReturn = defineRule({
   query: ast(
     "JS_FUNCTION_DECLARATION",
@@ -26,6 +28,6 @@ export const requireClientValidateReturn = defineRule({
     for (const d of descendants(body)) {
       if (d.kind === "JS_RETURN_STATEMENT" && d.children().length > 0) return;
     }
-    registerDiagnostic(node, "warning", `'${name}' must return true or false.`);
+    registerDiagnostic(node, "error", `'${name}' must return true or false.`);
   },
 });

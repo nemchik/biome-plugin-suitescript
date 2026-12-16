@@ -5,6 +5,8 @@ import { staticSuiteql } from "../lib/suiteql.ts";
 // definition when using this method to avoid duplicate or missing results. The
 // query definition must provide a unique and unambiguous sorting order with a
 // specified precedence." Only a query built from literals can be checked.
+// ADR 0013: `error`, because duplicate or missing results are a silent wrong
+// result (Oracle's claim; unverified).
 export const requireOrderByForPagedSuiteQL = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
@@ -14,7 +16,7 @@ export const requireOrderByForPagedSuiteQL = defineRule({
     if (sql && !/\bORDER\s+BY\b/i.test(sql)) {
       registerDiagnostic(
         node,
-        "warning",
+        "error",
         "A paged SuiteQL query needs an ORDER BY to avoid duplicate or missing results.",
       );
     }

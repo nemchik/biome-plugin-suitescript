@@ -9,7 +9,7 @@
 
 No `Access-Control-Allow-Origin: *` response header.
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 context.response.setHeader({ name: 'Access-Control-Allow-Origin', value: '*' });
 ```
 
-Reported as warning: Do not allow every origin with Access-Control-Allow-Origin: *; list the allowed origins. (`r-server.js`, line 3).
+Reported as error: Do not allow every origin with Access-Control-Allow-Origin: *; list the allowed origins. (`r-server.js`, line 3).
 
 ## Rule source
 
