@@ -9,7 +9,8 @@
 [btonasse/eslint-plugin-suitescript](https://github.com/btonasse/eslint-plugin-suitescript).
 
 Requires Biome **>= 2.6.9**, the first that lets JS plugins read comments, which the `@NApiVersion` and `@NScriptType`
-rules need.
+rules need. `engines.node` is `^24`, matching the Node.js version Oracle's
+[SuiteCloud CLI for Node.js requires](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1558708810.html) (24 LTS).
 Rules work on both AMD `define()` and ES `import`/`export` source, in `.js` and `.ts`.
 Coming from the ESLint plugins? See [Migrating from the ESLint plugins](docs/migrating-from-eslint.md).
 Want to see it run first? Open the [example project](https://github.com/nemchik/biome-plugin-suitescript-example) in GitHub Codespaces, or use it as a template for your own.
