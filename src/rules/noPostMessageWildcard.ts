@@ -3,8 +3,9 @@ import { callArguments, stringValue } from "../lib/options.ts";
 
 // Oracle's OWASP skill: "`postMessage` uses specific origin (never `'*'`)".
 // Sending with a wildcard target origin lets any website receive the message.
-// ADR 0013: `error`, at the OWASP skill's level for wildcard postMessage origins,
-// whose bad example is `postMessage(sensitiveData, '*')` (OSCP-038, High).
+// ADR 0013: `warn`, in `recommended`, as decided with
+// docs/verification/contradictions.md, C-020, although the OWASP skill rates
+// `postMessage(sensitiveData, '*')` High (OSCP-038), which would be `error`.
 export const noPostMessageWildcard = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
@@ -13,7 +14,7 @@ export const noPostMessageWildcard = defineRule({
     if (stringValue(origin) === "*") {
       registerDiagnostic(
         origin ?? node,
-        "error",
+        "warning",
         "Pass postMessage() a specific target origin, never '*'.",
       );
     }

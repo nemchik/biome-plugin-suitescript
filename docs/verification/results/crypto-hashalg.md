@@ -8,6 +8,7 @@
 - **Probe:** [verification/probes/crypto-hashalg.js](../../../verification/probes/crypto-hashalg.js)
 - **Contradictions settled:** C-008
 - **Issue:** [#41](https://github.com/nemchik/biome-plugin-suitescript/issues/41)
+- **Type definitions repo:** [crypto-hashalg](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/crypto-hashalg.md) ran the same probe in a sandbox on 2026.2 (2026-11-14, rerun 2026-11-19) and got the same results
 
 ## Test
 
@@ -78,4 +79,4 @@ define(["N/crypto"], (crypto) => ({
 
 ## Decision
 
-`noWeakHash`'s premise holds: the members exist, so the rule can fire. The code it flags does not even run, so the message could say so. A reworded message and a stronger severity are follow-ups. The type definitions omit two members that exist; the right route is a pull request to that project, once confirmed against Oracle's documentation, which also omits them. C-008 is verified.
+`noWeakHash`'s premise holds: the members exist, so the rule can fire. The code it flags does not even run, so the message could say so. A reworded message and a stronger severity are follow-ups. The type definitions omit two members that exist. No pull request goes to that project: the follow-up was dropped when its maintainer declined scheduled checks there (the type definitions repository's issue 482). Instead the generated data adds `MD5` and `SHA1` to `crypto.HashAlg` through an enum-member gap in `scripts/typings-gaps.ts` that cites C-008, so `noInvalidEnumMember` stops reporting them (#214). C-008 is verified.

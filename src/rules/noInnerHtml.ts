@@ -15,7 +15,7 @@ const SANITIZED = /sanitize|escape|encode|purify/i;
 // noBrowserGlobals.
 // ADR 0013: `error`, at the OWASP skill's level for DOM XSS via innerHTML
 // (OSCP-012, High). Its quick reference rates it Medium (P07); `SKILL.md` outranks
-// it: docs/verification/contradictions.md, C-018 (not testable).
+// it: docs/verification/contradictions.md, C-031 (not testable).
 export const noInnerHtml = defineRule({
   query: ast("JS_ASSIGNMENT_EXPRESSION", "JS_CALL_EXPRESSION"),
   run(node) {

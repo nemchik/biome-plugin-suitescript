@@ -17,9 +17,13 @@ Verify, or mark the claim unverified, whenever you:
 
 An unverified claim stays marked "unverified" in the rule's source comment and in the README until a results page settles it. A contradiction goes in `contradictions.md` with its status, and the rule cites its id (`C-001`).
 
+No rule ships with a platform claim that rests on an unverified contradiction, and 1.0 waits until every such contradiction is verified. A recommendation conflict, where two sources state opposite advice, can't be tested: it is decided by source tier, recorded as "not testable", and can back only a rule in no preset. A code sample that breaks another source's advice is evidence about behavior, not advice, so it is recorded but is not a recommendation conflict (see [Contradictions](../rule-priority.md#contradictions)).
+
 ## For agents
 
 If you can run the test yourself, do. The NetSuite connector can not execute a script, but a **probe** can run in a sandbox through the verification runner: write `verification/probes/<slug>.js` and run `npm run verify -- doctor`, then `npm run verify -- run <slug> --draft` ([`automation.md`](automation.md), [ADR 0007](../adr/0007-agents-run-probes-through-a-sandbox-runner.md), [ADR 0009](../adr/0009-the-verification-tooling-is-a-separate-package.md), [ADR 0010](../adr/0010-suitescript-verify-2-writes-the-runner-role-and-hosts-suitelet-probes.md), [ADR 0011](../adr/0011-suitescript-verify-3-runs-probes-under-execution-roles.md), [#74](https://github.com/nemchik/biome-plugin-suitescript/issues/74)). Setup is mostly the user's (browser login, role, certificate), so when the doctor fails, relay its next step and wait.
+
+Before you write a new probe, check whether the type definitions repository ([typings-suitescript-2.1](https://github.com/headintheclouddev/typings-suitescript-2.1), its `verification/` folder) has already verified the behavior. Cite its results by commit permalink (`blob/<commit sha>/...`), never by a branch, so the citation keeps pointing at what was read. Where its result and ours disagree, rerun or extend ours until it proves the behavior we rely on, and draft an issue for that repository for the maintainer's approval.
 
 Before you write a batch of probes read the installed package's guide (`npm run verify -- guide agents`, then `guide probes` and `guide troubleshooting`, the version this repository pins: they hold the lessons for every project) and "Lessons" in [`automation.md`](automation.md) (repo-specific ones): each probe change costs the user a deploy, and one bad probe can take the whole runner down. If you meet a problem that neither describes, record a repo-specific one in `automation.md` in the same pull request; for one that applies to any project, open a pull request in the [suitescript-verify](https://github.com/nemchik/suitescript-verify) repository and link it. Correct an entry that turns out to be wrong.
 
@@ -92,6 +96,7 @@ Copy this template to `results/<slug>.md` (lowercase, hyphens, for example `util
 - **Script type:** RESTlet (only for a probe; also names it: **Probe:** [verification/probes/<slug>.js](../../../verification/probes/<slug>.js))
 - **Contradictions settled:** C-0NN (or none)
 - **Issue:** #NN (or none)
+- **Type definitions repo:** [<slug>](<commit permalink to its results page>) and what it found (only when that repository verified the same thing)
 
 ## Test
 
@@ -111,5 +116,7 @@ What we decided because of the results, and which rules, comments or docs change
 ```
 
 `npm run verify -- run <slug> --draft` writes this page for a probe, with the version, script, output and date filled in and scrubbed of identifiers. Replace each `TODO(verify)`: `npm test` fails while one is left.
+
+Before you write a probe, read the [type definitions repository's](https://github.com/headintheclouddev/typings-suitescript-2.1) `verification/results/`. When it verified the same thing, link its page from ours by commit permalink (press `y` on GitHub; `npm test` fails on a branch link, which drifts). When its results disagree with ours on runtime behaviour, rerun, adjust or extend our probe until the behaviour we rely on is proven, and draft an issue for that repository that explains the contradiction and proposes a new or updated verification; the maintainer approves it before it is posted.
 
 Then update the contradiction's row in `contradictions.md` (status, results page, decision), and cite the results page in the rule's source comment as `docs/verification/results/<slug>.md`. `npm test` fails when a cited results page or contradiction id does not exist.
