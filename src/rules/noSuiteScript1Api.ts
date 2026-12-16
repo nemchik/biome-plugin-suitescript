@@ -6,6 +6,18 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 // methods" (`.getFieldValue()`, `.setFieldValue()`) and "Old error handling"
 // (`e.getCode()`). Only method names that exist in no 2.1 module are flagged, so a
 // 2.1 method of the same name on another object is never hit.
+//
+// The upgrade skill's references/object-mapping.json maps every method of the 34
+// nlobj* objects to its 2.1 form (a renamed method, a property, or "(no
+// equivalent)"), so a leftover 1.0 call throws a TypeError on the 2.1 object. Of its
+// 259 method names, 192 are declared by no 2.1 object in the type definitions (Tier
+// 2). Only the names below are flagged: each is 1.0-specific (a LineItem, Matrix,
+// Subrecord, SubList, DateTimeValue, Search or field-display term, or an nlobjContext,
+// task or response method with no 2.1 namesake). Names an ordinary object or library
+// may have stay out (getName, getId, getBody, getUser, setTitle, setLabel, append,
+// merge, isDone, addFilter, getColumns and the like), so a project's own helpers are
+// not reported. commit() and cancel() are noSubrecordCommit's, which knows the
+// object is a subrecord. Unverified: no probe has called these on a 2.1 object.
 // ADR 0013: `error`. The skill rates the getters, setters and error methods Medium,
 // but calling a method no 2.1 object has throws a TypeError.
 const GLOBAL_OBJECTS = ["window", "globalThis", "self", "top", "this"];
@@ -40,8 +52,78 @@ const V1_METHODS = new Set([
   "addSubTab",
   "getSubTab",
   "insertSubTab",
+  // nlobjRecord: subrecords, matrix sublists and time-zone date values.
+  "createCurrentLineItemSubrecord",
+  "createSubrecord",
+  "editCurrentLineItemSubrecord",
+  "editSubrecord",
+  "viewCurrentLineItemSubrecord",
+  "viewLineItemSubrecord",
+  "viewSubrecord",
+  "removeCurrentLineItemSubrecord",
+  "findLineItemMatrixValue",
+  "getAllLineItemFields",
+  "getAllLineItems",
+  "getCurrentLineItemDateTimeValue",
+  "getCurrentLineItemMatrixValue",
+  "getLineItemDateTimeValue",
+  "getLineItemMatrixField",
+  "getLineItemMatrixValue",
+  "getMatrixCount",
+  "getMatrixField",
+  "getMatrixValue",
+  "setCurrentLineItemDateTimeValue",
+  "setCurrentLineItemMatrixValue",
+  "setLineItemDateTimeValue",
+  "setMatrixValue",
+  "getDateTimeValue",
+  "setDateTimeValue",
+  // nlobjSearch and nlobjSearchResultSet.
+  "runSearch",
+  "forEachResult",
+  "saveSearch",
+  "deleteSearch",
+  "getSearchType",
+  "getFilterExpression",
+  "setFilterExpression",
+  "setRedirectURLToSearch",
+  "setRedirectURLToSearchResults",
+  // nlobjField, nlobjSubList, nlobjFieldGroup and nlobjAssistant.
+  "setMandatory",
+  "setDisplayType",
+  "setDisplaySize",
+  "setLayoutType",
+  "setBreakType",
+  "setLinkText",
+  "setRichTextHeight",
+  "setRichTextWidth",
+  "setAmountField",
+  "setUniqueField",
+  "setShowBorder",
+  "setSingleColumn",
+  "getAllFieldGroups",
+  "getAllSubLists",
+  // nlobjContext.
+  "getSessionObject",
+  "setSessionObject",
+  "getExecutionContext",
+  "getRoleCenter",
+  "getQueueCount",
+  // nlobjCSVImport, nlobjDuplicateJobRequest, nlobjJobManager and nlobjResponse.
+  "setPrimaryFile",
+  "setLinkedFile",
+  "setMasterSelectionMode",
+  "createJobRequest",
+  "setCDNCacheable",
 ]);
-const V1_ERROR_METHODS = new Set(["getCode", "getDetails", "getStackTrace"]);
+// nlobjError: only reported on a catch parameter, where the object is the error.
+const V1_ERROR_METHODS = new Set([
+  "getCode",
+  "getDetails",
+  "getStackTrace",
+  "getInternalId",
+  "getUserEvent",
+]);
 const V1_NAME = /^(nlapi|nlobj)[A-Z]/;
 
 export const noSuiteScript1Api = defineRule({
