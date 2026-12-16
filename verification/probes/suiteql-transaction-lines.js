@@ -8,15 +8,20 @@
  * does both (C-023).
  *
  * Output is row counts and query times only, never a value or an id:
- * transactions are real records. One `ROWNUM` query picks a few transaction
- * ids, and every other query is filtered to them with `IN (?, ...)`: no
- * `MAX()`, no `COUNT(*)` and no unfiltered scan, since unbounded counts and
- * then a `MAX(id)` bound both timed out at about 45 s (#228). A 30 s budget
- * skips what is left. The counts change with the sandbox's data, so this
- * probe has no expected output; what matters is which queries throw and
- * whether the `mainline` counts add up (one `'T'` row per picked
- * transaction). It declares Find Transaction and view access to the
- * transaction types a sandbox is likely to hold, since SuiteQL returns only
+ * transactions are real records. One small `ROWNUM` query per transaction
+ * type (sales order, invoice, journal) picks a few ids, and every other query
+ * is filtered to them with `IN (?, ...)`: no `MAX()`, no `COUNT(*)` and no
+ * unfiltered scan, since unbounded counts and then a `MAX(id)` bound both
+ * timed out at about 45 s (#228). Picking per type matters for C-023: a
+ * single pick drew one type only, so every grouping returned one row with or
+ * without `BUILTIN.DF()`. The result reports the picks per type (0 for a type
+ * with no records) and how many types they span; a comparison means something
+ * only when that is 2 or more. A 30 s budget skips what is left. The counts
+ * change with the sandbox's data, so this probe has no expected output; what
+ * matters is which queries throw, whether each `BUILTIN.DF()` grouping
+ * returns as many rows as its control, and whether the `mainline` counts add
+ * up (one `'T'` row per picked transaction). It declares Find Transaction and
+ * view access to the transaction types it picks, since SuiteQL returns only
  * rows the role may see.
  *
  * @NApiVersion 2.1
@@ -51,10 +56,12 @@ define(["N/query"], (query) => ({
     }));
     // Unbounded COUNT(*) over transactionline, and then a MAX(id) bound,
     // took longer than the 45 s a permissioned RESTlet probe gets (#228). So
-    // one ROWNUM query picks a few transaction ids, every other query reads
-    // only their rows by id, and a time budget skips what is left rather
-    // than lose the whole result.
-    const pick = 5;
+    // one ROWNUM query per type picks a few transaction ids, every other
+    // query reads only their rows by id, and a time budget skips what is left
+    // rather than lose the whole result. The types are the ones the probe has
+    // VIEW on, so the groupings see more than one type.
+    const types = ["SalesOrd", "CustInvc", "Journal"];
+    const pick = 3;
     const budgetMs = 30000;
     const started = Date.now();
     const timed = (fn) => () => {
@@ -65,20 +72,30 @@ define(["N/query"], (query) => ({
       const value = fn();
       return { ms: Date.now() - at, value };
     };
-    let ids = [];
+    const ids = [];
+    const counts = {};
     t(
       "picked transactions",
       timed(() => {
-        ids = query
-          .runSuiteQL({
-            query: `SELECT t.id AS id FROM transaction t WHERE ROWNUM <= ${pick}`,
-          })
-          .asMappedResults()
-          .map((row) => row.id);
-        return ids.length;
+        for (const type of types) {
+          const found = query
+            .runSuiteQL({
+              params: [type],
+              query: `SELECT t.id AS id FROM transaction t WHERE t.type = ? AND ROWNUM <= ${pick}`,
+            })
+            .asMappedResults()
+            .map((row) => row.id);
+          counts[type] = found.length;
+          ids.push(...found);
+        }
+        return counts;
       }),
     );
     if (ids.length === 0) return result;
+    t(
+      "picked types",
+      timed(() => Object.values(counts).filter((n) => n > 0).length),
+    );
     const inList = `IN (${ids.map(() => "?").join(", ")})`;
     const rows = (sql) =>
       query.runSuiteQL({ params: ids, query: sql }).asMappedResults().length;
