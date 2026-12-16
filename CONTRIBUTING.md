@@ -8,6 +8,8 @@ Good places to start are issues labelled [`good first issue`](https://github.com
 
 You need the Node.js and npm versions in `package.json` `devEngines` (also in `.nvmrc` and `.tool-versions`).
 
+`package.json` `engines.node` follows Oracle's [SuiteCloud CLI for Node.js Installation Prerequisites](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1558708810.html): "SuiteCloud CLI for Node.js requires Node.js version 24 LTS." Change it only when that page changes, and keep `devEngines`, `.nvmrc` and `.tool-versions` inside the range.
+
 ```sh
 npm install
 npm run skills:install   # restores the agent skills and links them for Claude Code; optional unless you use agents

@@ -1,4 +1,4 @@
-// Pure logic shared by the Biome rules and the CLI. No imports from Biome or Node.
+// Pure logic shared by the Biome rules. No imports from Biome or Node.
 import { SCRIPT_TYPES, type ScriptType } from "./script-types.ts";
 
 export const ALL_ENTRY_POINTS = new Set(
