@@ -21,7 +21,7 @@ Flagged when this rule alone is enabled:
 const password = 'hunter2';
 ```
 
-Reported as error: Do not hard-code 'password'; use an API Secret (https.createSecureString) instead of source code. (`secrets.js`, line 2).
+Reported as error: Do not hard-code 'password'; use an API Secret (https.createSecureString) instead of source code. (`secrets.js`, line 3).
 
 ## Rule source
 
