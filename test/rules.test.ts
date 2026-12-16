@@ -37,10 +37,10 @@ test("rules drawn from Oracle's agent skills report what they should", () => {
   const out = lint(ALL, "skills-bad.js");
   for (const msg of [
     "'email' is used but N/email is not loaded",
-    "'log' shadows the global log",
+    "'log' hides the global log",
     "Build SuiteQL with \\? placeholders",
     "'nlapiGetContext' is SuiteScript 1.0",
-    "record.load\\(\\) runs at module scope",
+    "record.load\\(\\) costs governance units",
     "record.load\\(\\) inside a loop",
     "Avoid generator functions",
     "Avoid Symbol.iterator",

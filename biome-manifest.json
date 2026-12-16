@@ -74,7 +74,8 @@
         "noRecordInLoop",
         "noMapReduceSearchResults",
         "noClientLog",
-        "noServerConsole"
+        "noServerConsole",
+        "preferEntryPointInit"
       ],
       "minimal": ["noExtraDeps", "noExtraParams", "noInvalidModules"],
       "recommended": [
@@ -294,6 +295,9 @@
       },
       {
         "noWrongScriptTypeModules": "./dist/rules/noWrongScriptTypeModules.js"
+      },
+      {
+        "preferEntryPointInit": "./dist/rules/preferEntryPointInit.js"
       },
       {
         "preferUtilEach": "./dist/rules/preferUtilEach.js"

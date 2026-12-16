@@ -4,7 +4,9 @@ import { moduleOfReceiver, typingsOf } from "../lib/module-calls.ts";
 // A member the type definitions (Tier 2) do not list for a module enum
 // (`record.Type.CUSTOMR`) evaluates to undefined, which then fails a required
 // option at runtime. The enum's module is resolved from the define() or import
-// binding of the receiver.
+// binding of the receiver. A member that exists at runtime but that the type
+// definitions omit is added by an enum-member gap in scripts/typings-gaps.ts
+// (crypto.HashAlg.MD5 and SHA1, C-008).
 export const noInvalidEnumMember = defineRule({
   query: ast("JS_STATIC_MEMBER_EXPRESSION", { semantic: true }),
   run(node, { model }) {

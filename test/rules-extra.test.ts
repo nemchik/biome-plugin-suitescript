@@ -41,3 +41,43 @@ test("Oracle runtime-failure rules fail the build and the low-confidence styles 
   const warning = lint(rule("noWeakHash"), "r-server.js");
   assert.doesNotMatch(warning, /×.*MD5/);
 });
+
+test("noGlobalShadowing warns that the binding hides the global, without claiming a failure", () => {
+  const out = lint(rule("noGlobalShadowing"), "r-amd.js");
+  assert.match(out, /'log' hides the global log/);
+  assert.doesNotMatch(out, /×/);
+});
+
+/** The diagnostic lines (`×` error, `!` warning) without the code frames around them. */
+const messages = (out: string) =>
+  (out.match(/^ {2}[×!] .*$/gm) ?? []).map((line) => line.trim());
+
+test("noModuleScopeApiCalls fails the build on governed calls and leaves the ones verified to work", () => {
+  const found = messages(
+    lint(rule("noModuleScopeApiCalls"), "r-module-scope.js"),
+  );
+  assert.ok(found.every((line) => line.startsWith("×")));
+  assert.ok(
+    found.includes(
+      "× record.load() costs governance units, which a script does not have at module scope; call it from an entry point.",
+    ),
+  );
+  assert.ok(
+    found.some((line) =>
+      line.startsWith("× getRange() on an N/search object costs"),
+    ),
+  );
+  assert.ok(!found.some((line) => /getCurrentScript|createColumn/.test(line)));
+});
+
+test("preferEntryPointInit warns on the other N/ calls at module scope", () => {
+  assert.deepEqual(
+    messages(lint(rule("preferEntryPointInit"), "r-module-scope.js")),
+    [
+      "! runtime.getCurrentScript() runs at module scope; initialize it lazily from an entry point.",
+      "! search.createColumn() runs at module scope; initialize it lazily from an entry point.",
+      "! search.create() runs at module scope; initialize it lazily from an entry point.",
+      "! cache.getCache() runs at module scope; initialize it lazily from an entry point.",
+    ],
+  );
+});

@@ -31,6 +31,7 @@ export const CASES: [string, string, number][] = [
   ["noUnknownOptions", "r-typings.js", 1],
   ["noPositionalOptions", "r-typings.js", 1],
   ["noInvalidEnumMember", "r-typings.js", 2],
+  ["noInvalidEnumMember", "r-hashalg.js", 1],
   ["noUnknownModuleMember", "r-typings.js", 1],
   ["requireOptions", "r-typings-es.ts", 1],
   ["requireOptions", "r-define-variable.js", 1],
@@ -71,6 +72,9 @@ export const CASES: [string, string, number][] = [
   ["preferUtilExtend", "r-util-library.js", 0],
   ["preferUtilEach", "r-util-library.js", 0],
   ["requireUtilModule", "r-util-library.js", 0],
+  ["noModuleScopeApiCalls", "r-module-scope.js", 5],
+  ["preferEntryPointInit", "r-module-scope.js", 4],
+  ["preferEntryPointInit", "r-factories.js", 2],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

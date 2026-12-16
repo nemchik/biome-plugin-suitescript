@@ -91,6 +91,7 @@ const all = [
   "noMapReduceSearchResults",
   "noClientLog",
   "noServerConsole",
+  "preferEntryPointInit",
 ];
 
 const minimal = ["noExtraDeps", "noExtraParams", "noInvalidModules"];

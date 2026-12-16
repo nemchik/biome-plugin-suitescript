@@ -280,8 +280,11 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noModuleScopeApiCalls: {
     description:
-      "No `N/` API calls while the `define` callback runs; initialize from entry points (calls that only build an object, `createColumn`, `createFilter`, `createSort` and `createSetting`, are skipped)",
-    sources: [safe()],
+      "No `N/` API call that costs governance units while the `define` callback runs (it fails there); call it from an entry point",
+    sources: [
+      safe(),
+      help("SuiteScript 2.1 API Governance", "section_157072844224"),
+    ],
   },
   noMultipleDefine: {
     description: "A script calls `define()` only once",
@@ -419,6 +422,11 @@ export const RULES: Record<string, RuleInfo> = {
       "No client-only module (`N/currentRecord`, `N/ui/dialog`) in a server script, or a server-only one in a client script",
     sources: [help("SuiteScript 2.1 modules", "chapter_4220488571")],
   },
+  preferEntryPointInit: {
+    description:
+      "Initialize lazily from an entry point instead of calling an ungoverned `N/` API while the `define` callback runs (`runtime.getCurrentScript()`, `search.createColumn()`; they work, but the SAFE guide recommends lazy initialization)",
+    sources: [safe()],
+  },
   preferUtilEach: {
     description:
       "Use `util.each` instead of `forEach` on an array literal or `Object.keys/values/entries(o)` (a bare `x.forEach` is skipped: `util.each` does nothing for a `Set` or `Map`)",
@@ -526,6 +534,14 @@ export const TIER_ZERO: Record<string, string[]> = {
 
 /** Rules whose behavior claims rest on a verification (a page in docs/verification/results), by rule name. */
 export const VERIFICATIONS: Record<string, string[]> = {
+  noGlobalShadowing: ["globals-shadowing"],
+  noInvalidEnumMember: ["crypto-hashalg"],
+  noModuleScopeApiCalls: [
+    "module-scope-record-calls",
+    "module-scope-search-call",
+    "module-scope-runtime-calls",
+  ],
+  preferEntryPointInit: ["module-scope-runtime-calls"],
   preferUtilEach: ["util-each"],
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],

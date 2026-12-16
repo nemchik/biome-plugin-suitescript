@@ -170,7 +170,7 @@ export const TYPINGS: Typings = {
         "UTF_8",
       ],
       EncryptionAlg: ["AES"],
-      HashAlg: ["SHA256", "SHA512"],
+      HashAlg: ["MD5", "SHA1", "SHA256", "SHA512"],
       Padding: ["NoPadding", "PKCS5Padding"],
     },
     exports: [

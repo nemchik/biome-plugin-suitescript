@@ -65,4 +65,4 @@ Nothing fails on upload or at runtime. The module parameter simply wins inside t
 
 ## Decision
 
-`noGlobalShadowing` stays: the shadowing is a real hazard, but the platform does not enforce it, so its message should not suggest a failure. Rewording or re-grading it is a follow-up and is not done here.
+`noGlobalShadowing` stays: the shadowing is a real hazard, but the platform does not enforce it, so its message should not suggest a failure. #214 made it a `warn` (the upgrade skill's check #16 is Medium) whose message says the binding hides the global in its scope.

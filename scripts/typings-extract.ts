@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { parseSync } from "oxc-parser";
 import { MODULES } from "../src/lib/modules.ts";
 import type { Alternative, Typings } from "../src/lib/typings.ts";
-import { EXPORT_GAPS, GAPS } from "./typings-gaps.ts";
+import { ENUM_GAPS, EXPORT_GAPS, GAPS } from "./typings-gaps.ts";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const typesDir = join(root, "node_modules/@hitc/netsuite-types/N");
@@ -425,6 +425,15 @@ export function extractTypings(applyGaps = true): Typings {
         );
       }
       entry.exports = [...new Set([...exports, gap.name])].sort();
+    }
+    for (const gap of ENUM_GAPS) {
+      const enums = out[gap.module]?.enums;
+      const members =
+        enums && Object.hasOwn(enums, gap.enum) ? enums[gap.enum] : undefined;
+      if (!enums || !members) {
+        throw new Error(`${gap.module} has no enum ${gap.enum} to add to`);
+      }
+      enums[gap.enum] = [...new Set([...members, ...gap.members])].sort();
     }
   }
   return out;
