@@ -42,8 +42,6 @@ test("rules drawn from Oracle's agent skills report what they should", () => {
     "'nlapiGetContext' is SuiteScript 1.0",
     "record.load\\(\\) costs governance units",
     "record.load\\(\\) inside a loop",
-    "Avoid generator functions",
-    "Avoid Symbol.iterator",
   ]) {
     assert.match(out, new RegExp(msg), msg);
   }

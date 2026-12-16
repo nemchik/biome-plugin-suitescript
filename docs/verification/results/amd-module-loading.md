@@ -399,6 +399,6 @@ Levels per [ADR 0013](../../adr/0013-rule-severity-means-it-breaks-or-it-should-
 
 - `noAmdName` stays `error` and in `recommended`, now verified: the code fails to deploy (entry script) or silently loads `undefined` (library). The name-equals-path case works but is pointless, and the rule's fix removes the name without changing the module.
 - `noModuleExtensions` moves to `warn`: the code works. Its sources are Tier 4 conventions, so it moves from `recommended` to `all` ([Severity and presets](../../rule-priority.md#severity-and-presets)).
-- `noNativeIterators` moves to `warn`: the code works, so the SAFE guide's failure claim loses to the verification. The guide's advice ("use standard array methods instead") stands as a Tier 1 recommendation, so the rule stays in `recommended` until the maintainer decides whether a recommendation whose only stated reason is disproven should be dropped ([Verified facts](../../rule-priority.md#verified-facts)).
+- `noNativeIterators` is dropped. The SAFE guide's advice ("use standard array methods instead") gives one reason, that generators and `Symbol.iterator` fail in GraalJS, and this verification proves it false. A recommendation that rests on a false premise is dropped ([Verified facts](../../rule-priority.md#verified-facts)), so the maintainer removed the rule rather than keep it at `warn`. The probe keeps its iterator cases as the evidence.
 
-Each rule's source comment cites this page.
+The source comments of `noAmdName` and `noModuleExtensions` cite this page.

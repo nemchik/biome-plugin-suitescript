@@ -46,7 +46,6 @@ const recommended = [
   "noSuiteScript1Api",
   "noSubrecordCommit",
   "noModuleScopeApiCalls",
-  "noNativeIterators",
   "noWrongScriptTypeModules",
   "noBrowserGlobals",
   "noInsecureHttpsUrl",
