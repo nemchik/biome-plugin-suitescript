@@ -28,5 +28,7 @@ Reported as error: Missing @NScriptType tag; the returned entry points imply Use
 - Tier 3: [Oracle help: JSDoc tags](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/bridgehead_4387808822.html)
 - Tier 3: [Oracle help: Anatomy of a Script](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510274310.html)
 - Tier 3: [Oracle help: validation errors](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4503568059.html)
+- Tier 4: [acdvs `script-type`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/script-type.ts)
+- Tier 4: [btonasse `script-type`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/script-type.js)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireScriptType"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

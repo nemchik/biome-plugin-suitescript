@@ -307,6 +307,8 @@ export const RULES: Record<string, RuleInfo> = {
     sources: [
       upgrade(),
       help("Transitioning To SuiteScript 2.1", "article_7161922360"),
+      acdvs("api-version"),
+      btonasse("api-version"),
     ],
   },
   noPositionalOptions: {
@@ -480,6 +482,8 @@ export const RULES: Record<string, RuleInfo> = {
       upgrade(),
       help("JSDoc tags", "bridgehead_4387808822"),
       help("validation errors", "section_4503568059"),
+      acdvs("api-version"),
+      btonasse("api-version"),
     ],
   },
   requireClientValidateReturn: {
@@ -530,6 +534,8 @@ export const RULES: Record<string, RuleInfo> = {
       help("JSDoc tags", "bridgehead_4387808822"),
       help("Anatomy of a Script", "section_1510274310"),
       help("validation errors", "section_4503568059"),
+      acdvs("script-type"),
+      btonasse("script-type"),
     ],
   },
   requireServerResponseOptions: {

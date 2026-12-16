@@ -33,8 +33,8 @@ The script type deduced from which entry points a module returns, used only when
 _Avoid_: Detected type
 
 **Tag check**:
-The CLI validation of `@NApiVersion` and `@NScriptType` comment tags, which no Biome rule can read.
-_Avoid_: Tag rule
+The validation of the `@NApiVersion` and `@NScriptType` comment tags, done by rules (`requireApiVersion`, `noOldApiVersion`, `requireScriptType`) since the CLI was retired.
+_Avoid_: Tag checker (the retired CLI)
 
 **Script source**:
 A file a consumer authors that ends up in the NetSuite file cabinet, either as-is or after transpiling. Build outputs are not script sources.
@@ -46,7 +46,7 @@ _Avoid_: Rule level, rule weight
 
 **Verification**:
 A test run in a NetSuite account to confirm what the platform really does, documented with the script, the NetSuite version, the results and the decision it led to. It is evidence, not a source tier: it overrides a source's claim about platform behavior, but not a recommendation.
-_Avoid_: Check (a check is what a rule or the CLI does), validation
+_Avoid_: Check (a check is what a rule does), validation
 
 **Probe**:
 A version-controlled script module that exercises one platform behavior and returns what happened as data. It cites the contradictions or rules it verifies, and each has a results page. It belongs to this repository or to a downstream project.
