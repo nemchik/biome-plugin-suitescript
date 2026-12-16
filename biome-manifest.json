@@ -78,6 +78,8 @@
         "noServerPromiseUnsupported",
         "noSuiteScript21OnlyModule",
         "noModernSyntaxInSuiteScript20",
+        "noDeprecatedMember",
+        "requireArrayOption",
         "moduleVars",
         "logRequireTitle",
         "logRequireDetails",
@@ -157,7 +159,9 @@
         "noToSource",
         "noServerPromiseUnsupported",
         "noSuiteScript21OnlyModule",
-        "noModernSyntaxInSuiteScript20"
+        "noModernSyntaxInSuiteScript20",
+        "noDeprecatedMember",
+        "requireArrayOption"
       ]
     },
     "rules": [
@@ -196,6 +200,9 @@
       },
       {
         "noConflictingClientScriptProps": "./dist/rules/noConflictingClientScriptProps.js"
+      },
+      {
+        "noDeprecatedMember": "./dist/rules/noDeprecatedMember.js"
       },
       {
         "noDynamicRequire": "./dist/rules/noDynamicRequire.js"
@@ -394,6 +401,9 @@
       },
       {
         "requireApiVersion21": "./dist/rules/requireApiVersion21.js"
+      },
+      {
+        "requireArrayOption": "./dist/rules/requireArrayOption.js"
       },
       {
         "requireClientValidateReturn": "./dist/rules/requireClientValidateReturn.js"

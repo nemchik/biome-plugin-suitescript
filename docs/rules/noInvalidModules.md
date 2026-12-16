@@ -7,7 +7,7 @@
 
 # `noInvalidModules`
 
-Unknown `N/...` modules.
+Unknown `N/...` modules, and a runtime load of `N/types`, which exists only in the type definitions (unverified).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all
@@ -24,6 +24,7 @@ Reported as error: Invalid NetSuite module 'N/bogus'. (`bad.js`, line 1).
 
 ## Rule source
 
+- Tier 2: [headintheclouddev `N/types`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/types.d.ts)
 - Tier 4: [acdvs `no-invalid-modules`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/no-invalid-modules.ts)
 - Tier 4: [btonasse `no-invalid-modules`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/no-invalid-modules.js)
 

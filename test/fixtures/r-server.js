@@ -57,6 +57,10 @@ define(['N/https', 'N/crypto', 'N/query', 'N/search', 'N/auth', 'N/ui/serverWidg
 		});
 		search.run().each((r) => ids.push(r.id));
 		search.run().each(() => true);
+		search.run().each.promise((r) => {
+			ids.push(r.id);
+		});
+		search.run().each.promise(() => true);
 		file.isOnline = true;
 		const options = { isOnline: false };
 		const other = { isOnline: true };

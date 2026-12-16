@@ -331,6 +331,16 @@ export const TYPINGS: Typings = {
     },
   },
   "N/documentCapture": {
+    deprecated: {
+      getRemainingFreeUsage:
+        "As of 2026.2, use llm.getRemainingUsage() from the N/llm module instead, which returns the number of AI Units remaining. This method remains available for compatibility and calls llm.getRemainingUsage().",
+    },
+    deprecatedOptions: {
+      documentToStructure: {
+        ociConfig:
+          "As of 2026.2, the ociConfig object is no longer supported for SuiteScript AI APIs. Providing it doesn't generate an error, but the values are ignored.",
+      },
+    },
     enums: {
       DocumentType: [
         "BANK_STATEMENT",
@@ -1320,6 +1330,12 @@ export const TYPINGS: Typings = {
     },
   },
   "N/https": {
+    deprecatedOptions: {
+      requestSuitelet: {
+        external:
+          "The options.external parameter was removed in NetSuite 2024.1. https.requestSuitelet(options) can only call internal Suitelets in trusted contexts for authenticated users.",
+      },
+    },
     enums: {
       CacheDuration: ["LONG", "MEDIUM", "SHORT", "UNIQUE"],
       Encoding: [
@@ -1476,6 +1492,50 @@ export const TYPINGS: Typings = {
     },
   },
   "N/llm": {
+    deprecated: {
+      getRemainingFreeEmbedUsage:
+        "As of 2026.2, use llm.getRemainingUsage() instead. Embed usage is no longer tracked separately. This method remains available for compatibility and calls llm.getRemainingUsage().",
+      getRemainingFreeUsage:
+        "As of 2026.2, use llm.getRemainingUsage() instead. This method remains available for compatibility and calls llm.getRemainingUsage().",
+    },
+    deprecatedOptions: {
+      chat: {
+        ociConfig:
+          "As of 2026.2, the ociConfig object is no longer supported for SuiteScript AI APIs. Providing it doesn't generate an error, but the values are ignored.",
+      },
+      chatStreamed: {
+        ociConfig:
+          "As of 2026.2, the ociConfig object is no longer supported for SuiteScript AI APIs. Providing it doesn't generate an error, but the values are ignored.",
+      },
+      embed: {
+        ociConfig:
+          "As of 2026.2, the ociConfig object is no longer supported for SuiteScript AI APIs. Providing it doesn't generate an error, but the values are ignored.",
+      },
+      evaluatePrompt: {
+        ociConfig:
+          "As of 2026.2, the ociConfig object is no longer supported for SuiteScript AI APIs. Providing it doesn't generate an error, but the values are ignored.",
+      },
+      evaluatePromptStreamed: {
+        ociConfig:
+          "As of 2026.2, the ociConfig object is no longer supported for SuiteScript AI APIs. Providing it doesn't generate an error, but the values are ignored.",
+      },
+      executePrompt: {
+        ociConfig:
+          "As of 2026.2, the ociConfig object is no longer supported for SuiteScript AI APIs. Providing it doesn't generate an error, but the values are ignored.",
+      },
+      executePromptStreamed: {
+        ociConfig:
+          "As of 2026.2, the ociConfig object is no longer supported for SuiteScript AI APIs. Providing it doesn't generate an error, but the values are ignored.",
+      },
+      generateText: {
+        ociConfig:
+          "As of 2026.2, the ociConfig object is no longer supported for SuiteScript AI APIs. Providing it doesn't generate an error, but the values are ignored.",
+      },
+      generateTextStreamed: {
+        ociConfig:
+          "As of 2026.2, the ociConfig object is no longer supported for SuiteScript AI APIs. Providing it doesn't generate an error, but the values are ignored.",
+      },
+    },
     enums: {},
     exports: [
       "ChatRole",
@@ -3789,6 +3849,10 @@ export const TYPINGS: Typings = {
     },
   },
   "N/sso": {
+    deprecated: {
+      generateSuiteSignOnToken:
+        "As of NetSuite 2025.1, the SuiteSignOn feature and the N/sso module are no longer supported.",
+    },
     enums: {},
     exports: ["generateSuiteSignOnToken"],
     functions: {
@@ -3815,6 +3879,14 @@ export const TYPINGS: Typings = {
     },
   },
   "N/task": {
+    deprecatedOptions: {
+      create: {
+        addInboundDependency:
+          "Oracle does not document an addInboundDependency option for task.create(options). Use DocumentCaptureTask.addInboundDependency(options) on the created task instead.",
+        ociConfig:
+          "This object is no longer supported. Any values specified in this object are ignored.",
+      },
+    },
     enums: {
       DedupeEntityType: [
         "CONTACT",
@@ -4245,6 +4317,23 @@ export const TYPINGS: Typings = {
     },
   },
   "N/workbook": {
+    deprecated: {
+      createDimensionSort:
+        "Oracle's N/workbook documentation no longer includes this method (its help page was removed). Use workbook.createSortByDataDimensionItem(options) instead.",
+      createMeasure:
+        "Oracle's N/workbook documentation no longer includes this method (its help page was removed). Use workbook.createDataMeasure(options) or workbook.createCalculatedMeasure(options) instead.",
+      createMeasureSort:
+        "Oracle's N/workbook documentation no longer includes this method (its help page was removed). Use workbook.createSortByMeasure(options) instead.",
+    },
+    deprecatedOptions: {
+      createCalculatedMeasure: {
+        name: "Not a documented parameter of workbook.createCalculatedMeasure(options).",
+        pivotDefinitions:
+          "Not a documented parameter of workbook.createCalculatedMeasure(options).",
+        tableDefinitions:
+          "Not a documented parameter of workbook.createCalculatedMeasure(options).",
+      },
+    },
     enums: {},
     exports: [
       "Aggregation",

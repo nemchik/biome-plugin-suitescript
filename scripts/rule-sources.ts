@@ -85,6 +85,15 @@ const skill = (label: string, name: string, path = "SKILL.md"): Source => ({
   tier: 1,
   url: `${SKILLS}${name}/${path}`,
 });
+/** The type definitions repository's verifications, at the commit they were compared at (#224). */
+const TYPINGS_RESULTS =
+  "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/";
+/** A results page in the type definitions repository: runtime evidence behind a typing. */
+const typingsResult = (page: string): Source => ({
+  label: `headintheclouddev verification \`${page}\``,
+  tier: 2,
+  url: `${TYPINGS_RESULTS}${page}.md`,
+});
 /** The whole N/ directory, for rules generated from every module's declarations. */
 const typingsDirectory = (): Source => ({
   label: "headintheclouddev `N/*`",
@@ -170,6 +179,11 @@ export const RULES: Record<string, RuleInfo> = {
     description:
       "Do not set both `clientScriptFileId` and `clientScriptModulePath` on a form",
     sources: [help("Form.clientScriptModulePath", "section_4625445350")],
+  },
+  noDeprecatedMember: {
+    description:
+      "No module member or option the type definitions tag `@deprecated` (`error` for `https.requestSuitelet({ external })`, which throws; the rest unverified)",
+    sources: [typingsDirectory()],
   },
   noDynamicRequire: {
     description:
@@ -288,8 +302,13 @@ export const RULES: Record<string, RuleInfo> = {
     sources: [help("Invalid JSON Parsing", "subsect_158755281853")],
   },
   noInvalidModules: {
-    description: "Unknown `N/...` modules",
-    sources: [acdvs("no-invalid-modules"), btonasse("no-invalid-modules")],
+    description:
+      "Unknown `N/...` modules, and a runtime load of `N/types`, which exists only in the type definitions (unverified)",
+    sources: [
+      typings("types"),
+      acdvs("no-invalid-modules"),
+      btonasse("no-invalid-modules"),
+    ],
   },
   noLocationHeader: {
     description: "No `Location` header built from a variable; use `N/redirect`",
@@ -602,6 +621,16 @@ export const RULES: Record<string, RuleInfo> = {
       "Oracle makes `@NApiVersion` optional on custom modules; turn it on to require 2.1 everywhere before 2028.2",
     sources: [help("JSDoc tags", "bridgehead_4387808822")],
   },
+  requireArrayOption: {
+    description:
+      "`email.send` `cc`/`bcc` and `recordView.viewItems` `fields` are arrays, not a single value (it throws)",
+    sources: [
+      typings("email"),
+      typings("commerce/recordView"),
+      typingsResult("email-send-recipients"),
+      typingsResult("commerce-recordview"),
+    ],
+  },
   requireClientValidateReturn: {
     description:
       "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged), and `saveRecord` is not `async` (NetSuite treats the promise as true, verified)",
@@ -627,8 +656,8 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireEachReturn: {
     description:
-      "A `.run().each` or `.iterator().each` callback returns a value (`true` to continue)",
-    sources: [upgrade(), learning()],
+      "A `.run().each` or `.iterator().each` callback, or its `.each.promise` form, returns a value (`true` to continue)",
+    sources: [upgrade(), learning(), typingsResult("server-promise-apis")],
   },
   requireLogModule: {
     description:
@@ -724,6 +753,7 @@ export const TIER_ZERO: Record<string, string[]> = {
 
 /** Rules whose behavior claims rest on a verification (a page in docs/verification/results), by rule name. */
 export const VERIFICATIONS: Record<string, string[]> = {
+  noDeprecatedMember: ["https-request-suitelet"],
   noGlobalShadowing: ["globals-shadowing"],
   noInvalidEnumMember: ["crypto-hashalg"],
   noModuleScopeApiCalls: [

@@ -7,7 +7,7 @@
 
 # `requireEachReturn`
 
-A `.run().each` or `.iterator().each` callback returns a value (`true` to continue).
+A `.run().each` or `.iterator().each` callback, or its `.each.promise` form, returns a value (`true` to continue).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -26,5 +26,6 @@ Reported as error: The each() callback must return true to continue to the next 
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/SKILL.md)
 - Tier 1: [learning skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-learning/SKILL.md)
+- Tier 2: [headintheclouddev verification `server-promise-apis`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/server-promise-apis.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireEachReturn"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

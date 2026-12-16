@@ -128,3 +128,20 @@ test("requireScriptType fails the build and says what is wrong with the tag", ()
     /Invalid @NScriptType value 'SuiteletScript'/,
   );
 });
+
+test("noDeprecatedMember fails the build only on the verified failure, requestSuitelet's external", () => {
+  const out = lint(rule("noDeprecatedMember"), "noDeprecatedMember.js");
+  const errors = out
+    .match(/^\s*× .*$/gm)
+    ?.filter((l) => !/Some errors/.test(l));
+  assert.equal(errors?.length, 2);
+  for (const line of errors ?? []) assert.match(line, /'external'/);
+  assert.equal(out.match(/^\s*! /gm)?.length, 7);
+});
+
+test("requireArrayOption fails the build", () => {
+  assert.match(
+    lint(rule("requireArrayOption"), "requireArrayOption.js"),
+    /× email\.send\(\) throws unless 'cc' is an array/,
+  );
+});

@@ -92,6 +92,8 @@ const recommended = [
   "noServerPromiseUnsupported",
   "noSuiteScript21OnlyModule",
   "noModernSyntaxInSuiteScript20",
+  "noDeprecatedMember",
+  "requireArrayOption",
 ];
 
 const all = [
