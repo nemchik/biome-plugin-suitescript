@@ -134,6 +134,22 @@ export const CASES: [string, string, number][] = [
   ["requireScriptType", "tags-bad.js", 0],
   ["requireScriptType", "factory-callback.js", 0],
   ["requireScriptType", "lib.ts", 0],
+  ["noErrorStringify", "noErrorStringify.js", 3],
+  ["noErrorStringify", "noErrorStringify-client.js", 0],
+  ["noInvalidJsonLiteral", "noInvalidJsonLiteral.js", 4],
+  ["noToSource", "noToSource.js", 2],
+  ["noToSource", "noToSource-client.js", 0],
+  ["noToSource", "noToSource-library.js", 1],
+  ["noServerPromiseUnsupported", "noServerPromiseUnsupported.js", 3],
+  ["noServerPromiseUnsupported", "noServerPromiseUnsupported-client.js", 0],
+  ["noServerPromiseUnsupported", "noServerPromiseUnsupported-library.js", 0],
+  ["noSuiteScript21OnlyModule", "noSuiteScript21OnlyModule.js", 6],
+  ["noSuiteScript21OnlyModule", "noSuiteScript21OnlyModule-2x.js", 1],
+  ["noSuiteScript21OnlyModule", "noSuiteScript21OnlyModule-client.js", 0],
+  ["noSuiteScript21OnlyModule", "noSuiteScript21OnlyModule-21.js", 0],
+  ["noModernSyntaxInSuiteScript20", "noModernSyntaxInSuiteScript20.js", 18],
+  ["noModernSyntaxInSuiteScript20", "noModernSyntaxInSuiteScript20-ok.js", 0],
+  ["noModernSyntaxInSuiteScript20", "noModernSyntaxInSuiteScript20-21.js", 0],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

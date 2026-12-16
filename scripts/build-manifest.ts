@@ -83,6 +83,12 @@ const recommended = [
   "noUntaggedSuiteScript1",
   "noErrorInstanceof",
   "requireScriptType",
+  "noErrorStringify",
+  "noInvalidJsonLiteral",
+  "noToSource",
+  "noServerPromiseUnsupported",
+  "noSuiteScript21OnlyModule",
+  "noModernSyntaxInSuiteScript20",
 ];
 
 const all = [

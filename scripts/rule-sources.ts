@@ -209,6 +209,11 @@ export const RULES: Record<string, RuleInfo> = {
       },
     ],
   },
+  noErrorStringify: {
+    description:
+      "No `JSON.stringify` of an `Error` created with a message (`new Error('x')`): SuiteScript 2.1 drops the non-enumerable `message`",
+    sources: [help("Error Object Properties", "subsect_158755291553")],
+  },
   noExtraDeps: {
     description:
       "More dependencies than callback parameters (the extra modules load but are unused)",
@@ -277,6 +282,11 @@ export const RULES: Record<string, RuleInfo> = {
       "A member of a module enum (`record.Type.CUSTOMR`) is one the type definitions list",
     sources: [typingsDirectory()],
   },
+  noInvalidJsonLiteral: {
+    description:
+      "A literal passed to `JSON.parse` is valid JSON (SuiteScript 2.1 throws on a trailing comma that 2.0 accepted)",
+    sources: [help("Invalid JSON Parsing", "subsect_158755281853")],
+  },
   noInvalidModules: {
     description: "Unknown `N/...` modules",
     sources: [acdvs("no-invalid-modules"), btonasse("no-invalid-modules")],
@@ -306,6 +316,20 @@ export const RULES: Record<string, RuleInfo> = {
     description:
       "A module used (`record.load()`) must be loaded in `define`/`import` (`log` and `util` are globals)",
     sources: [upgrade(), learning()],
+  },
+  noModernSyntaxInSuiteScript20: {
+    description:
+      "No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, destructuring, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: it fails upload (`const` is not reported, C-026)",
+    sources: [
+      upgrade(
+        "upgrade skill (conversion guide)",
+        "references/conversion-guide.md",
+      ),
+      help(
+        "Enabling SuiteScript 2.1 at the Account Level",
+        "section_157960966997",
+      ),
+    ],
   },
   noModuleExtensions: {
     description: "No `.js` in `define` dependency names (fixable)",
@@ -400,6 +424,13 @@ export const RULES: Record<string, RuleInfo> = {
       "`console` output goes nowhere in server scripts; use `log.*` (`console` is for client scripts, so Biome's native `noConsole`, which cannot tell them apart, does not fit alongside this rule)",
     sources: [safe("SAFE guide", "quick-reference.md")],
   },
+  noServerPromiseUnsupported: {
+    description:
+      "No `.promise()` in a server script on a module other than `N/dataStore`, `N/http`, `N/https`, `N/llm`, `N/query`, `N/search` and `N/transaction`",
+    sources: [
+      help("Promises in SuiteScript 2.1 Server Scripts", "subsect_24165317531"),
+    ],
+  },
   noStackInResponse: {
     description: "No `.stack` inside `response.write`/`writeLine` arguments",
     optIn:
@@ -442,6 +473,15 @@ export const RULES: Record<string, RuleInfo> = {
       upgrade(),
       upgrade("upgrade skill object mapping", "references/object-mapping.json"),
     ],
+  },
+  noSuiteScript21OnlyModule: {
+    description:
+      "No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in server scripts) in a file tagged `@NApiVersion` 2.0 or 2.x",
+    sources: [help("SuiteScript 2.1 Modules", "chapter_4220488571")],
+  },
+  noToSource: {
+    description: "No `toSource()`: it throws in SuiteScript 2.1 server scripts",
+    sources: [help("The toSource Method", "subsect_159526567170")],
   },
   noUnknownModuleMember: {
     description:
@@ -630,6 +670,7 @@ export const TIER_ZERO: Record<string, string[]> = {
   noMissingModules: [
     "0006-suitescript-globals-have-two-opposite-loading-styles",
   ],
+  noModernSyntaxInSuiteScript20: ["0004-assume-suitescript-2-1-only"],
   noOldApiVersion: [
     "0004-assume-suitescript-2-1-only",
     "0013-rule-severity-means-it-breaks-or-it-should-not-be-done",
@@ -639,6 +680,7 @@ export const TIER_ZERO: Record<string, string[]> = {
   noStackInResponse: ["0005-guessing-rules-are-in-no-preset"],
   noSuiteQLSelectStar: ["0005-guessing-rules-are-in-no-preset"],
   noSuiteQLSystemNoteJoin: ["0005-guessing-rules-are-in-no-preset"],
+  noSuiteScript21OnlyModule: ["0004-assume-suitescript-2-1-only"],
   noUntaggedSuiteScript1: [
     "0004-assume-suitescript-2-1-only",
     "0013-rule-severity-means-it-breaks-or-it-should-not-be-done",
