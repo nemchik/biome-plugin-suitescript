@@ -93,6 +93,10 @@ const all = [
   "noMapReduceSearchResults",
   "noClientLog",
   "noServerConsole",
+  "noHardcodedInternalIds",
+  "noHardcodedAccountUrls",
+  "preferLookupFields",
+  "preferSubmitFields",
 ];
 
 const minimal = ["noExtraDeps", "noExtraParams", "noInvalidModules"];

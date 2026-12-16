@@ -76,7 +76,11 @@
         "noRecordInLoop",
         "noMapReduceSearchResults",
         "noClientLog",
-        "noServerConsole"
+        "noServerConsole",
+        "noHardcodedInternalIds",
+        "noHardcodedAccountUrls",
+        "preferLookupFields",
+        "preferSubmitFields"
       ],
       "minimal": ["noExtraDeps", "noExtraParams", "noInvalidModules"],
       "recommended": [
@@ -186,7 +190,13 @@
         "noGlobalShadowing": "./dist/rules/noGlobalShadowing.js"
       },
       {
+        "noHardcodedAccountUrls": "./dist/rules/noHardcodedAccountUrls.js"
+      },
+      {
         "noHardcodedAuthPasswords": "./dist/rules/noHardcodedAuthPasswords.js"
+      },
+      {
+        "noHardcodedInternalIds": "./dist/rules/noHardcodedInternalIds.js"
       },
       {
         "noHardcodedSecrets": "./dist/rules/noHardcodedSecrets.js"
@@ -301,6 +311,12 @@
       },
       {
         "noWrongScriptTypeModules": "./dist/rules/noWrongScriptTypeModules.js"
+      },
+      {
+        "preferLookupFields": "./dist/rules/preferLookupFields.js"
+      },
+      {
+        "preferSubmitFields": "./dist/rules/preferSubmitFields.js"
       },
       {
         "preferUtilEach": "./dist/rules/preferUtilEach.js"

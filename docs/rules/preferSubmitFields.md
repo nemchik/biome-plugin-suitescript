@@ -1,0 +1,29 @@
+<!--
+  This page is generated. Do not edit it by hand: manual edits will be rejected.
+  To change it, edit the rule's entry in scripts/rule-sources.ts (description, sources,
+  opt-in reason) or the fixture and cases in test/cases.ts, then run `npm run build`
+  and `npm run docs` and commit the result. See docs/rule-priority.md.
+-->
+
+# `preferSubmitFields`
+
+A `record.load` followed only by body-field `setValue` and `save` should be `record.submitFields`.
+
+- **Severity:** warn
+- **Presets:** all
+
+## Example
+
+Flagged when this rule alone is enabled:
+
+```js
+const customer = record.load({ id: customerId, type: "customer" });
+```
+
+Reported as warning: This record is loaded only to set body fields and save; record.submitFields() does that for less governance. (`preferSubmitFields.js`, line 8).
+
+## Rule source
+
+- Tier 1: [SAFE guide, governance best practices](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
+
+Enable it with `"plugins": ["biome-plugin-suitescript/preferSubmitFields"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
