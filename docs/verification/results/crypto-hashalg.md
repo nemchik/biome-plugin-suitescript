@@ -78,4 +78,4 @@ define(["N/crypto"], (crypto) => ({
 
 ## Decision
 
-`noWeakHash`'s premise holds: the members exist, so the rule can fire. The code it flags does not even run, so the message could say so. A reworded message and a stronger severity are follow-ups. The type definitions omit two members that exist; the right route is a pull request to that project, once confirmed against Oracle's documentation, which also omits them. C-008 is verified.
+`noWeakHash`'s premise holds: the members exist, so the rule can fire. The code it flags does not even run, so the message could say so. A reworded message and a stronger severity are follow-ups. The type definitions omit two members that exist. No pull request goes to that project: the follow-up was dropped when its maintainer declined scheduled checks there (the type definitions repository's issue 482). Instead the generated data adds `MD5` and `SHA1` to `crypto.HashAlg` through an enum-member gap in `scripts/typings-gaps.ts` that cites C-008, so `noInvalidEnumMember` stops reporting them (#214). C-008 is verified.
