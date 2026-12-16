@@ -65,6 +65,12 @@
         "requireOrderByForPagedSuiteQL",
         "requireApiVersion",
         "noOldApiVersion",
+        "noErrorStringify",
+        "noInvalidJsonLiteral",
+        "noToSource",
+        "noServerPromiseUnsupported",
+        "noSuiteScript21OnlyModule",
+        "noModernSyntaxInSuiteScript20",
         "logRequireDetails",
         "noUnknownOptions",
         "noInvalidEnumMember",
@@ -127,7 +133,13 @@
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
         "requireApiVersion",
-        "noOldApiVersion"
+        "noOldApiVersion",
+        "noErrorStringify",
+        "noInvalidJsonLiteral",
+        "noToSource",
+        "noServerPromiseUnsupported",
+        "noSuiteScript21OnlyModule",
+        "noModernSyntaxInSuiteScript20"
       ]
     },
     "rules": [
@@ -177,6 +189,9 @@
         "noEmptyEntryPoints": "./dist/rules/noEmptyEntryPoints.js"
       },
       {
+        "noErrorStringify": "./dist/rules/noErrorStringify.js"
+      },
+      {
         "noExtraDeps": "./dist/rules/noExtraDeps.js"
       },
       {
@@ -210,6 +225,9 @@
         "noInvalidEnumMember": "./dist/rules/noInvalidEnumMember.js"
       },
       {
+        "noInvalidJsonLiteral": "./dist/rules/noInvalidJsonLiteral.js"
+      },
+      {
         "noInvalidModules": "./dist/rules/noInvalidModules.js"
       },
       {
@@ -223,6 +241,9 @@
       },
       {
         "noMissingModules": "./dist/rules/noMissingModules.js"
+      },
+      {
+        "noModernSyntaxInSuiteScript20": "./dist/rules/noModernSyntaxInSuiteScript20.js"
       },
       {
         "noModuleExtensions": "./dist/rules/noModuleExtensions.grit"
@@ -267,6 +288,9 @@
         "noServerConsole": "./dist/rules/noServerConsole.js"
       },
       {
+        "noServerPromiseUnsupported": "./dist/rules/noServerPromiseUnsupported.js"
+      },
+      {
         "noStackInResponse": "./dist/rules/noStackInResponse.js"
       },
       {
@@ -280,6 +304,12 @@
       },
       {
         "noSuiteScript1Api": "./dist/rules/noSuiteScript1Api.js"
+      },
+      {
+        "noSuiteScript21OnlyModule": "./dist/rules/noSuiteScript21OnlyModule.js"
+      },
+      {
+        "noToSource": "./dist/rules/noToSource.js"
       },
       {
         "noUnknownModuleMember": "./dist/rules/noUnknownModuleMember.js"

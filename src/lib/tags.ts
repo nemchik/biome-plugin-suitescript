@@ -102,3 +102,15 @@ export function impliesScriptType(root: AnyJsAstNode): boolean {
   }
   return false;
 }
+
+/**
+ * The `@NApiVersion` tag when it says 2.0 or 2.x (`2.X` counts as `2.x`): a file
+ * NetSuite validates with SuiteScript 2.0 rules on upload.
+ */
+export function suiteScript20Tag(
+  comments: readonly TriviaPiece[],
+): Tag | undefined {
+  const tag = findTag(comments, "NApiVersion");
+  const value = tag?.value?.toLowerCase();
+  return value === "2.0" || value === "2.x" ? tag : undefined;
+}
