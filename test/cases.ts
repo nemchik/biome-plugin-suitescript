@@ -71,6 +71,10 @@ export const CASES: [string, string, number][] = [
   ["preferUtilExtend", "r-util-library.js", 0],
   ["preferUtilEach", "r-util-library.js", 0],
   ["requireUtilModule", "r-util-library.js", 0],
+  ["noOneBasedSublistLoop", "noOneBasedSublistLoop.js", 3],
+  ["noFindLineGreaterThanZero", "noFindLineGreaterThanZero.js", 6],
+  ["preferUserEventTypeEnum", "preferUserEventTypeEnum.js", 5],
+  ["preferUserEventTypeEnum", "preferUserEventTypeEnum-client.js", 0],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

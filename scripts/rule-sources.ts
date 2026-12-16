@@ -194,6 +194,14 @@ export const RULES: Record<string, RuleInfo> = {
       "More callback parameters than dependencies (the extra parameters are always `undefined`)",
     sources: [btonasse("no-extra-modules"), amd("no-extra-params")],
   },
+  noFindLineGreaterThanZero: {
+    description:
+      "No `findSublistLineWithValue()` result compared with `> 0` (it returns 0 for the first line and -1 when not found)",
+    sources: [
+      upgrade("upgrade skill", "references/conversion-guide.md"),
+      help("Record.findSublistLineWithValue", "section_4273157398"),
+    ],
+  },
   noGlobalShadowing: {
     description:
       "No variable named `log` or `util` other than the N/log, N/util module itself",
@@ -293,6 +301,14 @@ export const RULES: Record<string, RuleInfo> = {
   noNativeIterators: {
     description: "No generator functions or `Symbol.iterator` (GraalJS)",
     sources: [safe()],
+  },
+  noOneBasedSublistLoop: {
+    description:
+      "No sublist loop from 1 to `<=` the line count that passes the counter as `line` (lines are 0-based)",
+    sources: [
+      upgrade("upgrade skill", "references/breaking-changes.md"),
+      help("Record.findSublistLineWithValue", "section_4273157398"),
+    ],
   },
   noPositionalOptions: {
     description:
@@ -418,6 +434,11 @@ export const RULES: Record<string, RuleInfo> = {
     description:
       "No client-only module (`N/currentRecord`, `N/ui/dialog`) in a server script, or a server-only one in a client script",
     sources: [help("SuiteScript 2.1 modules", "chapter_4220488571")],
+  },
+  preferUserEventTypeEnum: {
+    description:
+      "Compare a user event's `context.type` with `context.UserEventType` members, not string literals",
+    sources: [upgrade(), help("context.UserEventType", "section_4407992596")],
   },
   preferUtilEach: {
     description:

@@ -63,6 +63,8 @@
         "noHardcodedAuthPasswords",
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
+        "noOneBasedSublistLoop",
+        "noFindLineGreaterThanZero",
         "logRequireDetails",
         "noUnknownOptions",
         "noInvalidEnumMember",
@@ -74,7 +76,8 @@
         "noRecordInLoop",
         "noMapReduceSearchResults",
         "noClientLog",
-        "noServerConsole"
+        "noServerConsole",
+        "preferUserEventTypeEnum"
       ],
       "minimal": ["noExtraDeps", "noExtraParams", "noInvalidModules"],
       "recommended": [
@@ -123,7 +126,9 @@
         "noUnsupportedServerWidgetFieldType",
         "noHardcodedAuthPasswords",
         "noSecretKeyGuidAndSecret",
-        "requireOrderByForPagedSuiteQL"
+        "requireOrderByForPagedSuiteQL",
+        "noOneBasedSublistLoop",
+        "noFindLineGreaterThanZero"
       ]
     },
     "rules": [
@@ -179,6 +184,9 @@
         "noExtraParams": "./dist/rules/noExtraParams.js"
       },
       {
+        "noFindLineGreaterThanZero": "./dist/rules/noFindLineGreaterThanZero.js"
+      },
+      {
         "noGlobalShadowing": "./dist/rules/noGlobalShadowing.js"
       },
       {
@@ -231,6 +239,9 @@
       },
       {
         "noNativeIterators": "./dist/rules/noNativeIterators.js"
+      },
+      {
+        "noOneBasedSublistLoop": "./dist/rules/noOneBasedSublistLoop.js"
       },
       {
         "noPositionalOptions": "./dist/rules/noPositionalOptions.js"
@@ -294,6 +305,9 @@
       },
       {
         "noWrongScriptTypeModules": "./dist/rules/noWrongScriptTypeModules.js"
+      },
+      {
+        "preferUserEventTypeEnum": "./dist/rules/preferUserEventTypeEnum.js"
       },
       {
         "preferUtilEach": "./dist/rules/preferUtilEach.js"
