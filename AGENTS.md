@@ -18,6 +18,8 @@ ask-matt maps how the skills chain. It is user-invoked, so the agent reads it as
 
 Before `/implement`, `/implement-spec` or `/pr`, run `git fetch` and `git log --oneline HEAD..origin/main`, report any new commits, and ask before merging them in.
 
+To work on branches in parallel, use plain git worktrees: see `docs/agents/worktrees.md`.
+
 ### Skills
 
 Oracle's and Matt Pocock's skills are committed in `.agents/skills/` and managed with `npm run skills:*`. See `docs/agents/skills.md`; run `npm run skills:install` after cloning.
