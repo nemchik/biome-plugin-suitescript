@@ -10,6 +10,7 @@ Tier 0 holds decisions made in this repository that override every source: Oracl
 - [ADR 0004](adr/0004-assume-suitescript-2-1-only.md): assume SuiteScript 2.1 only.
 - [ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md): rules that guess are in no preset.
 - [ADR 0006](adr/0006-suitescript-globals-have-two-opposite-loading-styles.md): `log` and `util` are SuiteScript globals, each with two opposite loading styles.
+- [ADR 0013](adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md): a rule's severity says whether the code breaks (`error`) or only should not be done (`warn`), whatever level its source gives it.
 
 Process rules for agents (read sources in full, never truncate) are in `AGENTS.md`, not here, and the architecture ADRs 0001 and 0003 have no outside source to override. Add a Tier 0 ADR only when a decision departs from a source or from Biome's behavior and is hard to reverse, surprising without context and a real trade-off.
 
@@ -61,13 +62,25 @@ No rule ships with a platform claim that rests on an unverified contradiction, a
 
 ## Severity and presets
 
-Defaults, which a rule's author may override with a recorded reason:
+A consumer cannot change a rule's level or drop one rule from a preset, so every level means the same thing ([ADR 0013](adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)). There are only two:
 
-- A rule from any tier whose violation would fail at runtime or on upload is `error` and goes in `recommended`.
-- Tier 1, 2 and 3 conventions are `warn`. They go in `recommended` when the source states them as a requirement ("must", "do not") and in `all` when it only recommends them.
-- Tier 4 conventions are `warn` and go in `all`.
+- **`error`:** the code fails or breaks. It throws, fails on upload or deploy, or silently does nothing or the wrong thing (a discarded header, ignored log output, an `each` that stops after one result, a check that is never true). The upgrade skill's Critical ("must fix before deployment") and High ("likely bugs if not fixed").
+- **`warn`:** the code works but is a bad idea, not idiomatic, or a style choice. The upgrade skill's Medium ("code will work but is not idiomatic SS2.1") and Low ("style improvements").
+
+No rule is `info`: it could never fail a consumer's CI.
+
+Security rules follow the OWASP skill's levels: Critical ("Exploitable immediately") and High ("Significant risk requiring prompt remediation") are `error`, Medium and Low are `warn`.
+
+A verification settles which level a rule has, and overrides every source's claim about the platform, including a skill's rating of its own item (see [Verified facts](#verified-facts)). A rule whose failure has never been verified keeps the level its source gives, marked unverified in its source comment, until a probe settles it.
+
+Presets, which a rule's author may override with a recorded reason:
+
+- An `error` rule from any tier goes in `recommended`.
+- Tier 1, 2 and 3 conventions (`warn`) go in `recommended` when the source states them as a requirement ("must", "do not") and in `all` when it only recommends them.
+- A rule that enforces only a style (a naming or logging convention) goes in `all`, whatever its tier, because a consumer of `recommended` cannot drop it.
+- Tier 4 conventions go in `all`.
 - Tier 5 rules are opt-in (in no preset) unless they would fail at runtime or on upload.
-- A rule that guesses (a heuristic that can misfire) stays out of `recommended`, and out of every preset when a false positive would be costly.
+- A rule that guesses (a heuristic that can misfire) stays out of `recommended`, and out of every preset when a false positive would be costly ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)). This holds whatever its level.
 
 ## Native Biome rules
 

@@ -57,8 +57,11 @@ npx biome-plugin-suitescript check
 
 ## Rules
 
-Each rule has one fixed severity: `error` for things that fail at runtime or on upload, `warn` for conventions.
-Biome plugins cannot be reconfigured per project, so you choose by enabling rules, scoping them, or generating one.
+Each rule has one fixed severity, and it means the same thing on every rule: `error` when the code breaks (it throws,
+fails on upload or deploy, or silently does nothing or the wrong thing), `warn` when it works but should not be done
+([ADR 0013](docs/adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)). Biome does not let you change a
+plugin rule's severity or drop one rule from a preset, so you choose by enabling rules and scoping them (see
+[Choosing what to enforce](#choosing-what-to-enforce)).
 Rules are sorted by source tier, then severity, then preset, then name. How a rule's tier and place in a preset are
 decided is in [docs/rule-priority.md](docs/rule-priority.md).
 
@@ -216,13 +219,30 @@ does.
     ```jsonc
     { "path": "biome-plugin-suitescript/noRecordInLoop", "includes": ["src/**", "!src/**/map-reduce/**"] }
     ```
-- **Custom module identifiers.** Generate a rule with your own mapping (and omit `moduleVars`):
+- **Skip the presets and list rules one by one.** A preset can't be trimmed: extending a config and adding `plugins`
+  merges the two lists, so an empty `plugins` list, or one that names a rule again, leaves every preset rule on. To
+  enforce only some rules, extend `configs/suitescript2` (it declares the SuiteScript globals and nothing else), list
+  the rules you want under `plugins`, and set the native rules yourself. Turn off `noUnusedFunctionParameters`, which
+  the other configs turn off for you:
 
-    ```sh
-    npx biome-plugin-suitescript generate module-vars --set N/record=nRecord --out plugins/module-vars.js
+    ```jsonc
+    // biome.json
+    {
+        "extends": ["biome-plugin-suitescript/configs/suitescript2"],
+        "plugins": [
+            "biome-plugin-suitescript/noBrowserGlobals",
+            "biome-plugin-suitescript/noSuiteScript1Api"
+        ],
+        "linter": {
+            "rules": {
+                "correctness": { "noUnusedFunctionParameters": "off" },
+                "security": { "noGlobalEval": "error" }
+            }
+        }
+    }
     ```
 
-    then add `"./plugins/module-vars.js"` to `plugins`.
+    A rule keeps the severity in the table above: a `plugins` entry has no severity option.
 
 ## Tag checker
 
