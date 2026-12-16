@@ -13,9 +13,10 @@ import { fileComments, findTag, suiteScript20Tag } from "../lib/tags.ts";
 // ADR 0004 assumes 2.1 only; like noOldApiVersion, this rule exists to flag what a 2.0
 // tag breaks. N/crypto/random is left alone in a client script (tagged
 // `@NScriptType ClientScript`, or inferred from its entry points).
-// Unverified: no 2.0 script has been uploaded or run with these modules
-// (docs/research/suitescript-2-0-vs-2-1.md, D-14, which lists only N/llm, N/pgp and
-// N/crypto/random; the module table adds the other three).
+// Verified by hand for N/pgp and N/crypto/random in a 2.0 Suitelet
+// (docs/verification/results/suitescript-2-1-only-modules.md): NetSuite refuses to create
+// the script record (MODULE_DOES_NOT_EXIST). The other four rest on the module table
+// alone (unverified).
 const SUITESCRIPT_21_ONLY = new Set([
   "N/dataStore",
   "N/documentCapture",

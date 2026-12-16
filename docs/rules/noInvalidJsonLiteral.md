@@ -25,5 +25,6 @@ Reported as error: This string is not valid JSON, so JSON.parse() throws in Suit
 ## Rule source
 
 - Tier 3: [Oracle help: Invalid JSON Parsing](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_158755281853.html)
+- Verified: [json-parse-invalid](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/json-parse-invalid.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noInvalidJsonLiteral"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

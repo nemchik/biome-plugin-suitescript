@@ -79,6 +79,7 @@
         "noServerPromiseUnsupported",
         "noSuiteScript21OnlyModule",
         "noModernSyntaxInSuiteScript20",
+        "noRestletStringReturn",
         "noDeprecatedMember",
         "requireArrayOption",
         "moduleVars",
@@ -166,6 +167,7 @@
         "noServerPromiseUnsupported",
         "noSuiteScript21OnlyModule",
         "noModernSyntaxInSuiteScript20",
+        "noRestletStringReturn",
         "noDeprecatedMember",
         "requireArrayOption"
       ]
@@ -332,6 +334,9 @@
       },
       {
         "noRequireInsteadOfDefine": "./dist/rules/noRequireInsteadOfDefine.js"
+      },
+      {
+        "noRestletStringReturn": "./dist/rules/noRestletStringReturn.js"
       },
       {
         "noSecretKeyGuidAndSecret": "./dist/rules/noSecretKeyGuidAndSecret.js"

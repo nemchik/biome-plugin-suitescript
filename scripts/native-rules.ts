@@ -14,6 +14,15 @@ export const NATIVE_RULES = [
     presets: ["recommended", "all"],
     severity: "error",
   },
+  // Oracle's "Strict Mode" page (D-04): an undeclared assignment throws in 2.1 strict
+  // code. Verified: docs/verification/results/strict-mode.md (C-030; 2.1 is strict only
+  // with 'use strict'), with the legacy false-positive check recorded there.
+  {
+    group: "correctness",
+    name: "noUndeclaredVariables",
+    presets: ["recommended", "all"],
+    severity: "error",
+  },
   {
     group: "suspicious",
     name: "noAlert",

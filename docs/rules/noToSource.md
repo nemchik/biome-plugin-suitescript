@@ -25,5 +25,6 @@ Reported as error: toSource() throws in SuiteScript 2.1 server scripts; use JSON
 ## Rule source
 
 - Tier 3: [Oracle help: The toSource Method](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_159526567170.html)
+- Verified: [to-source](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/to-source.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noToSource"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
