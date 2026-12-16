@@ -406,7 +406,8 @@ export const RULES: Record<string, RuleInfo> = {
     ],
   },
   noNativeIterators: {
-    description: "No generator functions or `Symbol.iterator` (GraalJS)",
+    description:
+      "No generator functions or `Symbol.iterator` (the SAFE guide advises array methods; both work on the server)",
     sources: [safe()],
   },
   noOldApiVersion: {
