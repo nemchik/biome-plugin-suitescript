@@ -167,7 +167,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noBrowserGlobals: {
     description:
-      "No `document`, `window`, `localStorage`, `XMLHttpRequest`, `alert`, `navigator`, `URLSearchParams` or `fetch` in server scripts",
+      "No browser or Node global that does not exist in server scripts (`document`, `window`, `fetch`, `btoa`, `Buffer`, `TextEncoder`, `DOMParser`, `setTimeout` and others, verified), pointing to the `N/` replacement (`N/https`, `N/encode`, `N/xml`, `N/task`) where there is one",
     sources: [safe(), help("FAQ", "chapter_N3917921")],
   },
   noClientLog: {
@@ -503,7 +503,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noServerConsole: {
     description:
-      "`console` output goes nowhere in server scripts; use `log.*` (`console` is for client scripts, so Biome's native `noConsole`, which cannot tell them apart, does not fit alongside this rule)",
+      "`console` is not defined in server scripts, so every `console.*` call throws (verified); use `log.*` (`console` is for client scripts, so Biome's native `noConsole`, which cannot tell them apart, does not fit alongside this rule)",
     sources: [safe("SAFE guide", "quick-reference.md")],
   },
   noServerPromiseUnsupported: {
