@@ -7,7 +7,7 @@
 
 # `noBrowserGlobals`
 
-No `document`, `window`, `localStorage`, `XMLHttpRequest`, `alert`, `navigator`, `URLSearchParams` or `fetch` in server scripts.
+No browser or Node global that does not exist in server scripts (`document`, `window`, `fetch`, `btoa`, `Buffer`, `TextEncoder`, `DOMParser`, `setTimeout` and others, verified), pointing to the `N/` replacement (`N/https`, `N/encode`, `N/xml`, `N/task`) where there is one.
 
 - **Severity:** error
 - **Presets:** recommended, all

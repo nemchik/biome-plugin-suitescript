@@ -7,10 +7,10 @@
 
 # `noServerConsole`
 
-`console` output goes nowhere in server scripts; use `log.*` (`console` is for client scripts, so Biome's native `noConsole`, which cannot tell them apart, does not fit alongside this rule).
+`console` is not defined in server scripts, so every `console.*` call throws (verified); use `log.*` (`console` is for client scripts, so Biome's native `noConsole`, which cannot tell them apart, does not fit alongside this rule).
 
-- **Severity:** warn
-- **Presets:** all
+- **Severity:** error
+- **Presets:** recommended, all
 
 ## Example
 
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 console.log('a');
 ```
 
-Reported as warning: console.log() output goes nowhere in server scripts; use log.debug() instead. (`noServerConsole.js`, line 3).
+Reported as error: console is not defined in server scripts, so console.log() throws; use log.debug() instead. (`noServerConsole.js`, line 3).
 
 ## Rule source
 
