@@ -7,8 +7,13 @@ import {
 import { dependencies } from "../lib/biome-modules.ts";
 import { parseDefine } from "../lib/define.ts";
 
-// Oracle's upgrade skill: not renaming `log` or `util` "shadows SS2.1 globals and
-// can break logging or utility calls" (listed as `error` in its SKILL.md).
+// Tier 1, Oracle's upgrade skill: validation check #16 in its SKILL.md, "Reserved
+// word conflicts: Variables named `log`, `util`, `error` shadowing SS2.1 modules",
+// rated Medium ("code will work but is not idiomatic SS2.1"), so `warn` (ADR 0013).
+// Its breaking-changes reference adds that this "can break logging or utility
+// calls"; a verification shows nothing fails on upload or at runtime, the binding
+// only hides the global in its scope (docs/verification/results/globals-shadowing.md),
+// so the message names that hazard and not a failure.
 // `log` and `util` are SuiteScript 2.1 globals. The one allowed binding is the
 // module they come from: N/log as `log`, N/util as `util`. `error` is not listed
 // because moduleVars names the N/error identifier `error`.
@@ -43,8 +48,8 @@ export const noGlobalShadowing = defineRule({
     if (module && !isModuleBinding(node, module)) {
       registerDiagnostic(
         node,
-        "error",
-        `'${node.text}' shadows the global ${node.text}.`,
+        "warning",
+        `'${node.text}' hides the global ${node.text} in its scope; rename it.`,
       );
     }
   },

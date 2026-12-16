@@ -60,4 +60,4 @@ define(["N/search"], (search) => {
 
 ## Decision
 
-C-011 is settled with [module-scope-record-calls](module-scope-record-calls.md): governed calls fail at module scope, but `runtime.getCurrentScript()` does not, and a failure is a catchable usage-limit error and not a deployment failure for the search. `noModuleScopeApiCalls` keeps its severity for now; narrowing it to governed calls is a follow-up.
+C-011 is settled with [module-scope-record-calls](module-scope-record-calls.md): governed calls fail at module scope, but `runtime.getCurrentScript()` does not, and a failure is a catchable usage-limit error and not a deployment failure for the search. `noModuleScopeApiCalls` keeps `error` and reports only governed calls (#214).

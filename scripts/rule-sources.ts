@@ -284,8 +284,11 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noModuleScopeApiCalls: {
     description:
-      "No `N/` API calls while the `define` callback runs; initialize from entry points (calls that only build an object, `createColumn`, `createFilter`, `createSort` and `createSetting`, are skipped)",
-    sources: [safe()],
+      "No `N/` API call that costs governance units while the `define` callback runs (it fails there); call it from an entry point",
+    sources: [
+      safe(),
+      help("SuiteScript 2.1 API Governance", "section_157072844224"),
+    ],
   },
   noMultipleDefine: {
     description: "A script calls `define()` only once",
@@ -421,6 +424,14 @@ export const RULES: Record<string, RuleInfo> = {
       help("serverWidget.FieldType", "section_4332671056"),
     ],
   },
+  noUntaggedSuiteScript1: {
+    description:
+      "No untagged SuiteScript 1.0 file (`nlapi*`/`nlobj*` with no `@NApiVersion`, `define`, `require` or `import`): upgrade to 2.1 with Oracle's upgrade skill",
+    sources: [
+      upgrade(),
+      help("Transitioning To SuiteScript 2.1", "article_7161922360"),
+    ],
+  },
   noUtilModule: {
     description:
       "Opt-in style: use the global `util`, not `N/util` (the opposite of `requireUtilModule`)",
@@ -441,6 +452,11 @@ export const RULES: Record<string, RuleInfo> = {
     description:
       "No client-only module (`N/currentRecord`, `N/ui/dialog`) in a server script, a server-only one in a client script, or a module the script type does not support; the declared `@NScriptType` decides the type",
     sources: [help("SuiteScript 2.1 modules", "chapter_4220488571")],
+  },
+  preferEntryPointInit: {
+    description:
+      "Initialize lazily from an entry point instead of calling an ungoverned `N/` API while the `define` callback runs (`runtime.getCurrentScript()`, `search.createColumn()`; they work, but the SAFE guide recommends lazy initialization)",
+    sources: [safe()],
   },
   preferUtilEach: {
     description:
@@ -564,6 +580,10 @@ export const TIER_ZERO: Record<string, string[]> = {
   noStackInResponse: ["0005-guessing-rules-are-in-no-preset"],
   noSuiteQLSelectStar: ["0005-guessing-rules-are-in-no-preset"],
   noSuiteQLSystemNoteJoin: ["0005-guessing-rules-are-in-no-preset"],
+  noUntaggedSuiteScript1: [
+    "0004-assume-suitescript-2-1-only",
+    "0013-rule-severity-means-it-breaks-or-it-should-not-be-done",
+  ],
   noWeakHash: ["0005-guessing-rules-are-in-no-preset"],
   requireLogModule: [
     "0006-suitescript-globals-have-two-opposite-loading-styles",
@@ -572,6 +592,14 @@ export const TIER_ZERO: Record<string, string[]> = {
 
 /** Rules whose behavior claims rest on a verification (a page in docs/verification/results), by rule name. */
 export const VERIFICATIONS: Record<string, string[]> = {
+  noGlobalShadowing: ["globals-shadowing"],
+  noInvalidEnumMember: ["crypto-hashalg"],
+  noModuleScopeApiCalls: [
+    "module-scope-record-calls",
+    "module-scope-search-call",
+    "module-scope-runtime-calls",
+  ],
+  preferEntryPointInit: ["module-scope-runtime-calls"],
   preferUtilEach: ["util-each"],
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],

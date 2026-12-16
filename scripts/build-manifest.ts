@@ -79,6 +79,7 @@ const recommended = [
   "requireApiVersion",
   "noOldApiVersion",
   "requireScriptType",
+  "noUntaggedSuiteScript1",
 ];
 
 const all = [
@@ -97,6 +98,7 @@ const all = [
   "noMapReduceSearchResults",
   "noClientLog",
   "noServerConsole",
+  "preferEntryPointInit",
 ];
 
 const minimal = ["noExtraDeps", "noExtraParams", "noInvalidModules"];

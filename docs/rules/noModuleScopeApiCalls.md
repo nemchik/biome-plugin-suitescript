@@ -7,7 +7,7 @@
 
 # `noModuleScopeApiCalls`
 
-No `N/` API calls while the `define` callback runs; initialize from entry points (calls that only build an object, `createColumn`, `createFilter`, `createSort` and `createSetting`, are skipped).
+No `N/` API call that costs governance units while the `define` callback runs (it fails there); call it from an entry point.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -20,10 +20,14 @@ Flagged when this rule alone is enabled:
 const loaded = record.load({ type: 'x', id: 1 });
 ```
 
-Reported as error: record.load() runs at module scope; call it from an entry point. (`r-factories.js`, line 3).
+Reported as error: record.load() costs governance units, which a script does not have at module scope; call it from an entry point. (`r-factories.js`, line 3).
 
 ## Rule source
 
 - Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
+- Tier 3: [Oracle help: SuiteScript 2.1 API Governance](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157072844224.html)
+- Verified: [module-scope-record-calls](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-record-calls.md)
+- Verified: [module-scope-search-call](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-search-call.md)
+- Verified: [module-scope-runtime-calls](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-runtime-calls.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noModuleScopeApiCalls"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

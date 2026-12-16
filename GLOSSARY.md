@@ -81,7 +81,7 @@ Two sources (Oracle agent skills, type definitions, Oracle documentation) that d
 _Avoid_: Conflict (the source tiers resolve a conflict between sources; a contradiction is what needs verifying)
 
 **Typings gap**:
-Something Oracle documents that the type definitions omit, patched locally until the type definitions catch up. An **option gap** is a missing function option; a **member gap** is a missing module member. Each cites Oracle's page and is removed once the type definitions have it.
+Something Oracle documents that the type definitions omit, patched locally until the type definitions catch up. An **option gap** is a missing function option; a **member gap** is a missing module member; an **enum-member gap** is a missing member of a module enum. Each cites Oracle's page, or for a member that only a verification shows exists, its results page, and is removed once the type definitions have it.
 _Avoid_: Workaround, override
 
 **Generic JavaScript rule**:
