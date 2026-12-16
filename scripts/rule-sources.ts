@@ -188,6 +188,27 @@ export const RULES: Record<string, RuleInfo> = {
     description: "A returned entry point with an empty body",
     sources: [help("script architecture", "subsect_0804042112")],
   },
+  noErrorInstanceof: {
+    description:
+      "No `e instanceof Error` on a caught value: NetSuite errors are not instances of `Error` (verified), so check `e.type === 'error.SuiteScriptError'`",
+    sources: [
+      upgrade(
+        "upgrade skill (conversion guide, property mapping)",
+        "references/conversion-guide.md",
+      ),
+      upgrade("upgrade skill (error handling, key changes)"),
+      {
+        label: "headintheclouddev `N/error` (commit 47f9069)",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/error.d.ts#L16-L22",
+      },
+      {
+        label: "headintheclouddev verification: SuiteScriptError shape",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/error-suitescripterror-shape.md",
+      },
+    ],
+  },
   noExtraDeps: {
     description:
       "More dependencies than callback parameters (the extra modules load but are unused)",
@@ -484,8 +505,18 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireClientValidateReturn: {
     description:
-      "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged)",
+      "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged), and `saveRecord` is not `async` (NetSuite treats the promise as true, verified)",
     sources: [
+      {
+        label: "headintheclouddev `N/types` (commit 47f9069)",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/types.d.ts#L151-L160",
+      },
+      {
+        label: "headintheclouddev verification: async entry points",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/async-entry-points.md",
+      },
       help("saveRecord", "section_4410693749"),
       help("validateField", "section_4410693152"),
     ],

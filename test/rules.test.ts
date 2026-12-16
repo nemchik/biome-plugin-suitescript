@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALL, count, lint } from "./helpers.ts";
+import { ALL, count, lint, rule } from "./helpers.ts";
 
 const WITH_LOG_MODULE = [...ALL, "biome-plugin-suitescript/noLogModule"];
 
@@ -137,6 +137,13 @@ test("rules from the script type and module pages report what they should", () =
     lint(ALL, "bundle.js"),
     /Custom modules are not supported in bundle installation scripts/,
   );
+});
+
+test("an async saveRecord is reported, the async validate entry points are not yet", () => {
+  const out = lint(rule("requireClientValidateReturn"), "client-async-save.js");
+  assert.match(out, /'saveRecord' cannot be async/);
+  assert.doesNotMatch(out, /'validateField'/);
+  assert.equal(count(out), 1);
 });
 
 test("script type is inferred and required entry points are checked", () => {

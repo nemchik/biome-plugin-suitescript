@@ -65,6 +65,7 @@
         "requireApiVersion",
         "noOldApiVersion",
         "noUntaggedSuiteScript1",
+        "noErrorInstanceof",
         "moduleVars",
         "logRequireTitle",
         "logRequireDetails",
@@ -130,7 +131,8 @@
         "requireOrderByForPagedSuiteQL",
         "requireApiVersion",
         "noOldApiVersion",
-        "noUntaggedSuiteScript1"
+        "noUntaggedSuiteScript1",
+        "noErrorInstanceof"
       ]
     },
     "rules": [
@@ -178,6 +180,9 @@
       },
       {
         "noEmptyEntryPoints": "./dist/rules/noEmptyEntryPoints.js"
+      },
+      {
+        "noErrorInstanceof": "./dist/rules/noErrorInstanceof.js"
       },
       {
         "noExtraDeps": "./dist/rules/noExtraDeps.js"

@@ -106,6 +106,7 @@ export const CASES: [string, string, number][] = [
   ["noUntaggedSuiteScript1", "tags-ok.js", 0],
   ["noUntaggedSuiteScript1", "lib.ts", 0],
   ["noSuiteScript1Api", "noUntaggedSuiteScript1.js", 3],
+  ["noErrorInstanceof", "noErrorInstanceof.js", 2],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */
