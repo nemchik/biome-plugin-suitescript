@@ -294,6 +294,14 @@ export const RULES: Record<string, RuleInfo> = {
     description: "No generator functions or `Symbol.iterator` (GraalJS)",
     sources: [safe()],
   },
+  noOldApiVersion: {
+    description:
+      "No `@NApiVersion` 1.0, 2.0 or 2.x: NetSuite removes them in 2028.2; upgrade to 2.1 with Oracle's upgrade skill",
+    sources: [
+      upgrade(),
+      help("Transitioning To SuiteScript 2.1", "article_7161922360"),
+    ],
+  },
   noPositionalOptions: {
     description:
       "No literal passed where a module function takes an options object (`record.load('customer', 1)`)",
@@ -433,6 +441,15 @@ export const RULES: Record<string, RuleInfo> = {
     description:
       "Use `util.isArray`/`isString`/`isNumber`/`isBoolean`/`isFunction`/`isAsyncFunction`/`isDate`/`isRegExp` instead of the native patterns (`Array.isArray`, `typeof`, `instanceof`, `Object.prototype.toString.call`); `typeof` differs only for boxed values",
     sources: [opinion("house preference")],
+  },
+  requireApiVersion: {
+    description:
+      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value",
+    sources: [
+      upgrade(),
+      help("JSDoc tags", "bridgehead_4387808822"),
+      help("validation errors", "section_4503568059"),
+    ],
   },
   requireClientValidateReturn: {
     description:

@@ -1,0 +1,104 @@
+// Reads the SuiteScript JSDoc tags (`@NApiVersion`, `@NScriptType`, ...) from a
+// file's comments, through the trivia API Biome 2.6.9 gave JS plugins.
+import type {
+  AnyJsAstNode,
+  JsAstElement,
+  JsAstToken,
+  TriviaPiece,
+} from "@biomejs/runtime/plugin";
+import { esExportNames, importsNetSuite } from "./biome-modules.ts";
+import { parseDefine } from "./define.ts";
+import { amdReturnedNames } from "./entry-points.ts";
+import { inferScriptType } from "./inference.ts";
+
+/** The kinds a rule queries to run once per file, on its root. */
+export const FILE_ROOTS = ["JS_MODULE", "JS_SCRIPT"] as const;
+
+export interface Tag {
+  /** The tag name as written, without the `@` (`NApiVersion`, or `NAPIVersion`). */
+  name: string;
+  /** The first word after the tag on the same line; undefined when there is none. */
+  value: string | undefined;
+  /** The block comment the tag is in, to report on. */
+  comment: TriviaPiece;
+}
+
+const isToken = (element: JsAstElement): element is JsAstToken =>
+  typeof (element as { children?: unknown }).children !== "function";
+
+/** Every comment in the file below `root`, in source order, end-of-file comments included. */
+export function fileComments(root: AnyJsAstNode): TriviaPiece[] {
+  const comments: TriviaPiece[] = [];
+  const visit = (element: JsAstElement) => {
+    if (isToken(element)) {
+      comments.push(
+        ...element.leadingComments(),
+        ...element.trailingComments(),
+      );
+      return;
+    }
+    for (const child of element.childrenWithTokens()) visit(child);
+  };
+  visit(root);
+  return comments;
+}
+
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The first `@<name>` tag in a block comment, the name matched without regard
+ * to case (Oracle's own custom record action template writes `@NAPIVersion`;
+ * whether NetSuite reads it that way is unverified, so a mis-cased tag counts).
+ * Line comments are skipped: JSDoc tags live in block comments.
+ */
+export function findTag(
+  comments: readonly TriviaPiece[],
+  name: string,
+): Tag | undefined {
+  const pattern = new RegExp(
+    `@(${escapeRegExp(name)})(?![\\w-])(?:[ \\t]+([^\\s*]\\S*))?`,
+    "i",
+  );
+  for (const comment of comments) {
+    if (!comment.text.startsWith("/*")) continue;
+    const match = pattern.exec(comment.text.slice(2, -2));
+    if (match) {
+      return { comment, name: match[1] ?? name, value: match[2] };
+    }
+  }
+  return undefined;
+}
+
+/** The top-level statements of a file root. */
+export function rootItems(root: AnyJsAstNode): readonly AnyJsAstNode[] {
+  return (
+    root
+      .children()
+      .find(
+        (c) =>
+          c.kind === "JS_MODULE_ITEM_LIST" || c.kind === "JS_STATEMENT_LIST",
+      )
+      ?.children() ?? []
+  );
+}
+
+/**
+ * Whether the file's entry points imply a script type: a top-level `define()`
+ * or an ES module importing `N/` modules that returns or exports a distinctive
+ * entry point. Libraries and callbacks that can't be analysed statically are not.
+ */
+export function impliesScriptType(root: AnyJsAstNode): boolean {
+  if (root.kind === "JS_MODULE" && importsNetSuite(root)) {
+    if (inferScriptType(esExportNames(root))) return true;
+  }
+  for (const item of rootItems(root)) {
+    if (item.kind !== "JS_EXPRESSION_STATEMENT") continue;
+    const call = item.children()[0];
+    if (call?.kind !== "JS_CALL_EXPRESSION") continue;
+    const def = parseDefine(call);
+    const names = def && amdReturnedNames(def);
+    if (names && inferScriptType(names)) return true;
+  }
+  return false;
+}
