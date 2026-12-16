@@ -1,6 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { isCallOrBoundCall, unparenthesized } from "../lib/bindings.ts";
+import { isCallOrBoundCall, unwrap } from "../lib/bindings.ts";
 import { descendants } from "../lib/script-side.ts";
 import { inSuiteScriptModule } from "../lib/suitescript.ts";
 
@@ -28,7 +28,7 @@ export const noOneBasedSublistLoop = defineRule({
   run(node, { model }) {
     const counter = counterStartingAtOne(node.initializer);
     if (!counter) return;
-    const test = unparenthesized(node.test);
+    const test = unwrap(node.test);
     if (test?.kind !== "JS_BINARY_EXPRESSION") return;
     const { left, right, operatorToken } = test;
     const bound =

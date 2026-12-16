@@ -44,6 +44,9 @@
         "noQueryColumnFieldAndFormula",
         "requireClientValidateReturn",
         "noPostMessageWildcard",
+        "noWeakOriginCheck",
+        "noSensitiveLog",
+        "noStringCryptoKey",
         "noInnerHtml",
         "noWildcardCors",
         "noSuiteQLTypeInSearch",
@@ -121,6 +124,9 @@
         "noQueryColumnFieldAndFormula",
         "requireClientValidateReturn",
         "noPostMessageWildcard",
+        "noWeakOriginCheck",
+        "noSensitiveLog",
+        "noStringCryptoKey",
         "noInnerHtml",
         "noWildcardCors",
         "noSuiteQLTypeInSearch",
@@ -306,6 +312,9 @@
         "noSensitiveBrowserStorage": "./dist/rules/noSensitiveBrowserStorage.js"
       },
       {
+        "noSensitiveLog": "./dist/rules/noSensitiveLog.js"
+      },
+      {
         "noServerConsole": "./dist/rules/noServerConsole.js"
       },
       {
@@ -313,6 +322,9 @@
       },
       {
         "noStackInResponse": "./dist/rules/noStackInResponse.js"
+      },
+      {
+        "noStringCryptoKey": "./dist/rules/noStringCryptoKey.js"
       },
       {
         "noSubrecordCommit": "./dist/rules/noSubrecordCommit.js"
@@ -352,6 +364,9 @@
       },
       {
         "noWeakHash": "./dist/rules/noWeakHash.js"
+      },
+      {
+        "noWeakOriginCheck": "./dist/rules/noWeakOriginCheck.js"
       },
       {
         "noWildcardCors": "./dist/rules/noWildcardCors.js"

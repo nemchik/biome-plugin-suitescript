@@ -1,6 +1,6 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { unparenthesized } from "../lib/bindings.ts";
+import { unwrap } from "../lib/bindings.ts";
 import { stringValue } from "../lib/options.ts";
 import { functionName, inferredTypes, isFunction } from "../lib/script-side.ts";
 import { fileComments, findTag } from "../lib/tags.ts";
@@ -65,14 +65,14 @@ export const preferUserEventTypeEnum = defineRule({
         typeRead = discriminant.discriminant;
     } else {
       if (!EQUALITY.has(node.operatorToken ?? "")) return;
-      const left = unparenthesized(node.left);
-      const right = unparenthesized(node.right);
+      const left = unwrap(node.left);
+      const right = unwrap(node.right);
       [literal, typeRead] =
         stringValue(right) !== undefined ? [right, left] : [left, right];
     }
-    const value = stringValue(unparenthesized(literal));
+    const value = stringValue(unwrap(literal));
     if (value === undefined || !literal) return;
-    const entryPoint = eventTypeEntryPoint(unparenthesized(typeRead), model);
+    const entryPoint = eventTypeEntryPoint(unwrap(typeRead), model);
     if (!entryPoint) return;
     if (!isUserEventScript(node)) return;
     const member = value.toUpperCase();
@@ -104,7 +104,7 @@ function eventTypeEntryPoint(
   let destructured = false;
   if (node?.kind === "JS_STATIC_MEMBER_EXPRESSION") {
     if (node.member?.text !== "type") return undefined;
-    identifier = unparenthesized(node.object);
+    identifier = unwrap(node.object);
   } else if (node?.kind === "JS_IDENTIFIER_EXPRESSION") {
     identifier = node;
     destructured = true;
