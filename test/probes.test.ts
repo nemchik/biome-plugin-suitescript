@@ -227,29 +227,51 @@ for (const slug of ["https-securestring-hash", "crypto-api-secret"]) {
   });
 }
 
-test("suiteql-transaction-lines bounds every query on transactions", () => {
+test("suiteql-transaction-lines filters every query to a few picked transactions", () => {
+  // A permissioned RESTlet probe gets about 45 s through its slot. Unbounded
+  // COUNT(*) over transactionline, and then MAX(id) to bound it, both timed
+  // out in a populated sandbox (#228). So the only cheap shapes are a ROWNUM
+  // pick of a few ids and queries filtered to those ids.
   const queries: string[] = [];
+  const picked = [4242, 4243, 4244];
   const result = runProbe("suiteql-transaction-lines", {
     "N/query": {
       runSuiteQL: ({
         query,
-        params,
+        params = [],
       }: {
         query: string;
         params?: unknown[];
       }) => {
         queries.push(query);
-        const bounded = /\?/.test(query) && params?.length;
-        const isFloor = /MAX\(/i.test(query);
-        if (!bounded && !isFloor && /\btransaction(line)?\b/i.test(query)) {
-          throw nsError("SSS_REQUEST_TIME_EXCEEDED", "unbounded scan");
+        const slow = () =>
+          nsError("SSS_REQUEST_TIME_EXCEEDED", `too slow: ${query}`);
+        if (/\bMAX\(/i.test(query)) throw slow();
+        if (/\btransactionline\b/i.test(query) && /COUNT\(/i.test(query)) {
+          throw slow();
         }
-        return { asMappedResults: () => [{ n: isFloor ? 1000 : 1 }] };
+        if (/\bROWNUM\s*<=\s*\d+/i.test(query)) {
+          return { asMappedResults: () => picked.map((id) => ({ id })) };
+        }
+        const list = /\bIN \(((?:\?, )*\?)\)/.exec(query)?.[1];
+        const filtered = list?.split("?").length === params.length + 1;
+        if (!filtered && /\btransaction(line)?\b/i.test(query)) {
+          throw slow();
+        }
+        assert.deepEqual(params, picked, query);
+        return {
+          asMappedResults: () => [
+            { id: 4242, n: 1 },
+            { id: 4243, n: 1 },
+          ],
+        };
       },
     },
   });
-  assert.ok(queries.length > 1, "the probe ran no queries");
-  assert.doesNotMatch(JSON.stringify(result), /SSS_REQUEST_TIME_EXCEEDED/);
+  assert.ok(queries.length > 2, "the probe ran no queries");
+  const out = JSON.stringify(result);
+  assert.doesNotMatch(out, /SSS_REQUEST_TIME_EXCEEDED|THROWS/);
+  assert.doesNotMatch(out, /424\d/, "the probe returned a real id");
 });
 
 test("record-sublist-line-index commits a dynamic line with an account it never returns", () => {
