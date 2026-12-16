@@ -251,14 +251,15 @@ test("suiteql-transaction-lines filters every query to a few picked transactions
           throw slow();
         }
         if (/\bROWNUM\s*<=\s*\d+/i.test(query)) {
-          return { asMappedResults: () => picked.map((id) => ({ id })) };
+          const ids = params[0] === "SalesOrd" ? picked : [];
+          return { asMappedResults: () => ids.map((id) => ({ id })) };
         }
         const list = /\bIN \(((?:\?, )*\?)\)/.exec(query)?.[1];
         const filtered = list?.split("?").length === params.length + 1;
         if (!filtered && /\btransaction(line)?\b/i.test(query)) {
           throw slow();
         }
-        assert.deepEqual(params, picked, query);
+        assert.deepEqual([...params], picked, query);
         return {
           asMappedResults: () => [
             { id: 4242, n: 1 },
@@ -272,6 +273,53 @@ test("suiteql-transaction-lines filters every query to a few picked transactions
   const out = JSON.stringify(result);
   assert.doesNotMatch(out, /SSS_REQUEST_TIME_EXCEEDED|THROWS/);
   assert.doesNotMatch(out, /424\d/, "the probe returned a real id");
+});
+
+test("suiteql-transaction-lines picks transactions of several types and reports each", () => {
+  // The first rerun's single ROWNUM pick drew five transactions of one type,
+  // so every DISTINCT and GROUP BY query returned one row with or without
+  // BUILTIN.DF and could not show a difference (#228). Picks go per type,
+  // each its own ROWNUM query, and a type with no records counts 0.
+  const byType: Record<string, number[]> = {
+    CustInvc: [5101, 5102],
+    Journal: [],
+    SalesOrd: [5201, 5202],
+  };
+  const pickQueries: string[] = [];
+  let listParams: unknown[] | undefined;
+  const result = runProbe("suiteql-transaction-lines", {
+    "N/query": {
+      runSuiteQL: ({
+        query,
+        params = [],
+      }: {
+        query: string;
+        params?: unknown[];
+      }) => {
+        if (/\bROWNUM\b/i.test(query)) {
+          pickQueries.push(query);
+          assert.match(query, /\bt\.type = \?/, query);
+          assert.equal(params.length, 1, query);
+          const ids = byType[String(params[0])];
+          assert.ok(ids, `unexpected type ${String(params[0])}`);
+          return { asMappedResults: () => ids.map((id) => ({ id })) };
+        }
+        listParams = params;
+        return { asMappedResults: () => [] };
+      },
+    },
+  });
+  assert.equal(pickQueries.length, 3, "one pick query per declared type");
+  assert.deepEqual(
+    [...(listParams ?? [])].sort(),
+    [5101, 5102, 5201, 5202],
+    "the IN list is every type's picks",
+  );
+  const picked = result["picked transactions"] as { value: unknown };
+  assert.deepEqual(picked.value, { CustInvc: 2, Journal: 0, SalesOrd: 2 });
+  const types = result["picked types"] as { value: unknown };
+  assert.equal(types.value, 2);
+  assert.doesNotMatch(JSON.stringify(result), /5[12]0\d/);
 });
 
 test("record-sublist-line-index commits a dynamic line with an account it never returns", () => {
