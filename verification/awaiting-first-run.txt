@@ -21,8 +21,6 @@ record-sublist-line-index
 recordview-scalar-fields
 reserved-word-property
 rhino-leftovers
-server-console
-server-globals
 server-promises
 serverwidget-options
 strict-mode
