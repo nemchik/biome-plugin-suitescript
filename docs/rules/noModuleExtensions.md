@@ -9,8 +9,8 @@
 
 No `.js` in `define` dependency names (fixable).
 
-- **Severity:** error
-- **Presets:** recommended, all
+- **Severity:** warn
+- **Presets:** all
 
 ## Example
 
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 define('named', ['N/log', 'N/bogus', './lib.js', 'N/record', 'N/search'], (log, bogus, lib, rec) => {
 ```
 
-Reported as error: Module name should not include file extension. (`bad.js`, line 1).
+Reported as warning: Module name should not include file extension. (`bad.js`, line 1).
 
 ## Rule source
 
