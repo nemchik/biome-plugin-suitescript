@@ -132,3 +132,12 @@ test("requireScriptType fails the build and says what is wrong with the tag", ()
     /Invalid @NScriptType value 'SuiteletScript'/,
   );
 });
+
+test("requireApiVersion21 fails the build on any file not tagged @NApiVersion 2.1", () => {
+  const untagged = lint(rule("requireApiVersion21"), "requireApiVersion21.js");
+  assert.match(untagged, /×/);
+  assert.match(untagged, /Missing @NApiVersion 2\.1 tag/);
+  const old = lint(rule("requireApiVersion21"), "tags-bad.js");
+  assert.match(old, /×/);
+  assert.match(old, /@NApiVersion 2\.x is not 2\.1/);
+});

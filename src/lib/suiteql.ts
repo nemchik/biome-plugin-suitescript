@@ -3,6 +3,7 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { constInitializer } from "./bindings.ts";
 import { optionsObject, propertyValue } from "./options.ts";
 import { isStaticString } from "./suitescript.ts";
 
@@ -15,24 +16,6 @@ export function suiteqlQuery(call: JsCallExpression): AnyJsAstNode | undefined {
   return options
     ? propertyValue(options, "query")
     : call.arguments?.children()[0]?.children()[0];
-}
-
-/** The initializer of the same-file `const` an identifier expression reads. */
-function constInitializer(
-  identifier: AnyJsAstNode,
-  model: SemanticModel,
-): AnyJsAstNode | undefined {
-  const reference = identifier.children()[0];
-  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
-  const declarator = model.binding(reference)?.syntax().parent;
-  if (declarator?.kind !== "JS_VARIABLE_DECLARATOR") return undefined;
-  const declaration = declarator.parent?.parent;
-  if (
-    declaration?.kind !== "JS_VARIABLE_DECLARATION" ||
-    declaration.kindToken?.trim() !== "const"
-  )
-    return undefined;
-  return declarator.initializer?.expression;
 }
 
 /**

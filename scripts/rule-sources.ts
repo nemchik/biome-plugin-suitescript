@@ -188,6 +188,27 @@ export const RULES: Record<string, RuleInfo> = {
     description: "A returned entry point with an empty body",
     sources: [help("script architecture", "subsect_0804042112")],
   },
+  noErrorInstanceof: {
+    description:
+      "No `e instanceof Error` on a caught value: NetSuite errors are not instances of `Error` (verified), so check `e.type === 'error.SuiteScriptError'`",
+    sources: [
+      upgrade(
+        "upgrade skill (conversion guide, property mapping)",
+        "references/conversion-guide.md",
+      ),
+      upgrade("upgrade skill (error handling, key changes)"),
+      {
+        label: "headintheclouddev `N/error` (commit 47f9069)",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/error.d.ts#L16-L22",
+      },
+      {
+        label: "headintheclouddev verification: SuiteScriptError shape",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/error-suitescripterror-shape.md",
+      },
+    ],
+  },
   noExtraDeps: {
     description:
       "More dependencies than callback parameters (the extra modules load but are unused)",
@@ -197,6 +218,14 @@ export const RULES: Record<string, RuleInfo> = {
     description:
       "More callback parameters than dependencies (the extra parameters are always `undefined`)",
     sources: [btonasse("no-extra-modules"), amd("no-extra-params")],
+  },
+  noFindLineGreaterThanZero: {
+    description:
+      "No `findSublistLineWithValue()` result compared with `> 0` (it returns 0 for the first line and -1 when not found)",
+    sources: [
+      upgrade("upgrade skill", "references/conversion-guide.md"),
+      help("Record.findSublistLineWithValue", "section_4273157398"),
+    ],
   },
   noGlobalShadowing: {
     description:
@@ -307,6 +336,14 @@ export const RULES: Record<string, RuleInfo> = {
     sources: [
       upgrade(),
       help("Transitioning To SuiteScript 2.1", "article_7161922360"),
+    ],
+  },
+  noOneBasedSublistLoop: {
+    description:
+      "No sublist loop from 1 to `<=` the line count that passes the counter as `line` (lines are 0-based)",
+    sources: [
+      upgrade("upgrade skill", "references/breaking-changes.md"),
+      help("Record.findSublistLineWithValue", "section_4273157398"),
     ],
   },
   noPositionalOptions: {
@@ -460,6 +497,11 @@ export const RULES: Record<string, RuleInfo> = {
       "Initialize lazily from an entry point instead of calling an ungoverned `N/` API while the `define` callback runs (`runtime.getCurrentScript()`, `search.createColumn()`; they work, but the SAFE guide recommends lazy initialization)",
     sources: [safe()],
   },
+  preferUserEventTypeEnum: {
+    description:
+      "Compare a user event's `context.type` with `context.UserEventType` members, not string literals",
+    sources: [upgrade(), help("context.UserEventType", "section_4407992596")],
+  },
   preferUtilEach: {
     description:
       "Use `util.each` instead of `forEach` on an array literal or `Object.keys/values/entries(o)` (a bare `x.forEach` is skipped: `util.each` does nothing for a `Set` or `Map`)",
@@ -484,10 +526,27 @@ export const RULES: Record<string, RuleInfo> = {
       help("validation errors", "section_4503568059"),
     ],
   },
+  requireApiVersion21: {
+    description:
+      "Every file, custom modules included, declares `@NApiVersion 2.1`",
+    optIn:
+      "Oracle makes `@NApiVersion` optional on custom modules; turn it on to require 2.1 everywhere before 2028.2",
+    sources: [help("JSDoc tags", "bridgehead_4387808822")],
+  },
   requireClientValidateReturn: {
     description:
-      "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged)",
+      "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged), and `saveRecord` is not `async` (NetSuite treats the promise as true, verified)",
     sources: [
+      {
+        label: "headintheclouddev `N/types` (commit 47f9069)",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/types.d.ts#L151-L160",
+      },
+      {
+        label: "headintheclouddev verification: async entry points",
+        tier: 2,
+        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/async-entry-points.md",
+      },
       help("saveRecord", "section_4410693749"),
       help("validateField", "section_4410693152"),
     ],
