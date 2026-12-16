@@ -718,7 +718,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireClientValidateReturn: {
     description:
-      "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged), and `saveRecord` is not `async` (NetSuite treats the promise as true, verified)",
+      "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged), and none of them is `async` (NetSuite treats the promise as true, verified)",
     sources: [
       {
         label: "headintheclouddev `N/types` (commit 47f9069)",
@@ -852,6 +852,9 @@ export const VERIFICATIONS: Record<string, string[]> = {
   preferUtilEach: ["util-each"],
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],
+  requireApiVersion: ["sdf-validate-tags"],
+  requireClientValidateReturn: ["client-validate-async"],
+  requireScriptType: ["sdf-validate-tags"],
 };
 
 /** Descriptions and Biome documentation slugs for the native rules in `NATIVE_RULES`. */

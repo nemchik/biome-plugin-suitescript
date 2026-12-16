@@ -48,8 +48,9 @@ const escapeRegExp = (text: string) =>
 
 /**
  * The first `@<name>` tag in a block comment, the name matched without regard
- * to case (Oracle's own custom record action template writes `@NAPIVersion`;
- * whether NetSuite reads it that way is unverified, so a mis-cased tag counts).
+ * to case: NetSuite reads `@NAPIVersion` and `@nscripttype` as the tags they
+ * spell (docs/verification/results/sdf-validate-tags.md), and Oracle's own custom
+ * record action template writes `@NAPIVersion`. The value's case is left to each rule.
  * Line comments are skipped: JSDoc tags live in block comments.
  */
 export function findTag(
