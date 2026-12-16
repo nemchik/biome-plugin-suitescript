@@ -1,0 +1,227 @@
+import {
+  type AnyJsAstNode,
+  ast,
+  type Binding,
+  defineRule,
+  type JsCallExpression,
+  registerDiagnostic,
+  type SemanticModel,
+} from "@biomejs/runtime/plugin";
+import { moduleCall } from "../lib/module-calls.ts";
+import { objectMembers, optionsObject } from "../lib/options.ts";
+import { functionName, inferredTypes, isFunction } from "../lib/script-side.ts";
+import { fileComments, findTag } from "../lib/tags.ts";
+
+// The options that pick which record, saved search, query or file a call acts on.
+const TARGETS: Record<string, Record<string, string[]>> = {
+  "N/file": { load: ["id"] },
+  "N/query": { load: ["id"] },
+  "N/record": {
+    copy: ["type", "id"],
+    delete: ["type", "id"],
+    load: ["type", "id"],
+    submitFields: ["type", "id"],
+    transform: ["fromType", "fromId"],
+  },
+  "N/search": {
+    delete: ["id"],
+    load: ["id", "type"],
+    lookupFields: ["type", "id"],
+  },
+};
+
+// An entry point's first parameter, by script type: a Suitelet's context, or the
+// parameters or body a RESTlet receives.
+const ENTRY_POINTS: Record<string, { type: string; level: Level }> = {
+  delete: { level: "params", type: "Restlet" },
+  get: { level: "params", type: "Restlet" },
+  onRequest: { level: "context", type: "Suitelet" },
+  post: { level: "params", type: "Restlet" },
+  put: { level: "params", type: "Restlet" },
+};
+
+/** How far into the request an expression reaches; `value` is something the caller sent. */
+type Level = "context" | "request" | "params" | "value";
+
+function step(level: Level | undefined, key: string): Level | undefined {
+  if (level === "context") return key === "request" ? "request" : undefined;
+  if (level === "request") return key === "parameters" ? "params" : undefined;
+  return level && "value";
+}
+
+/** The options of a call that select what it acts on, if it is one. */
+function targetOptions(
+  call: JsCallExpression,
+  model: SemanticModel,
+): string[] | undefined {
+  const target = moduleCall(call, model);
+  return target && TARGETS[target.module]?.[target.fn];
+}
+
+/**
+ * The script types of the file around a function, lower case: the declared
+ * `@NScriptType`, or the types its entry points imply when none is declared (RESTlet
+ * entry points are generic, so an untagged RESTlet is not recognised).
+ */
+function scriptTypes(fn: AnyJsAstNode): string[] {
+  const root = fn.ancestors().at(-1);
+  const declared = root && findTag(fileComments(root), "NScriptType")?.value;
+  if (declared) return [declared.toLowerCase()];
+  return inferredTypes(fn)?.map((t) => t.name.toLowerCase()) ?? [];
+}
+
+const unquote = (text: string): string => text.replace(/^['"]|['"]$/g, "");
+
+/** Whether a read is the value of an option {@link targetOptions} checks. */
+function isTargetOption(reference: AnyJsAstNode, model: SemanticModel) {
+  const call = reference
+    .ancestors()
+    .find((a) => a.kind === "JS_CALL_EXPRESSION");
+  return !!call && !!targetOptions(call, model);
+}
+
+/** The level a parameter or variable holds, following destructuring. */
+function bindingLevel(
+  binding: Binding,
+  model: SemanticModel,
+): Level | undefined {
+  const keys: string[] = [];
+  let node: AnyJsAstNode = binding.syntax();
+  for (;;) {
+    const parent: AnyJsAstNode | undefined = node.parent;
+    if (parent?.kind === "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY") {
+      keys.unshift(node.text);
+    } else if (parent?.kind === "JS_OBJECT_BINDING_PATTERN_PROPERTY") {
+      keys.unshift(unquote(parent.member?.text ?? ""));
+    } else {
+      break;
+    }
+    const pattern: AnyJsAstNode | undefined = parent.parent?.parent;
+    if (pattern?.kind !== "JS_OBJECT_BINDING_PATTERN") return undefined;
+    node = pattern;
+  }
+  const holder = node.parent;
+  let level: Level | undefined;
+  if (holder?.kind === "JS_VARIABLE_DECLARATOR") {
+    const init = holder.initializer?.children()[0];
+    level = init && expressionLevel(init, model);
+  } else {
+    const fn: AnyJsAstNode | undefined = !holder
+      ? undefined
+      : isFunction(holder)
+        ? holder
+        : holder?.kind === "JS_FORMAL_PARAMETER"
+          ? holder.ancestors().find(isFunction)
+          : undefined;
+    const first =
+      holder?.kind === "JS_FORMAL_PARAMETER"
+        ? holder.parent?.children()[0] === holder ||
+          holder.parent?.children()[0]?.text === holder.text
+        : true;
+    const name = fn && functionName(fn);
+    const entry = name ? ENTRY_POINTS[name] : undefined;
+    if (
+      fn &&
+      first &&
+      entry &&
+      scriptTypes(fn).includes(entry.type.toLowerCase())
+    )
+      level = entry.level;
+  }
+  for (const key of keys) level = step(level, key);
+  return level;
+}
+
+/**
+ * How far into the request an expression reaches. A variable holding a value is
+ * assumed checked when it is read anywhere but in the options of a call this rule
+ * checks (an `if`, a `parseInt`, a validator), since the order of reads can't be seen.
+ */
+function expressionLevel(
+  expression: AnyJsAstNode,
+  model: SemanticModel,
+): Level | undefined {
+  let node = expression;
+  while (node.kind === "JS_PARENTHESIZED_EXPRESSION") {
+    const inner = node.children()[0];
+    if (!inner) return undefined;
+    node = inner;
+  }
+  if (node.kind === "JS_STATIC_MEMBER_EXPRESSION") {
+    const [object, member] = node.children();
+    return object && member
+      ? step(expressionLevel(object, model), member.text)
+      : undefined;
+  }
+  if (node.kind === "JS_COMPUTED_MEMBER_EXPRESSION") {
+    const object = node.children()[0];
+    return object ? step(expressionLevel(object, model), "*") : undefined;
+  }
+  const reference =
+    node.kind === "JS_IDENTIFIER_EXPRESSION" ? node.children()[0] : node;
+  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
+  const binding = model.binding(reference);
+  if (!binding) return undefined;
+  const level = bindingLevel(binding, model);
+  if (
+    level === "value" &&
+    binding.allReads().some((r) => !isTargetOption(r.syntax(), model))
+  ) {
+    return undefined;
+  }
+  return level;
+}
+
+// Tier 1: Oracle's OWASP skill. OSCP-016 (SKILL.md, Critical): "When a RESTlet or
+// Suitelet accepts a record ID from the request and loads that record without
+// verifying the caller is authorized for it, any authenticated user can access any
+// record by guessing or enumerating IDs"; its bad example is
+// `record.load({ type: 'salesorder', id: requestParams.orderId })`. OSCP-029
+// (Critical): "If a file path or name accepted from the request contains `../`
+// sequences, an attacker can escape the intended directory and access arbitrary
+// files." OSCP-020 (High) covers searches that return data the caller should not
+// see. Critical and High are `error` (ADR 0013). The skill's own OSCP-021 example
+// loads `id: context.request.parameters.id` without a check: a code sample, not
+// advice (C-036). Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md. It
+// can't see a check made elsewhere (a role, an ownership test after the load, the
+// deployment's audience), so no preset includes it. It reports the `type` or `id`
+// of `record.load`, `copy`, `transform`, `submitFields` and `delete`, of
+// `search.load`, `lookupFields` and `delete`, of `query.load` and of `file.load`,
+// when it is read straight from a Suitelet's `context.request.parameters` or a
+// RESTlet entry point's argument, directly, through destructuring or through a
+// variable that is not read anywhere else. The script type is the declared
+// `@NScriptType`, or inferred from the returned entry points when there is no tag
+// (RESTlet entry points are generic, so an untagged RESTlet is skipped). A
+// recommendation, not a platform claim, so nothing to verify.
+export const noRequestDrivenAccess = defineRule({
+  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  run(node, { model }) {
+    const keys = targetOptions(node, model);
+    const options = keys && optionsObject(node);
+    if (!options) return;
+    for (const member of objectMembers(options)) {
+      let key: string | undefined;
+      let value: AnyJsAstNode | undefined;
+      if (member.kind === "JS_PROPERTY_OBJECT_MEMBER") {
+        const [name, v] = member.children();
+        key = name && unquote(name.text);
+        value = v;
+      } else if (member.kind === "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER") {
+        key = member.text;
+        value = member.children()[0];
+      }
+      if (
+        key &&
+        value &&
+        keys.includes(key) &&
+        expressionLevel(value, model) === "value"
+      ) {
+        registerDiagnostic(
+          value,
+          "error",
+          `The ${key} comes straight from the request, so any caller can act on any record or file the deployment's role can reach; validate it and check the caller may use it first.`,
+        );
+      }
+    }
+  },
+});

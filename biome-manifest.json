@@ -204,6 +204,9 @@
         "noInsecureHttpsUrl": "./dist/rules/noInsecureHttpsUrl.js"
       },
       {
+        "noInsecureRandom": "./dist/rules/noInsecureRandom.js"
+      },
+      {
         "noInvalidDefine": "./dist/rules/noInvalidDefine.js"
       },
       {
@@ -249,10 +252,16 @@
         "noPublicFileUpload": "./dist/rules/noPublicFileUpload.js"
       },
       {
+        "noPublicSavedSearch": "./dist/rules/noPublicSavedSearch.js"
+      },
+      {
         "noQueryColumnFieldAndFormula": "./dist/rules/noQueryColumnFieldAndFormula.js"
       },
       {
         "noRecordInLoop": "./dist/rules/noRecordInLoop.js"
+      },
+      {
+        "noRequestDrivenAccess": "./dist/rules/noRequestDrivenAccess.js"
       },
       {
         "noRequireInsteadOfDefine": "./dist/rules/noRequireInsteadOfDefine.js"
@@ -286,6 +295,9 @@
       },
       {
         "noUnknownOptions": "./dist/rules/noUnknownOptions.js"
+      },
+      {
+        "noUnsafeCsp": "./dist/rules/noUnsafeCsp.js"
       },
       {
         "noUnsupportedServerWidgetFieldType": "./dist/rules/noUnsupportedServerWidgetFieldType.js"

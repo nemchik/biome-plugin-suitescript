@@ -234,6 +234,16 @@ export const RULES: Record<string, RuleInfo> = {
       "No `http://` URL passed to `https.*` (N/https refuses plain HTTP)",
     sources: [help("N/https", "section_4418229131")],
   },
+  noInsecureRandom: {
+    description:
+      "No `Math.random()` for a token, id or secret (turned into a string, or stored under such a name); use `N/crypto/random`",
+    optIn:
+      "it guesses intent from names and string use, and `Math.random()` has legitimate uses (the SAFE guide samples with it)",
+    sources: [
+      owasp(),
+      safe("SAFE guide: security", "references/05-security-privacy.md"),
+    ],
+  },
   noInvalidDefine: {
     description:
       "`define()` has one of the valid AMD shapes (a function or object factory, an optional name and dependency array)",
@@ -321,6 +331,13 @@ export const RULES: Record<string, RuleInfo> = {
       ),
     ],
   },
+  noPublicSavedSearch: {
+    description:
+      "No saved search made public from a script (`isPublic: true` in `search.create`, or `x.isPublic = true`)",
+    optIn:
+      "the guide allows a public search once the business approves it, which the code cannot show",
+    sources: [safe()],
+  },
   noQueryColumnFieldAndFormula: {
     description: "A query column cannot set both `fieldId` and `formula`",
     sources: [
@@ -332,6 +349,16 @@ export const RULES: Record<string, RuleInfo> = {
     description:
       "No `record.load`, `query.runSuiteQL` or `search.create` inside loops or `forEach`/`each`/`map` callbacks",
     sources: [safe()],
+  },
+  noRequestDrivenAccess: {
+    description:
+      "No record, saved search, query or file picked by a `type` or `id` straight from a Suitelet or RESTlet request (`record.load`, `submitFields`, `delete`, `search.load`, `file.load` and others)",
+    optIn:
+      "it cannot see a check made elsewhere (an ownership test, the caller's role, the deployment's audience)",
+    sources: [
+      owasp(),
+      owasp("OWASP skill: access control", "references/04-access-control.md"),
+    ],
   },
   noRequireInsteadOfDefine: {
     description:
@@ -397,6 +424,19 @@ export const RULES: Record<string, RuleInfo> = {
     description:
       "No option the type definitions do not list for a module function (`record.load({ typ: 'x' })`)",
     sources: [typingsDirectory()],
+  },
+  noUnsafeCsp: {
+    description:
+      "No Content-Security-Policy that lets any script run (`'unsafe-inline'`, `'unsafe-eval'`, `*` or a bare scheme in `script-src`, or in `default-src` without one)",
+    optIn:
+      "the skill's own SuiteCommerce Advanced template needs `'unsafe-eval'`",
+    sources: [
+      owasp(),
+      owasp(
+        "OWASP skill: CSP templates",
+        "references/appendices/appendix-csp-header-templates.md",
+      ),
+    ],
   },
   noUnsupportedServerWidgetFieldType: {
     description:
