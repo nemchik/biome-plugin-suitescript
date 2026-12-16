@@ -173,7 +173,10 @@ export const RULES: Record<string, RuleInfo> = {
   noDynamicRequire: {
     description:
       "`require()` takes string literal module names, not expressions",
-    sources: [owasp(), amd("no-dynamic-require")],
+    sources: [
+      owasp("OWASP skill: quick reference", "quick-reference.md"),
+      amd("no-dynamic-require"),
+    ],
   },
   noDynamicSuiteQL: {
     description:

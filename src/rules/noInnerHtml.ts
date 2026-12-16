@@ -13,6 +13,9 @@ const SANITIZED = /sanitize|escape|encode|purify/i;
 // string, so only a value that is not a literal is flagged, and a value wrapped
 // in a call named like a sanitizer is skipped. Server scripts are left to
 // noBrowserGlobals.
+// ADR 0013: `error`, at the OWASP skill's level for DOM XSS via innerHTML
+// (OSCP-012, High). Its quick reference rates it Medium (P07); `SKILL.md` outranks
+// it: docs/verification/contradictions.md, C-018 (not testable).
 export const noInnerHtml = defineRule({
   query: ast("JS_ASSIGNMENT_EXPRESSION", "JS_CALL_EXPRESSION"),
   run(node) {
@@ -38,7 +41,7 @@ export const noInnerHtml = defineRule({
     if (scriptSide(node) === "server") return;
     registerDiagnostic(
       value,
-      "warning",
+      "error",
       "Do not write unsanitized HTML; use textContent for untrusted data.",
     );
   },

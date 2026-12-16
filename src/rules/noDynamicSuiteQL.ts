@@ -11,6 +11,8 @@ const SUITEQL = /(^|\.)runSuiteQL(Paged)?(\.promise)?$/;
 // is skipped: the OWASP skill's own examples build `IN (${placeholders})` and an
 // allowlisted `ORDER BY ${column}` into the text and bind the values through
 // `params`.
+// ADR 0013: `error`, at the OWASP skill's level for string-built SuiteQL (OSCP-001,
+// Critical).
 export const noDynamicSuiteQL = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
@@ -27,7 +29,7 @@ export const noDynamicSuiteQL = defineRule({
     ) {
       registerDiagnostic(
         sql,
-        "warning",
+        "error",
         "Build SuiteQL with ? placeholders and params, not string concatenation.",
       );
     }

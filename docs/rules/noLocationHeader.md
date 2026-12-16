@@ -9,7 +9,7 @@
 
 No `Location` header built from a variable; use `N/redirect`.
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** none (opt-in)
 - **Opt-in:** the value may already be validated, and the skill's references still set `Location` after sanitising it
 
@@ -21,7 +21,7 @@ Flagged when this rule alone is enabled:
 context.response.setHeader({ name: 'Location', value: target });
 ```
 
-Reported as warning: Use N/redirect instead of writing a Location header from a variable. (`r-server.js`, line 7).
+Reported as error: Use N/redirect instead of writing a Location header from a variable. (`r-server.js`, line 7).
 
 ## Rule source
 

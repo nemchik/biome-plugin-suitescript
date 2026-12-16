@@ -10,7 +10,7 @@
 `log.debug/audit/error/emergency({...})` needs `title`.
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** all
 
 ## Example
 

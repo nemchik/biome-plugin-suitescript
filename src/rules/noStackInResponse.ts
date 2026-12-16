@@ -7,6 +7,9 @@ import { descendants } from "../lib/script-side.ts";
 // system." LOW CONFIDENCE, so no preset includes it: only a `.stack` read inside
 // the arguments of `response.write`/`writeLine` is detected, not one returned from
 // a RESTlet.
+// ADR 0013: `warn`, at the OWASP skill's level for verbose errors (OSCP-021,
+// Medium). Its quick reference rates stack traces High (P32); `SKILL.md` outranks it:
+// docs/verification/contradictions.md, C-018 (not testable).
 export const noStackInResponse = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
