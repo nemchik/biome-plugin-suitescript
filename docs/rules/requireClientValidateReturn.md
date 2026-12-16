@@ -9,7 +9,7 @@
 
 `saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged).
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 const saveRecord = () => {
 ```
 
-Reported as warning: 'saveRecord' must return true or false. (`client-validate.js`, line 5).
+Reported as error: 'saveRecord' must return true or false. (`client-validate.js`, line 5).
 
 ## Rule source
 

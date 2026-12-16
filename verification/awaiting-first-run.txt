@@ -1,0 +1,9 @@
+# Probes written for the next deploy that have not run yet: one slug per line,
+# sorted. The ticket that writes a probe's results page deletes its line.
+amd-module-loading
+globals-log-util-suitelet
+globals-shadowing-suitelet
+serverwidget-options
+suitelet-blocked-header-control
+suitelet-hsts-header
+suitelet-set-cookie

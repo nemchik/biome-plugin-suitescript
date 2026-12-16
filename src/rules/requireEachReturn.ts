@@ -24,6 +24,8 @@ function returnsValue(node: AnyJsAstNode): boolean {
 // after 5" ran five callbacks), https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/server-promise-apis.md. A
 // block body must return some value; an expression body that is a call (such as
 // `ids.push(id)`) returns whatever the call does, which is not `true`.
+// ADR 0013: `error`, because an `each` that stops after one result is a silent
+// wrong result.
 export const requireEachReturn = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
@@ -37,7 +39,7 @@ export const requireEachReturn = defineRule({
     if (flagged) {
       registerDiagnostic(
         callback,
-        "warning",
+        "error",
         "The each() callback must return true to continue to the next row.",
       );
     }

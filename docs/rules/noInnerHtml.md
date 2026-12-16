@@ -9,7 +9,7 @@
 
 No non-static value assigned to `innerHTML`/`outerHTML` or passed to `insertAdjacentHTML`/`document.write` (client scripts).
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 el.innerHTML = userInput;
 ```
 
-Reported as warning: Do not write unsanitized HTML; use textContent for untrusted data. (`r-client.js`, line 5).
+Reported as error: Do not write unsanitized HTML; use textContent for untrusted data. (`r-client.js`, line 5).
 
 ## Rule source
 
