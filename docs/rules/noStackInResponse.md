@@ -7,7 +7,7 @@
 
 # `noStackInResponse`
 
-No `.stack` inside `response.write`/`writeLine` arguments, or returned from a RESTlet entry point in a file that declares `@NScriptType Restlet` (untagged files' returns are not checked).
+No `.stack` inside `response.write`/`writeLine` arguments, or returned from a RESTlet entry point; only in files that declare `@NScriptType Suitelet` or `Restlet` (untagged files are not checked).
 
 - **Severity:** warn
 - **Presets:** recommended, all
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 context.response.write({ output: e.stack });
 ```
 
-Reported as warning: Do not send a stack trace to the client. (`r-server.js`, line 11).
+Reported as warning: Do not send a stack trace to the client. (`noStackInResponse-suitelet.js`, line 11).
 
 ## Rule source
 

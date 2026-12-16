@@ -402,7 +402,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noStackInResponse: {
     description:
-      "No `.stack` inside `response.write`/`writeLine` arguments, or returned from a RESTlet entry point in a file that declares `@NScriptType Restlet` (untagged files' returns are not checked)",
+      "No `.stack` inside `response.write`/`writeLine` arguments, or returned from a RESTlet entry point; only in files that declare `@NScriptType Suitelet` or `Restlet` (untagged files are not checked)",
     sources: [owasp()],
   },
   noSubrecordCommit: {

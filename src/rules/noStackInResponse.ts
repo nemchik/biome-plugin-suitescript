@@ -14,13 +14,11 @@ const isWritten = (node: AnyJsAstNode) =>
     );
 
 /**
- * Whether `node` is returned from an entry point of a file that declares
- * `@NScriptType Restlet`: inside a `return` (or a concise arrow body) of a function
- * named `get`, `post`, `put` or `delete`, not of a function nested in it.
+ * Whether `node` is returned from a RESTlet entry point: inside a `return` (or a
+ * concise arrow body) of a function named after one of `entryPoints` (`get`, `post`,
+ * `put`, `delete`), not of a function nested in it.
  */
-function isReturnedFromRestlet(node: AnyJsAstNode): boolean {
-  const type = declaredType(node);
-  if (type?.name !== "Restlet") return false;
+function isReturnedFrom(node: AnyJsAstNode, entryPoints: string[]): boolean {
   let returned = false;
   for (const ancestor of node.ancestors()) {
     if (ancestor.kind === "JS_RETURN_STATEMENT") returned = true;
@@ -29,7 +27,7 @@ function isReturnedFromRestlet(node: AnyJsAstNode): boolean {
       ancestor.kind === "JS_ARROW_FUNCTION_EXPRESSION" &&
       ancestor.children().at(-1)?.kind !== "JS_FUNCTION_BODY";
     const name = functionName(ancestor);
-    return (returned || concise) && !!name && type.entryPoints.includes(name);
+    return (returned || concise) && !!name && entryPoints.includes(name);
   }
   return false;
 }
@@ -37,11 +35,12 @@ function isReturnedFromRestlet(node: AnyJsAstNode): boolean {
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.
 // Oracle's OWASP skill: "Returning stack traces, internal IDs, script file paths,
 // or record structure details in error responses gives attackers a map of the
-// system." Reported: a `.stack` read inside the arguments of `response.write`/
-// `writeLine`, or returned from a RESTlet entry point (`get`, `post`, `put`,
-// `delete`, matched by name) in a file that declares `@NScriptType Restlet` (#40).
-// An untagged file's RESTlet returns are not checked: inference is a guess (ADR 0005).
-// With the declared type the detection is reliable, so the rule is in `recommended`.
+// system." Reported only in a file that declares `@NScriptType Suitelet` or `Restlet`:
+// a `.stack` read inside the arguments of `response.write`/`writeLine`, or, in a
+// RESTlet, returned from an entry point (`get`, `post`, `put`, `delete`, matched by
+// name) (#40). An untagged file gets nothing: inferring its type, or reading
+// `response` by name in an unknown script, is a guess (ADR 0005). With the declared
+// type the rule no longer guesses, so it is in `recommended`.
 // Logging `e.stack` is allowed (C-024, not testable), so a logged stack is not reported.
 // ADR 0013: `warn`, at the OWASP skill's level for verbose errors (OSCP-021,
 // Medium). Its quick reference rates stack traces High (P32); `SKILL.md` outranks it:
@@ -50,7 +49,11 @@ export const noStackInResponse = defineRule({
   query: ast("JS_STATIC_MEMBER_EXPRESSION"),
   run(node) {
     if (node.children()[1]?.text !== "stack") return;
-    if (!isWritten(node) && !isReturnedFromRestlet(node)) return;
+    const type = declaredType(node);
+    if (type?.name !== "Suitelet" && type?.name !== "Restlet") return;
+    const restletReturn =
+      type.name === "Restlet" && isReturnedFrom(node, type.entryPoints);
+    if (!isWritten(node) && !restletReturn) return;
     registerDiagnostic(
       node,
       "warning",
