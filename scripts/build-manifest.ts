@@ -61,6 +61,7 @@ const recommended = [
   "noWeakOriginCheck",
   "noSensitiveLog",
   "noStringCryptoKey",
+  "noWeakHash",
   "noInnerHtml",
   "noStackInResponse",
   "noWildcardCors",

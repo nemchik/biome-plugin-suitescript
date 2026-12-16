@@ -48,11 +48,22 @@ test("noMissingModules no longer asks for N/log", () => {
   assert.equal(count(lint(rule("noMissingModules"), "r-log.js")), 0);
 });
 
-test("Oracle runtime-failure rules fail the build and the low-confidence styles only warn", () => {
+test("Oracle runtime-failure rules fail the build", () => {
   const error = lint(rule("noSuiteQLTypeInSearch"), "r-server.js");
   assert.match(error, /×/);
-  const warning = lint(rule("noWeakHash"), "r-server.js");
-  assert.doesNotMatch(warning, /×.*MD5/);
+});
+
+test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1", () => {
+  const found = messages(lint(rule("noWeakHash"), "noWeakHash.js")).filter(
+    (line) => !line.includes("Some errors were emitted"),
+  );
+  assert.deepEqual(found, [
+    "× crypto.createHash() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× crypto.createHash() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× crypto.createHash() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× crypto.createHmac() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+  ]);
 });
 
 test("noGlobalShadowing warns that the binding hides the global, without claiming a failure", () => {
