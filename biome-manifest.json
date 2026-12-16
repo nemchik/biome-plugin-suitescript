@@ -62,10 +62,13 @@
         "noHardcodedAuthPasswords",
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
+        "noOneBasedSublistLoop",
+        "noFindLineGreaterThanZero",
         "requireApiVersion",
         "noOldApiVersion",
         "requireScriptType",
         "noUntaggedSuiteScript1",
+        "noErrorInstanceof",
         "moduleVars",
         "logRequireTitle",
         "logRequireDetails",
@@ -80,7 +83,8 @@
         "noMapReduceSearchResults",
         "noClientLog",
         "noServerConsole",
-        "preferEntryPointInit"
+        "preferEntryPointInit",
+        "preferUserEventTypeEnum"
       ],
       "minimal": ["noExtraDeps", "noExtraParams", "noInvalidModules"],
       "recommended": [
@@ -129,10 +133,13 @@
         "noHardcodedAuthPasswords",
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
+        "noOneBasedSublistLoop",
+        "noFindLineGreaterThanZero",
         "requireApiVersion",
         "noOldApiVersion",
         "requireScriptType",
-        "noUntaggedSuiteScript1"
+        "noUntaggedSuiteScript1",
+        "noErrorInstanceof"
       ]
     },
     "rules": [
@@ -182,10 +189,16 @@
         "noEmptyEntryPoints": "./dist/rules/noEmptyEntryPoints.js"
       },
       {
+        "noErrorInstanceof": "./dist/rules/noErrorInstanceof.js"
+      },
+      {
         "noExtraDeps": "./dist/rules/noExtraDeps.js"
       },
       {
         "noExtraParams": "./dist/rules/noExtraParams.js"
+      },
+      {
+        "noFindLineGreaterThanZero": "./dist/rules/noFindLineGreaterThanZero.js"
       },
       {
         "noGlobalShadowing": "./dist/rules/noGlobalShadowing.js"
@@ -243,6 +256,9 @@
       },
       {
         "noOldApiVersion": "./dist/rules/noOldApiVersion.js"
+      },
+      {
+        "noOneBasedSublistLoop": "./dist/rules/noOneBasedSublistLoop.js"
       },
       {
         "noPositionalOptions": "./dist/rules/noPositionalOptions.js"
@@ -315,6 +331,9 @@
       },
       {
         "preferEntryPointInit": "./dist/rules/preferEntryPointInit.js"
+      },
+      {
+        "preferUserEventTypeEnum": "./dist/rules/preferUserEventTypeEnum.js"
       },
       {
         "preferUtilEach": "./dist/rules/preferUtilEach.js"

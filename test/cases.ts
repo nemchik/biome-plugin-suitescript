@@ -75,6 +75,11 @@ export const CASES: [string, string, number][] = [
   ["noModuleScopeApiCalls", "r-module-scope.js", 5],
   ["preferEntryPointInit", "r-module-scope.js", 4],
   ["preferEntryPointInit", "r-factories.js", 2],
+  ["noOneBasedSublistLoop", "noOneBasedSublistLoop.js", 3],
+  ["noFindLineGreaterThanZero", "noFindLineGreaterThanZero.js", 6],
+  ["preferUserEventTypeEnum", "preferUserEventTypeEnum.js", 5],
+  ["preferUserEventTypeEnum", "preferUserEventTypeEnum-client.js", 0],
+  ["preferUserEventTypeEnum", "preferUserEventTypeEnum-tagged.js", 0],
   ["requireApiVersion", "requireApiVersion.js", 1],
   ["requireApiVersion", "requireApiVersion-empty.js", 1],
   ["requireApiVersion", "requireApiVersion-invalid.js", 1],
@@ -137,6 +142,7 @@ export const CASES: [string, string, number][] = [
   ["noUntaggedSuiteScript1", "tags-ok.js", 0],
   ["noUntaggedSuiteScript1", "lib.ts", 0],
   ["noSuiteScript1Api", "noUntaggedSuiteScript1.js", 3],
+  ["noErrorInstanceof", "noErrorInstanceof.js", 2],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

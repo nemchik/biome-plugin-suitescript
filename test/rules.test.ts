@@ -156,6 +156,13 @@ test("rules from the script type and module pages report what they should", () =
   );
 });
 
+test("an async saveRecord is reported, the async validate entry points are not yet", () => {
+  const out = lint(rule("requireClientValidateReturn"), "client-async-save.js");
+  assert.match(out, /'saveRecord' cannot be async/);
+  assert.doesNotMatch(out, /'validateField'/);
+  assert.equal(count(out), 1);
+});
+
 test("script type is inferred and required entry points are checked", () => {
   assert.equal(count(lint(ALL, "mr-valid.js")), 0);
   assert.match(

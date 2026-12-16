@@ -1,0 +1,19 @@
+/**
+ * @NApiVersion 2.1
+ * @NScriptType ClientScript
+ */
+define(['N/search'], (search) => {
+	const pageInit = async () => {
+		await search.lookupFields.promise({ type: search.Type.CURRENCY, id: 1, columns: ['name'] });
+	};
+	// Reported: NetSuite does not wait for the promise and treats it as true.
+	const saveRecord = async (context) => {
+		await pageInit();
+		return context.currentRecord.getValue({ fieldId: 'custrecord_ok' }) === true;
+	};
+	// Left alone until a client check settles the validate entry points.
+	async function validateField() {
+		return true;
+	}
+	return { pageInit, saveRecord, validateField };
+});
