@@ -20,10 +20,17 @@ define(["N/log", "N/util"], (logModule, utilModule) => ({
         result[key] = `THROWS: ${e.name}: ${e.message}`;
       }
     };
-    // Engine fingerprints (#192 user story 41; unverified which one is reliable).
+    // Engine report: docs/verification/automation.md, "Engine report".
     t("engine", () => ({
-      "typeof Graal": typeof Graal,
-      "typeof Object.prototype.toSource": typeof Object.prototype.toSource,
+      graal: typeof Graal,
+      guess:
+        typeof Object.prototype.toSource === "function"
+          ? "2.0"
+          : typeof Promise === "function"
+            ? "2.1"
+            : "unknown",
+      promise: typeof Promise,
+      toSource: typeof Object.prototype.toSource,
     }));
     t("typeof log (global)", () => typeof log);
     t("typeof util (global)", () => typeof util);

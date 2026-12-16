@@ -44,12 +44,12 @@ define(["N/runtime"], function (runtime) {
         engine: {
           graal: typeof Graal,
           guess: guess,
-          java: typeof Java,
-          packages: typeof Packages,
           promise: promise,
           toSource: toSource,
         },
         entryScriptApiVersion: describe(apiVersion),
+        java: typeof Java,
+        packages: typeof Packages,
         stackType: describe(stackType),
       };
     },

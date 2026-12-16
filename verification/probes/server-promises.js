@@ -13,11 +13,9 @@
  * Every Promise here settles or the call throws synchronously; a Promise that
  * never settles would fail the whole probe with HTTP 400 (package guide).
  *
- * No rule or contradiction yet: #233 cites it for its D-13 rule.
- *
  * @NApiVersion 2.1
  * @scriptType Restlet
- * @tooling
+ * @rule noServerPromiseUnsupported
  */
 define(["N/query", "N/record", "N/search"], (query, record, search) => ({
   run() {

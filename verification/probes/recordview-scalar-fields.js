@@ -17,7 +17,7 @@
  *
  * @NApiVersion 2.1
  * @scriptType Restlet
- * @tooling
+ * @rule requireArrayOption
  */
 define([], () => ({
   run() {

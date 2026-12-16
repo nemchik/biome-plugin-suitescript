@@ -7,8 +7,15 @@
  * with a real key beside a string key (the OWASP skill's OSCP-027); and a
  * `SecureString` key from a `{custsecret...}` input (C-040).
  *
- * Needs the API secret `custsecret_bps_crypto_probe` (the maintainer's step;
- * docs/verification/results/crypto-api-secret.md says how to create it).
+ * Needs the API secret `custsecret_bps_crypto_probe`, which the maintainer
+ * creates by hand (Setup > Company > Preferences > API Secrets; an agent never
+ * does): a throwaway password of 32 random hex characters (a valid AES key
+ * length that decodes as HEX and as UTF_8), restricted to the script
+ * `customscript_suitescript_verify_rh` (the RESTlet host, where a writing
+ * RESTlet probe runs) and to an invalid domain, not available to SuiteApps.
+ * A change to the secret needs no deploy: on an access error, add
+ * `customscript_suitescript_verify_sl` (the slot that forwards here) and run
+ * it again, and record on the results page what was needed.
  * Nothing derived from the secret is returned: only types, lengths and
  * whether a round trip matched. `@writes` because suitescript-verify 3
  * classes `N/https` as a writing module; this makes no request and saves
@@ -22,12 +29,7 @@
  * @rule noWeakHash
  * @rule noSecretKeyGuidAndSecret
  */
-define(["N/crypto", "N/encode", "N/https", "N/runtime"], (
-  crypto,
-  encode,
-  https,
-  runtime,
-) => ({
+define(["N/crypto", "N/encode", "N/https"], (crypto, encode, https) => ({
   run() {
     const secret = "custsecret_bps_crypto_probe";
     const missing = "custsecret_bps_probe_missing";
@@ -56,10 +58,15 @@ define(["N/crypto", "N/encode", "N/https", "N/runtime"], (
       `returned ${typeof value}, String() length ${String(value).length}`;
 
     t("engine", () => ({
-      apiVersion: runtime.getCurrentScript().apiVersion,
-      globalThis: typeof globalThis,
-      // GraalJS (2.1) defines Graal; Rhino (2.0) is expected not to.
       graal: typeof Graal,
+      guess:
+        typeof Object.prototype.toSource === "function"
+          ? "2.0"
+          : typeof Promise === "function"
+            ? "2.1"
+            : "unknown",
+      promise: typeof Promise,
+      toSource: typeof Object.prototype.toSource,
     }));
 
     // crypto.createSecretKey options.

@@ -32,14 +32,23 @@ define(["N/file", "require"], (file, require) => ({
     };
     const engineSource = [
       "{",
-      '  "typeof Graal": typeof Graal,',
-      '  "typeof Object.prototype.toSource": typeof Object.prototype.toSource,',
+      "  graal: typeof Graal,",
+      '  guess: typeof Object.prototype.toSource === "function" ? "2.0" : typeof Promise === "function" ? "2.1" : "unknown",',
+      "  promise: typeof Promise,",
+      "  toSource: typeof Object.prototype.toSource,",
       "}",
     ].join("\n");
-    // Engine fingerprints (#192 user story 41; unverified which one is reliable).
+    // Engine report: docs/verification/automation.md, "Engine report".
     t("engine", () => ({
-      "typeof Graal": typeof Graal,
-      "typeof Object.prototype.toSource": typeof Object.prototype.toSource,
+      graal: typeof Graal,
+      guess:
+        typeof Object.prototype.toSource === "function"
+          ? "2.0"
+          : typeof Promise === "function"
+            ? "2.1"
+            : "unknown",
+      promise: typeof Promise,
+      toSource: typeof Object.prototype.toSource,
     }));
 
     const header = "/**\n * @NApiVersion 2.1\n */\n";

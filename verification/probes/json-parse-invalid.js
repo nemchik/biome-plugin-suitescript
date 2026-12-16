@@ -5,11 +5,9 @@
  * docs/research/suitescript-2-0-vs-2-1.md). This settles the 2.1 side; the
  * 2.0 side needs a 2.0 entry point (see engine-tagged-2-0).
  *
- * No rule or contradiction yet: #233 cites it for its D-03 rule.
- *
  * @NApiVersion 2.1
  * @scriptType Restlet
- * @tooling
+ * @rule noInvalidJsonLiteral
  */
 define([], () => ({
   run() {

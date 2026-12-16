@@ -42,6 +42,26 @@ A probe that needs a record or setup permission declares it with `@permission <p
 
 A probe that imports a writing module (such as `N/https`, `N/email`, `N/file` or `N/task`) or makes a write no permission shows declares `@writes`; that, or a `@permission` level above `VIEW`, makes it a writing probe ([ADR 0011](../adr/0011-suitescript-verify-3-runs-probes-under-execution-roles.md)). The package refuses an unknown module; relay the issue link it prints to the user.
 
+### Engine report
+
+A probe whose result could differ between SuiteScript 2.0 (Rhino) and 2.1 (GraalJS) reports which engine ran it, as an `engine` key with this shape, so results pages compare across probes:
+
+```js
+t("engine", () => ({
+    graal: typeof Graal,
+    guess:
+        typeof Object.prototype.toSource === "function"
+            ? "2.0"
+            : typeof Promise === "function"
+              ? "2.1"
+              : "unknown",
+    promise: typeof Promise,
+    toSource: typeof Object.prototype.toSource,
+}));
+```
+
+The fingerprints are the candidates in [the 2.0 and 2.1 research](../research/suitescript-2-0-vs-2-1.md) ("Engine fingerprint candidates"), all **unverified** until the first batch runs: `Object.prototype.toSource` is expected in Rhino only, `Promise` in 2.1 only, and `Graal` is GraalJS's own global. `guess` is a guess from them, not a documented API. `runtime.getCurrentScript().apiVersion` names the entry script's version (the runner's), not the probe module's, so it is not part of the report. A Suitelet probe that writes its own response puts the same object in its JSON body; a 2.0-tagged probe computes it in ECMAScript 5 ([engine-tagged-2-0](../../verification/probes/engine-tagged-2-0.js)).
+
 ## After a deploy
 
 Run `npm run verify -- doctor`. Its last step asks the deployed runner and the Suitelet host for their version, build fingerprint, probe list and role permissions, and says "Redeploy" when they differ from this checkout. If it fails, no probe result means anything. It replaced this repository's `probe-zero` (ADR 0010).

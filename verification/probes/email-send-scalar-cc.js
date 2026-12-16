@@ -15,7 +15,7 @@
  * @NApiVersion 2.1
  * @scriptType Restlet
  * @writes
- * @tooling
+ * @rule requireArrayOption
  */
 define(["N/email", "N/runtime"], (email, runtime) => ({
   run(_params, context) {

@@ -17,7 +17,7 @@
  * @contradiction C-040
  * @rule noWeakHash
  */
-define(["N/crypto", "N/https", "N/runtime"], (crypto, https, runtime) => ({
+define(["N/crypto", "N/https"], (crypto, https) => ({
   run() {
     const result = {};
     // Error messages may echo a key or a GUID; never let one into the output.
@@ -43,10 +43,15 @@ define(["N/crypto", "N/https", "N/runtime"], (crypto, https, runtime) => ({
       `returned ${typeof value}, String() length ${String(value).length}`;
 
     t("engine", () => ({
-      apiVersion: runtime.getCurrentScript().apiVersion,
-      globalThis: typeof globalThis,
-      // GraalJS (2.1) defines Graal; Rhino (2.0) is expected not to.
       graal: typeof Graal,
+      guess:
+        typeof Object.prototype.toSource === "function"
+          ? "2.0"
+          : typeof Promise === "function"
+            ? "2.1"
+            : "unknown",
+      promise: typeof Promise,
+      toSource: typeof Object.prototype.toSource,
     }));
 
     // https.HashAlg at runtime.

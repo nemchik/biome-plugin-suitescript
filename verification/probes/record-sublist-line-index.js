@@ -4,8 +4,8 @@
  * `<= getLineCount()` reads one past the last line; `findSublistLineWithValue`
  * returns -1 when nothing matches, so `> 0` misses line 0. The rules
  * `noOneBasedSublistLoop` and `noFindLineGreaterThanZero` (#217) rest on
- * documentation only; #217's contradiction row names this batch as its
- * tracking issue. Swap the tooling tag for a rule tag once those rules are merged.
+ * documentation only, and C-036 asks whether the read past the last line
+ * throws.
  *
  * A journal entry is built in memory in standard and in dynamic mode with one
  * `line` whose `memo` is set, and never saved, so nothing is written.
@@ -16,7 +16,9 @@
  * @NApiVersion 2.1
  * @scriptType Restlet
  * @permission TRAN_JOURNAL CREATE
- * @tooling
+ * @contradiction C-036
+ * @rule noOneBasedSublistLoop
+ * @rule noFindLineGreaterThanZero
  */
 define(["N/record"], (record) => ({
   run() {

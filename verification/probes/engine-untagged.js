@@ -13,11 +13,10 @@
  * docs/research/suitescript-2-0-vs-2-1.md), `Promise` does not exist in 2.0,
  * and `Graal` is GraalJS's own global. `runtime.getCurrentScript().apiVersion`
  * names the entry script's version (the runner's), not this module's.
- * No rule or contradiction yet: #232 records it for the opt-in
- * API version 2.1 tag rule's docs.
+ * #232 records it for `requireApiVersion21`'s docs.
  *
  * @scriptType Restlet
- * @tooling
+ * @rule requireApiVersion21
  */
 // biome-ignore-all lint/complexity/useArrowFunction: ECMAScript 5 on purpose (see above).
 // biome-ignore-all lint/style/useTemplate: ECMAScript 5 on purpose (see above).
@@ -46,12 +45,12 @@ define(["N/runtime"], function (runtime) {
         engine: {
           graal: typeof Graal,
           guess: guess,
-          java: typeof Java,
-          packages: typeof Packages,
           promise: promise,
           toSource: toSource,
         },
         entryScriptApiVersion: describe(apiVersion),
+        java: typeof Java,
+        packages: typeof Packages,
         stackType: describe(stackType),
       };
     },

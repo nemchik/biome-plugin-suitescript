@@ -3,11 +3,9 @@
  * page says it throws in 2.1 ("not a valid function"; D-08 in
  * docs/research/suitescript-2-0-vs-2-1.md).
  *
- * No rule or contradiction yet: #233 cites it for its D-08 rule.
- *
  * @NApiVersion 2.1
  * @scriptType Restlet
- * @tooling
+ * @rule noToSource
  */
 define([], () => ({
   run() {
