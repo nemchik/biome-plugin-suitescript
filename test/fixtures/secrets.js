@@ -1,4 +1,7 @@
-/** @NApiVersion 2.1 */
+/**
+ * @NApiVersion 2.1
+ * @NScriptType ScheduledScript
+ */
 define(['N/https'], (https) => {
 	const password = 'hunter2';
 	const passwordId = 'custsecret_x';

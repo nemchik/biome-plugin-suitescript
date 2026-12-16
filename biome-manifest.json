@@ -68,6 +68,7 @@
         "noOldApiVersion",
         "noUntaggedSuiteScript1",
         "noErrorInstanceof",
+        "requireScriptType",
         "moduleVars",
         "logRequireTitle",
         "logRequireDetails",
@@ -137,7 +138,8 @@
         "requireApiVersion",
         "noOldApiVersion",
         "noUntaggedSuiteScript1",
-        "noErrorInstanceof"
+        "noErrorInstanceof",
+        "requireScriptType"
       ]
     },
     "rules": [
@@ -368,6 +370,9 @@
       },
       {
         "requireQueryOptions": "./dist/rules/requireQueryOptions.js"
+      },
+      {
+        "requireScriptType": "./dist/rules/requireScriptType.js"
       },
       {
         "requireServerResponseOptions": "./dist/rules/requireServerResponseOptions.js"

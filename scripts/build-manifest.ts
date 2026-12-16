@@ -82,6 +82,7 @@ const recommended = [
   "noOldApiVersion",
   "noUntaggedSuiteScript1",
   "noErrorInstanceof",
+  "requireScriptType",
 ];
 
 const all = [

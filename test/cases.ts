@@ -120,6 +120,20 @@ export const CASES: [string, string, number][] = [
   ["requireApiVersion21", "tags-bad.js", 1],
   ["requireApiVersion21", "noOldApiVersion-case.js", 1],
   ["requireApiVersion21", "requireApiVersion-empty.js", 1],
+  ["requireScriptType", "requireScriptType.js", 1],
+  ["requireScriptType", "requireScriptType-empty.js", 1],
+  ["requireScriptType", "requireScriptType-invalid.js", 1],
+  ["requireScriptType", "requireScriptType-case.js", 0],
+  ["requireScriptType", "requireScriptType-record-action.js", 0],
+  ["requireScriptType", "requireScriptType-spa-server.js", 0],
+  ["requireScriptType", "requireScriptType-spa-client.js", 1],
+  ["requireScriptType", "requireScriptType-spa-client-ok.js", 0],
+  ["requireScriptType", "tags-missing.ts", 1],
+  ["requireScriptType", "tags-event-subscriber.js", 0],
+  ["requireScriptType", "tags-ok.js", 0],
+  ["requireScriptType", "tags-bad.js", 0],
+  ["requireScriptType", "factory-callback.js", 0],
+  ["requireScriptType", "lib.ts", 0],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

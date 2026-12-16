@@ -9,7 +9,7 @@ import type {
 import { esExportNames, importsNetSuite } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
-import { inferScriptType } from "./inference.ts";
+import { type Inferred, inferScriptType } from "./inference.ts";
 
 /** The kinds a rule queries to run once per file, on its root. */
 export const FILE_ROOTS = ["JS_MODULE", "JS_SCRIPT"] as const;
@@ -84,13 +84,17 @@ export function rootItems(root: AnyJsAstNode): readonly AnyJsAstNode[] {
 }
 
 /**
- * Whether the file's entry points imply a script type: a top-level `define()`
- * or an ES module importing `N/` modules that returns or exports a distinctive
- * entry point. Libraries and callbacks that can't be analysed statically are not.
+ * The script types the file's entry points imply: a top-level `define()` or an
+ * ES module importing `N/` modules that returns or exports a distinctive entry
+ * point. Empty when the entry points are mixed; undefined when nothing implies a
+ * script (libraries, and callbacks that can't be analysed statically).
  */
-export function impliesScriptType(root: AnyJsAstNode): boolean {
+export function impliedScriptTypes(
+  root: AnyJsAstNode,
+): Inferred["types"] | undefined {
   if (root.kind === "JS_MODULE" && importsNetSuite(root)) {
-    if (inferScriptType(esExportNames(root))) return true;
+    const inferred = inferScriptType(esExportNames(root));
+    if (inferred) return inferred.types;
   }
   for (const item of rootItems(root)) {
     if (item.kind !== "JS_EXPRESSION_STATEMENT") continue;
@@ -98,7 +102,13 @@ export function impliesScriptType(root: AnyJsAstNode): boolean {
     if (call?.kind !== "JS_CALL_EXPRESSION") continue;
     const def = parseDefine(call);
     const names = def && amdReturnedNames(def);
-    if (names && inferScriptType(names)) return true;
+    const inferred = names && inferScriptType(names);
+    if (inferred) return inferred.types;
   }
-  return false;
+  return undefined;
+}
+
+/** Whether the file's entry points imply a script type (see `impliedScriptTypes`). */
+export function impliesScriptType(root: AnyJsAstNode): boolean {
+  return impliedScriptTypes(root) !== undefined;
 }

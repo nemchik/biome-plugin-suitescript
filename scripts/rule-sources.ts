@@ -581,6 +581,16 @@ export const RULES: Record<string, RuleInfo> = {
       help("Query.createColumn", "section_1510780373"),
     ],
   },
+  requireScriptType: {
+    description:
+      "`@NScriptType` has a valid value (any case), and a script whose entry points imply a type declares it",
+    sources: [
+      upgrade(),
+      help("JSDoc tags", "bridgehead_4387808822"),
+      help("Anatomy of a Script", "section_1510274310"),
+      help("validation errors", "section_4503568059"),
+    ],
+  },
   requireServerResponseOptions: {
     description:
       "Required `response.setHeader`/`write`/`writeFile`/... options are present",

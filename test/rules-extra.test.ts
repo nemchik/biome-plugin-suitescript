@@ -111,3 +111,20 @@ test("requireApiVersion21 fails the build on any file not tagged @NApiVersion 2.
   assert.match(old, /×/);
   assert.match(old, /@NApiVersion 2\.x is not 2\.1/);
 });
+
+test("requireScriptType fails the build and says what is wrong with the tag", () => {
+  const missing = lint(rule("requireScriptType"), "tags-missing.ts");
+  assert.match(missing, /×/);
+  assert.match(
+    missing,
+    /Missing @NScriptType tag; the returned entry points imply UserEventScript/,
+  );
+  assert.match(
+    lint(rule("requireScriptType"), "requireScriptType-empty.js"),
+    /No @NScriptType value provided/,
+  );
+  assert.match(
+    lint(rule("requireScriptType"), "requireScriptType-invalid.js"),
+    /Invalid @NScriptType value 'SuiteletScript'/,
+  );
+});
