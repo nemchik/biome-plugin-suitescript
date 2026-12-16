@@ -26,13 +26,12 @@
         "noMultipleDefine",
         "noRequireInsteadOfDefine",
         "noDynamicRequire",
-        "moduleVars",
-        "logRequireTitle",
         "entryPoints",
         "noMissingModules",
         "noGlobalShadowing",
         "noDynamicSuiteQL",
         "noSuiteScript1Api",
+        "noSubrecordCommit",
         "noModuleScopeApiCalls",
         "noNativeIterators",
         "noWrongScriptTypeModules",
@@ -65,6 +64,9 @@
         "requireOrderByForPagedSuiteQL",
         "requireApiVersion",
         "noOldApiVersion",
+        "noUntaggedSuiteScript1",
+        "moduleVars",
+        "logRequireTitle",
         "logRequireDetails",
         "noUnknownOptions",
         "noInvalidEnumMember",
@@ -89,13 +91,12 @@
         "noMultipleDefine",
         "noRequireInsteadOfDefine",
         "noDynamicRequire",
-        "moduleVars",
-        "logRequireTitle",
         "entryPoints",
         "noMissingModules",
         "noGlobalShadowing",
         "noDynamicSuiteQL",
         "noSuiteScript1Api",
+        "noSubrecordCommit",
         "noModuleScopeApiCalls",
         "noNativeIterators",
         "noWrongScriptTypeModules",
@@ -127,7 +128,8 @@
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
         "requireApiVersion",
-        "noOldApiVersion"
+        "noOldApiVersion",
+        "noUntaggedSuiteScript1"
       ]
     },
     "rules": [
@@ -279,6 +281,9 @@
         "noStackInResponse": "./dist/rules/noStackInResponse.js"
       },
       {
+        "noSubrecordCommit": "./dist/rules/noSubrecordCommit.js"
+      },
+      {
         "noSuiteQLSelectStar": "./dist/rules/noSuiteQLSelectStar.js"
       },
       {
@@ -301,6 +306,9 @@
       },
       {
         "noUnsupportedServerWidgetFieldType": "./dist/rules/noUnsupportedServerWidgetFieldType.js"
+      },
+      {
+        "noUntaggedSuiteScript1": "./dist/rules/noUntaggedSuiteScript1.js"
       },
       {
         "noUtilModule": "./dist/rules/noUtilModule.js"

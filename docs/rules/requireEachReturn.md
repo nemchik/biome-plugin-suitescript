@@ -9,7 +9,7 @@
 
 A `.run().each` or `.iterator().each` callback returns a value (`true` to continue).
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 search.run().each((r) => {
 ```
 
-Reported as warning: The each() callback must return true to continue to the next row. (`r-server.js`, line 51).
+Reported as error: The each() callback must return true to continue to the next row. (`r-server.js`, line 51).
 
 ## Rule source
 

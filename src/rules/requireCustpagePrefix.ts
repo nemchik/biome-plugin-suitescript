@@ -11,6 +11,8 @@ const ADDERS =
 // page, to minimize the occurrence of field/object name conflicts, the internal ID
 // that references the object must be prefixed with custpage." Only a string
 // literal `id` is checked.
+// ADR 0013: keeps `warn`, unverified; Oracle's "must" may make it `error`, and the
+// level waits on the probe in #235.
 export const requireCustpagePrefix = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

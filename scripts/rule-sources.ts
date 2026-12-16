@@ -102,8 +102,9 @@ const learning = () => skill("learning skill", "netsuite-suitescript-learning");
 export const RULES: Record<string, RuleInfo> = {
   entryPoints: {
     description:
-      "Returned entry points must belong to one script type and include its required ones",
+      "Returned entry points must belong to one script type, include its required ones and not use a 1.0 name (`recalc`)",
     sources: [
+      upgrade("upgrade skill", "references/script-type-changes.md"),
       help("entry point validation", "chapter_4527904430"),
       help("validation errors", "section_4503568059"),
       acdvs("entry-points"),
@@ -173,7 +174,10 @@ export const RULES: Record<string, RuleInfo> = {
   noDynamicRequire: {
     description:
       "`require()` takes string literal module names, not expressions",
-    sources: [owasp(), amd("no-dynamic-require")],
+    sources: [
+      owasp("OWASP skill: quick reference", "quick-reference.md"),
+      amd("no-dynamic-require"),
+    ],
   },
   noDynamicSuiteQL: {
     description:
@@ -389,6 +393,14 @@ export const RULES: Record<string, RuleInfo> = {
       "a stack returned from a RESTlet is not detected, and the skill's own logging example includes `e.stack`",
     sources: [owasp()],
   },
+  noSubrecordCommit: {
+    description:
+      "No `.commit()` or `.cancel()` on a subrecord (2.1 saves it with the parent record)",
+    sources: [
+      upgrade("upgrade skill", "references/breaking-changes.md"),
+      typings("record"),
+    ],
+  },
   noSuiteQLSelectStar: {
     description: "No `SELECT *` in a literal SuiteQL query",
     optIn:
@@ -412,8 +424,11 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noSuiteScript1Api: {
     description:
-      "No `nlapi*`/`nlobj*` or 1.0-only methods (`getFieldValue`, `getLineItemValue`, `e.getCode()`)",
-    sources: [upgrade()],
+      "No `nlapi*`/`nlobj*` or methods only 1.0 objects have (`getFieldValue`, `runSearch`, `setMandatory`, `e.getCode()`)",
+    sources: [
+      upgrade(),
+      upgrade("upgrade skill object mapping", "references/object-mapping.json"),
+    ],
   },
   noUnknownModuleMember: {
     description:
@@ -444,6 +459,14 @@ export const RULES: Record<string, RuleInfo> = {
     sources: [
       typings("ui/serverWidget"),
       help("serverWidget.FieldType", "section_4332671056"),
+    ],
+  },
+  noUntaggedSuiteScript1: {
+    description:
+      "No untagged SuiteScript 1.0 file (`nlapi*`/`nlobj*` with no `@NApiVersion`, `define`, `require` or `import`): upgrade to 2.1 with Oracle's upgrade skill",
+    sources: [
+      upgrade(),
+      help("Transitioning To SuiteScript 2.1", "article_7161922360"),
     ],
   },
   noUtilModule: {
@@ -579,6 +602,10 @@ export const TIER_ZERO: Record<string, string[]> = {
   noStackInResponse: ["0005-guessing-rules-are-in-no-preset"],
   noSuiteQLSelectStar: ["0005-guessing-rules-are-in-no-preset"],
   noSuiteQLSystemNoteJoin: ["0005-guessing-rules-are-in-no-preset"],
+  noUntaggedSuiteScript1: [
+    "0004-assume-suitescript-2-1-only",
+    "0013-rule-severity-means-it-breaks-or-it-should-not-be-done",
+  ],
   noWeakHash: ["0005-guessing-rules-are-in-no-preset"],
   requireLogModule: [
     "0006-suitescript-globals-have-two-opposite-loading-styles",

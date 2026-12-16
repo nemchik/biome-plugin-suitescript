@@ -4,6 +4,9 @@ import { scriptSide } from "../lib/script-side.ts";
 
 // Oracle (N/log): in a client script attached to a form, "calls to any log
 // function ... are ignored". It cannot tell whether a form is attached.
+// ADR 0013: `error`, because an ignored log call is a silent no-op (Oracle's claim;
+// unverified). It stays in `all`, not `recommended`, because it guesses (ADR 0005):
+// Oracle says N/log works in a client script deployed at the record level.
 export const noClientLog = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
@@ -11,7 +14,7 @@ export const noClientLog = defineRule({
     if (!info || scriptSide(node) !== "client") return;
     registerDiagnostic(
       node,
-      "warning",
+      "error",
       `log.${info.prop}() is ignored in client scripts attached to a form; use console.`,
     );
   },

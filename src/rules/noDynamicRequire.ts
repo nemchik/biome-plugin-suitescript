@@ -4,6 +4,8 @@ import { callArguments } from "../lib/options.ts";
 // Oracle's OWASP skill: "Hardcode module paths; never build from input."
 // A module name passed to require() must be a string literal, alone or in an
 // array of them.
+// ADR 0013: `error`, at the OWASP skill's level for a dynamic require()
+// (quick-reference.md P41, High).
 export const noDynamicRequire = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
@@ -18,7 +20,7 @@ export const noDynamicRequire = defineRule({
       if (name.kind !== "JS_STRING_LITERAL_EXPRESSION") {
         registerDiagnostic(
           name,
-          "warning",
+          "error",
           "Pass require() a string literal module name, not an expression.",
         );
       }

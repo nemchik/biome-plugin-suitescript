@@ -7,7 +7,7 @@
 
 # `entryPoints`
 
-Returned entry points must belong to one script type and include its required ones.
+Returned entry points must belong to one script type, include its required ones and not use a 1.0 name (`recalc`).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -24,6 +24,7 @@ Reported as error: MapReduceScript requires entry point map or reduce. (`mr-miss
 
 ## Rule source
 
+- Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/script-type-changes.md)
 - Tier 3: [Oracle help: entry point validation](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_4527904430.html)
 - Tier 3: [Oracle help: validation errors](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4503568059.html)
 - Tier 4: [acdvs `entry-points`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/entry-points.ts)

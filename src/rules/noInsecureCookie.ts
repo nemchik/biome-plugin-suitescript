@@ -9,6 +9,8 @@ import { isStaticString } from "../lib/suitescript.ts";
 // attributes". LOW CONFIDENCE, so no preset includes it: only a Set-Cookie value
 // built from literals can be checked, and the skill assumes a Suitelet may set
 // the header at all, which we have not confirmed.
+// ADR 0013: the skill rates it High (OSCP-008), which is `error`, but the level
+// waits on #39: whether a Suitelet may set Set-Cookie at all.
 export const noInsecureCookie = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

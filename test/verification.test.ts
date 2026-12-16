@@ -166,10 +166,9 @@ test("every probe declares its script type and what it verifies", () => {
   assert.ok(probeFiles.length > 0, "no probes found");
   for (const file of probeFiles) {
     const probe = parseProbe(slugOf(file), read(join(probesDir, file)));
-    assert.equal(
-      probe.scriptType,
-      "Restlet",
-      `${file}: @scriptType must be Restlet (the runner's only supported type so far)`,
+    assert.ok(
+      ["Restlet", "Suitelet"].includes(probe.scriptType),
+      `${file}: @scriptType must be Restlet or Suitelet (the script types the runner hosts)`,
     );
     assert.ok(
       probe.contradictions.length + probe.rules.length > 0 || probe.tooling,
@@ -191,9 +190,35 @@ test("every probe declares its script type and what it verifies", () => {
   }
 });
 
+/**
+ * Probes written for a batch that has not been deployed yet: one slug per line
+ * in verification/awaiting-first-run.txt (`#` starts a comment). Each results
+ * ticket deletes its line when it writes the page.
+ */
+const awaitingFirstRun = read(
+  join(root, "verification", "awaiting-first-run.txt"),
+)
+  .split("\n")
+  .map((line) => line.replace(/#.*/, "").trim())
+  .filter(Boolean);
+
+test("a probe awaiting its first run exists and has no results page yet", () => {
+  for (const slug of awaitingFirstRun) {
+    assert.ok(
+      probeFiles.includes(`${slug}.js`),
+      `verification/awaiting-first-run.txt lists ${slug}, which has no probe`,
+    );
+    assert.ok(
+      !existsSync(join(results, `${slug}.md`)),
+      `${slug} has a results page now: delete its line from verification/awaiting-first-run.txt`,
+    );
+  }
+});
+
 test("every probe has a results page that links back to it", () => {
   for (const file of probeFiles) {
     const slug = slugOf(file);
+    if (awaitingFirstRun.includes(slug)) continue;
     const page = join(results, `${slug}.md`);
     assert.ok(
       existsSync(page),
