@@ -176,3 +176,24 @@ test("the opt-in security rules fail the build for Critical and High pitfalls an
     /×/,
   );
 });
+
+test("noBrowserGlobals points each missing server global to its N/ replacement", () => {
+  const out = lint(rule("noBrowserGlobals"), "noBrowserGlobals-server.js");
+  assert.match(out, /'btoa' does not exist in server scripts; use N\/encode/);
+  assert.match(out, /'DOMParser' does not exist in server scripts; use N\/xml/);
+  assert.match(
+    out,
+    /'setTimeout' does not exist in server scripts; use N\/task/,
+  );
+  assert.match(out, /'structuredClone' does not exist in server scripts\./);
+  assert.doesNotMatch(out, /'globalThis'/);
+});
+
+test("noServerConsole fails the build: console is not defined in a server script", () => {
+  const out = lint(rule("noServerConsole"), "noServerConsole.js");
+  assert.match(out, /×/);
+  assert.match(
+    out,
+    /console is not defined in server scripts, so console\.log\(\) throws; use log\.debug\(\) instead/,
+  );
+});

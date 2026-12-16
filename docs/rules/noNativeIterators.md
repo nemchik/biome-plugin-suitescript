@@ -7,9 +7,9 @@
 
 # `noNativeIterators`
 
-No generator functions or `Symbol.iterator` (GraalJS).
+No generator functions or `Symbol.iterator` (the SAFE guide advises array methods; both work on the server).
 
-- **Severity:** error
+- **Severity:** warn
 - **Presets:** recommended, all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 *each() {},
 ```
 
-Reported as error: Avoid generator functions. (`r-generators.js`, line 3).
+Reported as warning: Avoid generator functions. (`r-generators.js`, line 3).
 
 ## Rule source
 
