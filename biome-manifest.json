@@ -95,7 +95,11 @@
         "noClientLog",
         "noServerConsole",
         "preferEntryPointInit",
-        "preferUserEventTypeEnum"
+        "preferUserEventTypeEnum",
+        "noHardcodedInternalIds",
+        "noHardcodedAccountUrls",
+        "preferLookupFields",
+        "preferSubmitFields"
       ],
       "minimal": ["noExtraDeps", "noExtraParams", "noInvalidModules"],
       "recommended": [
@@ -232,7 +236,13 @@
         "noGlobalShadowing": "./dist/rules/noGlobalShadowing.js"
       },
       {
+        "noHardcodedAccountUrls": "./dist/rules/noHardcodedAccountUrls.js"
+      },
+      {
         "noHardcodedAuthPasswords": "./dist/rules/noHardcodedAuthPasswords.js"
+      },
+      {
+        "noHardcodedInternalIds": "./dist/rules/noHardcodedInternalIds.js"
       },
       {
         "noHardcodedSecrets": "./dist/rules/noHardcodedSecrets.js"
@@ -383,6 +393,12 @@
       },
       {
         "preferEntryPointInit": "./dist/rules/preferEntryPointInit.js"
+      },
+      {
+        "preferLookupFields": "./dist/rules/preferLookupFields.js"
+      },
+      {
+        "preferSubmitFields": "./dist/rules/preferSubmitFields.js"
       },
       {
         "preferUserEventTypeEnum": "./dist/rules/preferUserEventTypeEnum.js"

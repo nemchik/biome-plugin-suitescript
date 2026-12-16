@@ -114,6 +114,10 @@ const all = [
   "noServerConsole",
   "preferEntryPointInit",
   "preferUserEventTypeEnum",
+  "noHardcodedInternalIds",
+  "noHardcodedAccountUrls",
+  "preferLookupFields",
+  "preferSubmitFields",
 ];
 
 const minimal = ["noExtraDeps", "noExtraParams", "noInvalidModules"];

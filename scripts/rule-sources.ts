@@ -251,12 +251,38 @@ export const RULES: Record<string, RuleInfo> = {
       "No variable named `log` or `util` other than the N/log, N/util module itself",
     sources: [upgrade()],
   },
+  noHardcodedAccountUrls: {
+    description:
+      "No hard-coded account URL (an account domain, `scriptlet.nl`, `restlet.nl`, `media.nl` or a record page): build it with `N/url`",
+    sources: [
+      safe("SAFE guide, pitfall 102"),
+      owasp(
+        "OWASP skill, environment-specific values",
+        "references/05-security-misconfiguration.md",
+      ),
+      upgrade(
+        "upgrade skill, `nlapiResolveURL`",
+        "references/breaking-changes.md",
+      ),
+    ],
+  },
   noHardcodedAuthPasswords: {
     description:
       "No string literal passed as a password to `auth.changePassword`/`changeEmail`",
     sources: [
       help("security considerations", "chapter_159804448843"),
       help("auth.changePassword", "section_4298157647"),
+    ],
+  },
+  noHardcodedInternalIds: {
+    description:
+      "No numeric internal id passed to `search.load`, `record.load`, `file.load`, `render.mergeEmail` or `setTemplateById`: use a script parameter or a script id",
+    sources: [
+      owasp(
+        "OWASP skill, environment-specific values",
+        "references/05-security-misconfiguration.md",
+      ),
+      typings("render"),
     ],
   },
   noHardcodedSecrets: {
@@ -584,6 +610,19 @@ export const RULES: Record<string, RuleInfo> = {
     description:
       "Initialize lazily from an entry point instead of calling an ungoverned `N/` API while the `define` callback runs (`runtime.getCurrentScript()`, `search.createColumn()`; they work, but the SAFE guide recommends lazy initialization)",
     sources: [safe()],
+  },
+  preferLookupFields: {
+    description:
+      "A `record.load` whose record is only read with `getValue`/`getText` should be `search.lookupFields`",
+    sources: [
+      safe("SAFE guide, pitfall 47"),
+      help("search.lookupFields", "section_4345776651"),
+    ],
+  },
+  preferSubmitFields: {
+    description:
+      "A `record.load` followed only by body-field `setValue` and `save` should be `record.submitFields`",
+    sources: [safe("SAFE guide, governance best practices")],
   },
   preferUserEventTypeEnum: {
     description:
