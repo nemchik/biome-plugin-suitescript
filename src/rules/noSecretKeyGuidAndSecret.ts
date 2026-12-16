@@ -6,6 +6,7 @@ import { definedOptions } from "../lib/required-options.ts";
 // the same comment and make both options optional. The documentation's sample
 // uses an option its method page does not list: docs/verification/contradictions.md, C-006
 // (unverified).
+// ADR 0013: keeps `error`, unverified; the level waits on the probe in #230.
 export const noSecretKeyGuidAndSecret = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

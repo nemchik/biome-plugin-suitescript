@@ -2,6 +2,7 @@ engine biome(1.0)
 language js(typescript, jsx)
 
 // Dependencies in the define() array must not carry a `.js` extension.
+// ADR 0013: keeps `error`, unverified; the level waits on the probe in #235.
 `define($args)` where {
   $args <: contains JsArrayExpression() as $deps,
   $deps <: contains JsStringLiteralExpression() as $dep where {

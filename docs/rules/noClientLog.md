@@ -9,7 +9,7 @@
 
 `log.*` is ignored in client scripts attached to a form; use `console`.
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 log.debug('title', 'details');
 ```
 
-Reported as warning: log.debug() is ignored in client scripts attached to a form; use console. (`client-validate.js`, line 3).
+Reported as error: log.debug() is ignored in client scripts attached to a form; use console. (`client-validate.js`, line 3).
 
 ## Rule source
 

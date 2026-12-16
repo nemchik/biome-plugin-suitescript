@@ -26,7 +26,7 @@ export const CASES: [string, string, number][] = [
   ["noSecretKeyGuidAndSecret", "r-server.js", 1],
   ["requireEachReturn", "r-server.js", 2],
   ["noPublicFileUpload", "r-server.js", 2],
-  ["noSuiteScript1Api", "r-old-api.js", 5],
+  ["noSuiteScript1Api", "r-old-api.js", 13],
   ["requireOptions", "r-typings.js", 4],
   ["noUnknownOptions", "r-typings.js", 1],
   ["noPositionalOptions", "r-typings.js", 1],
@@ -91,6 +91,9 @@ export const CASES: [string, string, number][] = [
   ["noSensitiveLog", "noSensitiveLog.js", 6],
   ["noStringCryptoKey", "noStringCryptoKey.js", 3],
   ["noWeakOriginCheck", "noWeakOriginCheck.js", 9],
+  ["noSubrecordCommit", "noSubrecordCommit.js", 4],
+  ["entryPoints", "entry-recalc.js", 1],
+  ["entryPoints", "entry-recalc-library.js", 0],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */
