@@ -63,6 +63,7 @@
         "noHardcodedAuthPasswords",
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
+        "noErrorInstanceof",
         "logRequireDetails",
         "noUnknownOptions",
         "noInvalidEnumMember",
@@ -123,7 +124,8 @@
         "noUnsupportedServerWidgetFieldType",
         "noHardcodedAuthPasswords",
         "noSecretKeyGuidAndSecret",
-        "requireOrderByForPagedSuiteQL"
+        "requireOrderByForPagedSuiteQL",
+        "noErrorInstanceof"
       ]
     },
     "rules": [

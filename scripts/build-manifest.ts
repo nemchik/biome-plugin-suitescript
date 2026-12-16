@@ -75,6 +75,7 @@ const recommended = [
   "noHardcodedAuthPasswords",
   "noSecretKeyGuidAndSecret",
   "requireOrderByForPagedSuiteQL",
+  "noErrorInstanceof",
 ];
 
 const all = [

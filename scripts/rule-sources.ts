@@ -186,10 +186,13 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noErrorInstanceof: {
     description:
-      "No `e instanceof Error` on a caught value: a NetSuite error is a plain object, so the test is false for it (verified); test `e.type === 'error.SuiteScriptError'`",
-    optIn:
-      "a `catch` can also see a plain JavaScript error, for which the test is right, and the rule cannot tell which one the `try` throws",
+      "No `e instanceof Error` on a caught value: NetSuite errors are not instances of `Error` (verified), so check `e.type === 'error.SuiteScriptError'`",
     sources: [
+      upgrade(
+        "upgrade skill (conversion guide, property mapping)",
+        "references/conversion-guide.md",
+      ),
+      upgrade("upgrade skill (error handling, key changes)"),
       {
         label: "headintheclouddev `N/error` (commit 47f9069)",
         tier: 2,
@@ -531,7 +534,6 @@ export const RULES: Record<string, RuleInfo> = {
 export const TIER_ZERO: Record<string, string[]> = {
   logRequireDetails: ["0002-options-are-separate-rules"],
   logRequireTitle: ["0002-options-are-separate-rules"],
-  noErrorInstanceof: ["0005-guessing-rules-are-in-no-preset"],
   noHardcodedSecrets: ["0005-guessing-rules-are-in-no-preset"],
   noInsecureCookie: ["0005-guessing-rules-are-in-no-preset"],
   noLocationHeader: ["0005-guessing-rules-are-in-no-preset"],

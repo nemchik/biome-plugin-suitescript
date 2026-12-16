@@ -6,6 +6,12 @@ import {
 } from "@biomejs/runtime/plugin";
 import { inSuiteScriptModule } from "../lib/suitescript.ts";
 
+// Tier 1: Oracle's upgrade skill, `references/conversion-guide.md` ("Step 7: Error
+// Handling Conversion", "Property Mapping"): "`e instanceof nlobjError` |
+// `e.type === 'error.SuiteScriptError'` or check for `e.name`"; and `SKILL.md`
+// (error handling, "Key changes"): "`instanceof nlobjError` → check `e.name` or
+// `e.type === 'error.SuiteScriptError'`."
+//
 // Tier 2: the type definitions, `N/error.d.ts` (commit 47f9069,
 // https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/error.d.ts#L16-L22):
 // "It is a plain object, not an instance of Error, so `error instanceof Error` is
@@ -20,11 +26,11 @@ import { inSuiteScriptModule } from "../lib/suitescript.ts";
 // had the constructor `SuiteScriptError` and was not an instance of `Error`. Not
 // verified: client scripts, and a `UserEventError`.
 //
-// Severity `error` (ADR 0013): a check that is never true for a NetSuite error
-// silently sends it down the wrong branch. Tier 0: ADR 0005, in no preset: a
-// `catch` can also see a plain JavaScript error (a `TypeError`, a `JSON.parse`
-// `SyntaxError`), for which the test is right, and the rule cannot tell which the
-// `try` block throws.
+// Severity `warn`, in `recommended` (ADR 0013, maintainer decision on #215): the
+// claim is always true, since a SuiteScriptError fails `instanceof Error`; what is
+// uncertain is intent, as a `catch` can also see a plain JavaScript error, for
+// which the test is right. So it is often a silent bug but not certainly one, and
+// it is not a guessing rule under ADR 0005, so it belongs in a preset.
 export const noErrorInstanceof = defineRule({
   query: ast("JS_INSTANCEOF_EXPRESSION"),
   run(node) {
@@ -36,8 +42,8 @@ export const noErrorInstanceof = defineRule({
     if (!isCaughtValue(node, name) || !inSuiteScriptModule(node)) return;
     registerDiagnostic(
       node,
-      "error",
-      `A NetSuite error is not an instance of Error, so \`${name} instanceof Error\` is false for it; test \`${name}.type === 'error.SuiteScriptError'\` instead.`,
+      "warning",
+      `NetSuite errors are not instances of Error, so \`${name} instanceof Error\` is false for them; check \`${name}.type === 'error.SuiteScriptError'\`.`,
     );
   },
 });

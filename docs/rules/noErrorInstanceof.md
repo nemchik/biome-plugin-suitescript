@@ -7,11 +7,10 @@
 
 # `noErrorInstanceof`
 
-No `e instanceof Error` on a caught value: a NetSuite error is a plain object, so the test is false for it (verified); test `e.type === 'error.SuiteScriptError'`.
+No `e instanceof Error` on a caught value: NetSuite errors are not instances of `Error` (verified), so check `e.type === 'error.SuiteScriptError'`.
 
-- **Severity:** error
-- **Presets:** none (opt-in)
-- **Opt-in:** a `catch` can also see a plain JavaScript error, for which the test is right, and the rule cannot tell which one the `try` throws
+- **Severity:** warn
+- **Presets:** recommended, all
 
 ## Example
 
@@ -21,11 +20,12 @@ Flagged when this rule alone is enabled:
 if (e instanceof Error) log.error({ title: 'failed', details: e.message });
 ```
 
-Reported as error: A NetSuite error is not an instance of Error, so `e instanceof Error` is false for it; test `e.type === 'error.SuiteScriptError'` instead. (`noErrorInstanceof.js`, line 11).
+Reported as warning: NetSuite errors are not instances of Error, so `e instanceof Error` is false for them; check `e.type === 'error.SuiteScriptError'`. (`noErrorInstanceof.js`, line 11).
 
 ## Rule source
 
-- Tier 0: [ADR 0005](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0005-guessing-rules-are-in-no-preset.md)
+- Tier 1: [upgrade skill (conversion guide, property mapping)](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/conversion-guide.md)
+- Tier 1: [upgrade skill (error handling, key changes)](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/SKILL.md)
 - Tier 2: [headintheclouddev `N/error` (commit 47f9069)](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/error.d.ts#L16-L22)
 - Tier 2: [headintheclouddev verification: SuiteScriptError shape](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/error-suitescripterror-shape.md)
 
