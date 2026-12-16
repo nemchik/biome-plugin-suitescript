@@ -21,6 +21,7 @@
         "useTemplate": "warn"
       },
       "suspicious": {
+        "noAlert": "warn",
         "noVar": "warn"
       }
     }

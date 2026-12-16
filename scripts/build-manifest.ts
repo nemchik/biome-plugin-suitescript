@@ -62,6 +62,7 @@ const recommended = [
   "noSensitiveLog",
   "noStringCryptoKey",
   "noInnerHtml",
+  "noStackInResponse",
   "noWildcardCors",
   "noSuiteQLTypeInSearch",
   "requireEachReturn",

@@ -514,9 +514,8 @@ export const RULES: Record<string, RuleInfo> = {
     ],
   },
   noStackInResponse: {
-    description: "No `.stack` inside `response.write`/`writeLine` arguments",
-    optIn:
-      "a stack returned from a RESTlet is not detected, and the skill's own logging example includes `e.stack`",
+    description:
+      "No `.stack` inside `response.write`/`writeLine` arguments, or returned from a RESTlet entry point; only in files that declare `@NScriptType Suitelet` or `Restlet` (untagged files are not checked)",
     sources: [owasp()],
   },
   noStringCryptoKey: {
@@ -540,9 +539,10 @@ export const RULES: Record<string, RuleInfo> = {
     ],
   },
   noSuiteQLSelectStar: {
-    description: "No `SELECT *` in a literal SuiteQL query",
+    description:
+      "No `SELECT *` in a literal SuiteQL query, inline or in a same-file `const`",
     optIn:
-      "the guide itself recommends a `SELECT * ... ROWNUM <= 1` probe, and only literal queries are seen",
+      "the guide itself recommends a `SELECT * ... ROWNUM <= 1` probe, and only literal queries (inline or in a same-file `const`) are seen",
     sources: [
       safe(
         "SAFE guide: performance",
@@ -551,8 +551,10 @@ export const RULES: Record<string, RuleInfo> = {
     ],
   },
   noSuiteQLSystemNoteJoin: {
-    description: "No `JOIN SystemNote` in a literal SuiteQL query",
-    optIn: "a tightly filtered join is fine, and only literal queries are seen",
+    description:
+      "No `JOIN SystemNote` in a literal SuiteQL query, inline or in a same-file `const`",
+    optIn:
+      "a tightly filtered join is fine, and only literal queries (inline or in a same-file `const`) are seen",
     sources: [safe()],
   },
   noSuiteQLTypeInSearch: {
@@ -857,6 +859,11 @@ export const NATIVE_INFO: Record<
   string,
   { description: string; slug: string }
 > = {
+  noAlert: {
+    description:
+      'No `alert`, `confirm` or `prompt`; use `N/ui/dialog` or `N/ui/message` (SAFE guide: `dialog.alert()`, "NOT alert()")',
+    slug: "no-alert",
+  },
   noGlobalEval: {
     description: 'No `eval()` (Oracle\'s OWASP skill: "Never use `eval`")',
     slug: "no-global-eval",

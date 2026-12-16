@@ -7,11 +7,11 @@
 
 # `noSuiteQLSystemNoteJoin`
 
-No `JOIN SystemNote` in a literal SuiteQL query.
+No `JOIN SystemNote` in a literal SuiteQL query, inline or in a same-file `const`.
 
 - **Severity:** warn
 - **Presets:** none (opt-in)
-- **Opt-in:** a tightly filtered join is fine, and only literal queries are seen
+- **Opt-in:** a tightly filtered join is fine, and only literal queries (inline or in a same-file `const`) are seen
 
 ## Example
 
