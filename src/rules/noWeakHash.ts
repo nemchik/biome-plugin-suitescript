@@ -9,6 +9,7 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 // SHA256 and SHA512 in crypto.HashAlg, but a deployed RESTlet shows MD5 and SHA1 exist as
 // members and that createHash rejects them with HASHING_ALGORITHM_IS_NO_LONGER_VALID
 // (2026.2): docs/verification/results/crypto-hashalg.md, C-008.
+// ADR 0013: keeps `warn` and no preset until the crypto probes settle it (#230).
 export const noWeakHash = defineRule({
   query: ast("JS_STATIC_MEMBER_EXPRESSION"),
   run(node) {

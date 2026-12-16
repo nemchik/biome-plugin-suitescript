@@ -55,3 +55,12 @@ test("script types are matched case-insensitively", () => {
   assert.equal(typeByName("suitelet")?.name, "Suitelet");
   assert.equal(typeByName("Nope"), undefined);
 });
+
+test("a client script's 1.0 recalc points to sublistChanged", () => {
+  assert.match(
+    declaredProblems("ClientScript", ["recalc"])[0] ?? "",
+    /'recalc' is SuiteScript 1.0.*'sublistChanged'/,
+  );
+  assert.deepEqual(declaredProblems("Restlet", ["get", "recalc"]), []);
+  assert.deepEqual(inferredProblems(["recalc"]), []);
+});

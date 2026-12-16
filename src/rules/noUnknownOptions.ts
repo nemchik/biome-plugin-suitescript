@@ -6,6 +6,8 @@ import { objectMembers, optionsObject } from "../lib/options.ts";
 // is ignored at runtime, so a typo in an optional option goes unnoticed. A typo in
 // a required option is also caught by requireOptions. Functions whose options
 // type accepts any key are skipped.
+// ADR 0013: `warn`, in `all`, until verified: the type definitions can lag a
+// release, so a valid option may be reported.
 export const noUnknownOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {

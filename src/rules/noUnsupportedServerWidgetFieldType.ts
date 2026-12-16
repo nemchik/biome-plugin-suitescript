@@ -22,6 +22,7 @@ const COLUMN_UNSUPPORTED = new Set([
 // DATETIMETZ, FILE, HELP, INLINEHTML, LABEL, MULTISELECT, SELECT, and RADIO field
 // types are not supported with List.addColumn(options)." Sublist.addField has its
 // own list but needs the receiver's type, so it is not checked.
+// ADR 0013: keeps `error`, unverified; the level waits on the probe in #231.
 export const noUnsupportedServerWidgetFieldType = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

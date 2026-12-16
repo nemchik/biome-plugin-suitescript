@@ -15,6 +15,8 @@ const BLOCKED = new Set([
 // Oracle (N/https, General Blocked HTTPS Headers): "certain headers cannot be set
 // manually when using N/https module methods. If a script attempts to set values
 // for any of the following headers, the values are discarded."
+// ADR 0013: `error`, because a discarded header is a silent no-op (Oracle's claim;
+// unverified).
 export const noBlockedHttpsHeader = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
@@ -27,7 +29,7 @@ export const noBlockedHttpsHeader = defineRule({
       if (name && BLOCKED.has(name.toLowerCase())) {
         registerDiagnostic(
           member,
-          "warning",
+          "error",
           `NetSuite discards the ${name} header set in an N/https request.`,
         );
       }
