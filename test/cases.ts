@@ -91,6 +91,17 @@ export const CASES: [string, string, number][] = [
   ["noSubrecordCommit", "noSubrecordCommit.js", 4],
   ["entryPoints", "entry-recalc.js", 1],
   ["entryPoints", "entry-recalc-library.js", 0],
+  ["noUntaggedSuiteScript1", "noUntaggedSuiteScript1.js", 1],
+  ["noUntaggedSuiteScript1", "noUntaggedSuiteScript1-nlobj.js", 1],
+  ["noUntaggedSuiteScript1", "noUntaggedSuiteScript1-define.js", 0],
+  ["noUntaggedSuiteScript1", "noUntaggedSuiteScript1-require.js", 0],
+  ["noUntaggedSuiteScript1", "noUntaggedSuiteScript1-import.js", 0],
+  ["noUntaggedSuiteScript1", "noUntaggedSuiteScript1-tagged.js", 0],
+  ["noUntaggedSuiteScript1", "noUntaggedSuiteScript1-plain.js", 0],
+  ["noUntaggedSuiteScript1", "r-old-api.js", 0],
+  ["noUntaggedSuiteScript1", "tags-ok.js", 0],
+  ["noUntaggedSuiteScript1", "lib.ts", 0],
+  ["noSuiteScript1Api", "noUntaggedSuiteScript1.js", 3],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */
