@@ -10,17 +10,19 @@
  * A journal entry is built in memory in standard and in dynamic mode with one
  * `line` whose `memo` is set, and never saved, so nothing is written.
  * `record.create` needs the record's `CREATE` permission even with nothing
- * saved (package guide, Permissions), which makes this a writing probe; it
- * shares its permission set with record-mode-mismatch.
+ * saved (package guide, Permissions), which makes this a writing probe. The
+ * dynamic line needs an account to commit, so the probe reads active account
+ * ids with SuiteQL under Accounts (`LIST_ACCOUNT`) VIEW, and returns none.
  *
  * @NApiVersion 2.1
  * @scriptType Restlet
  * @permission TRAN_JOURNAL CREATE
+ * @permission LIST_ACCOUNT VIEW
  * @contradiction C-036
  * @rule noOneBasedSublistLoop
  * @rule noFindLineGreaterThanZero
  */
-define(["N/record"], (record) => ({
+define(["N/query", "N/record"], (query, record) => ({
   run() {
     const result = {};
     const t = (key, fn) => {
@@ -68,8 +70,20 @@ define(["N/record"], (record) => ({
     });
     if (standard) reads("standard", standard);
 
-    // commitLine validates the line, and a journal line normally needs an
-    // account; its result is recorded and the reads run either way.
+    // commitLine needs an account on a journal line (USER_ERROR without one at
+    // 2026.2, #228), so the line takes the first active account that commits.
+    // Account ids are looked up here and never returned.
+    let accounts = [];
+    t("dynamic: active accounts found", () => {
+      accounts = query
+        .runSuiteQL({
+          query:
+            "SELECT a.id FROM account a WHERE a.isinactive = 'F' FETCH FIRST 20 ROWS ONLY",
+        })
+        .asMappedResults()
+        .map((row) => row.id);
+      return accounts.length;
+    });
     let dynamic;
     t("dynamic: build", () => {
       dynamic = record.create({ isDynamic: true, type: "journalentry" });
@@ -78,7 +92,23 @@ define(["N/record"], (record) => ({
       return "ok";
     });
     if (dynamic) {
-      t("dynamic: commitLine", () => dynamic.commitLine(line) && "ok");
+      t("dynamic: commitLine", () => {
+        let last = "no account to try";
+        for (const [tried, account] of accounts.entries()) {
+          try {
+            dynamic.setCurrentSublistValue({
+              fieldId: "account",
+              sublistId: "line",
+              value: account,
+            });
+            dynamic.commitLine(line);
+            return tried === 0 ? "ok" : `ok after ${tried} other accounts`;
+          } catch (e) {
+            last = `${e.name}: ${e.message}`;
+          }
+        }
+        return `THROWS (every account): ${last}`;
+      });
       reads("dynamic", dynamic);
     }
     return result;

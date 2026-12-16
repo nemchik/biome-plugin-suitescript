@@ -5,7 +5,7 @@
  * docs/research/suitescript-2-0-vs-2-1.md). `616.00` and `616` are the same
  * JavaScript number, so the difference can only show where NetSuite turns
  * the number into text: the scratch record's `name` field, read back with
- * `getValue` and `getText`.
+ * `getValue` and, as a separate case, `getText`.
  *
  * It writes nothing: the record is created in memory and never saved. It is a
  * writing probe only because `record.create` needs the scratch record type's
@@ -53,15 +53,16 @@ define(["N/record"], (record) => ({
       ["616.10", 616.1],
       ["'616.00' (a string)", "616.00"],
     ]) {
-      t(`name set to ${label}`, () => {
+      t(`name set to ${label}: getValue`, () => {
         rec.setValue({ fieldId: "name", value });
         const stored = rec.getValue({ fieldId: "name" });
-        return {
-          getText: rec.getText({ fieldId: "name" }),
-          getValue: stored,
-          typeofGetValue: typeof stored,
-        };
+        return { getValue: stored, typeofGetValue: typeof stored };
       });
+      // In standard mode getText after setValue threw SSS_INVALID_API_USAGE
+      // at 2026.2 (#228), so it has its own case.
+      t(`name set to ${label}: getText`, () =>
+        rec.getText({ fieldId: "name" }),
+      );
     }
     return result;
   },

@@ -10,11 +10,15 @@
  * try/catch. Each written module is tagged 2.1, so the version a module runs
  * as is not a variable here (#225 probes untagged modules). A `.../anon` plain
  * module is the control. `@writes` because it saves files with `N/file`; the
- * host deletes them after the run.
+ * host deletes them after the run. Saving a `.js` file needs Allow JS / HTML
+ * Uploads on top of the scratch area's Documents and Files (FULL): without it
+ * every save threw INSUFFICIENT_PERMISSION at 2026.2 (#228). It is a setup
+ * permission, declared at FULL as the package writes its own setup keys.
  *
  * @NApiVersion 2.1
  * @scriptType Restlet
  * @writes
+ * @permission ADMI_ALLOW_JS_HTML_UPLOAD FULL
  * @timeout 45
  * @rule noAmdName
  * @rule noModuleExtensions
