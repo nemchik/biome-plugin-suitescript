@@ -20,7 +20,8 @@
  * change with the sandbox's data, so this probe has no expected output; what
  * matters is which queries throw, whether each `BUILTIN.DF()` grouping
  * returns as many rows as its control, and whether the `mainline` counts add
- * up (one `'T'` row per picked transaction). It declares Find Transaction and
+ * up (one `'T'` row per picked transaction); "lines by type" counts the
+ * picked lines per type, by `mainline` value and with an item. It declares Find Transaction and
  * view access to the transaction types it picks, since SuiteQL returns only
  * rows the role may see.
  *
@@ -74,6 +75,7 @@ define(["N/query"], (query) => ({
     };
     const ids = [];
     const counts = {};
+    const typeOf = {};
     t(
       "picked transactions",
       timed(() => {
@@ -87,6 +89,7 @@ define(["N/query"], (query) => ({
             .map((row) => row.id);
           counts[type] = found.length;
           ids.push(...found);
+          for (const id of found) typeOf[String(id)] = type;
         }
         return counts;
       }),
@@ -125,6 +128,48 @@ define(["N/query"], (query) => ({
         ),
       );
     }
+
+    // C-021 per type: the picked lines counted in JS by their transaction's
+    // type, so the page can say which types have one 'T' row each.
+    t(
+      "lines by type",
+      timed(() => {
+        const byType = {};
+        for (const type of types) {
+          byType[type] = {
+            lines: 0,
+            "mainline 'F'": 0,
+            "mainline 'F' with item": 0,
+            "mainline 'T'": 0,
+            "mainline 'T' with item": 0,
+            "mainline NULL": 0,
+            "mainline other": 0,
+            "transactions picked": counts[type],
+          };
+        }
+        const found = query
+          .runSuiteQL({
+            params: ids,
+            query: `SELECT tl.transaction AS transaction, tl.mainline AS mainline, tl.item AS item FROM transactionline tl WHERE ${lineWhere}`,
+          })
+          .asMappedResults();
+        for (const line of found) {
+          const entry = byType[typeOf[String(line.transaction)]];
+          if (!entry) continue;
+          entry.lines += 1;
+          const item = line.item !== null && line.item !== undefined;
+          if (line.mainline === "T" || line.mainline === "F") {
+            entry[`mainline '${line.mainline}'`] += 1;
+            if (item) entry[`mainline '${line.mainline}' with item`] += 1;
+          } else if (line.mainline === null || line.mainline === undefined) {
+            entry["mainline NULL"] += 1;
+          } else {
+            entry["mainline other"] += 1;
+          }
+        }
+        return byType;
+      }),
+    );
 
     // C-023: row counts of each grouping, so a throw is the only signal.
     const groupings = {

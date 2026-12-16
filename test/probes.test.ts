@@ -322,6 +322,89 @@ test("suiteql-transaction-lines picks transactions of several types and reports 
   assert.doesNotMatch(JSON.stringify(result), /5[12]0\d/);
 });
 
+test("suiteql-transaction-lines breaks the picked lines down by type, reading only the picked transactions", () => {
+  // Rerun 4 counted 36 mainline 'T' rows over 9 transactions; an admin
+  // SuiteQL check (not probe output) suggested every journal line is 'T'.
+  // The probe reports the lines per type so the page rests on probe output,
+  // and every query on the transaction tables stays filtered to the picks.
+  const byType: Record<string, number[]> = {
+    CustInvc: [6101],
+    Journal: [6201, 6202],
+    SalesOrd: [6301],
+  };
+  const lines = [
+    { item: null, mainline: "T", transaction: 6101 },
+    { item: 7001, mainline: "F", transaction: 6101 },
+    { item: 7002, mainline: "F", transaction: 6101 },
+    { item: null, mainline: "T", transaction: 6201 },
+    { item: null, mainline: "T", transaction: 6201 },
+    { item: null, mainline: "T", transaction: 6202 },
+    { item: null, mainline: "T", transaction: 6202 },
+    { item: null, mainline: "T", transaction: 6301 },
+    { item: 7003, mainline: "F", transaction: 6301 },
+    { item: null, mainline: null, transaction: 6301 },
+  ];
+  const result = runProbe("suiteql-transaction-lines", {
+    "N/query": {
+      runSuiteQL: ({
+        query,
+        params = [],
+      }: {
+        query: string;
+        params?: unknown[];
+      }) => {
+        assert.doesNotMatch(query, /\b(MAX|MIN)\(|\bORDER BY\b/i, query);
+        if (/\bROWNUM\b/i.test(query)) {
+          const ids = byType[String(params[0])] ?? [];
+          return { asMappedResults: () => ids.map((id) => ({ id })) };
+        }
+        const list = /\bIN \(((?:\?, )*\?)\)/.exec(query)?.[1];
+        assert.equal(list?.split("?").length, params.length + 1, query);
+        assert.deepEqual([...params].sort(), [6101, 6201, 6202, 6301], query);
+        if (/\btransactionline\b/i.test(query)) {
+          return { asMappedResults: () => lines.map((line) => ({ ...line })) };
+        }
+        return { asMappedResults: () => [] };
+      },
+    },
+  });
+  const breakdown = result["lines by type"] as { value: unknown };
+  assert.deepEqual(breakdown.value, {
+    CustInvc: {
+      lines: 3,
+      "mainline 'F'": 2,
+      "mainline 'F' with item": 2,
+      "mainline 'T'": 1,
+      "mainline 'T' with item": 0,
+      "mainline NULL": 0,
+      "mainline other": 0,
+      "transactions picked": 1,
+    },
+    Journal: {
+      lines: 4,
+      "mainline 'F'": 0,
+      "mainline 'F' with item": 0,
+      "mainline 'T'": 4,
+      "mainline 'T' with item": 0,
+      "mainline NULL": 0,
+      "mainline other": 0,
+      "transactions picked": 2,
+    },
+    SalesOrd: {
+      lines: 3,
+      "mainline 'F'": 1,
+      "mainline 'F' with item": 1,
+      "mainline 'T'": 1,
+      "mainline 'T' with item": 0,
+      "mainline NULL": 1,
+      "mainline other": 0,
+      "transactions picked": 1,
+    },
+  });
+  assert.ok("rows: mainline = 'T'" in result, "the existing keys stay");
+  assert.doesNotMatch(JSON.stringify(result), /6[123]0\d|700\d/);
+});
+
 test("record-sublist-line-index commits a dynamic line with an account it never returns", () => {
   const result = runProbe("record-sublist-line-index", {
     "N/query": {
