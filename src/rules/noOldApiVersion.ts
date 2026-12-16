@@ -21,7 +21,7 @@ import { FILE_ROOTS, fileComments, findTag } from "../lib/tags.ts";
 // feature". Some still do: Oracle's "Available Core Plug-ins" table lists the Financial
 // Institution Connectivity, Bank Connectivity, Financial Institution Parser and Bank
 // Statement Parser plug-ins as SuiteScript 2.0 only (and Custom GL Lines and Email Capture
-// as 1.0 only, C-026), and Scriptable Cart says "SuiteScript 2.1 client scripts are not
+// as 1.0 only, C-033), and Scriptable Cart says "SuiteScript 2.1 client scripts are not
 // currently supported". The rule still reports those files: Tier 0, ADR 0004 assumes 2.1 only,
 // a tag can't tell a Scriptable Cart client script from any other, and it is a `warn`.
 const OLD = new Set(["1.0", "2.0", "2.x"]);

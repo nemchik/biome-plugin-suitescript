@@ -21,7 +21,7 @@ import {
 // value `1.0` is not invalid here: the upgrade skill reads `@NApiVersion 1.0` as a
 // SuiteScript 1.0 script, and `noOldApiVersion` reports it. Oracle's error reference
 // lists only 2.0, 2.1, 2.x and 2.X as valid, so whether NetSuite accepts 1.0 is
-// unverified (C-027) and must be settled before 1.0 ships. Tag names match
+// unverified (C-034) and must be settled before 1.0 ships. Tag names match
 // without regard to case until a validate run settles how NetSuite reads them.
 const VALID = new Set(["1.0", "2.0", "2.x", "2.1"]);
 

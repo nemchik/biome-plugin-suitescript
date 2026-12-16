@@ -96,6 +96,7 @@ Copy this template to `results/<slug>.md` (lowercase, hyphens, for example `util
 - **Script type:** RESTlet (only for a probe; also names it: **Probe:** [verification/probes/<slug>.js](../../../verification/probes/<slug>.js))
 - **Contradictions settled:** C-0NN (or none)
 - **Issue:** #NN (or none)
+- **Type definitions repo:** [<slug>](<commit permalink to its results page>) and what it found (only when that repository verified the same thing)
 
 ## Test
 
@@ -115,5 +116,7 @@ What we decided because of the results, and which rules, comments or docs change
 ```
 
 `npm run verify -- run <slug> --draft` writes this page for a probe, with the version, script, output and date filled in and scrubbed of identifiers. Replace each `TODO(verify)`: `npm test` fails while one is left.
+
+Before you write a probe, read the [type definitions repository's](https://github.com/headintheclouddev/typings-suitescript-2.1) `verification/results/`. When it verified the same thing, link its page from ours by commit permalink (press `y` on GitHub; `npm test` fails on a branch link, which drifts). When its results disagree with ours on runtime behaviour, rerun, adjust or extend our probe until the behaviour we rely on is proven, and draft an issue for that repository that explains the contradiction and proposes a new or updated verification; the maintainer approves it before it is posted.
 
 Then update the contradiction's row in `contradictions.md` (status, results page, decision), and cite the results page in the rule's source comment as `docs/verification/results/<slug>.md`. `npm test` fails when a cited results page or contradiction id does not exist.

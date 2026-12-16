@@ -8,6 +8,7 @@
 - **Probe:** [verification/probes/global-tostring.js](../../../verification/probes/global-tostring.js)
 - **Contradictions settled:** C-015
 - **Issue:** [#73](https://github.com/nemchik/biome-plugin-suitescript/issues/73)
+- **Type definitions repo:** [error-suitescripterror-shape](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/error-suitescripterror-shape.md) tested `instanceof` on the errors NetSuite throws (not on the objects here): a `SuiteScriptError` is not an instance of `Error`. The two pages agree
 
 ## Test
 
