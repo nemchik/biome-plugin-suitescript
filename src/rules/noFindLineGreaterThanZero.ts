@@ -28,7 +28,7 @@ const FLIPPED: Record<string, string> = {
 // line indexing begins at 0 with SuiteScript 2.x" and "A line number as a number, or -1 if not
 // found". In 1.0, 0 meant "not found", so `> 0` was the found check; in 2.1 it misses a match
 // on the first line. `error` (ADR 0013): a silently wrong result, not a throw. The return
-// values are documented, not verified here.
+// values are documented, not verified here; the C-035 probe (#225) checks them too.
 // Reported: the result (the call itself, or a variable declared from it and never reassigned)
 // compared with `> 0`, `>= 1`, `<= 0` or `< 1`, either way round. A truthiness check
 // (`if (line)`) is a different mistake and is not reported.

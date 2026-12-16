@@ -18,8 +18,8 @@ const LINE_COUNT = /\.getLineCount$/;
 // Whether the last iteration throws is unverified and the message does not claim it: the
 // type definitions (Tier 2, Record.getSublistValue) say a line that does not exist gives
 // `undefined` in standard mode and throws `SSS_INVALID_SUBLIST_OPERATION` in dynamic mode,
-// where the skill's sample (a standard-mode `rec`) says it errors. That disagreement is not in
-// docs/verification/contradictions.md yet: an unverified row needs a tracking issue.
+// where the skill's sample (a standard-mode `rec`) says it errors (C-035, unverified; the
+// probe batch #225 settles it).
 // Only a `for` loop is reported, and only when all three hold: the counter starts at 1, the
 // test is `i <= <line count>` (a `getLineCount` call, or a variable declared from one and
 // never reassigned), and the body passes the counter as `line: i`.
