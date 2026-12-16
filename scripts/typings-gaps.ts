@@ -23,6 +23,13 @@ export interface ExportGap {
   source: string;
 }
 
+/** Member gaps for the named members of one module, all cited to its module page. */
+function members(module: string, page: string, names: string[]): ExportGap[] {
+  return names.map((name) => ({ module, name, source: `${HELP}${page}` }));
+}
+
+// Each module page's member table, read in full (#110). The C- ids are in
+// docs/verification/contradictions.md; no member here has been run yet.
 export const EXPORT_GAPS: ExportGap[] = [
   {
     // C-009 (docs/verification/contradictions.md)
@@ -30,4 +37,61 @@ export const EXPORT_GAPS: ExportGap[] = [
     name: "isAsyncFunction",
     source: `${HELP}section_159485198809.html`,
   },
+  // C-018: methods the type definitions do not declare.
+  ...members("N/action", "section_1510761537.html", ["getBulkStatus"]),
+  ...members("N/certificateControl", "section_1547247950.html", [
+    "lock",
+    "unlock",
+  ]),
+  ...members("N/keyControl", "section_1557413213.html", ["lock", "unlock"]),
+  // C-019: enums the type definitions declare without exporting, or do not declare.
+  ...members("N/https", "section_4418229131.html", ["HashAlg"]),
+  ...members("N/llm", "article_9123730083.html", [
+    "ChatRole",
+    "EmbedModelFamily",
+    "ModelFamily",
+    "ReRankModelFamily",
+    "ReasoningEffort",
+    "SafetyMode",
+    "ToolParameterType",
+    "Truncate",
+  ]),
+  ...members("N/machineTranslation", "article_3151132758.html", ["Language"]),
+  ...members("N/query", "section_1510275060.html", [
+    "PeriodAdjustment",
+    "PeriodCode",
+    "PeriodType",
+  ]),
+  ...members("N/sftp", "section_4617004932.html", [
+    "DEFAULT_PORT_NUMBER",
+    "MAX_CONNECT_TIMEOUT",
+    "MAX_PORT_NUMBER",
+    "MIN_CONNECT_TIMEOUT",
+    "MIN_PORT_NUMBER",
+  ]),
+  ...members("N/task", "section_4345787858.html", ["ActionCondition"]),
+  ...members("N/task/accounting/recognition", "section_1554472720.html", [
+    "TaskStatus",
+    "TaskType",
+  ]),
+  ...members("N/workbook", "article_159006350818.html", [
+    "Aggregation",
+    "AspectType",
+    "ChartType",
+    "ConstantType",
+    "DateTimeHierarchy",
+    "DateTimeProperty",
+    "ExpressionType",
+    "FontStyle",
+    "FontWeight",
+    "Image",
+    "Position",
+    "Stacking",
+    "TemporalUnit",
+    "TextAlign",
+    "TextDecorationLine",
+    "TextDecorationStyle",
+    "TotalLine",
+    "Unit",
+  ]),
 ];

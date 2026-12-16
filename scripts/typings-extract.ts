@@ -154,6 +154,10 @@ function readFile(path: string): FileInfo {
     ) {
       info.exportedValues.push(s.exported);
       if (s.local !== s.exported) {
+        // Another module can re-export the alias (`export { delete } from './http'`).
+        info.kinds.set(s.exported, "value");
+        const overloads = info.functionDecls.get(s.local);
+        if (overloads) info.functionDecls.set(s.exported, overloads);
         const value = info.values.get(s.local);
         if (value) info.values.set(s.exported, value);
         const members = info.enums.get(s.local);
