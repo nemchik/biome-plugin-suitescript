@@ -5,3 +5,5 @@ A rule that guesses (it reads names, sees only literals, or cannot tell intent) 
 ## Consequences
 
 A consumer enables each of these rules by name. Such a rule may still be written when its source is clear, but not when its sources contradict themselves or when it needs information a static AST cannot provide.
+
+`noWeakHash` leaves this list once its failure is verified: release 1.0 narrows it to exactly the hash-algorithm calls a verification shows reject MD5 or SHA-1, so it no longer guesses and becomes an `error` in `recommended` ([ADR 0013](0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)).
