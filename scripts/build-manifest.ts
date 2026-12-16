@@ -77,6 +77,7 @@ const recommended = [
   "requireOrderByForPagedSuiteQL",
   "requireApiVersion",
   "noOldApiVersion",
+  "noUntaggedSuiteScript1",
 ];
 
 const all = [

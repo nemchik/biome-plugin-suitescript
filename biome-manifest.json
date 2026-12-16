@@ -65,6 +65,7 @@
         "requireOrderByForPagedSuiteQL",
         "requireApiVersion",
         "noOldApiVersion",
+        "noUntaggedSuiteScript1",
         "logRequireDetails",
         "noUnknownOptions",
         "noInvalidEnumMember",
@@ -127,7 +128,8 @@
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
         "requireApiVersion",
-        "noOldApiVersion"
+        "noOldApiVersion",
+        "noUntaggedSuiteScript1"
       ]
     },
     "rules": [
@@ -289,6 +291,9 @@
       },
       {
         "noUnsupportedServerWidgetFieldType": "./dist/rules/noUnsupportedServerWidgetFieldType.js"
+      },
+      {
+        "noUntaggedSuiteScript1": "./dist/rules/noUntaggedSuiteScript1.js"
       },
       {
         "noUtilModule": "./dist/rules/noUtilModule.js"
