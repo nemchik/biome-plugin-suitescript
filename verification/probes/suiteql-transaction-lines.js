@@ -8,11 +8,14 @@
  * does both (C-023).
  *
  * Output is row counts and query times only, never a value or an id:
- * transactions are real records. Every query reads only the newest 500
- * transaction ids (from `MAX(id)`), since unbounded scans timed out at about
- * 45 s (#228); a 30 s budget skips the rest. The counts change with the
- * sandbox's data, so this probe has no expected output; what matters is which
- * queries throw and whether the `mainline` counts add up. It declares Find Transaction and view access to the
+ * transactions are real records. One `ROWNUM` query picks a few transaction
+ * ids, and every other query is filtered to them with `IN (?, ...)`: no
+ * `MAX()`, no `COUNT(*)` and no unfiltered scan, since unbounded counts and
+ * then a `MAX(id)` bound both timed out at about 45 s (#228). A 30 s budget
+ * skips what is left. The counts change with the sandbox's data, so this
+ * probe has no expected output; what matters is which queries throw and
+ * whether the `mainline` counts add up (one `'T'` row per picked
+ * transaction). It declares Find Transaction and view access to the
  * transaction types a sandbox is likely to hold, since SuiteQL returns only
  * rows the role may see.
  *
@@ -46,11 +49,12 @@ define(["N/query"], (query) => ({
       promise: typeof Promise,
       toSource: typeof Object.prototype.toSource,
     }));
-    // Unbounded scans of every transaction line took longer than the 45 s a
-    // permissioned RESTlet probe gets, twice (#228). So every query reads
-    // only the newest transactions, from a floor id found first, and a time
-    // budget skips what is left rather than lose the whole result.
-    const window = 500;
+    // Unbounded COUNT(*) over transactionline, and then a MAX(id) bound,
+    // took longer than the 45 s a permissioned RESTlet probe gets (#228). So
+    // one ROWNUM query picks a few transaction ids, every other query reads
+    // only their rows by id, and a time budget skips what is left rather
+    // than lose the whole result.
+    const pick = 5;
     const budgetMs = 30000;
     const started = Date.now();
     const timed = (fn) => () => {
@@ -61,25 +65,25 @@ define(["N/query"], (query) => ({
       const value = fn();
       return { ms: Date.now() - at, value };
     };
-    let floor;
+    let ids = [];
     t(
-      "floor: newest transaction id minus the window",
+      "picked transactions",
       timed(() => {
-        const max = query
-          .runSuiteQL({ query: "SELECT MAX(t.id) AS n FROM transaction t" })
-          .asMappedResults()[0].n;
-        floor = Number(max) - window;
-        return `found: ${Number.isFinite(floor)}`;
+        ids = query
+          .runSuiteQL({
+            query: `SELECT t.id AS id FROM transaction t WHERE ROWNUM <= ${pick}`,
+          })
+          .asMappedResults()
+          .map((row) => row.id);
+        return ids.length;
       }),
     );
-    if (!Number.isFinite(floor)) return result;
-    const params = [floor];
-    const count = (sql) =>
-      query.runSuiteQL({ params, query: sql }).asMappedResults()[0].n;
-    const rowCount = (sql) =>
-      query.runSuiteQL({ params, query: sql }).asMappedResults().length;
-    const lineWhere = "tl.transaction > ?";
-    const txWhere = "t.id > ?";
+    if (ids.length === 0) return result;
+    const inList = `IN (${ids.map(() => "?").join(", ")})`;
+    const rows = (sql) =>
+      query.runSuiteQL({ params: ids, query: sql }).asMappedResults().length;
+    const lineWhere = `tl.transaction ${inList}`;
+    const txWhere = `t.id ${inList}`;
 
     // C-021: one row per transaction for mainline 'T', the rest for 'F'.
     const lines = {
@@ -96,20 +100,14 @@ define(["N/query"], (query) => ({
     };
     for (const key of Object.keys(lines)) {
       t(
-        `count: ${key}`,
+        `rows: ${key}`,
         timed(() =>
-          count(
-            `SELECT COUNT(*) AS n FROM transactionline tl WHERE ${lineWhere}${lines[key]}`,
+          rows(
+            `SELECT tl.id AS id FROM transactionline tl WHERE ${lineWhere}${lines[key]}`,
           ),
         ),
       );
     }
-    t(
-      "count: transactions",
-      timed(() =>
-        count(`SELECT COUNT(*) AS n FROM transaction t WHERE ${txWhere}`),
-      ),
-    );
 
     // C-023: row counts of each grouping, so a throw is the only signal.
     const groupings = {
@@ -123,7 +121,7 @@ define(["N/query"], (query) => ({
     for (const key of Object.keys(groupings)) {
       t(
         `rows: ${key}`,
-        timed(() => rowCount(groupings[key])),
+        timed(() => rows(groupings[key])),
       );
     }
     return result;
