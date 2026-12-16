@@ -7,7 +7,7 @@
 
 # `entryPoints`
 
-Returned entry points must belong to one script type, include its required ones and not use a 1.0 name (`recalc`).
+Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`).
 
 - **Severity:** error
 - **Presets:** recommended, all

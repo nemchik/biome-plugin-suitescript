@@ -24,8 +24,12 @@ _Avoid_: Handler, hook
 The kind of NetSuite script a module implements, which fixes its valid and required entry points.
 _Avoid_: Script kind
 
+**Declared script type**:
+The script type a file names in a valid `@NScriptType` tag. Rules that depend on the script type use it when there is one.
+_Avoid_: Tagged type
+
 **Inferred script type**:
-The script type deduced from which entry points a module returns, because tags and folders are not available to rules.
+The script type deduced from which entry points a module returns, used only when a file declares no valid `@NScriptType`.
 _Avoid_: Detected type
 
 **Tag check**:

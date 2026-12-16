@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALL, count, lint } from "./helpers.ts";
+import { ALL, count, lint, rule } from "./helpers.ts";
 
 const WITH_LOG_MODULE = [...ALL, "biome-plugin-suitescript/noLogModule"];
 
@@ -85,6 +85,23 @@ test("modules are checked against the inferred script side", () => {
   assert.match(server, /N\/currentRecord is only available in client scripts/);
   assert.match(server, /N\/ui\/dialog is only available in client scripts/);
   assert.doesNotMatch(server, /N\/record is only/);
+});
+
+test("a declared @NScriptType decides the modules and entry points (moved from the CLI test)", () => {
+  const side = lint(rule("noWrongScriptTypeModules"), "tags-side.js");
+  assert.match(side, /N\/file is only available in server scripts/);
+  assert.doesNotMatch(side, /N\/currentRecord is only/);
+  const tool = lint(rule("noWrongScriptTypeModules"), "tags-tool.js");
+  assert.match(tool, /N\/https is not supported in custom tool scripts/);
+  assert.doesNotMatch(tool, /N\/record is not supported/);
+  assert.match(
+    lint(rule("entryPoints"), "tags-bad.js"),
+    /@NScriptType UserEventScript does not support returned entry point execute/,
+  );
+  assert.match(
+    lint(rule("entryPoints"), "declared-mr-missing.js"),
+    /MapReduceScript requires entry point getInputData/,
+  );
 });
 
 test("browser globals are flagged in server scripts only when unbound", () => {

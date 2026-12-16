@@ -105,6 +105,23 @@ export const CASES: [string, string, number][] = [
   ["noSubrecordCommit", "noSubrecordCommit.js", 4],
   ["entryPoints", "entry-recalc.js", 1],
   ["entryPoints", "entry-recalc-library.js", 0],
+  // A declared @NScriptType wins over inference (#211); the first four moved from the CLI test.
+  ["noWrongScriptTypeModules", "tags-side.js", 1],
+  ["noWrongScriptTypeModules", "tags-tool.js", 1],
+  ["entryPoints", "tags-bad.js", 1],
+  ["entryPoints", "tags-ok.js", 0],
+  ["noWrongScriptTypeModules", "tags-ok.js", 0],
+  ["entryPoints", "factory-callback.js", 0],
+  ["noWrongScriptTypeModules", "declared-client.js", 1],
+  ["noClientLog", "declared-client.js", 1],
+  ["noWrongScriptTypeModules", "declared-server.js", 1],
+  ["noBrowserGlobals", "declared-server.js", 1],
+  ["entryPoints", "declared-mismatch.js", 1],
+  ["noWrongScriptTypeModules", "declared-mismatch.js", 0],
+  ["entryPoints", "declared-mr-missing.js", 1],
+  ["entryPoints", "declared-invalid.js", 0],
+  ["entryPoints", "declared-es.ts", 1],
+  ["noWrongScriptTypeModules", "declared-invalid.js", 1],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */
