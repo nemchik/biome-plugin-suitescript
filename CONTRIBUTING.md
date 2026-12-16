@@ -43,5 +43,15 @@ Generated files (`biome-manifest.json`, `configs/`, `src/lib/modules.ts`, `src/l
 - Use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `ci:`...); release-please builds the changelog and versions from them.
 - Run `npm run format` and `npm test` before pushing. CI runs `biome ci --error-on-warnings`, `tsc` and the tests against the pinned and the latest Biome.
 - Keep a pull request to one concern, and link the issue it closes.
+- Map every acceptance criterion to its evidence, as the next section describes.
+
+## Evidence
+
+A pull request maps every acceptance criterion of every issue it closes to evidence, or lists it as a deviation. Put the map in the pull request template's "Evidence and deviations" section.
+
+- Evidence is a test (its file and name), the output of a run (the command and the line that shows the result), or a diff line (`file:line`). A docs-only change can cite the diff line that meets the criterion.
+- A deviation names the criterion, says what was done instead or left out, and says why.
+
+A reviewer, human or `/code-review`, treats a criterion with neither evidence nor a deviation as a finding.
 
 Maintainers: see [docs/maintaining.md](docs/maintaining.md) for the scheduled workflows. Agents: see [AGENTS.md](AGENTS.md).
