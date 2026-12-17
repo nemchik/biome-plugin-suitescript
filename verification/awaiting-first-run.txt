@@ -1,13 +1,2 @@
 # Probes written for a deploy that has not run yet, one slug per line, sorted.
 # A results page comes with each probe's first run; delete its line then.
-email-send-scalar-cc
-error-serialisation
-governance-lookup-fields
-module-member-gaps
-n-types-load
-record-mode-mismatch
-record-sublist-line-index
-recordview-scalar-fields
-suiteql-syntax
-suiteql-transaction-lines
-suitescript-1-methods

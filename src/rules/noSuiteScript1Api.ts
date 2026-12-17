@@ -17,7 +17,9 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 // may have stay out (getName, getId, getBody, getUser, setTitle, setLabel, append,
 // merge, isDone, addFilter, getColumns and the like), so a project's own helpers are
 // not reported. commit() and cancel() are noSubrecordCommit's, which knows the
-// object is a subrecord. Unverified: no probe has called these on a 2.1 object.
+// object is a subrecord. Verified for a sample of the names
+// (docs/verification/results/suitescript-1-methods.md): none of the 1.0 names checked
+// exists on a 2.1 Record, Search, SuiteScriptError, N/runtime or serverWidget object.
 // ADR 0013: `error`. The skill rates the getters, setters and error methods Medium,
 // but calling a method no 2.1 object has throws a TypeError.
 const GLOBAL_OBJECTS = ["window", "globalThis", "self", "top", "this"];

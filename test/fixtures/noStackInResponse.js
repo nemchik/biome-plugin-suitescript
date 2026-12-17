@@ -8,6 +8,8 @@ define(["N/record"], (record) => {
 		try {
 			return record.create({ type: body.type }).save();
 		} catch (e) {
+			// Reported: a serialised error carries its stack.
+			if (body.raw) return JSON.stringify(e);
 			return JSON.stringify({ message: e.message, stack: e.stack });
 		}
 	};

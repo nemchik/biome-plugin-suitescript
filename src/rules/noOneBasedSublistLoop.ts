@@ -15,11 +15,13 @@ const LINE_COUNT = /\.getLineCount$/;
 // "1-based indexing" High ("likely bugs if not fixed"). Oracle's documentation (Tier 3,
 // Record.findSublistLineWithValue) agrees: "line indexing begins at 0 with SuiteScript 2.x".
 // `error` (ADR 0013): the loop silently skips the first line whatever happens on the last.
-// Whether the last iteration throws is unverified and the message does not claim it: the
-// type definitions (Tier 2, Record.getSublistValue) say a line that does not exist gives
-// `undefined` in standard mode and throws `SSS_INVALID_SUBLIST_OPERATION` in dynamic mode,
-// where the skill's sample (a standard-mode `rec`) says it errors (C-036, unverified; the
-// probe batch #225 settles it).
+// The message does not claim the last iteration throws: the type definitions (Tier 2,
+// Record.getSublistValue) say a line that does not exist gives `undefined` in standard
+// mode and throws `SSS_INVALID_SUBLIST_OPERATION` in dynamic mode, where the skill's
+// sample (a standard-mode `rec`) says it errors (C-036). Verified for the type
+// definitions (docs/verification/results/record-sublist-line-index.md): lines count from
+// 0, and a read past the last line gives `undefined` in standard mode and throws in
+// dynamic mode.
 // Only a `for` loop is reported, and only when all three hold: the counter starts at 1, the
 // test is `i <= <line count>` (a `getLineCount` call, or a variable declared from one and
 // never reassigned), and the body passes the counter as `line: i`.

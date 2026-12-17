@@ -26,5 +26,6 @@ Reported as error: findSublistLineWithValue() returns 0 for the first line and -
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/conversion-guide.md)
 - Tier 3: [Oracle help: Record.findSublistLineWithValue](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4273157398.html)
+- Verified: [record-sublist-line-index](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/record-sublist-line-index.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noFindLineGreaterThanZero"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

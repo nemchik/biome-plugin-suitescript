@@ -26,5 +26,6 @@ Reported as error: 'nlapiLoadRecord' is SuiteScript 1.0; use the SuiteScript 2.1
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/SKILL.md)
 - Tier 1: [upgrade skill object mapping](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/object-mapping.json)
+- Verified: [suitescript-1-methods](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitescript-1-methods.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteScript1Api"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

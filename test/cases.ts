@@ -9,8 +9,8 @@ export const CASES: [string, string, number][] = [
   ["noInsecureCookie", "r-server.js", 1],
   ["noLocationHeader", "r-server.js", 1],
   ["noBlockedResponseHeader", "r-server.js", 2],
-  ["noStackInResponse", "noStackInResponse-suitelet.js", 2],
-  ["noStackInResponse", "noStackInResponse.js", 3],
+  ["noStackInResponse", "noStackInResponse-suitelet.js", 3],
+  ["noStackInResponse", "noStackInResponse.js", 4],
   ["noStackInResponse", "noStackInResponse-untagged.js", 0],
   ["noStackInResponse", "r-server.js", 0],
   ["noWeakHash", "r-server.js", 1],
@@ -197,6 +197,15 @@ export const CASES: [string, string, number][] = [
   ["noRestletStringReturn", "noRestletStringReturn-2x.js", 1],
   ["noRestletStringReturn", "noRestletStringReturn-21.js", 0],
   ["noRestletStringReturn", "noRestletStringReturn-suitelet.js", 0],
+  ["noEntryPointPositionalParams", "noEntryPointPositionalParams.js", 1],
+  ["noEntryPointPositionalParams", "noEntryPointPositionalParams-ue.js", 1],
+  [
+    "noEntryPointPositionalParams",
+    "noEntryPointPositionalParams-untagged.js",
+    0,
+  ],
+  ["noMixedRecordMode", "noMixedRecordMode.js", 5],
+  ["noSuiteQLLimit", "noSuiteQLLimit.js", 3],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

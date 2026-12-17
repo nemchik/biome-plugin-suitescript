@@ -31,7 +31,8 @@ function members(module: string, page: string, names: string[]): ExportGap[] {
 }
 
 // Each module page's member table, read in full (#110). The C- ids are in
-// docs/verification/contradictions.md; no member here has been run yet.
+// docs/verification/contradictions.md. Every member here exists at runtime on
+// NetSuite 2026.2 (docs/verification/results/module-member-gaps.md).
 export const EXPORT_GAPS: ExportGap[] = [
   {
     // C-009 (docs/verification/contradictions.md)

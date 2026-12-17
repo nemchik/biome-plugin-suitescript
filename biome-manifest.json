@@ -52,6 +52,7 @@
         "noStackInResponse",
         "noWildcardCors",
         "noSuiteQLTypeInSearch",
+        "noSuiteQLLimit",
         "requireEachReturn",
         "noAuthorizationHeaderInInternalRequest",
         "noBlockedResponseHeader",
@@ -68,6 +69,8 @@
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
         "noOneBasedSublistLoop",
+        "noEntryPointPositionalParams",
+        "noMixedRecordMode",
         "noFindLineGreaterThanZero",
         "requireApiVersion",
         "noOldApiVersion",
@@ -141,6 +144,7 @@
         "noStackInResponse",
         "noWildcardCors",
         "noSuiteQLTypeInSearch",
+        "noSuiteQLLimit",
         "requireEachReturn",
         "noAuthorizationHeaderInInternalRequest",
         "noBlockedResponseHeader",
@@ -157,6 +161,8 @@
         "noSecretKeyGuidAndSecret",
         "requireOrderByForPagedSuiteQL",
         "noOneBasedSublistLoop",
+        "noEntryPointPositionalParams",
+        "noMixedRecordMode",
         "noFindLineGreaterThanZero",
         "requireApiVersion",
         "noOldApiVersion",
@@ -222,6 +228,9 @@
       },
       {
         "noEmptyEntryPoints": "./dist/rules/noEmptyEntryPoints.js"
+      },
+      {
+        "noEntryPointPositionalParams": "./dist/rules/noEntryPointPositionalParams.js"
       },
       {
         "noErrorInstanceof": "./dist/rules/noErrorInstanceof.js"
@@ -291,6 +300,9 @@
       },
       {
         "noMissingModules": "./dist/rules/noMissingModules.js"
+      },
+      {
+        "noMixedRecordMode": "./dist/rules/noMixedRecordMode.js"
       },
       {
         "noModernSyntaxInSuiteScript20": "./dist/rules/noModernSyntaxInSuiteScript20.js"
@@ -363,6 +375,9 @@
       },
       {
         "noSubrecordCommit": "./dist/rules/noSubrecordCommit.js"
+      },
+      {
+        "noSuiteQLLimit": "./dist/rules/noSuiteQLLimit.js"
       },
       {
         "noSuiteQLSelectStar": "./dist/rules/noSuiteQLSelectStar.js"

@@ -29,8 +29,9 @@ function requireNames(node: AnyJsAstNode): AnyJsAstNode[] {
 // none of them is seen. A plain import in a .ts file is left to Biome's native
 // useImportType (in Biome's recommended set, with a safe fix), which flags exactly
 // the type-only case. Upstream issue 474 of the type definitions repository shows
-// Babel 8 keeping a plain type-only import as a define() dependency. That NetSuite
-// fails to load N/types is unverified: the spec #192 verification batch probes it.
+// Babel 8 keeping a plain type-only import as a define() dependency. NetSuite fails
+// to load N/types: `require` throws `MODULE_DOES_NOT_EXIST`
+// (docs/verification/results/n-types-load.md).
 export const noInvalidModules = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
   run(node, context) {
