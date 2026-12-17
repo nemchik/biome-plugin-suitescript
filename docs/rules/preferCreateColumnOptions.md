@@ -1,0 +1,30 @@
+<!--
+  This page is generated. Do not edit it by hand: manual edits will be rejected.
+  To change it, edit the rule's entry in scripts/rule-sources.ts (description, sources,
+  opt-in reason) or the fixture and cases in test/cases.ts, then run `npm run build`
+  and `npm run docs` and commit the result. See docs/rule-priority.md.
+-->
+
+# `preferCreateColumnOptions`
+
+`search.createColumn()` takes an options object (`{ name, join }`), not a field id and join (`createColumn('email', 'salesrep')`); the string form works (verified), but SuiteScript 2.1 uses options objects.
+
+- **Severity:** warn
+- **Presets:** all
+
+## Example
+
+Flagged when this rule alone is enabled:
+
+```js
+search.createColumn('entityid');
+```
+
+Reported as warning: Pass search.createColumn() an options object ({ name, join }), not a field id and join: SuiteScript 2.1 uses options objects. (`preferCreateColumnOptions.js`, line 9).
+
+## Rule source
+
+- Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/breaking-changes.md)
+- Verified: [search-createcolumn-string](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/search-createcolumn-string.md)
+
+Enable it with `"plugins": ["biome-plugin-suitescript/preferCreateColumnOptions"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
