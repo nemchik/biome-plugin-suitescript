@@ -17,9 +17,9 @@ const STANDARD_ONLY = new Set(["setSublistValue"]);
 // Tier 1, Oracle's upgrade skill. references/breaking-changes.md, "8. Dynamic vs
 // Standard Record Mode", "Common Mistake": "Mixing dynamic and standard mode methods
 // on the same record", with `setSublistValue()` on an `isDynamic: true` record marked
-// "WRONG — setSublistValue() is for standard mode only" and "CORRECT for dynamic mode
-// — use selectNewLine/setCurrentSublistValue/commitLine"; the standard-mode sample
-// says "Direct line access by index — no selectLine/commitLine".
+// "WRONG -- setSublistValue() is for standard mode only" and "CORRECT for dynamic mode
+// -- use selectNewLine/setCurrentSublistValue/commitLine"; the standard-mode sample
+// says "Direct line access by index -- no selectLine/commitLine".
 // Verified (docs/verification/results/record-mode-mismatch.md): on a standard-mode
 // record `selectLine`, `selectNewLine`, `setCurrentSublistValue`,
 // `getCurrentSublistValue`, `commitLine` and `cancelLine` are not functions, and on a

@@ -12,7 +12,7 @@ const LINE_COUNT = /\.getLineCount$/;
 // uses **0-based** indexing", and its common mistake: "Using 1-based indexing in SS2.1; the
 // first line is `0`, not `1`. Off-by-one errors cause `SSS_INVALID_SUBLIST_OPERATION` or
 // access the wrong line", shown as `for (let i = 1; i <= lineCount; i++)` with `line: i`
-// ("WRONG — skips first line, errors on last"). SKILL.md validation check #6 rates
+// ("WRONG -- skips first line, errors on last"). SKILL.md validation check #6 rates
 // "1-based indexing" High ("likely bugs if not fixed"). Oracle's documentation (Tier 3,
 // Record.findSublistLineWithValue) agrees: "line indexing begins at 0 with SuiteScript 2.x".
 // `error` (ADR 0013): the loop silently skips the first line whatever happens on the last.
