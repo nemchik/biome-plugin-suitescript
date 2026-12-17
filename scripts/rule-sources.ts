@@ -390,7 +390,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noModernSyntaxInSuiteScript20: {
     description:
-      "No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, destructuring, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: it fails upload (`const` is not reported, C-026)",
+      "No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, destructuring, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: it fails upload (`const` is not reported, C-026); in a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script (verified)",
     sources: [
       upgrade(
         "upgrade skill (conversion guide)",
@@ -423,7 +423,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noOldApiVersion: {
     description:
-      "No `@NApiVersion` 1.0, 2.0 or 2.x: NetSuite removes them in 2028.2; upgrade to 2.1 with Oracle's upgrade skill",
+      "No `@NApiVersion` 1.0, 2.0 or 2.x: NetSuite removes them in 2028.2; upgrade to 2.1 with Oracle's upgrade skill (a library's tag does not pick its engine, the entry script's does: verified)",
     sources: [
       upgrade(),
       help("Transitioning To SuiteScript 2.1", "article_7161922360"),
@@ -738,7 +738,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireApiVersion: {
     description:
-      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value",
+      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified)",
     sources: [
       upgrade(),
       help("JSDoc tags", "bridgehead_4387808822"),
@@ -909,10 +909,15 @@ export const VERIFICATIONS: Record<string, string[]> = {
   noInvalidJsonLiteral: ["json-parse-invalid"],
   noInvalidModules: ["n-types-load"],
   noMixedRecordMode: ["record-mode-mismatch"],
+  noModernSyntaxInSuiteScript20: ["apiversion-tag-in-library-body"],
   noModuleScopeApiCalls: [
     "module-scope-record-calls",
     "module-scope-search-call",
     "module-scope-runtime-calls",
+  ],
+  noOldApiVersion: [
+    "apiversion-tag-in-library-body",
+    "script-record-api-version",
   ],
   noOneBasedSublistLoop: ["record-sublist-line-index"],
   noPositionalOptions: ["search-createcolumn-string"],
@@ -951,7 +956,11 @@ export const VERIFICATIONS: Record<string, string[]> = {
   preferUtilEach: ["util-each"],
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],
-  requireApiVersion: ["sdf-validate-tags"],
+  requireApiVersion: [
+    "sdf-validate-tags",
+    "apiversion-tag-in-library-body",
+    "script-record-api-version",
+  ],
   requireApiVersion21: [
     "engine-untagged",
     "engine-tagged-2-0",
