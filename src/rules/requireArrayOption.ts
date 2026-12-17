@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { moduleCall } from "../lib/module-calls.ts";
-import { objectMembers, optionsObject } from "../lib/options.ts";
+import { objectMembers, optionsObject, unquote } from "../lib/options.ts";
 
 /** Options that NetSuite throws on unless they are arrays, by module and function. */
 const ARRAY_OPTIONS: Record<string, Record<string, string[]>> = {
@@ -43,7 +43,7 @@ export const requireArrayOption = defineRule({
     for (const member of objectMembers(options)) {
       if (member.kind !== "JS_PROPERTY_OBJECT_MEMBER") continue;
       const [key, value] = member.children();
-      const name = key?.text.replace(/^['"]|['"]$/g, "");
+      const name = key && unquote(key.text);
       if (name && names.includes(name) && SCALARS.includes(value?.kind ?? "")) {
         registerDiagnostic(
           value ?? member,

@@ -1,6 +1,7 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isCallOrBoundCall, unwrap } from "../lib/bindings.ts";
+import { unquote } from "../lib/options.ts";
 import { descendants } from "../lib/script-side.ts";
 import { inSuiteScriptModule } from "../lib/suitescript.ts";
 
@@ -86,7 +87,7 @@ const isIdentifier = (node: AnyJsAstNode | undefined, name: string) =>
 function passesAsLine(body: AnyJsAstNode, counter: string): boolean {
   for (const member of descendants(body)) {
     if (member.kind !== "JS_PROPERTY_OBJECT_MEMBER") continue;
-    const name = member.name?.text.replace(/^['"]|['"]$/g, "");
+    const name = member.name && unquote(member.name.text);
     if (name === "line" && isIdentifier(member.value, counter)) return true;
   }
   return false;

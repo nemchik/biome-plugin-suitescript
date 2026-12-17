@@ -7,14 +7,14 @@ import {
   type JsLogicalExpression,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
-import { same } from "../lib/bindings.ts";
+import { sameKindAndText } from "../lib/bindings.ts";
 
 // SuiteScript 2.1 only: nlapiXxx functions and nlobjXxx objects are 1.0 leftovers.
 // Oracle's upgrade skill lists "Any `nlapi[A-Z]` function call" and "Any
 // `nlobj[A-Z]` constructor or instanceof" as Critical, and also "Old getter/setter
 // methods" (`.getFieldValue()`, `.setFieldValue()`) and "Old error handling"
 // (`e.getCode()`). Only method names that exist in no 2.1 module are flagged, so a
-// 2.1 method of the same name on another object is never hit.
+// 2.1 method of the sameKindAndText name on another object is never hit.
 //
 // The upgrade skill's references/object-mapping.json maps every method of the 34
 // nlobj* objects to its 2.1 form (a renamed method, a property, or "(no
@@ -230,13 +230,17 @@ function isFeatureChecked(
     let test: AnyJsAstNode | undefined;
     if (ancestor.kind === "JS_CONDITIONAL_EXPRESSION") {
       const conditional = ancestor as JsConditionalExpression;
-      if (same(child, conditional.consequent)) test = conditional.test;
+      if (sameKindAndText(child, conditional.consequent))
+        test = conditional.test;
     } else if (ancestor.kind === "JS_IF_STATEMENT") {
       const statement = ancestor as JsIfStatement;
-      if (same(child, statement.consequent)) test = statement.test;
+      if (sameKindAndText(child, statement.consequent)) test = statement.test;
     } else if (ancestor.kind === "JS_LOGICAL_EXPRESSION") {
       const logical = ancestor as JsLogicalExpression;
-      if (logical.operatorToken === "&&" && same(child, logical.right))
+      if (
+        logical.operatorToken === "&&" &&
+        sameKindAndText(child, logical.right)
+      )
         test = logical.left;
     }
     if (test && check.test(test.text)) return true;

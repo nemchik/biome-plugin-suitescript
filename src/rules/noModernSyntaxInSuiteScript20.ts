@@ -35,7 +35,7 @@ import {
 // docs/verification/results/apiversion-tag-in-library-body.md). An entry script keeps
 // the message about its own tag, which sets its script record's API version
 // (docs/verification/results/script-record-api-version.md).
-const BY_KIND: Record<string, string> = {
+const SYNTAX_LABEL_BY_KIND: Record<string, string> = {
   JS_ARRAY_ASSIGNMENT_PATTERN: "Destructuring",
   JS_ARRAY_BINDING_PATTERN: "Destructuring",
   JS_ARROW_FUNCTION_EXPRESSION: "An arrow function",
@@ -70,7 +70,7 @@ const OPERATORS: Record<string, string> = {
 
 /** What ECMAScript 2015+ syntax a node is, or undefined when it is ECMAScript 5.1. */
 function modernSyntax(node: AnyJsAstNode): string | undefined {
-  const byKind = BY_KIND[node.kind];
+  const byKind = SYNTAX_LABEL_BY_KIND[node.kind];
   if (byKind) return byKind;
   switch (node.kind) {
     case "JS_VARIABLE_DECLARATION":

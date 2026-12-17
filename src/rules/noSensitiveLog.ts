@@ -9,7 +9,7 @@ import {
   constInitializer,
   declarationOf,
   initializerOf,
-  same,
+  sameKindAndText,
   unwrap,
 } from "../lib/bindings.ts";
 import { ALL_ENTRY_POINTS } from "../lib/inference.ts";
@@ -88,7 +88,7 @@ const RESPONSE =
 
 /** Whether `node` reaches the log argument `top` whole, not through a member read or another call. */
 function isLoggedWhole(node: AnyJsAstNode, top: AnyJsAstNode): boolean {
-  if (same(node, top)) return true;
+  if (sameKindAndText(node, top)) return true;
   for (const ancestor of node.ancestors()) {
     if (STOPS.includes(ancestor.kind)) return false;
     if (
@@ -96,7 +96,7 @@ function isLoggedWhole(node: AnyJsAstNode, top: AnyJsAstNode): boolean {
       ancestor.callee?.text !== "JSON.stringify"
     )
       return false;
-    if (same(ancestor, top)) return true;
+    if (sameKindAndText(ancestor, top)) return true;
   }
   return false;
 }
@@ -160,10 +160,10 @@ function isEntryParameter(binding: AnyJsAstNode | undefined): boolean {
   if (!name || !ALL_ENTRY_POINTS.has(name)) return false;
   const parameter = binding
     .ancestors()
-    .find((a) => a.kind === "JS_FORMAL_PARAMETER" || same(a, fn));
-  return parameter && same(parameter, fn)
-    ? same(binding.parent, fn) // `context => ...`
-    : same(parameter?.parent?.children()[0], parameter);
+    .find((a) => a.kind === "JS_FORMAL_PARAMETER" || sameKindAndText(a, fn));
+  return parameter && sameKindAndText(parameter, fn)
+    ? sameKindAndText(binding.parent, fn) // `context => ...`
+    : sameKindAndText(parameter?.parent?.children()[0], parameter);
 }
 
 /** An `N/https` request call, or a variable it initialises. */

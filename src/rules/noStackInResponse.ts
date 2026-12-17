@@ -1,5 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { isCaughtValue } from "../lib/bindings.ts";
 import { callArguments } from "../lib/options.ts";
 import { declaredType, functionName, isFunction } from "../lib/script-side.ts";
 
@@ -31,17 +32,6 @@ function isReturnedFrom(node: AnyJsAstNode, entryPoints: string[]): boolean {
     return (returned || concise) && !!name && entryPoints.includes(name);
   }
   return false;
-}
-
-/** Whether `name` is the parameter of a `catch` clause around `node`. */
-function isCaughtValue(node: AnyJsAstNode, name: string): boolean {
-  return node.ancestors().some((ancestor) => {
-    if (ancestor.kind !== "JS_CATCH_CLAUSE") return false;
-    const binding = ancestor.declaration?.binding;
-    return (
-      binding?.kind === "JS_IDENTIFIER_BINDING" && binding.text.trim() === name
-    );
-  });
 }
 
 /** Whether `node` is `JSON.stringify(e)` of a caught value `e`. */

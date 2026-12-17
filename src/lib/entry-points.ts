@@ -1,13 +1,7 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { unwrap } from "./bindings.ts";
 import { objectNames } from "./biome-modules.ts";
 import type { ParsedDefine } from "./define.ts";
-
-function unwrap(node: AnyJsAstNode | undefined): AnyJsAstNode | undefined {
-  let current = node;
-  while (current?.kind === "JS_PARENTHESIZED_EXPRESSION")
-    current = current.children()[0];
-  return current;
-}
 
 /**
  * Names returned by a define() callback, or undefined when they cannot be

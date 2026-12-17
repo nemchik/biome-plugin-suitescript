@@ -1,7 +1,7 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { unwrap } from "../lib/bindings.ts";
-import { stringValue } from "../lib/options.ts";
+import { stringValue, unquote } from "../lib/options.ts";
 import { functionName, isFunction, scriptTypes } from "../lib/script-side.ts";
 
 const ENTRY_POINTS = new Set(["afterSubmit", "beforeLoad", "beforeSubmit"]);
@@ -134,6 +134,6 @@ function readsTypeKey(property: AnyJsAstNode | undefined): boolean {
   if (property?.kind === "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY")
     return property.identifier?.text === "type";
   if (property?.kind === "JS_OBJECT_BINDING_PATTERN_PROPERTY")
-    return property.member?.text.replace(/^['"]|['"]$/g, "") === "type";
+    return unquote(property.member?.text ?? "") === "type";
   return false;
 }

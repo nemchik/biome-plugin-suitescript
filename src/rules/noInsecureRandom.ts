@@ -4,6 +4,7 @@ import {
   defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { propertyKeyName } from "../lib/options.ts";
 import { functionName, isFunction } from "../lib/script-side.ts";
 
 // Names that say the value is a token, an id or a secret.
@@ -18,8 +19,7 @@ const isString = (node: AnyJsAstNode | undefined) =>
 /** The name a value is stored under: a variable, a property or an assignment target. */
 function storedName(node: AnyJsAstNode): string | undefined {
   if (node.kind === "JS_VARIABLE_DECLARATOR") return node.id?.text;
-  if (node.kind === "JS_PROPERTY_OBJECT_MEMBER")
-    return node.children()[0]?.text.replace(/^['"]|['"]$/g, "");
+  if (node.kind === "JS_PROPERTY_OBJECT_MEMBER") return propertyKeyName(node);
   if (node.kind === "JS_ASSIGNMENT_EXPRESSION")
     return node.children()[0]?.text.split(".").pop();
   if (isFunction(node)) return functionName(node);

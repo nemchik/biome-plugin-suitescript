@@ -9,7 +9,7 @@ import {
   constInitializer,
   declarationOf,
   resolveConst,
-  same,
+  sameKindAndText,
   unwrap,
 } from "../lib/bindings.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
@@ -93,11 +93,11 @@ function isHandlerParameter(binding: AnyJsAstNode | undefined): boolean {
   if (!fn) return false;
   const parameter = binding
     .ancestors()
-    .find((a) => a.kind === "JS_FORMAL_PARAMETER" || same(a, fn));
+    .find((a) => a.kind === "JS_FORMAL_PARAMETER" || sameKindAndText(a, fn));
   const isFirst =
-    parameter && same(parameter, fn)
-      ? same(binding.parent, fn) // `event => ...`
-      : same(parameter?.parent?.children()[0], parameter);
+    parameter && sameKindAndText(parameter, fn)
+      ? sameKindAndText(binding.parent, fn) // `event => ...`
+      : sameKindAndText(parameter?.parent?.children()[0], parameter);
   return isFirst && isMessageHandler(fn);
 }
 
@@ -121,8 +121,8 @@ function handlerOf(node: AnyJsAstNode): AnyJsAstNode | undefined {
 
 function isMessageHandler(fn: AnyJsAstNode): boolean {
   const call = fn.parent?.parent?.parent;
-  if (call && same(handlerOf(call), fn)) return true;
-  if (fn.parent && same(handlerOf(fn.parent), fn)) return true;
+  if (call && sameKindAndText(handlerOf(call), fn)) return true;
+  if (fn.parent && sameKindAndText(handlerOf(fn.parent), fn)) return true;
   // A named handler: `function onMessage(event) {}` and `addEventListener('message', onMessage)`.
   const name = functionName(fn);
   const root = fn.ancestors().at(-1);

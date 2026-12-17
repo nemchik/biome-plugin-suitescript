@@ -4,7 +4,11 @@ import {
   moduleOfReceiver,
   typingsOf,
 } from "../lib/module-calls.ts";
-import { objectMembers, optionsObject } from "../lib/options.ts";
+import {
+  objectMembers,
+  optionsObject,
+  propertyKeyName,
+} from "../lib/options.ts";
 
 /**
  * Deprecated options a verification shows NetSuite rejects, by module and function:
@@ -58,7 +62,7 @@ export const noDeprecatedMember = defineRule({
     if (!call || !deprecated || !options) return;
     for (const member of objectMembers(options)) {
       if (member.kind !== "JS_PROPERTY_OBJECT_MEMBER") continue;
-      const name = member.children()[0]?.text.replace(/^['"]|['"]$/g, "");
+      const name = propertyKeyName(member);
       if (!name || !Object.hasOwn(deprecated, name)) continue;
       const text = reason(deprecated[name] ?? "");
       if (FAILS[call.module]?.[call.fn]?.includes(name)) {

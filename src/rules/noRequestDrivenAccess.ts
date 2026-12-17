@@ -8,7 +8,7 @@ import {
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { moduleCall } from "../lib/module-calls.ts";
-import { objectMembers, optionsObject } from "../lib/options.ts";
+import { objectMembers, optionsObject, unquote } from "../lib/options.ts";
 import {
   scriptTypes as fileScriptTypes,
   functionName,
@@ -69,8 +69,6 @@ function targetOptions(
 function scriptTypes(fn: AnyJsAstNode): string[] {
   return fileScriptTypes(fn)?.map((t) => t.name.toLowerCase()) ?? [];
 }
-
-const unquote = (text: string): string => text.replace(/^['"]|['"]$/g, "");
 
 /** Whether a read is the value of an option {@link targetOptions} checks. */
 function isTargetOption(reference: AnyJsAstNode, model: SemanticModel) {

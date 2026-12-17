@@ -1,6 +1,10 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { moduleCall } from "../lib/module-calls.ts";
-import { objectMembers, optionsObject } from "../lib/options.ts";
+import {
+  objectMembers,
+  optionsObject,
+  propertyKeyName,
+} from "../lib/options.ts";
 
 // An option the type definitions (Tier 2) do not list for a module-level function
 // is ignored at runtime, so a typo in an optional option goes unnoticed. A typo in
@@ -20,7 +24,7 @@ export const noUnknownOptions = defineRule({
     for (const member of objectMembers(options)) {
       if (member.kind === "JS_SPREAD") return;
       if (member.kind !== "JS_PROPERTY_OBJECT_MEMBER") continue;
-      const name = member.children()[0]?.text.replace(/^['"]|['"]$/g, "");
+      const name = propertyKeyName(member);
       if (name && !known.has(name)) {
         registerDiagnostic(
           member,
