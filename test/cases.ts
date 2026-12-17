@@ -22,6 +22,7 @@ export const CASES: [string, string, number][] = [
   ["noSuiteQLTypeInSearch", "r-server.js", 1],
   ["noAuthorizationHeaderInInternalRequest", "r-server.js", 1],
   ["noBlockedHttpsHeader", "r-server.js", 1],
+  ["noBlockedHttpsHeader", "noBlockedHttpsHeader.js", 2],
   ["requireServerWidgetOptions", "r-server.js", 3],
   ["noUnsupportedServerWidgetFieldType", "r-server.js", 2],
   ["requireQueryOptions", "r-server.js", 4],
