@@ -108,6 +108,7 @@ const all = [
   "logRequireTitle",
   "logRequireDetails",
   "noUnknownOptions",
+  "noServerLocaleDateString",
   "noInvalidEnumMember",
   "requireLogModule",
   "requireUtilModule",

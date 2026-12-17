@@ -9,18 +9,22 @@ import { scriptSide } from "../lib/script-side.ts";
 // N/transaction Module" and "Note: Server-side Promise support is limited to these
 // modules. Using Promises with unsupported module APIs results in an error."
 // The type definitions declare `.promise` members on other modules (for client scripts),
-// so noUnknownModuleMember does not report them. The rule is `error` because Oracle says
-// the call fails (ADR 0013). Verified (2026.2): `N/record` promises work in a 2.1
-// server script, against Oracle's list (C-043): `record.create.promise`,
-// `Record.save.promise`, `record.load.promise` and `record.delete.promise` all resolve
-// (docs/verification/results/server-promises-record.md, server-promises.md), so
-// `N/record` is exempt. Whether the other modules' promises fail is unverified until
-// the `server-promises-modules` probe runs (`N/file`, `N/email`, `N/render`).
+// so noUnknownModuleMember does not report them. The rule is `error` because the call
+// fails (ADR 0013). Verified (2026.2, C-043): Oracle's list is incomplete. `N/record`
+// promises work in a 2.1 server script: `record.create.promise`, `Record.save.promise`,
+// `record.load.promise` and `record.delete.promise` all resolve
+// (docs/verification/results/server-promises-record.md, server-promises.md). `N/email`'s
+// `send`, `sendBulk` and `sendCampaignEvent` carry `.promise`, and `email.send.promise`
+// resolved (docs/verification/results/server-promises-modules.md), as the type
+// definitions' comment says. Both are exempt. `N/file` (`load`, `delete`, `File.save`)
+// and `N/render` (`xmlToPdf`) have no `.promise` member on the server at all, so calling
+// one throws a TypeError (same page). The other modules rest on Oracle's page alone.
 // Only `<module>.<function>.promise(...)` on a loaded N/ module is seen. Client scripts
 // support these promises, so only a module positively inferred as a server script is
 // checked: a library may be shared with client scripts.
 const SUPPORTED = new Set([
   "N/dataStore",
+  "N/email",
   "N/http",
   "N/https",
   "N/llm",
@@ -45,7 +49,7 @@ export const noServerPromiseUnsupported = defineRule({
     registerDiagnostic(
       node,
       "error",
-      `${inner.text}.promise() throws in server scripts: SuiteScript 2.1 supports server-side promises only in N/dataStore, N/http, N/https, N/llm, N/query, N/record, N/search and N/transaction. Call ${inner.text}() instead.`,
+      `${inner.text}.promise() throws in server scripts: SuiteScript 2.1 supports server-side promises only in N/dataStore, N/email, N/http, N/https, N/llm, N/query, N/record, N/search and N/transaction. Call ${inner.text}() instead.`,
     );
   },
 });
