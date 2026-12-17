@@ -235,7 +235,7 @@ export const RULES: Record<string, RuleInfo> = {
       {
         label: "headintheclouddev verification: SuiteScriptError shape",
         tier: 2,
-        url: `${TYPINGS_COMMIT}verification/results/error-suitescripterror-shape.md`,
+        url: `${TYPINGS_RESULTS}error-suitescripterror-shape.md`,
       },
     ],
   },
@@ -804,7 +804,7 @@ export const RULES: Record<string, RuleInfo> = {
       {
         label: "headintheclouddev verification: async entry points",
         tier: 2,
-        url: `${TYPINGS_COMMIT}verification/results/async-entry-points.md`,
+        url: `${TYPINGS_RESULTS}async-entry-points.md`,
       },
       help("saveRecord", "section_4410693749"),
       help("validateField", "section_4410693152"),
