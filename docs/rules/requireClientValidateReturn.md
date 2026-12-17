@@ -7,7 +7,7 @@
 
 # `requireClientValidateReturn`
 
-`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged), and `saveRecord` is not `async` (NetSuite treats the promise as true, verified).
+`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged), and none of them is `async` (NetSuite treats the promise as true, verified).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -28,5 +28,6 @@ Reported as error: 'saveRecord' must return true or false. (`client-validate.js`
 - Tier 2: [headintheclouddev verification: async entry points](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/async-entry-points.md)
 - Tier 3: [Oracle help: saveRecord](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4410693749.html)
 - Tier 3: [Oracle help: validateField](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4410693152.html)
+- Verified: [client-validate-async](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/client-validate-async.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireClientValidateReturn"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

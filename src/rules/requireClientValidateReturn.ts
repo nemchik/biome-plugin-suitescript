@@ -22,8 +22,11 @@ const VALIDATORS = [
 // NetSuite 2026.2)." Verified by the type definitions repository on 2026.2
 // (https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/async-entry-points.md):
 // "With `return false` after the awaits, the record **still saved**." The
-// `validate*` entry points carry the same comment but were not tested, so an async
-// one is not reported until a client check settles it.
+// `validate*` entry points carry the same comment, and our client check on 2026.2
+// shows they behave the same: a promise resolving to `false` from `validateField`,
+// `validateLine`, `validateInsert` or `validateDelete` is not awaited and the change
+// goes through (docs/verification/results/client-validate-async.md). So an async
+// one is reported too, as `error`.
 export const requireClientValidateReturn = defineRule({
   query: ast(
     "JS_FUNCTION_DECLARATION",
@@ -35,11 +38,13 @@ export const requireClientValidateReturn = defineRule({
     const name = functionName(node);
     if (!name || !VALIDATORS.includes(name)) return;
     if (scriptSide(node) !== "client") return;
-    if (name === "saveRecord" && node.asyncToken) {
+    if (node.asyncToken) {
       registerDiagnostic(
         node,
         "error",
-        "'saveRecord' cannot be async: NetSuite does not wait for the promise and treats it as true, so the record saves whatever it resolves to.",
+        name === "saveRecord"
+          ? "'saveRecord' cannot be async: NetSuite does not wait for the promise and treats it as true, so the record saves whatever it resolves to."
+          : `'${name}' cannot be async: NetSuite does not wait for the promise and treats it as true, so the change goes through whatever it resolves to.`,
       );
       return;
     }
