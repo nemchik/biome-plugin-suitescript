@@ -57,26 +57,24 @@ test("script types are matched case-insensitively", () => {
   assert.equal(typeByName("Nope"), undefined);
 });
 
-// Spec #192: Oracle's JSDoc tags page lists 20 values; the SDF templates add two; the
-// others stay only where a full read of their Oracle page shows the value (#210).
+// Spec #192: Oracle's JSDoc tags page lists 20 values, of which NetSuite rejects four
+// for 2.1 (docs/verification/results/nscripttype-value-case.md, C-033); the SDF
+// templates add two; the others stay only where a full read of their Oracle page
+// shows the value (#210).
 const VALID_SCRIPT_TYPES = [
   // Oracle, "SuiteScript 2.1 JSDoc Tags"
   "BundleInstallationScript",
-  "ConsolidatedRateAdjustorPlugin",
   "CustomGLPlugin",
   "ClientScript",
   "CustomTool",
-  "EmailCapturePlugin",
   "EventSubscriber",
   "MapReduceScript",
   "MassUpdateScript",
   "PaymentGatewayPlugin",
   "PluginTypeImpl",
   "Portlet",
-  "PromotionsPlugin",
   "Restlet",
   "ScheduledScript",
-  "ShippingPartnersPlugin",
   "Suitelet",
   "TaxCalculationPlugin",
   "UserEventScript",
@@ -98,6 +96,7 @@ test("the valid @NScriptType values are the union of the sources, each with its 
   );
   for (const type of SCRIPT_TYPES) assert.ok(type.sources.length, type.name);
   assert.equal(typeByName("SpaClientScript"), undefined);
+  assert.equal(typeByName("EmailCapturePlugin"), undefined);
 });
 
 test("a custom record action script returns isQualified and executeAction", () => {

@@ -25,5 +25,6 @@ Reported as warning: This record is loaded only to set body fields and save; rec
 ## Rule source
 
 - Tier 1: [SAFE guide, governance best practices](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
+- Verified: [governance-lookup-fields](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-lookup-fields.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/preferSubmitFields"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

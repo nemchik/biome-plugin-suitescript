@@ -7,7 +7,7 @@
 
 # `noWeakHash`
 
-No MD5 or SHA-1 in `crypto.createHash` (enum member or string) or `crypto.createHmac` (enum member): both throw `HASHING_ALGORITHM_IS_NO_LONGER_VALID`.
+No MD5 or SHA-1 in `crypto.createHash` or `crypto.createHmac` (enum member or string): both throw `HASHING_ALGORITHM_IS_NO_LONGER_VALID`.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -31,5 +31,6 @@ Reported as error: crypto.createHash() rejects MD5 at runtime (HASHING_ALGORITHM
 - Verified: [crypto-hmac-algorithms](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/crypto-hmac-algorithms.md)
 - Verified: [crypto-api-secret](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/crypto-api-secret.md)
 - Verified: [https-securestring-hash](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-securestring-hash.md)
+- Verified: [certificate-signing](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/certificate-signing.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noWeakHash"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

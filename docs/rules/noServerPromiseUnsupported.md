@@ -7,7 +7,7 @@
 
 # `noServerPromiseUnsupported`
 
-No `.promise()` in a server script on a module other than `N/dataStore`, `N/http`, `N/https`, `N/llm`, `N/query`, `N/search` and `N/transaction`.
+No `.promise()` in a server script on a module other than `N/dataStore`, `N/http`, `N/https`, `N/llm`, `N/query`, `N/record` (verified to work, though Oracle does not list it), `N/search` and `N/transaction`.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -17,13 +17,15 @@ No `.promise()` in a server script on a module other than `N/dataStore`, `N/http
 Flagged when this rule alone is enabled:
 
 ```js
-await record.load.promise({ type: 'customer', id: 1 });
+await email.send.promise({ author: 1, recipients: 1, subject: 's', body: 'b' });
 ```
 
-Reported as error: record.load.promise() throws in server scripts: SuiteScript 2.1 supports server-side promises only in N/dataStore, N/http, N/https, N/llm, N/query, N/search and N/transaction. Call record.load() instead. (`noServerPromiseUnsupported.js`, line 3).
+Reported as error: email.send.promise() throws in server scripts: SuiteScript 2.1 supports server-side promises only in N/dataStore, N/http, N/https, N/llm, N/query, N/record, N/search and N/transaction. Call email.send() instead. (`noServerPromiseUnsupported.js`, line 5).
 
 ## Rule source
 
 - Tier 3: [Oracle help: Promises in SuiteScript 2.1 Server Scripts](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_24165317531.html)
+- Verified: [server-promises](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promises.md)
+- Verified: [server-promises-record](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promises-record.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noServerPromiseUnsupported"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

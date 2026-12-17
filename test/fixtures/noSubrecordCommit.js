@@ -1,29 +1,38 @@
 /**
  * @NApiVersion 2.1
- * @NScriptType UserEventScript
+ * @NScriptType ScheduledScript
  */
 define(['N/record'], (record) => {
-	const beforeSubmit = (context) => {
-		const rec = context.newRecord;
-		// Reported: a 2.1 subrecord has no commit() or cancel().
+	const execute = () => {
+		// Reported: a subrecord of a standard-mode record has no commit() or cancel().
+		const rec = record.load({ type: 'customer', id: 1 });
 		const address = rec.getSubrecord({ fieldId: 'billingaddress' });
 		address.setValue({ fieldId: 'city', value: 'Austin' });
 		address.commit();
-		rec.getCurrentSublistSubrecord({ sublistId: 'item', fieldId: 'inventorydetail' }).cancel();
+		record
+			.create({ type: 'salesorder', isDynamic: false })
+			.getSublistSubrecord({ sublistId: 'item', fieldId: 'inventorydetail', line: 0 })
+			.cancel();
+
+		// Left alone: a dynamic-mode record's subrecords have commit() and cancel().
+		const dynamic = record.load({ type: 'customer', id: 1, isDynamic: true });
+		dynamic.getSubrecord({ fieldId: 'billingaddress' }).commit();
+		dynamic.getCurrentSublistSubrecord({ sublistId: 'addressbook', fieldId: 'addressbookaddress' }).cancel();
+
+		// Left alone: a record whose mode is not known here.
+		const unknown = (r) => r.getSubrecord({ fieldId: 'billingaddress' }).commit();
 		let detail;
 		detail = rec.getSublistSubrecord({ sublistId: 'item', fieldId: 'inventorydetail', line: 0 });
 		detail.commit();
-		const legacy = rec.editSubrecord('addressbook');
-		legacy.cancel();
 
 		// Left alone: line commits and commit() on objects that are not subrecords.
 		rec.commitLine({ sublistId: 'item' });
-		rec.cancelLine({ sublistId: 'item' });
 		const transaction = db.begin();
 		transaction.commit();
 		const other = rec.getSubrecordIds();
 		other.commit();
 		address.commitLine();
+		return unknown;
 	};
-	return { beforeSubmit };
+	return { execute };
 });

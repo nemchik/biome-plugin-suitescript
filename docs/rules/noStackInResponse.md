@@ -7,7 +7,7 @@
 
 # `noStackInResponse`
 
-No `.stack`, or `JSON.stringify(e)` of a caught error (it carries the stack, verified), inside `response.write`/`writeLine` arguments or returned from a RESTlet entry point; only in files that declare `@NScriptType Suitelet` or `Restlet` (untagged files are not checked).
+No `.stack`, or `JSON.stringify(e)` of a caught error (it carries the stack, verified), inside `response.write`/`writeLine` arguments or returned from a RESTlet entry point, and no caught error turned into a string (`String(e)`, a template or `+`: the same JSON, verified) inside `response.write`/`writeLine` arguments; only in files that declare `@NScriptType Suitelet` or `Restlet` (untagged files are not checked).
 
 - **Severity:** warn
 - **Presets:** recommended, all
@@ -27,5 +27,6 @@ Reported as warning: Do not send a stack trace to the client. (`noStackInRespons
 - Tier 0: [ADR 0005](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0005-guessing-rules-are-in-no-preset.md)
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
 - Verified: [error-serialisation](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/error-serialisation.md)
+- Verified: [suitelet-write-error](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitelet-write-error.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noStackInResponse"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

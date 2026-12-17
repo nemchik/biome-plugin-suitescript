@@ -6,19 +6,19 @@ import { optionsObject, propertyValue, stringValue } from "../lib/options.ts";
 // Verified (2026.2, sandbox): `crypto.createHash` throws
 // HASHING_ALGORITHM_IS_NO_LONGER_VALID for MD5 and SHA-1, by enum member or by string
 // (docs/verification/results/crypto-hashalg.md, C-008), and `crypto.createHmac` throws
-// the same at the call for `HashAlg.MD5` and `HashAlg.SHA1` with a real secret key
-// (docs/verification/results/crypto-hmac-algorithms.md, crypto-api-secret.md). The code
-// cannot run, so the rule is `error` in `recommended` under ADR 0013 and left the
-// no-preset list of ADR 0005: it no longer guesses at intent.
-// It reports exactly those calls. Left alone, because no verification shows them
-// rejecting MD5 or SHA-1: `createHmac` with the string form (only tried with a string
-// key, which fails first), `SecureString.hash` and `hmac` (they accept MD5 and SHA-1:
-// docs/verification/results/https-securestring-hash.md), and the certificate and PGP
-// signing APIs (not verified). Oracle's OWASP skill (Tier 1) says MD5 and SHA-1 "are
-// broken and must never be used for security-sensitive operations".
+// the same at the call for MD5 and SHA-1, by `HashAlg` member or by the string 'MD5' or
+// 'SHA1', with a real secret key (docs/verification/results/crypto-hmac-algorithms.md,
+// crypto-api-secret.md). The code cannot run, so the rule is `error` in `recommended`
+// under ADR 0013 and left the no-preset list of ADR 0005: it no longer guesses at intent.
+// It reports exactly those calls. Left alone: `SecureString.hash` and `hmac` (they accept
+// MD5 and SHA-1: docs/verification/results/https-securestring-hash.md), the PGP signing
+// APIs (not verified), and `certificate.createSigner` (SHA-1 throws at `sign()`, not at
+// the call: docs/verification/results/certificate-signing.md; not reported yet). Oracle's
+// OWASP skill (Tier 1) says MD5 and SHA-1 "are broken and must never be used for
+// security-sensitive operations".
 const CALLS: Record<string, { member: boolean; string: boolean }> = {
   createHash: { member: true, string: true },
-  createHmac: { member: true, string: false },
+  createHmac: { member: true, string: true },
 };
 const NAMES: Record<string, string> = { MD5: "MD5", SHA1: "SHA-1" };
 

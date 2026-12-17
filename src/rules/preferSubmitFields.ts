@@ -15,6 +15,8 @@ const ALLOWED = ["setValue", "save"];
 // leaves the function. A read, a `setText`, any sublist call or any other use keeps
 // it quiet. Every source's own cost table makes `submitFields` cheaper than `load`
 // plus `save`, though they disagree on the unit counts (C-037), so the message states none.
+// Measured (2026.2, docs/verification/results/governance-lookup-fields.md): on a custom
+// record `submitFields` cost 2 units and `load` 2, as the SAFE guide says.
 export const preferSubmitFields = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
