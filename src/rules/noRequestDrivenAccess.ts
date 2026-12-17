@@ -275,9 +275,11 @@ function expressionLevel(
 // destructive form of OSCP-016's IDOR (references/07's own `file.delete` deletes ids
 // from a search, which this rule never reports). A file loaded and then deleted is
 // already reported at the `file.load`. A request-driven `name` gets its own message,
-// which quotes the skill and claims nothing about where such a name puts the file:
-// whether `file.create` honours `../` or `/` in a name is unverified (C-047; probe
-// verification/probes/file-create-name-traversal.js, not run yet). The skill's own OSCP-021 example, references/04's Example 8
+// which quotes the skill and claims nothing about where such a name puts the file.
+// Verified (C-047, docs/verification/results/file-create-name-traversal.md): on
+// 2026.2 `file.create` keeps `../`, `..\` and `/` in a name literally and saves the
+// file in `folder`, so a name cannot leave its folder; the skill's advice to
+// sanitise it still stands, since the caller picks the name. The skill's own OSCP-021 example, references/04's Example 8
 // and references/05's GOOD example load `id: context.request.parameters.id` without
 // a check: code samples, not advice (C-039). Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md. It
 // can't see a check made elsewhere (a role, an ownership test after the load, the
@@ -294,7 +296,7 @@ function expressionLevel(
 // `@NScriptType`, or inferred from the returned entry points when there is no tag
 // (RESTlet entry points are generic, so an untagged RESTlet is skipped). Reporting
 // it is a recommendation; the one platform question, whether a `name` can leave its
-// folder, is C-047 above and no message depends on it.
+// folder, is C-047 above (it cannot) and no message depends on it.
 const MESSAGES: Record<string, string> = {
   folder:
     "The file's folder comes straight from the request, so any caller picks the folder the file is saved in; use a folder set by the script, such as a script parameter.",

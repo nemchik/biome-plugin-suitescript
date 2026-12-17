@@ -325,7 +325,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noInsecureRandom: {
     description:
-      "No `Math.random()` for a token, id or secret (turned into a string, or stored under such a name), and no timestamp (`Date.now()`) made into a token, nonce or secret; use `N/crypto/random`",
+      "No `Math.random()` for a token, id or secret (turned into a string, or stored under such a name), and no timestamp (`Date.now()`) made into or stored as a token, nonce or secret; use `N/crypto/random`",
     optIn:
       "it guesses intent from names and string use, and `Math.random()` has legitimate uses (the SAFE guide samples with it)",
     sources: [
@@ -948,6 +948,7 @@ export const VERIFICATIONS: Record<string, string[]> = {
   ],
   noOneBasedSublistLoop: ["record-sublist-line-index"],
   noPositionalOptions: ["search-createcolumn-string"],
+  noRequestDrivenAccess: ["file-create-name-traversal"],
   noRestletStringReturn: ["restlet-string-return"],
   noSecretKeyGuidAndSecret: ["crypto-api-secret"],
   noServerLocaleDateString: [

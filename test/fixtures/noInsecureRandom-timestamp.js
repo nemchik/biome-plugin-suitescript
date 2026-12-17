@@ -15,11 +15,15 @@ define(["N/crypto/random"], (random) => {
     const pageToken = "p" + Date.now();
     const messageToken = `m-${Date.now()}`;
     const sendToken = "s" + Date.now();
-
-    // Not reported: a bare clock reading is a time, whatever the name.
+    // Reported: a bare clock reading under a token name with no time word.
     const rawNonce = new Date().getTime();
+    const salt = Date.now();
+
+    // Not reported: a bare clock reading under a name with a time word is a time.
     session.lastTokenRefresh = Date.now();
     const otpSentOn = Date.now();
+    const tokenIssuedAt = new Date().getTime();
+    const nonceDate = Date.now();
     // Not reported: "otp", "guid" and "age" inside other words.
     const rootPath = "exports_" + Date.now();
     const screenshotPath = "shot_" + Date.now() + ".png";
@@ -40,7 +44,7 @@ define(["N/crypto/random"], (random) => {
     const token = timestamp + "." + random.generateUUID();
     // Not reported: the secure replacement.
     const otp = random.generateInt({ min: 100000, max: 999999 });
-    return [generateTokenTimestamp(), nonce, session, pageToken, messageToken, sendToken, rawNonce, otpSentOn, rootPath, screenshotPath, notPaidRef, guideVersion, csrfPair, ref, startTime, tokenExpiry, sessionStart, cacheKey, token, otp];
+    return [generateTokenTimestamp(), nonce, session, pageToken, messageToken, sendToken, rawNonce, salt, otpSentOn, tokenIssuedAt, nonceDate, rootPath, screenshotPath, notPaidRef, guideVersion, csrfPair, ref, startTime, tokenExpiry, sessionStart, cacheKey, token, otp];
   };
   return { onRequest };
 });

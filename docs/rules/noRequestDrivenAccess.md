@@ -30,5 +30,6 @@ Reported as error: The type comes straight from the request, so any caller can a
 - Tier 1: [OWASP skill: file handling](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/07-file-upload-download.md)
 - Tier 1: [OWASP skill: API security](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/08-api-restlet-security.md)
 - Tier 1: [OWASP skill: quick reference](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/quick-reference.md)
+- Verified: [file-create-name-traversal](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/file-create-name-traversal.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noRequestDrivenAccess"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
