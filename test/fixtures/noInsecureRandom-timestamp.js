@@ -9,8 +9,25 @@ define(["N/crypto/random"], (random) => {
   }
   const onRequest = (context) => {
     // Reported: a nonce, a CSRF token and a session id made from the clock.
-    const nonce = new Date().getTime();
+    const nonce = "n" + new Date().getTime();
     const session = { csrfToken: `csrf-${Date.now()}`, sessionId: "s" + Date.now() };
+    // Reported: token names, matched by word, not by substring.
+    const pageToken = "p" + Date.now();
+    const messageToken = `m-${Date.now()}`;
+    const sendToken = "s" + Date.now();
+
+    // Not reported: a bare clock reading is a time, whatever the name.
+    const rawNonce = new Date().getTime();
+    session.lastTokenRefresh = Date.now();
+    const otpSentOn = Date.now();
+    // Not reported: "otp", "guid" and "age" inside other words.
+    const rootPath = "exports_" + Date.now();
+    const screenshotPath = "shot_" + Date.now() + ".png";
+    const notPaidRef = "np-" + Date.now();
+    const guideVersion = "v" + Date.now();
+    // Not reported: a template that joins the clock to a signature (references/09's GOOD CSRF token).
+    const signature = random.generateUUID();
+    const csrfPair = `${Date.now()}.${signature}`;
 
     // Not reported: error references, timings and expiries (the skill's GOOD samples).
     const ref = "ERR-" + Date.now().toString(36).toUpperCase();
@@ -23,7 +40,7 @@ define(["N/crypto/random"], (random) => {
     const token = timestamp + "." + random.generateUUID();
     // Not reported: the secure replacement.
     const otp = random.generateInt({ min: 100000, max: 999999 });
-    return [generateTokenTimestamp(), nonce, session, ref, startTime, tokenExpiry, sessionStart, cacheKey, token, otp];
+    return [generateTokenTimestamp(), nonce, session, pageToken, messageToken, sendToken, rawNonce, otpSentOn, rootPath, screenshotPath, notPaidRef, guideVersion, csrfPair, ref, startTime, tokenExpiry, sessionStart, cacheKey, token, otp];
   };
   return { onRequest };
 });
