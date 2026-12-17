@@ -305,3 +305,75 @@ test("noInsecureCookie fails the build on a literal cookie without its security 
     ),
   );
 });
+
+test("the recommended preset warns on a server Date rendered in the server's time zone", () => {
+  const out = lint(
+    ["biome-plugin-suitescript/presets/recommended"],
+    "noServerLocaleDateString.js",
+  );
+  assert.equal((out.match(/uses the server's time zone/g) ?? []).length, 5);
+});
+
+test("search.createColumn with a field id is a warning in all, not in recommended", () => {
+  const all = lint(
+    ["biome-plugin-suitescript/presets/all"],
+    "preferCreateColumnOptions.js",
+  );
+  assert.equal(
+    (all.match(/Pass search\.createColumn\(\) an options object/g) ?? [])
+      .length,
+    4,
+  );
+  assert.doesNotMatch(all, /takes an options object, not positional/);
+  const recommended = lint(
+    ["biome-plugin-suitescript/presets/recommended"],
+    "preferCreateColumnOptions.js",
+  );
+  assert.doesNotMatch(recommended, /search\.createColumn/);
+});
+
+test("a 2.0 or 2.x library is told that the entry script, not its tag, picks the engine", () => {
+  const old = messages(
+    lint(rule("noOldApiVersion"), "noOldApiVersion-library.js"),
+  );
+  assert.deepEqual(old, [
+    "! @NApiVersion 2.x on a library does not choose its engine: the entry script that loads it does, and this module's code fails under any 2.0 entry script, which NetSuite removes in 2028.2. Tag it 2.1.",
+  ]);
+  const modern = messages(
+    lint(rule("noModernSyntaxInSuiteScript20"), "noOldApiVersion-library.js"),
+  ).filter((line) => !line.includes("Some errors were emitted"));
+  assert.deepEqual(modern, [
+    "× An arrow function is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion 2.x: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.",
+  ]);
+});
+
+test("a 2.0 entry script keeps the messages about its own tag", () => {
+  assert.match(
+    lint(rule("noOldApiVersion"), "noOldApiVersion.js"),
+    /@NApiVersion 2\.0 is removed in NetSuite 2028\.2/,
+  );
+  assert.match(
+    lint(
+      rule("noModernSyntaxInSuiteScript20"),
+      "noModernSyntaxInSuiteScript20.js",
+    ),
+    /this file is tagged @NApiVersion 2\.x, so it fails to upload/,
+  );
+});
+
+test("requireApiVersion reports a second @NApiVersion in a block, since SDF reads only the first", () => {
+  const differ = lint(
+    rule("requireApiVersion"),
+    "requireApiVersion-second-tag.js",
+  );
+  assert.match(
+    differ,
+    /× This JSDoc block has 2 @NApiVersion tags; SDF and NetSuite use the first one \('2\.0'\)/,
+  );
+  const same = lint(rule("requireApiVersion"), "requireApiVersion-same-tag.js");
+  assert.match(
+    same,
+    /! This JSDoc block has 2 @NApiVersion tags; SDF and NetSuite use the first one \('2\.1'\)/,
+  );
+  assert.doesNotMatch(same, /×/);
+});

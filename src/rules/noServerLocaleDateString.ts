@@ -12,12 +12,17 @@ import { scriptSide } from "../lib/script-side.ts";
 // docs/verification/results/date-locale-string.md, server-locale-date.md), and without
 // a `timeZone` option they render in the server's zone (`Intl` reports
 // America/Los_Angeles), not the running user's time zone preference (America/New_York
-// in the run) nor, as far as tested, the company's; `N/format`'s `format.format` follows
-// the user's preference (docs/verification/results/server-locale-timezone.md). The code
+// in the run) nor the company's (a run with the company zone set to Central still
+// rendered in Pacific); `N/format`'s `format.format` follows the user's preference
+// (docs/verification/results/server-locale-timezone.md). A `Date` from `format.parse`
+// with a `timezone` holds the true instant, but its `toLocaleString()` still renders
+// in the server's zone (docs/verification/results/format-parse-timezone.md). The code
 // runs and returns a plausible string in the wrong zone for most users, but whether
-// the server's zone is wrong depends on intent, so the rule is `warn` (ADR 0013), and
-// in `all`, not `recommended`: no source states it as a requirement
-// (docs/rule-priority.md). It reports `toLocaleDateString` and `toLocaleTimeString` on
+// the server's zone is wrong depends on intent, so the rule is `warn` (ADR 0013). It
+// is in `recommended` by the maintainer's decision (2026-12-16), an override of the
+// default placement (no source states it as a requirement, docs/rule-priority.md):
+// the default zone is a fixed server zone that no account or user setting controls,
+// so the output is wrong for every user outside it. It reports `toLocaleDateString` and `toLocaleTimeString` on
 // any receiver (only `Date` has them) and `toLocaleString` only on a `new Date(...)` or
 // a `const` bound to one (numbers and arrays have it too), when the call has no
 // options or an options literal without `timeZone` (a spread or a variable may hold

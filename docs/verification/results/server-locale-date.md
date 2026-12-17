@@ -124,4 +124,4 @@ So Oracle's date page is right that 2.0 gives the long format and 2.1 the short 
 ## Decision
 
 - C-028's 2.0 half is now observed: the long English format, with locale and options ignored, in a 2.0 RESTlet.
-- `noServerLocaleDateString` (D-09) was not built here (#192, maintainer decision 6) because the time zone was open. The `server-locale-timezone` probe then showed the default zone is the server's, not the user's preference, and the rule was built as `warn` in `all` ([server-locale-timezone](server-locale-timezone.md)).
+- `noServerLocaleDateString` (D-09) was not built here (#192, maintainer decision 6) because the time zone was open. The `server-locale-timezone` probe then showed the default zone is the server's, not the user's preference, and the rule was built as `warn` in `all`, later moved to `recommended` ([server-locale-timezone](server-locale-timezone.md)).

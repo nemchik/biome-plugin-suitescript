@@ -390,7 +390,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noModernSyntaxInSuiteScript20: {
     description:
-      "No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, destructuring, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: it fails upload (`const` is not reported, C-026)",
+      "No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, destructuring, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: it fails upload (`const` is not reported, C-026); in a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script (verified)",
     sources: [
       upgrade(
         "upgrade skill (conversion guide)",
@@ -423,7 +423,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noOldApiVersion: {
     description:
-      "No `@NApiVersion` 1.0, 2.0 or 2.x: NetSuite removes them in 2028.2; upgrade to 2.1 with Oracle's upgrade skill",
+      "No `@NApiVersion` 1.0, 2.0 or 2.x: NetSuite removes them in 2028.2; upgrade to 2.1 with Oracle's upgrade skill (a library's tag does not pick its engine, the entry script's does: verified)",
     sources: [
       upgrade(),
       help("Transitioning To SuiteScript 2.1", "article_7161922360"),
@@ -441,7 +441,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noPositionalOptions: {
     description:
-      "No literal passed where a module function takes an options object (`record.load('customer', 1)`)",
+      "No literal passed where a module function takes an options object (`record.load('customer', 1)`); a string to `search.createColumn()` works (verified) and is left to `preferCreateColumnOptions`",
     sources: [typingsDirectory()],
   },
   noPostMessageWildcard: {
@@ -693,6 +693,11 @@ export const RULES: Record<string, RuleInfo> = {
       "No client-only module (`N/currentRecord`, `N/ui/dialog`) in a server script, a server-only one in a client script, or a module the script type does not support; the declared `@NScriptType` decides the type",
     sources: [help("SuiteScript 2.1 modules", "chapter_4220488571")],
   },
+  preferCreateColumnOptions: {
+    description:
+      "`search.createColumn()` takes an options object (`{ name, join }`), not a field id and join (`createColumn('email', 'salesrep')`); the string form works (verified), but SuiteScript 2.1 uses options objects",
+    sources: [upgrade("upgrade skill", "references/breaking-changes.md")],
+  },
   preferEntryPointInit: {
     description:
       "Initialize lazily from an entry point instead of calling an ungoverned `N/` API while the `define` callback runs (`runtime.getCurrentScript()`, `search.createColumn()`; they work, but the SAFE guide recommends lazy initialization)",
@@ -733,7 +738,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireApiVersion: {
     description:
-      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value",
+      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified)",
     sources: [
       upgrade(),
       help("JSDoc tags", "bridgehead_4387808822"),
@@ -896,22 +901,33 @@ export const VERIFICATIONS: Record<string, string[]> = {
   noFindLineGreaterThanZero: ["record-sublist-line-index"],
   noGlobalShadowing: ["globals-shadowing", "globals-shadowing-suitelet"],
   noInsecureCookie: ["suitelet-set-cookie"],
-  noInvalidEnumMember: ["crypto-hashalg", "serverwidget-options"],
+  noInvalidEnumMember: [
+    "crypto-hashalg",
+    "serverwidget-options",
+    "record-type-members",
+  ],
   noInvalidJsonLiteral: ["json-parse-invalid"],
   noInvalidModules: ["n-types-load"],
   noMixedRecordMode: ["record-mode-mismatch"],
+  noModernSyntaxInSuiteScript20: ["apiversion-tag-in-library-body"],
   noModuleScopeApiCalls: [
     "module-scope-record-calls",
     "module-scope-search-call",
     "module-scope-runtime-calls",
   ],
+  noOldApiVersion: [
+    "apiversion-tag-in-library-body",
+    "script-record-api-version",
+  ],
   noOneBasedSublistLoop: ["record-sublist-line-index"],
+  noPositionalOptions: ["search-createcolumn-string"],
   noRestletStringReturn: ["restlet-string-return"],
   noSecretKeyGuidAndSecret: ["crypto-api-secret"],
   noServerLocaleDateString: [
     "date-locale-string",
     "server-locale-date",
     "server-locale-timezone",
+    "format-parse-timezone",
   ],
   noServerPromiseUnsupported: [
     "server-promises",
@@ -933,13 +949,18 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "https-securestring-hash",
     "certificate-signing",
   ],
+  preferCreateColumnOptions: ["search-createcolumn-string"],
   preferEntryPointInit: ["module-scope-runtime-calls"],
   preferLookupFields: ["governance-lookup-fields"],
   preferSubmitFields: ["governance-lookup-fields"],
   preferUtilEach: ["util-each"],
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],
-  requireApiVersion: ["sdf-validate-tags"],
+  requireApiVersion: [
+    "sdf-validate-tags",
+    "apiversion-tag-in-library-body",
+    "script-record-api-version",
+  ],
   requireApiVersion21: [
     "engine-untagged",
     "engine-tagged-2-0",

@@ -120,11 +120,36 @@ Usage (governance units remaining before and after the run; information only, ne
 }
 ```
 
+### Second run: company time zone set to Central (2026-12-16)
+
+The company's time zone was Pacific (America/Los_Angeles). The maintainer set it to Central (America/Chicago) by hand (Setup > Company > Company Information), reran the same probe unchanged, then restored Pacific and confirmed it. The running user's preference stayed America/New_York. The output was identical to the first run:
+
+```json
+{
+    "Intl.DateTimeFormat().resolvedOptions().timeZone": "America/Los_Angeles",
+    "config company information timezone": "THROWS: INSUFFICIENT_PERMISSION: Permission Violation: You need  the 'Set Up Company' permission to access this page. Please contact your account administrator.",
+    "config user preferences TIMEZONE": "THROWS: SSS_INVALID_API_USAGE: Invalid API usage. You must use getValue to return the value set with setValue. ",
+    "engine": {
+        "graal": "undefined",
+        "guess": "2.1",
+        "promise": "function",
+        "toSource": "undefined"
+    },
+    "format.format DATETIME": "12/21/2012 7:00:00 am",
+    "getTimezoneOffset()": 480,
+    "runtime user preference TIMEZONE": "America/New_York",
+    "toLocaleString()": "12/21/2012, 4:00:00 AM",
+    "toString()": "Fri Dec 21 2012 04:00:00 GMT-0800 (PST)"
+}
+```
+
 ## Explanation
 
 The running user's time zone preference was **America/New_York** (`runtime.getCurrentUser().getPreference`), but the engine's default zone is **America/Los_Angeles**: `Intl` reports it, `getTimezoneOffset()` is 480 (UTC-8 in December), and `toString()` and `toLocaleString()` print 12:00 UTC as 4:00 AM Pacific. Only `N/format`'s `format.format` with `DATETIME` followed the preference: 7:00 am, Eastern. So the `Date` locale methods ignore the user's time zone preference in a server script; a date printed with them is in the server's zone.
 
-Whether the Pacific zone is the company's time zone or a fixed server zone is not settled: the company read needs the Set Up Company permission, which the runner's role does not have. Either way it is not the user's preference.
+The second run settles whose zone it is. With the company's time zone set to Central, the engine still reported America/Los_Angeles and printed 4:00 AM PST, and `format.format` still followed the user (7:00 am, Eastern). So the default is a fixed server zone (Pacific): it follows neither the company's time zone nor the user's preference, and no account setting tested changes it. (The probe cannot read the company's time zone, which needs the Set Up Company permission; the change was made and checked by hand.)
+
+A `Date` from `format.parse` with a `timezone` holds the true instant, but `toLocaleString()` of it still renders in this server zone ([format-parse-timezone](format-parse-timezone.md)), so parsing with the user's zone does not make the locale methods safe.
 
 Two reads failed for reasons unrelated to the question:
 
@@ -135,5 +160,5 @@ The probe has no expected output: the time zones belong to the account and the r
 
 ## Decision
 
-- `noServerLocaleDateString` (D-09) is built: in a server script it reports `toLocaleDateString` and `toLocaleTimeString`, and `toLocaleString` on a `new Date(...)`, called without a `timeZone` option, and recommends `N/format` or an explicit `timeZone`. It is `warn` in `all` (not `recommended`): the call works and returns a date in the server's zone, which is wrong for most users but may be what an author meant (ADR 0013), and no source states it as a requirement (docs/rule-priority.md). Its source comment cites this page.
-- C-028's time zone question is answered: the default ignores the user's preference. The company's time zone was not read.
+- `noServerLocaleDateString` (D-09) is built: in a server script it reports `toLocaleDateString` and `toLocaleTimeString`, and `toLocaleString` on a `new Date(...)`, called without a `timeZone` option, and recommends `N/format` or an explicit `timeZone`. It is `warn`: the call works and returns a date in the server's zone, which is wrong for most users but may be what an author meant (ADR 0013). It was first placed in `all`, because no source states it as a requirement (docs/rule-priority.md). After the second run the maintainer moved it to `recommended` (2026-12-16): the default zone is a fixed server zone that no account or user setting controls, while `N/format` follows the user, so the output is in the wrong zone for every user outside Pacific time. Its source comment cites this page and records the override.
+- C-028's time zone question is answered: the default ignores both the user's preference and the company's time zone.

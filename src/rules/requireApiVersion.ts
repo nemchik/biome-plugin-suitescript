@@ -4,6 +4,7 @@ import {
   fileComments,
   findTag,
   impliesScriptType,
+  reportRepeatedTag,
   rootItems,
 } from "../lib/tags.ts";
 
@@ -23,6 +24,17 @@ import {
 // lists only 2.0, 2.1, 2.x and 2.X as valid, but SDF reads 1.0 as a SuiteScript 1.0
 // script rather than INVALID_API_VERSION (C-034, verified). Tag names match without
 // regard to case, as NetSuite reads them (docs/verification/results/sdf-validate-tags.md).
+//
+// SDF and NetSuite read the first `@NApiVersion` in a block, even one mid-sentence in a
+// description: a description line mentioning the tag above the real one made SDF read
+// every file as SuiteScript 1.0 (verified 2026.2:
+// docs/verification/results/script-record-api-version.md), and the first tag sets the
+// script record's API version. So a second one in the same block is reported, as
+// requireScriptType reports a second `@NScriptType`: `error` when its value differs from
+// the first (the file gets the first value, or fails to deploy), `warn` when it repeats
+// it (ignored, harmless). It lives here because this rule owns the tag's validity; the
+// check runs on every tagged file, libraries included, since NetSuite validates a
+// library's tag too (docs/verification/results/apiversion-tag-in-library-body.md).
 const VALID = new Set(["1.0", "2.0", "2.x", "2.1"]);
 
 export const requireApiVersion = defineRule({
@@ -44,6 +56,7 @@ export const requireApiVersion = defineRule({
           `Invalid @NApiVersion value '${tag.value}'; use @NApiVersion 2.1.`,
         );
       }
+      reportRepeatedTag(tag, "NApiVersion", "SDF and NetSuite use");
       return;
     }
     if (!findTag(comments, "NScriptType") && !impliesScriptType(root)) return;

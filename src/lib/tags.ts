@@ -1,10 +1,11 @@
 // Reads the SuiteScript JSDoc tags (`@NApiVersion`, `@NScriptType`, ...) from a
 // file's comments, through the trivia API Biome 2.6.9 gave JS plugins.
-import type {
-  AnyJsAstNode,
-  JsAstElement,
-  JsAstToken,
-  TriviaPiece,
+import {
+  type AnyJsAstNode,
+  type JsAstElement,
+  type JsAstToken,
+  registerDiagnostic,
+  type TriviaPiece,
 } from "@biomejs/runtime/plugin";
 import { esExportNames, importsNetSuite } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
@@ -78,6 +79,31 @@ export function allTags(comment: TriviaPiece, name: string): Tag[] {
   }));
 }
 
+/**
+ * Reports a second `@<name>` in the block that holds `tag` (the first one), since
+ * SDF reads only the first, even one mid-sentence in a description
+ * (docs/verification/results/nscripttype-value-case.md,
+ * docs/verification/results/script-record-api-version.md): `error` when a value
+ * differs from the first, `warn` when every one repeats it. Values compare without
+ * regard to case. `name` is the tag's canonical spelling and `readers` names who
+ * uses the first one, for the message.
+ */
+export function reportRepeatedTag(
+  tag: Tag,
+  name: string,
+  readers: string,
+): void {
+  const values = allTags(tag.comment, name).map((t) => t.value);
+  if (values.length < 2) return;
+  const first = tag.value?.toLowerCase();
+  const same = values.every((v) => v?.toLowerCase() === first);
+  registerDiagnostic(
+    tag.comment,
+    same ? "warning" : "error",
+    `This JSDoc block has ${values.length} @${name} tags; ${readers} the first one ('${tag.value ?? ""}'), so keep only that one${same ? "" : " or move the right value first"}.`,
+  );
+}
+
 /** The top-level statements of a file root. */
 export function rootItems(root: AnyJsAstNode): readonly AnyJsAstNode[] {
   return (
@@ -119,6 +145,19 @@ export function impliedScriptTypes(
 /** Whether the file's entry points imply a script type (see `impliedScriptTypes`). */
 export function impliesScriptType(root: AnyJsAstNode): boolean {
   return impliedScriptTypes(root) !== undefined;
+}
+
+/**
+ * Whether the file is a library module: it has no `@NScriptType` tag and its
+ * entry points imply no script type (the files requireScriptType leaves alone).
+ * A library's own `@NApiVersion` does not choose its engine; the entry script
+ * that loads it does (docs/verification/results/apiversion-tag-in-library-body.md).
+ */
+export function isLibraryModule(
+  root: AnyJsAstNode,
+  comments: readonly TriviaPiece[],
+): boolean {
+  return !findTag(comments, "NScriptType") && !impliesScriptType(root);
 }
 
 /**

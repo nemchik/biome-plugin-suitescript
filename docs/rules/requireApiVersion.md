@@ -7,7 +7,7 @@
 
 # `requireApiVersion`
 
-A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value.
+A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -30,5 +30,7 @@ Reported as error: Missing @NApiVersion 2.1 tag: an entry point script must decl
 - Tier 4: [acdvs `api-version`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/api-version.ts)
 - Tier 4: [btonasse `api-version`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/api-version.js)
 - Verified: [sdf-validate-tags](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/sdf-validate-tags.md)
+- Verified: [apiversion-tag-in-library-body](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/apiversion-tag-in-library-body.md)
+- Verified: [script-record-api-version](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/script-record-api-version.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireApiVersion"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

@@ -137,18 +137,18 @@ Maintainer snippets (not runner probes):
 
 Proposed rules for #233, in the order they could ship. Names are suggestions.
 
-| Rule (suggested name)           | Difference | Needs                          | Level and preset                                                                                                   |
-| ------------------------------- | ---------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `noErrorStringify`              | D-02       | Probe 1 for `SuiteScriptError` | `error`, `recommended`, server scripts                                                                             |
-| `noInvalidJsonLiteral`          | D-03       | Nothing                        | `error`, `recommended`                                                                                             |
-| `noToSource`                    | D-08       | Nothing                        | `error`, `recommended`, server scripts                                                                             |
-| `noServerPromiseUnsupported`    | D-13       | Nothing                        | `error`, `recommended`, server scripts                                                                             |
-| `noSuiteScript21OnlyModule`     | D-14       | Nothing                        | `error`, `recommended`, 2.0/2.x-tagged files                                                                       |
-| `noModernSyntaxInSuiteScript20` | D-15       | C-026 for `const`              | `error`, `recommended`, 2.0/2.x-tagged files                                                                       |
-| `noServerLocaleDateString`      | D-09       | Probe 5                        | built: `warn`, `all`, server scripts ([server-locale-timezone](../verification/results/server-locale-timezone.md)) |
-| `noRestletStringReturn`         | D-11       | Maintainer snippet             | `error`, `recommended`, 2.0/2.x-tagged RESTlets                                                                    |
-| `noTrailingZeroDecimalValue`    | D-10       | Probe 6                        | `error`, no preset, or dropped                                                                                     |
-| native `noUndeclaredVariables`  | D-04       | Probe 3, legacy run            | `error` in `recommended` if the false-positive check allows                                                        |
+| Rule (suggested name)           | Difference | Needs                          | Level and preset                                                                                                           |
+| ------------------------------- | ---------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `noErrorStringify`              | D-02       | Probe 1 for `SuiteScriptError` | `error`, `recommended`, server scripts                                                                                     |
+| `noInvalidJsonLiteral`          | D-03       | Nothing                        | `error`, `recommended`                                                                                                     |
+| `noToSource`                    | D-08       | Nothing                        | `error`, `recommended`, server scripts                                                                                     |
+| `noServerPromiseUnsupported`    | D-13       | Nothing                        | `error`, `recommended`, server scripts                                                                                     |
+| `noSuiteScript21OnlyModule`     | D-14       | Nothing                        | `error`, `recommended`, 2.0/2.x-tagged files                                                                               |
+| `noModernSyntaxInSuiteScript20` | D-15       | C-026 for `const`              | `error`, `recommended`, 2.0/2.x-tagged files                                                                               |
+| `noServerLocaleDateString`      | D-09       | Probe 5                        | built: `warn`, `recommended`, server scripts ([server-locale-timezone](../verification/results/server-locale-timezone.md)) |
+| `noRestletStringReturn`         | D-11       | Maintainer snippet             | `error`, `recommended`, 2.0/2.x-tagged RESTlets                                                                            |
+| `noTrailingZeroDecimalValue`    | D-10       | Probe 6                        | `error`, no preset, or dropped                                                                                             |
+| native `noUndeclaredVariables`  | D-04       | Probe 3, legacy run            | `error` in `recommended` if the false-positive check allows                                                                |
 
 D-01, D-05, D-06, D-07 and D-12 need nothing: Biome covers them in every preset. D-16 is documentation.
 

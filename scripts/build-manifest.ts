@@ -99,6 +99,7 @@ const recommended = [
   "noRestletStringReturn",
   "noDeprecatedMember",
   "requireArrayOption",
+  "noServerLocaleDateString",
 ];
 
 const all = [
@@ -108,8 +109,8 @@ const all = [
   "logRequireTitle",
   "logRequireDetails",
   "noUnknownOptions",
-  "noServerLocaleDateString",
   "noInvalidEnumMember",
+  "preferCreateColumnOptions",
   "requireLogModule",
   "requireUtilModule",
   "preferUtilTypeChecks",

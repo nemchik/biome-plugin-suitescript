@@ -10,7 +10,7 @@
 No `toLocaleDateString`, `toLocaleTimeString` or `toLocaleString` on a `Date` in a server script without a `timeZone` option: it renders in the server's time zone, not the user's preference; use `N/format`.
 
 - **Severity:** warn
-- **Presets:** all
+- **Presets:** recommended, all
 
 ## Example
 
@@ -29,5 +29,6 @@ Reported as warning: toLocaleDateString() in a server script uses the server's t
 - Verified: [date-locale-string](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/date-locale-string.md)
 - Verified: [server-locale-date](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-locale-date.md)
 - Verified: [server-locale-timezone](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-locale-timezone.md)
+- Verified: [format-parse-timezone](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/format-parse-timezone.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noServerLocaleDateString"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

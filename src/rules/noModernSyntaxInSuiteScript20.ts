@@ -4,7 +4,12 @@ import {
   defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
-import { FILE_ROOTS, fileComments, suiteScript20Tag } from "../lib/tags.ts";
+import {
+  FILE_ROOTS,
+  fileComments,
+  isLibraryModule,
+  suiteScript20Tag,
+} from "../lib/tags.ts";
 
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/conversion-guide.md`,
 // step 2c, "Target 2.1 Only"): "Use `@NApiVersion 2.1` (not 2.0 or 2.x) to enable modern
@@ -23,6 +28,13 @@ import { FILE_ROOTS, fileComments, suiteScript20Tag } from "../lib/tags.ts";
 // `const` is not reported: the skill says 2.0 lacks it, but Oracle's "Reassignment of const
 // Variables" page runs `const` in a 2.0 script (C-026, unverified).
 // Unverified: no 2.0-tagged file has been uploaded (docs/research/suitescript-2-0-vs-2-1.md, D-15).
+// A library module (no `@NScriptType`, no implied script type) gets its own message:
+// its tag does not choose its engine, the entry script that loads it does, and
+// ES2015+ syntax in it fails with a syntax error under any 2.0 entry script, whatever
+// the library's tag says (verified 2026.2:
+// docs/verification/results/apiversion-tag-in-library-body.md). An entry script keeps
+// the message about its own tag, which sets its script record's API version
+// (docs/verification/results/script-record-api-version.md).
 const BY_KIND: Record<string, string> = {
   JS_ARRAY_ASSIGNMENT_PATTERN: "Destructuring",
   JS_ARRAY_BINDING_PATTERN: "Destructuring",
@@ -86,15 +98,19 @@ function modernSyntax(node: AnyJsAstNode): string | undefined {
 export const noModernSyntaxInSuiteScript20 = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
-    const tag = suiteScript20Tag(fileComments(root));
+    const comments = fileComments(root);
+    const tag = suiteScript20Tag(comments);
     if (!tag) return;
+    const library = isLibraryModule(root, comments);
     const visit = (node: AnyJsAstNode) => {
       const syntax = modernSyntax(node);
       if (syntax) {
         registerDiagnostic(
           node,
           "error",
-          `${syntax} is SuiteScript 2.1 syntax: this file is tagged @NApiVersion ${tag.value}, so it fails to upload. Change the tag to 2.1.`,
+          library
+            ? `${syntax} is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion ${tag.value}: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.`
+            : `${syntax} is SuiteScript 2.1 syntax: this file is tagged @NApiVersion ${tag.value}, so it fails to upload. Change the tag to 2.1.`,
         );
       }
       for (const child of node.children()) visit(child);

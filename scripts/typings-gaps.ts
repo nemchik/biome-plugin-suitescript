@@ -127,4 +127,23 @@ export const ENUM_GAPS: EnumGap[] = [
     module: "N/ui/serverWidget",
     source: "docs/verification/results/serverwidget-options.md",
   },
+  {
+    enum: "Type",
+    members: [
+      "ALLCLOSE_TEMPLATE",
+      "CLOSE_TEMPLATE_TASK",
+      "CONSTRUCTION_CHANGE_ORDER",
+      "CONSTRUCTION_CONTRACT",
+      "CONSTRUCTION_ESTIMATE",
+      "CONSTRUCTION_UOM",
+      "CONSTRUCT_PAYMENT_APPLICATION",
+      "EXEMPTION_CERTIFICATE",
+      "TRANSCRIPT",
+    ],
+    // record.Type lists these at runtime on NetSuite 2026.2 (339 members); the
+    // type definitions (2026.2.11, 330 members) omit them. record.Type.SCRIPT
+    // is undefined at runtime and stays reported.
+    module: "N/record",
+    source: "docs/verification/results/record-type-members.md",
+  },
 ];

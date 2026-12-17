@@ -38,6 +38,7 @@ export const CASES: [string, string, number][] = [
   ["noPositionalOptions", "r-typings.js", 1],
   ["noInvalidEnumMember", "r-typings.js", 2],
   ["noInvalidEnumMember", "r-hashalg.js", 1],
+  ["noInvalidEnumMember", "r-record-type.js", 1],
   ["noInvalidEnumMember", "r-server.js", 2],
   ["noUnknownModuleMember", "r-typings.js", 1],
   ["requireOptions", "r-typings-es.ts", 1],
@@ -65,7 +66,7 @@ export const CASES: [string, string, number][] = [
   ["noUnknownModuleMember", "r-realworld.js", 0],
   ["noUnknownModuleMember", "r-export-gaps.js", 0],
   ["noUnknownOptions", "r-realworld.js", 0],
-  ["noPositionalOptions", "r-realworld.js", 1],
+  ["noPositionalOptions", "r-realworld.js", 0],
   ["noServerConsole", "noServerConsole.js", 7],
   ["noServerConsole", "noServerConsole-client.js", 0],
   ["noServerConsole", "noServerConsole-library.js", 0],
@@ -106,6 +107,10 @@ export const CASES: [string, string, number][] = [
   ["noOldApiVersion", "tags-ok.js", 0],
   ["noOldApiVersion", "requireApiVersion-invalid.js", 0],
   ["noOldApiVersion", "requireApiVersion-empty.js", 0],
+  ["noOldApiVersion", "noOldApiVersion-library.js", 1],
+  ["noModernSyntaxInSuiteScript20", "noOldApiVersion-library.js", 1],
+  ["requireApiVersion", "requireApiVersion-second-tag.js", 1],
+  ["requireApiVersion", "requireApiVersion-same-tag.js", 1],
   ["noSensitiveLog", "noSensitiveLog.js", 6],
   ["noStringCryptoKey", "noStringCryptoKey.js", 3],
   ["noWeakHash", "noWeakHash.js", 10],
@@ -217,6 +222,9 @@ export const CASES: [string, string, number][] = [
   ["noDynamicSuiteQL", "suiteql-const-interpolation.js", 1],
   ["logRequireDetails", "log-local-binding.js", 1],
   ["noSuiteScript1Api", "v1-error-guarded.js", 1],
+  ["preferCreateColumnOptions", "preferCreateColumnOptions.js", 4],
+  ["preferCreateColumnOptions", "r-realworld.js", 1],
+  ["noPositionalOptions", "preferCreateColumnOptions.js", 0],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */
