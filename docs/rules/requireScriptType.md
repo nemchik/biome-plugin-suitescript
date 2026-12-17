@@ -7,7 +7,7 @@
 
 # `requireScriptType`
 
-`@NScriptType` has a valid value (any case; NetSuite rejects four of the values Oracle lists for 2.1), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it.
+`@NScriptType` has a valid value (any case; NetSuite rejects four of the values Oracle lists for 2.1), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (the script-record error for a missing one unverified).
 
 - **Severity:** error
 - **Presets:** recommended, all

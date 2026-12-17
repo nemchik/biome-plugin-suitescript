@@ -7,7 +7,7 @@
 
 # `requireApiVersion`
 
-A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified).
+A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified; the upload error for a missing tag unverified).
 
 - **Severity:** error
 - **Presets:** recommended, all
