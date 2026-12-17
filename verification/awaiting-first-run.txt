@@ -1,10 +1,7 @@
 # Probes written for a deploy that has not run yet, one slug per line, sorted.
 # A results page comes with each probe's first run; delete its line then.
 date-locale-string
-ecmascript-level
 email-send-scalar-cc
-engine-tagged-2-0
-engine-untagged
 error-serialisation
 governance-lookup-fields
 json-parse-invalid
