@@ -82,16 +82,19 @@ function words(name: string): string[] {
 
 /**
  * Whether a name says a clock reading stored under it is a token: a token word
- * (`pageToken`, `session_id`) and no time word (`tokenExpiry`, `otpSentOn`), unless
- * it makes one (`generateTokenTimestamp`).
+ * (`pageToken`, `session_id`) and no time word (`tokenExpiry`, `otpSentOn`). A name
+ * that makes one (`generateTokenTimestamp`) counts despite a time word, but only for
+ * a reading made into a string: a bare one under it is a time.
  */
-function isClockTokenName(name: string): boolean {
+function isClockTokenName(name: string, madeString: boolean): boolean {
   const w = words(name);
   const token =
     w.some((word) => CLOCK_TOKEN.has(word)) ||
     w.some((word, i) => word === "session" && w[i + 1] === "id");
   return (
-    token && (MAKER.has(w[0] ?? "") || !w.some((word) => TIME_WORD.test(word)))
+    token &&
+    ((madeString && MAKER.has(w[0] ?? "")) ||
+      !w.some((word) => TIME_WORD.test(word)))
   );
 }
 
@@ -108,21 +111,22 @@ function isClock(call: JsCallExpression): boolean {
 }
 
 /**
- * Whether a clock reading becomes a token: it is made into a string, and passes
- * only through string-making (a `+` with a string literal, an untagged template whose
- * only `${}` it is, a method call on it such as `toString(36)`) up to a variable,
- * property or function whose name says token, nonce or secret (see
- * {@link isClockTokenName}). Arithmetic, a call that takes it as an argument, a second
- * value beside it (`${Date.now()}.${signature}`) or any other use stops the walk, so
- * expiries, timings, cache keys, error references and signed tokens are left alone,
- * and so is a bare reading (`otpSentOn = Date.now()`), which is a time.
+ * Whether a clock reading becomes a token: it passes, bare or only through
+ * string-making (a `+` with a string literal, an untagged template whose only `${}` it
+ * is, a method call on it such as `toString(36)`), up to a variable, property or
+ * function whose name says token, nonce or secret and has no time word (see
+ * {@link isClockTokenName}): `nonce = new Date().getTime()` is reported,
+ * `otpSentOn = Date.now()` is a time. Arithmetic, a call that takes it as an argument,
+ * a second value beside it (`${Date.now()}.${signature}`) or any other use stops the
+ * walk, so expiries, timings, cache keys, error references and signed tokens are left
+ * alone.
  */
 function isClockToken(call: AnyJsAstNode): boolean {
   let madeString = false;
   for (const ancestor of call.ancestors()) {
     const name = storedName(ancestor);
     if (name !== undefined || isFunction(ancestor))
-      return madeString && !!name && isClockTokenName(name);
+      return !!name && isClockTokenName(name, madeString);
     if (ancestor.kind === "JS_TEMPLATE_EXPRESSION") {
       if (!isUntaggedTemplate(ancestor) || templateHoles(ancestor).length !== 1)
         return false;
@@ -175,8 +179,11 @@ const CLOCK_PASSTHROUGH = new Set([
 // reported only when it is made into a string and reaches a token, nonce, secret,
 // CSRF, OTP or session id name (matched by word: `pageToken`, not `rootPath`) through
 // string-making alone; arithmetic (an expiry), a time word in the name (`tokenIssuedAt`,
-// `lastTokenRefresh`), a bare reading, a second value joined to it (the GOOD CSRF
-// token, `+` or template alike) or any other use stops it. The SAFE guide
+// `lastTokenRefresh`), a second value joined to it (the GOOD CSRF token, `+` or
+// template alike) or any other use stops it. A bare reading (`const nonce = new
+// Date().getTime()`) is reported under such a name too, by the maintainer's decision
+// of 2026-12-17 on #192: the name says it is used as a token, and a time word
+// (`otpSentOn`, `lastTokenRefresh`) still marks it a time. The SAFE guide
 // (references/05-security-privacy.md) agrees: "Don't use `Math.random()` for
 // cryptographic purposes. Use `N/crypto/random`". The skill's quick-reference rates
 // the same pitfall (P29) Medium; SKILL.md outranks it (C-035, not testable). The type
