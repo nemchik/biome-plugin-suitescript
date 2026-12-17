@@ -17,14 +17,17 @@ The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0, with
 2. The second rerun: restricted to `customscript_suitescript_verify_rh` and `customscript_suitescript_verify_sl` (the slot that forwards to the host).
 3. The third rerun: with **Allow For All Scripts** on (the domain still restricted).
 
-Until the third rerun, every call that had to decrypt the secret threw `AN_ERROR_OCCURRED_WHILE_DECRYPT_SECRET`, exactly like the missing-secret control. The third rerun decrypted it. So the script restriction was the blocker: restricting the secret to the runner's host and slot is not enough for a probe, and which script id the check uses is still unknown (a thing to investigate; see [automation.md](../automation.md), Lessons). Afterwards the maintainer turned Allow For All Scripts off again and restored the restriction. The results below are the third rerun's. The cases that never decrypt the secret (`createHmac` with MD5 or SHA-1, the `createSecretKey` options, a string key) gave the same results in every run.
+Until the third rerun, every call that had to decrypt the secret threw `AN_ERROR_OCCURRED_WHILE_DECRYPT_SECRET`, exactly like the missing-secret control. The third rerun decrypted it. So the script restriction was the blocker: restricting the secret to the runner's host and slot is not enough for a probe, and which script id the check uses is still unknown (a thing to investigate; see [automation.md](../automation.md), Lessons). Afterwards the maintainer turned Allow For All Scripts off again and restored the restriction. The cases that never decrypt the secret (`createHmac` with MD5 or SHA-1, the `createSecretKey` options, a string key) gave the same results in every run.
+
+4. The second probe batch (#192, 2026-12-16): the probe gained `createHmac` with the algorithm as a plain string (`'MD5'`, `'SHA1'`, `'SHA256'`) beside the `HashAlg` members, and ran once more with **Allow For All Scripts** on for the run, then off again with the restriction restored. The results below are this run's; every case the earlier runs had gave the same result as the third rerun.
 
 ## Test
 
 ```js
 /**
  * What works with a real API secret? `crypto.createHmac` and
- * `SecureString.hmac` with MD5, SHA-1 and SHA-256; a `crypto.SecretKey` from
+ * `SecureString.hmac` with MD5, SHA-1 and SHA-256 (for `createHmac`, as
+ * `HashAlg` members and as plain strings); a `crypto.SecretKey` from
  * `secret`, from `guid` and `secret` together and from the `passwordGuid`
  * option the `crypto.createSecretKey` page names but does not list;
  * `https.createSecretKey` with each option (C-006, #71 part 2); an AES cipher
@@ -35,12 +38,10 @@ Until the third rerun, every call that had to decrypt the secret threw `AN_ERROR
  * Needs the API secret `custsecret_bps_crypto_probe`, which the maintainer
  * creates by hand (Setup > Company > Preferences > API Secrets; an agent never
  * does): a throwaway password of 32 random hex characters (a valid AES key
- * length that decodes as HEX and as UTF_8), restricted to the script
- * `customscript_suitescript_verify_rh` (the RESTlet host, where a writing
- * RESTlet probe runs) and to an invalid domain, not available to SuiteApps.
- * A change to the secret needs no deploy: on an access error, add
- * `customscript_suitescript_verify_sl` (the slot that forwards here) and run
- * it again, and record on the results page what was needed.
+ * length that decodes as HEX and as UTF_8), restricted to an invalid domain,
+ * not available to SuiteApps. A restriction to the runner's scripts left it
+ * undecryptable (automation.md, Lessons), so turn on Allow For All Scripts for
+ * the run and off again afterwards; a change to the secret needs no deploy.
  * Nothing derived from the secret is returned: only types, lengths and
  * whether a round trip matched. `@writes` because suitescript-verify 3
  * classes `N/https` as a writing module; this makes no request and saves
@@ -165,6 +166,15 @@ define(["N/crypto", "N/encode", "N/https"], (crypto, encode, https) => ({
             t(
                 `createHmac with HashAlg.${name} and the secret`,
                 hmac(crypto.HashAlg[name], realKey),
+            );
+        }
+        // The algorithm as a plain string (#230): crypto-hmac-algorithms tried
+        // 'SHA1' only with a string key, which createHmac refused before it
+        // checked the algorithm. The HashAlg cases above are the controls.
+        for (const name of ["MD5", "SHA1", "SHA256"]) {
+            t(
+                `createHmac with the string '${name}' and the secret`,
+                hmac(name, realKey),
             );
         }
         t(
@@ -312,6 +322,9 @@ define(["N/crypto", "N/encode", "N/https"], (crypto, encode, https) => ({
     "createHmac with HashAlg.SHA256 and a missing secret": "THROWS at digest: AN_ERROR_OCCURRED_WHILE_DECRYPT_SECRET: An error occurred while decrypting a secret.",
     "createHmac with HashAlg.SHA256 and the secret": "digest string, length 64",
     "createHmac with HashAlg.SHA512 and the secret": "digest string, length 128",
+    "createHmac with the string 'MD5' and the secret": "THROWS at createHmac: HASHING_ALGORITHM_IS_NO_LONGER_VALID: MD5 hashing algorithm is no longer valid",
+    "createHmac with the string 'SHA1' and the secret": "THROWS at createHmac: HASHING_ALGORITHM_IS_NO_LONGER_VALID: SHA1 hashing algorithm is no longer valid",
+    "createHmac with the string 'SHA256' and the secret": "digest string, length 64",
     "crypto.createSecretKey with guid and secret": "THROWS: MUTUALLY_EXCLUSIVE_ARGUMENTS: Can't use mutually exclusive arguments.",
     "crypto.createSecretKey with passwordGuid only": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.createSecretKey: Missing a required argument: options.guid",
     "crypto.createSecretKey with secret": "returned object, keys [\"encoding\",\"guid\",\"secret\",\"toJSON\",\"toString\"]",
@@ -367,7 +380,7 @@ The probe has no expected output: its result depends on how the secret is set up
 
 **With a working secret** (the third rerun), the secret behaves as Oracle documents: an AES round trip matched, `createHmac` with `HashAlg.SHA256` and `SHA512` gave a 64- and a 128-character hex digest, and a key from `https.createSecretKey({ secret })` works with `crypto.createHmac`. A missing secret fails only at `digest` (`AN_ERROR_OCCURRED_WHILE_DECRYPT_SECRET`): the key is decrypted lazily.
 
-**MD5 and SHA-1.** `crypto.createHmac` with `HashAlg.MD5` or `HashAlg.SHA1` threw `HASHING_ALGORITHM_IS_NO_LONGER_VALID` at `createHmac` with the real key, as with the sample GUID in [crypto-hmac-algorithms](crypto-hmac-algorithms.md). `SecureString.hmac` did not reject them: with the string `'MD5'`, `'SHA1'` or `'SHA256'`, and a key from `crypto.createSecretKey`, `https.createSecretKey` or a `SecureString` of the secret, every call returned a `SecureString`. A `SecretKey` is decrypted eagerly by `hmac` (the sample GUID throws at `hmac` in [https-securestring-hash](https-securestring-hash.md)), so these calls did use the real key with MD5 and SHA-1.
+**MD5 and SHA-1.** `crypto.createHmac` with `HashAlg.MD5` or `HashAlg.SHA1` threw `HASHING_ALGORITHM_IS_NO_LONGER_VALID` at `createHmac` with the real key, as with the sample GUID in [crypto-hmac-algorithms](crypto-hmac-algorithms.md). The plain strings `'MD5'` and `'SHA1'` threw the same at `createHmac`, and the string `'SHA256'` gave the same 64-character digest as `HashAlg.SHA256`: `createHmac` reads the string and the member alike. `SecureString.hmac` did not reject them: with the string `'MD5'`, `'SHA1'` or `'SHA256'`, and a key from `crypto.createSecretKey`, `https.createSecretKey` or a `SecureString` of the secret, every call returned a `SecureString`. A `SecretKey` is decrypted eagerly by `hmac` (the sample GUID throws at `hmac` in [https-securestring-hash](https-securestring-hash.md)), so these calls did use the real key with MD5 and SHA-1.
 
 **`createSecretKey` options (C-006).** Both `crypto.createSecretKey` and `https.createSecretKey` threw `MUTUALLY_EXCLUSIVE_ARGUMENTS` for `guid` and `secret` together, as Oracle's `https.createSecretKey` page says ("You cannot use both the options.guid parameter and secret parameter in combination"). Each works alone, with or without `encoding`. `passwordGuid` is not a substitute for `guid`: alone it threw `SSS_MISSING_REQD_ARGUMENT: ... options.guid`, and beside `secret` it was ignored (no error). The key from `secret` carries the secret's script id in `.secret`. The page's sample today passes only `guid` and `encoding`, both listed options.
 
@@ -377,8 +390,8 @@ The probe has no expected output: its result depends on how the secret is set up
 
 ## Decision
 
-- C-006 is verified: `guid` and `secret` together throw, in `https.createSecretKey` and in `crypto.createSecretKey`. `noSecretKeyGuidAndSecret` stays `error` in `recommended`. It checks `https.createSecretKey` only; that `crypto.createSecretKey` throws the same is a possible extension, outside this ticket.
+- C-006 is verified: `guid` and `secret` together throw, in `https.createSecretKey` and in `crypto.createSecretKey`. `noSecretKeyGuidAndSecret` stays `error` in `recommended`, and reports `crypto.createSecretKey` as well as `https.createSecretKey` (#192, maintainer decision q3).
 - C-040 is verified (with [https-securestring-hash](https-securestring-hash.md)): `SecureString.hmac` takes a `SecretKey` or a `SecureString`, and a `SecureString` key needs `keyEncoding`. No rule depends on it.
-- `noWeakHash` reports `crypto.createHmac` with `HashAlg.MD5` or `HashAlg.SHA1`, and leaves `SecureString.hmac` alone: it accepts both.
+- `noWeakHash` reports `crypto.createHmac` with MD5 or SHA-1 as a `HashAlg` member or as the string `'MD5'` or `'SHA1'` (#192, maintainer decision q2), and leaves `SecureString.hmac` alone: it accepts both.
 - `noStringCryptoKey`'s source comment cites the string-key failure.
 - The type definitions' gaps (a `SecureString` key and `keyEncoding` in `HmacOptions`) are drafted as an issue for the maintainer's approval.

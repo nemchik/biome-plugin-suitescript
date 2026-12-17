@@ -1,0 +1,135 @@
+# `@NScriptType` value case, and the 2.1 script types NetSuite accepts, in SDF and the File Cabinet
+
+- **NetSuite version:** 2026.2
+- **Account type:** sandbox
+- **Date:** 2026-12-16
+- **Method:** hand check, not a runner probe: SDF `project:validate` and `project:deploy` of a disposable project (one script object per file), then File Cabinet upload and Customization > Scripting > Scripts > New > Create Script Record in the browser; the created script records read back with SuiteQL
+- **Script type:** every 2.1 entry point script type, and the plug-in types Oracle lists
+- **Contradictions settled:** C-041 (corrected), C-033
+- **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
+
+The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0, with "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; every file is tagged `@NApiVersion 2.1`. Script deployments were status Testing, log level Debug. Everything the check created (script records, deployments, files, a folder and a custom record type) was deleted afterwards, and SuiteQL found none of it left.
+
+## Test
+
+Each type was written three ways: `c`, the canonical value (the spelling on Oracle's "SuiteScript 2.1 JSDoc Tags" page, or the SDF template's for a type that page leaves out); `l`, all lower case; `u`, all upper case. Every file has a minimal entry point:
+
+```js
+/**
+ * q9: script type value case (lower case).
+ *
+ * @NApiVersion 2.1
+ * @NScriptType VALUE
+ */
+define([], () => ({
+    BODY,
+}));
+```
+
+`VALUE` is the canonical, lower-cased or upper-cased value. `BODY` per type: Suitelet `onRequest: (context) => context.response.write("ok")`; Restlet `get: () => "ok"`; ClientScript `pageInit: () => {}`; UserEventScript `beforeLoad: () => {}`; ScheduledScript `execute: () => {}`; MapReduceScript `getInputData: () => [], map: () => {}`; MassUpdateScript `each: () => {}`; Portlet `render: (params) => { params.portlet.title = "t"; params.portlet.html = "ok"; }`; WorkflowActionScript `onAction: () => "ok"`; BundleInstallationScript `afterInstall: () => {}`; SDFInstallationScript `run: () => {}`; CustomRecordActionScript `isQualified: () => {}, executeAction: () => {}`; CustomGLPlugin `customizeGlImpact: () => {}`; EmailCapturePlugin `process: () => {}`; PluginTypeImpl `doTheMagic: () => 1` (an alternate implementation `doTheMagic: () => 2`); DatasetBuilderPlugin `createDataset: () => {}`; WorkbookBuilderPlugin `createWorkbook: () => {}`; EventSubscriber `handle: () => {}`; SpaServerScript `initializeSpa: () => {}`; every other type `x: () => {}`.
+
+**SDF path.** One script object per file (user event, client, mass update and workflow action scripts deployed to a disposable custom record type; the portlet of type HTML; a custom plug-in type with the method `doTheMagic` and an alternate implementation pointing at the canonical one). The manifest required `SERVERSIDESCRIPTING` and `CUSTOMGLLINES`. Validation, then deploy; SDF stops creating objects at the first failure, so the `l` and `u` Email Capture variants were deployed one per run.
+
+**UI path.** Each file uploaded through the File Cabinet's New File form, then submitted on the Upload Script File page with Create Script Record: the type NetSuite picks is the script page it redirects to. Two files (the `l` and `u` Suitelets) were also saved as script records from that page. Two controls show that upload validation runs on this path: a file tagged `@NScriptType Suitelet` whose only entry point is `beforeLoad`, and one tagged `@NScriptType Bogus`.
+
+**The first run, and why it was discarded.** The first SDF run's files had a description line that mentioned the tag (` * q9: @NScriptType value case (canonical).`) above the real one. All 48 objects, the canonical ones included, failed validation:
+
+```text
+ERROR: The @NScriptType in the SuiteScripts/probe192b/bps2_t_bi_c.js script must be set to one of the following values: bundleinstallationscript
+```
+
+The files were rewritten without the mention (the template above) and everything below comes from the clean run.
+
+**Runtime spot check.** The `c`, `l` and `u` Suitelets and RESTlets were called from the browser (same-origin fetch). The `c`, `l` and `u` client and user event scripts, deployed on the custom record type, were loaded in create, view and edit; their entry points do nothing, so this shows only that they load.
+
+## Results
+
+**SDF validation** passed every `c`, `l` and `u` object of all 16 object kinds, except the custom record action scripts (all three: `The Custom Record Action feature is not enabled in this account.`).
+
+**SDF creation** (`script.scripttype` read back with SuiteQL; `apiversion` 2.1 for all):
+
+| Type (canonical value)                                     | SDF object               | c       | l       | u       | `scripttype`       |
+| ---------------------------------------------------------- | ------------------------ | ------- | ------- | ------- | ------------------ |
+| Suitelet                                                   | suitelet                 | created | created | created | SCRIPTLET          |
+| Restlet                                                    | restlet                  | created | created | created | RESTLET            |
+| ClientScript                                               | clientscript             | created | created | created | CLIENT             |
+| UserEventScript                                            | usereventscript          | created | created | created | USEREVENT          |
+| ScheduledScript                                            | scheduledscript          | created | created | created | SCHEDULED          |
+| MapReduceScript                                            | mapreducescript          | created | created | created | MAPREDUCE          |
+| MassUpdateScript                                           | massupdatescript         | created | created | created | MASSUPDATE         |
+| Portlet                                                    | portlet                  | created | created | created | PORTLET            |
+| WorkflowActionScript                                       | workflowactionscript     | created | created | created | ACTION             |
+| BundleInstallationScript                                   | bundleinstallationscript | created | created | created | BUNDLEINSTALLATION |
+| SDFInstallationScript                                      | sdfinstallationscript    | created | created | created | SDFINSTALLATION    |
+| CustomGLPlugin                                             | customglplugin           | created | created | created | CUSTOMGLLINES      |
+| PluginTypeImpl (the plug-in type's default implementation) | plugintype               | created | created | created | PLUGINTYPE         |
+| PluginTypeImpl (an alternate implementation)               | pluginimplementation     | created | created | created | PLUGINTYPEIMPL     |
+| EmailCapturePlugin                                         | emailcaptureplugin       | failed  | failed  | failed  | -                  |
+| CustomRecordActionScript                                   | customrecordactionscript | not run | not run | not run | -                  |
+
+Email Capture failed at custom object creation in every case (validation had passed). The `c` message; `l` and `u` differ only in the quoted value (`emailcaptureplugin`, `EMAILCAPTUREPLUGIN`):
+
+```text
+Failed to validate script file: Unsupported script type "EmailCapturePlugin" provided for @NScriptType.  Supported script types for SuiteScript Version 2.1 are [[SCHEDULED, CLIENT, MAPREDUCE, SCRIPTLET, RESTLET, USEREVENT, SDFINSTALLATION, TESTPLUGIN, BUNDLEINSTALLATION, PORTLET, MASSUPDATE, PLUGINTYPEIMPL, ACTION, DATASETBUILDER, WORKBOOKBUILDER, RECORDACTION, EXAMPLE, SPASERVERSCRIPT, FIPARSER, FICONNECTIVITY, OCRPLUGIN, CUSTOMGLLINES, TAXCALCULATION, CUSTOMTOOL, PAYMENTGATEWAY, EVENTSUBSCRIBER]].
+```
+
+**Runtime spot check.** Every Suitelet and RESTlet (`c`, `l`, `u`) answered "ok" with HTTP 200, and the record pages loaded without error with the client and user event scripts in create, view and edit.
+
+**UI path.** The controls: the Suitelet-tagged file with only `beforeLoad` was not saved (`Script file includes @NScriptType Suitelet; this script type cannot be used to usereventscript.`), and the `Bogus` file was not saved (`Failed to validate script file: Unsupported script type "Bogus" provided for @NScriptType. Supported script types for SuiteScript Version 2.1 are [[...]]`, the same list as above).
+
+| Type value (canonical spelling)                | Upload c / l / u | Create Script Record c / l / u                                                           |
+| ---------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------- |
+| Suitelet                                       | saved x3         | SCRIPTLET x3 (`l` and `u` also saved as script records: type Suitelet, `apiversion` 2.1) |
+| Restlet                                        | saved x3         | RESTLET x3                                                                               |
+| ClientScript                                   | saved x3         | CLIENT x3                                                                                |
+| UserEventScript                                | saved x3         | USEREVENT x3                                                                             |
+| ScheduledScript                                | saved x3         | SCHEDULED x3                                                                             |
+| MapReduceScript                                | saved x3         | MAPREDUCE x3                                                                             |
+| MassUpdateScript                               | saved x3         | MASSUPDATE x3                                                                            |
+| Portlet                                        | saved x3         | PORTLET x3                                                                               |
+| WorkflowActionScript                           | saved x3         | ACTION x3                                                                                |
+| BundleInstallationScript                       | saved x3         | BUNDLEINSTALLATION x3                                                                    |
+| SDFInstallationScript                          | saved x3         | SDFINSTALLATION x3                                                                       |
+| CustomGLPlugin                                 | saved x3         | CUSTOMGLLINES x3                                                                         |
+| PluginTypeImpl                                 | saved x3         | PLUGINTYPEIMPL x3                                                                        |
+| DatasetBuilderPlugin                           | saved x3         | DATASETBUILDER x3                                                                        |
+| WorkbookBuilderPlugin                          | saved x3         | WORKBOOKBUILDER x3                                                                       |
+| FiConnectivityPlugin (placeholder entry point) | saved x3         | FICONNECTIVITY x3                                                                        |
+| FiParserPlugin (placeholder entry point)       | saved x3         | FIPARSER x3                                                                              |
+| TaxCalculationPlugin (placeholder entry point) | saved x3         | TAXCALCULATION x3                                                                        |
+| PaymentGatewayPlugin (placeholder entry point) | saved x3         | PAYMENTGATEWAY x3                                                                        |
+| SpaServerScript                                | saved x3         | x3 redirected to the SPA page, not the script page: recognised as an SPA server script   |
+| CustomRecordActionScript                       | saved x3         | x3 `The Custom Record Action feature is not enabled in this account.`                    |
+| EventSubscriber (entry point `handle`)         | saved x3         | x3 `SuiteScript 2.1 entry point scripts must implement one script type function.`        |
+| CustomTool (placeholder entry point)           | saved x3         | x3 `An unexpected error has occurred.`                                                   |
+| EmailCapturePlugin                             | not saved x3     | -                                                                                        |
+| ConsolidatedRateAdjustorPlugin                 | not saved x3     | -                                                                                        |
+| PromotionsPlugin                               | not saved x3     | -                                                                                        |
+| ShippingPartnersPlugin                         | not saved x3     | -                                                                                        |
+| BankStatementParserPlugin (a guessed spelling) | not saved x3     | -                                                                                        |
+
+Every file not saved was refused with `Failed to validate script file: Unsupported script type "<the value as written>" provided for @NScriptType. Supported script types for SuiteScript Version 2.1 are [[...]]`, the same list as SDF's.
+
+## Explanation
+
+**The value is not case-sensitive (C-041).** In no type did the canonical, lower-case and upper-case values behave differently, on either path: SDF validation and creation, File Cabinet upload, Create Script Record, and saving a script record in the UI. Oracle's lower-case `plugintypeimpl` (its SDK plug-in template and custom plug-in samples) works, as do `PluginTypeImpl` and `PLUGINTYPEIMPL`. Oracle's "SuiteScript 2.1 Anatomy of a Script" ("The value isn't case sensitive") is right.
+
+**SDF reads the first `@NScriptType` in the block.** The discarded first run shows it: a description line that mentions `@NScriptType` mid-sentence is read as the tag, and the real tag below it is ignored. The error names the expected value in lower case (`must be set to one of the following values: suitelet`), which hides the cause. The same artifact produced the earlier "SDF rejects `suitelet`" result in [sdf-validate-tags](sdf-validate-tags.md), which is corrected.
+
+**Four values Oracle lists for 2.1 are rejected (C-033).** `EmailCapturePlugin`, `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin` and `ShippingPartnersPlugin` are on Oracle's "SuiteScript 2.1 JSDoc Tags" page, but upload refuses each as an unsupported 2.1 script type, in every case, and SDF refuses `EmailCapturePlugin` at creation. NetSuite's own list of supported 2.1 types (the internal names in the message) has no Email Capture, Consolidated Rate Adjustor, Promotions or Shipping Partners entry. Oracle's "Available Core Plug-ins" table lists Email Capture as SuiteScript 1.0 only, which this agrees with. A 2.1 Custom GL Lines plug-in, also 1.0-only in that table, is accepted (as [sdf-validate-tags](sdf-validate-tags.md) found).
+
+NetSuite's list also names types no Oracle page gives a value for: `TESTPLUGIN`, `EXAMPLE` and `OCRPLUGIN`. Which `@NScriptType` values map to them was not tried.
+
+**Not tested, and why.**
+
+- `CustomRecordActionScript` beyond upload: the Custom Record Action feature is off in this sandbox, and turning on an account feature was not authorised.
+- `EventSubscriber` and `CustomTool` beyond type recognition: the upload validator recognised every spelling of every type it accepted, these included, so the value case question is answered for them; their entry points and required objects are unknown (`handle` is not an event subscriber's entry point, and a custom tool probably needs a tool object), so no script record was made and nothing ran.
+- The plug-in types given a placeholder entry point (FI connectivity, FI parser, tax calculation, payment gateway) were taken only as far as Create Script Record: no SDF object, no saved record, no run.
+- No plug-in or installation script was run, and the SDF path was not run for the dataset and workbook builder, FI, tax and payment gateway plug-ins; the UI path covers their value case.
+
+## Decision
+
+- C-041 is verified the other way round from its first result: the value is case-insensitive in SDF and in the UI. `requireScriptType` keeps matching values without regard to case.
+- `requireScriptType` reports a second `@NScriptType` in the same JSDoc block, saying SDF uses the first: `error` when the values differ, `warn` when the second repeats the first (#192, maintainer decision 4). A mention of `@NScriptType` inside a description is read as the tag by SDF, and by the rule.
+- C-033 is extended: `requireScriptType` no longer accepts `EmailCapturePlugin`, `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin` or `ShippingPartnersPlugin` (#192, maintainer decision 3). `CustomGLPlugin` stays valid.
+- `CustomRecordActionScript`, `EventSubscriber` and `CustomTool` are recorded as not tested beyond type recognition, for the reasons above (#192, maintainer decision 7); they stay valid values.

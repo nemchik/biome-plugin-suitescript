@@ -325,4 +325,4 @@ The upgrade skill (`references/breaking-changes.md`, "13. Subrecord Scripting": 
 
 `noSuiteScript1Api` keeps `error`; its source comment cites this page for the names checked.
 
-`noSubrecordCommit` is not changed yet. Its message says a 2.1 subrecord has no `commit()`/`cancel()`, which is false for a dynamic-mode subrecord, where the call does not throw. How to narrow it (report only standard-mode subrecords, or keep it with a message that no longer claims the method is missing) is left to the maintainer on #234.
+`noSubrecordCommit` keeps `error` but reports only `.commit()` or `.cancel()` on a subrecord from `getSubrecord` or `getSublistSubrecord` of a record known to be in standard mode (an N/record `create`, `load`, `copy` or `transform` without `isDynamic: true`), and its message now says so (#192, maintainer decision q12). A dynamic-mode subrecord, where both exist, and a record of unknown mode are left alone.
