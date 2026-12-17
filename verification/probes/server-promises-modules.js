@@ -11,9 +11,13 @@
  *   prefix, saved with `File.save.promise`, loaded with `file.load.promise` and
  *   deleted with `file.delete.promise` (each step falls back to the synchronous
  *   call when its promise is missing, so the next step still runs).
- * - `N/email`: `email.send.promise` from author -1, an id no employee has, so
- *   no mail is sent: a supported call rejects (or throws) with the author
- *   error the synchronous `email.send` gives, which the probe also calls.
+ * - `N/email`: `email.send.promise` sends one message to the user the probe
+ *   runs as (the author and the only recipient, by internal id, so no address
+ *   is in this file), with the run's scratch prefix in the subject. The first
+ *   run used author -1 and the promise rejected with the same
+ *   INSUFFICIENT_PERMISSION ("Vicarious emails") as the synchronous call, so
+ *   the member exists but was not seen to resolve; sending as the running user
+ *   needs no such permission. No synchronous control is sent.
  * - `N/render`: `render.xmlToPdf.promise` on a one-line document.
  *
  * A writing probe because `N/file` and `N/email` are writing modules; the
@@ -26,7 +30,12 @@
  * @rule noServerPromiseUnsupported
  * @contradiction C-043
  */
-define(["N/email", "N/file", "N/render"], (email, file, render) => ({
+define(["N/email", "N/file", "N/render", "N/runtime"], (
+  email,
+  file,
+  render,
+  runtime,
+) => ({
   async run(_params, context) {
     const result = {};
     try {
@@ -138,20 +147,15 @@ define(["N/email", "N/file", "N/render"], (email, file, render) => ({
       }
     }
 
-    // N/email: author -1 is no employee, so nothing is sent.
+    // N/email: one message to the running user, from the running user.
+    const user = runtime.getCurrentUser().id;
+    result["running user id is a number"] = typeof user === "number";
     const mail = {
-      author: -1,
-      body: "server-promises-modules",
-      recipients: [-1],
-      subject: "server-promises-modules",
+      author: user,
+      body: "suitescript-verify probe server-promises-modules: safe to delete",
+      recipients: [user],
+      subject: `${context.scratch.prefix}server-promises-modules`,
     };
-    try {
-      email.send(mail);
-      result["email.send (synchronous control)"] = "returned";
-    } catch (e) {
-      result["email.send (synchronous control)"] =
-        `THROWS: ${e.name}: ${e.message}`;
-    }
     if (typeof email.send?.promise === "function") {
       await step(
         "email.send.promise",
