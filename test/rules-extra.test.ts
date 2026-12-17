@@ -48,11 +48,22 @@ test("noMissingModules no longer asks for N/log", () => {
   assert.equal(count(lint(rule("noMissingModules"), "r-log.js")), 0);
 });
 
-test("Oracle runtime-failure rules fail the build and the low-confidence styles only warn", () => {
+test("Oracle runtime-failure rules fail the build", () => {
   const error = lint(rule("noSuiteQLTypeInSearch"), "r-server.js");
   assert.match(error, /×/);
-  const warning = lint(rule("noWeakHash"), "r-server.js");
-  assert.doesNotMatch(warning, /×.*MD5/);
+});
+
+test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1", () => {
+  const found = messages(lint(rule("noWeakHash"), "noWeakHash.js")).filter(
+    (line) => !line.includes("Some errors were emitted"),
+  );
+  assert.deepEqual(found, [
+    "× crypto.createHash() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× crypto.createHash() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× crypto.createHash() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× crypto.createHmac() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+  ]);
 });
 
 test("noGlobalShadowing warns that the binding hides the global, without claiming a failure", () => {
@@ -174,5 +185,26 @@ test("the opt-in security rules fail the build for Critical and High pitfalls an
   assert.doesNotMatch(
     lint(rule("noPublicSavedSearch"), "noPublicSavedSearch.js"),
     /×/,
+  );
+});
+
+test("noBrowserGlobals points each missing server global to its N/ replacement", () => {
+  const out = lint(rule("noBrowserGlobals"), "noBrowserGlobals-server.js");
+  assert.match(out, /'btoa' does not exist in server scripts; use N\/encode/);
+  assert.match(out, /'DOMParser' does not exist in server scripts; use N\/xml/);
+  assert.match(
+    out,
+    /'setTimeout' does not exist in server scripts; use N\/task/,
+  );
+  assert.match(out, /'structuredClone' does not exist in server scripts\./);
+  assert.doesNotMatch(out, /'globalThis'/);
+});
+
+test("noServerConsole fails the build: console is not defined in a server script", () => {
+  const out = lint(rule("noServerConsole"), "noServerConsole.js");
+  assert.match(out, /×/);
+  assert.match(
+    out,
+    /console is not defined in server scripts, so console\.log\(\) throws; use log\.debug\(\) instead/,
   );
 });

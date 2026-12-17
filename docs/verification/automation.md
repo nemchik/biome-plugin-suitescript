@@ -94,6 +94,8 @@ This repository uses the package defaults: the runner is the RESTlet `customscri
 
 11. **Saving a `.js` file in the scratch area needs Allow JS / HTML Uploads.** The scratch area's Documents and Files at `FULL` let a probe save other files, but every `.js` save threw `INSUFFICIENT_PERMISSION: You need the 'Allow JS / HTML Uploads' permission` at 2026.2 (#228). Declare `@permission ADMI_ALLOW_JS_HTML_UPLOAD FULL` on a probe that saves a `.js` or HTML file; `test/probes.test.ts` checks it.
 
+12. **An API secret restricted to the runner's scripts is not readable by a probe.** [crypto-api-secret](results/crypto-api-secret.md) restricted `custsecret_bps_crypto_probe` to `customscript_suitescript_verify_rh`, then to `_rh` and `_sl`: every use threw `AN_ERROR_OCCURRED_WHILE_DECRYPT_SECRET`, the same as a missing secret, and cost two reruns (no redeploy) at 2026.2 (#228). Only **Allow For All Scripts** (domain still restricted to an invalid one) let it decrypt; turn it off again after the run. Which script id the restriction checks for a probe is a thing to investigate.
+
 When you hit a problem that is not specific to this repository, open an issue or pull request in the [suitescript-verify](https://github.com/nemchik/suitescript-verify) repository so it ships in the package guide (where "Adding a lesson" in `guide/troubleshooting.md` says); add one that is, here, in the same pull request, and correct an entry that proves wrong. Never put an account number, id, token or real record id in it.
 
 ## Not automated yet

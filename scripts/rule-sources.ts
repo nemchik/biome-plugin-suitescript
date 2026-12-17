@@ -167,7 +167,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noBrowserGlobals: {
     description:
-      "No `document`, `window`, `localStorage`, `XMLHttpRequest`, `alert`, `navigator`, `URLSearchParams` or `fetch` in server scripts",
+      "No browser or Node global that does not exist in server scripts (`document`, `window`, `fetch`, `btoa`, `Buffer`, `TextEncoder`, `DOMParser`, `setTimeout` and others, verified), pointing to the `N/` replacement (`N/https`, `N/encode`, `N/xml`, `N/task`) where there is one",
     sources: [safe(), help("FAQ", "chapter_N3917921")],
   },
   noClientLog: {
@@ -499,7 +499,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noServerConsole: {
     description:
-      "`console` output goes nowhere in server scripts; use `log.*` (`console` is for client scripts, so Biome's native `noConsole`, which cannot tell them apart, does not fit alongside this rule)",
+      "`console` is not defined in server scripts, so every `console.*` call throws (verified); use `log.*` (`console` is for client scripts, so Biome's native `noConsole`, which cannot tell them apart, does not fit alongside this rule)",
     sources: [safe("SAFE guide", "quick-reference.md")],
   },
   noServerPromiseUnsupported: {
@@ -621,9 +621,8 @@ export const RULES: Record<string, RuleInfo> = {
     sources: [help("util Object", "section_4387813290")],
   },
   noWeakHash: {
-    description: "No `HashAlg.MD5` or `HashAlg.SHA1`",
-    optIn:
-      "it cannot tell a security use from a vendor integration that requires MD5 or SHA-1, and the type definitions list only `SHA256` and `SHA512` for `crypto.HashAlg`, so the member names come from the skill alone",
+    description:
+      "No MD5 or SHA-1 in `crypto.createHash` (enum member or string) or `crypto.createHmac` (enum member): both throw `HASHING_ALGORITHM_IS_NO_LONGER_VALID`",
     sources: [owasp()],
   },
   noWeakOriginCheck: {
@@ -828,7 +827,10 @@ export const TIER_ZERO: Record<string, string[]> = {
     "0004-assume-suitescript-2-1-only",
     "0013-rule-severity-means-it-breaks-or-it-should-not-be-done",
   ],
-  noWeakHash: ["0005-guessing-rules-are-in-no-preset"],
+  noWeakHash: [
+    "0005-guessing-rules-are-in-no-preset",
+    "0013-rule-severity-means-it-breaks-or-it-should-not-be-done",
+  ],
   requireLogModule: [
     "0006-suitescript-globals-have-two-opposite-loading-styles",
   ],
@@ -843,6 +845,14 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "module-scope-record-calls",
     "module-scope-search-call",
     "module-scope-runtime-calls",
+  ],
+  noSecretKeyGuidAndSecret: ["crypto-api-secret"],
+  noStringCryptoKey: ["crypto-hmac-algorithms", "crypto-api-secret"],
+  noWeakHash: [
+    "crypto-hashalg",
+    "crypto-hmac-algorithms",
+    "crypto-api-secret",
+    "https-securestring-hash",
   ],
   preferEntryPointInit: ["module-scope-runtime-calls"],
   preferUtilEach: ["util-each"],

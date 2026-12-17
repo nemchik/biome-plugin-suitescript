@@ -23,8 +23,10 @@ const isString = (node: AnyJsAstNode | undefined): boolean =>
 // ADR 0013 (docs/rule-priority.md, "Severity and presets"), so it is in `recommended`:
 // a string is never the secret key the skill asks for, so the rule does not guess.
 // The type definitions (Tier 2, N/crypto.d.ts) type `key` as `SecretKey` for all
-// three calls. Whether the runtime rejects a string key is unverified (the API-secret
-// probes of #226 settle it); the rule rests on the recommendation, not on a failure.
+// three calls. Verified (2026.2, sandbox): the runtime refuses a string key in all three
+// with UNEXPECTED_ERROR at the call (docs/verification/results/crypto-hmac-algorithms.md),
+// even a 32-character string that works as a secret's value
+// (docs/verification/results/crypto-api-secret.md), so the code cannot run either.
 // Only a string or template literal, directly or through a `const`, is reported.
 export const noStringCryptoKey = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
