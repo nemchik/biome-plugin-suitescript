@@ -23,10 +23,11 @@ import { inSuiteScriptModule } from "../lib/suitescript.ts";
 // verified: client scripts, and a `UserEventError`.
 //
 // Severity `warn`, in `recommended` (ADR 0013, maintainer decision on #215): the
-// claim is always true, since a SuiteScriptError fails `instanceof Error`; what is
-// uncertain is intent, as a `catch` can also see a plain JavaScript error, for
-// which the test is right. So it is often a silent bug but not certainly one, and
-// it is not a guessing rule under ADR 0005, so it belongs in a preset.
+// claim is always true, since a SuiteScriptError always fails `instanceof Error`;
+// only its consequence depends on intent, as a `catch` can also see a plain
+// JavaScript error, for which the test is right. So it is often a silent bug but
+// not certainly one. ADR 0005 names it as a rule that does not guess (its claim
+// cannot be false for the code it flags), so it belongs in a preset.
 export const noErrorInstanceof = defineRule({
   query: ast("JS_INSTANCEOF_EXPRESSION"),
   run(node) {
