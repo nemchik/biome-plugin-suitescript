@@ -23,6 +23,9 @@ Want to see it run first? Open the [example project](https://github.com/nemchik/
 npm i -D @biomejs/biome biome-plugin-suitescript
 ```
 
+From 1.0, a minor release can add a rule or raise its severity, so pin an exact version to take each change
+when you upgrade ([versioning policy](docs/adr/0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md)).
+
 ## Use
 
 Extend one of the three configs. Each turns on the matching plugin preset, Biome's own recommended rules and the
