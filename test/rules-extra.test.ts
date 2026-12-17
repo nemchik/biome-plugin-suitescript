@@ -89,7 +89,7 @@ test("Oracle runtime-failure rules fail the build", () => {
   assert.match(error, /×/);
 });
 
-test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1", () => {
+test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1, and a SHA-1 certificate signer", () => {
   const found = messages(lint(rule("noWeakHash"), "noWeakHash.js")).filter(
     (line) => !line.includes("Some errors were emitted"),
   );
@@ -101,6 +101,9 @@ test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1",
     "× crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
     "× crypto.createHmac() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
     "× crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
   ]);
 });
 

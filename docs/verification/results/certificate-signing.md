@@ -167,5 +167,5 @@ The probe has no expected output: it needs a certificate uploaded by hand, which
 
 ## Decision
 
-- `noWeakHash` does not report `certificate.createSigner` yet. A SHA-1 signer fails at `sign()`, not at the call the rule sees, so reporting it needs a maintainer decision (suggested default: report `createSigner` with `'SHA1'` or `HashAlg.SHA1` as `error`, since every signer exists to `sign`). Its source comment cites this page.
+- `noWeakHash` reports `certificate.createSigner` with the string `'SHA1'` (in any case) or `certificate.HashAlg.SHA1` as an `error`. A SHA-1 signer fails at `sign()`, not at the call the rule sees, but every signer exists to `sign`, so the maintainer chose to report the call (2026-12-16, #192). `createVerifier` and MD5 were not tried here and are left alone. Its source comment cites this page.
 - No contradiction is recorded: no source claims SHA-1 signing works.
