@@ -67,39 +67,99 @@ The steps:
 
 GRAAL = `promise function, toSource undefined, intl object`; RHINO = `promise undefined, toSource function, intl undefined`.
 
-```
+What each step showed. Steps 1, 2 and 5 are browser pages, recorded by hand (the messages are quoted as the page showed them); steps 3 and 4 have raw output below.
+
 1. File Cabinet upload: every file saved, 2.0 and 2.x with all features included. No notice.
 2. Create Script Record:
-   2.0 and 2.x, all features: Error, before the record form opens:
-     Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"UNEXPECTED_ERROR","message":"syntax error (SS_SCRIPT_FOR_METADATA#8)","stack":[]}
-   2.0 and 2.x, const and let:
-     Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"UNEXPECTED_ERROR","message":"missing ; before statement (SS_SCRIPT_FOR_METADATA#8)","stack":[]}
-   2.0, const only (block scope): record form opened, API Version 2.0, saved.
-   2.x, const only: record form opened with API Version 2.0. 2.1, all features: API Version 2.1.
-3. project:validate (the CLI: 'The "--server" option has no effect. Project validation is always performed on the server.'):
-     Status: SUCCESS, 0 error(s), 9 warning(s), each:
-     WARNING: The project contains SuiteScript 2.0 script files. These scripts will stop working in NetSuite 2028.2. [...]
-   project:deploy, one object at a time: FILE_UPLOAD succeeded for every file, then for
-   2.0 all features, 2.x all features, the 2.0 RESTlet, 2.0 arrow, let, template literal, class,
-   destructuring, and const + let (2.0 and 2.x):
-     Status: FAILED
-     ERROR: An error occurred during custom object creation.
-     Details: SuiteScript 2.0 entry point scripts must implement one script type function.
-     (2.x files: "SuiteScript 2.x entry point scripts must implement one script type function.")
-   Deployed: 2.1 all features, 2.0 const, the const block-scope and reassignment files (2.0 and 2.x), the ES5 control.
-   A failed deploy left its uploaded files in the File Cabinet; a combined deploy stopped at the first failing object.
-4. Runs:
-   2.1 all features  200 GRAAL "2,2,t2,5,6"
-   2.0 const         200 RHINO "3"
-   2.0 ES5 control   200 RHINO "7"
-   2.0 block scope   200 RHINO "c=1,typeofDOutsideBlock=number"   (2.x: the same)
-   2.0 reassignment  200 RHINO "c=1,err=none"                     (2.x: the same)
-   SuiteQL script.apiversion of the 2.x records: 2.0
-5. File Cabinet replace of a 2.0 record's file with arrow code: refused, page "Notice", "Syntax error: syntax error";
-   the file was unchanged and the record still ran.
-   SDF files-only deploy of arrow code over the ES5 control's file: SUCCESS, no warning; the record stayed 2.0.
-   Running it: HTTP 500, "Notice (SuiteScript)":
-     {"type":"error.SuiteScriptModuleLoaderError","name":"UNEXPECTED_ERROR","message":"syntax error (/SuiteScripts/probe192f/bps6_e20.js#8)","stack":[]}
+    - 2.0 and 2.x, all features: an error before the record form opens: `Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"UNEXPECTED_ERROR","message":"syntax error (SS_SCRIPT_FOR_METADATA#8)","stack":[]}`
+    - 2.0 and 2.x, `const` and `let`: `Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"UNEXPECTED_ERROR","message":"missing ; before statement (SS_SCRIPT_FOR_METADATA#8)","stack":[]}`
+    - 2.0, `const` only (block scope): the record form opened with API Version 2.0 and saved.
+    - 2.x, `const` only: the record form opened with API Version 2.0. 2.1, all features: API Version 2.1.
+3. `project:validate` passed with 9 warnings, one per 2.0 or 2.x object (the CLI also printed 'The "--server" option has no effect. Project validation is always performed on the server.'). `project:deploy`, one object at a time: FILE_UPLOAD succeeded for every file, then object creation failed for 2.0 all features, 2.x all features, the 2.0 RESTlet, 2.0 arrow, `let`, template literal, class, destructuring, and `const` + `let` (2.0 and 2.x), each with "SuiteScript 2.0 entry point scripts must implement one script type function." (2.x files: "SuiteScript 2.x entry point scripts must implement one script type function."). Deployed: 2.1 all features, 2.0 `const`, the `const` block-scope and reassignment files (2.0 and 2.x), and the ES5 control. A failed deploy left its uploaded files in the File Cabinet, and a combined deploy stopped at the first failing object.
+4. Runs: see the raw output. The 2.x records' SuiteQL `script.apiversion` is 2.0.
+5. File Cabinet replace of a 2.0 record's file with arrow code: refused, with a page titled "Notice" reading "Syntax error: syntax error"; the file was unchanged and the record still ran. An SDF files-only deploy of arrow code over the ES5 control's file: SUCCESS, no warning, and the record stayed 2.0. Running it gave HTTP 500, a page titled "Notice (SuiteScript)": `{"type":"error.SuiteScriptModuleLoaderError","name":"UNEXPECTED_ERROR","message":"syntax error (/SuiteScripts/probe192f/bps6_e20.js#8)","stack":[]}`
+
+Raw output of `project:validate --server` (excerpt, marked with `[...]`; the CLI log hides the account lines):
+
+```
+The "--server" option has no effect. Project validation is always performed on the server.
+VALIDATE SUMMARY
+Status: SUCCESS
+Steps: 35/35 successful
+Validation Results: 0 error(s), 9 warning(s)
+SDF Errors: none
+Timestamp: Dec 16, 2026, 11:14:30 PM EST
+(account line hidden)
+(account line hidden)
+Role: Administrator
+Project Name: bps-probe192f-hand6-project
+------------------------------------------------------------
+[steps 1 to 35, all passed]
+
+Issues by file:
+1. ~/Objects/customscript_bps6_c20.xml (0 error(s), 1 warning(s))
+  - WARNING: The project contains SuiteScript 2.0 script files. These scripts will stop working in NetSuite 2028.2. To ensure compatibility, convert these scripts to SuiteScript 2.1 as soon as possible.
+[the same warning for each of the other 8 objects]
+```
+
+Raw output of the `project:deploy` of the 2.0 arrow-function object, one of the failing ones (the others differ only in the object name and, for 2.x, the version in the message):
+
+```
+DEPLOY SUMMARY
+Status: FAILED
+Steps: 18/20 successful
+Validation Results: 0 error(s), 1 warning(s)
+SDF Errors: present
+Timestamp: Dec 16, 2026, 11:16:04 PM EST
+(account line hidden)
+(account line hidden)
+Role: Administrator
+Project Name: bps-probe192f-hand6-project
+------------------------------------------------------------
+✔ Step 1: PROJECT_VALIDATION
+✔ Step 2: MANIFEST_VALIDATION
+✔ Step 3: DEPLOY_FILE_VALIDATION
+✔ Step 4: CONFIGURATION_VALIDATION
+✔ Step 5: CUSTOM_OBJECT_VALIDATION
+✔ Step 6: CUSTOM_OBJECT_VALIDATION --- customscript_bps6_f20_arrow (suitelet)
+✔ Step 7: FILE_VALIDATION
+✔ Step 8: FOLDER_VALIDATION
+✔ Step 9: TRANSLATION_IMPORT_VALIDATION
+✔ Step 10: TRANSLATION_REFERENCE_VALIDATION
+✔ Step 11: PREFERENCE_VALIDATION
+✔ Step 12: FLAG_VALIDATION
+✔ Step 13: ACP_SPECIFIC_VALIDATION
+✔ Step 14: PROJECT_ACCOUNT_VALIDATION
+✔ Step 15: ACCOUNT_SETTINGS_VALIDATION
+✔ Step 16: CUSTOM_OBJECT_ACCOUNT_VALIDATION
+✔ Step 17: CUSTOM_OBJECT_ACCOUNT_VALIDATION --- customscript_bps6_f20_arrow (suitelet)
+✖ Step 18: BEGIN_DEPLOYMENT --- bps-probe192f-hand6-project
+✖ Step 19: CUSTOM_OBJECT_CREATION --- customscript_bps6_f20_arrow (suitelet)
+✔ Step 20: CIRCULAR_DEPENDENCY_VALIDATION
+
+Issues by file:
+1. ~/Objects/customscript_bps6_f20_arrow.xml (0 error(s), 1 warning(s))
+  - WARNING: The project contains SuiteScript 2.0 script files. These scripts will stop working in NetSuite 2028.2. To ensure compatibility, convert these scripts to SuiteScript 2.1 as soon as possible.
+ERROR: An error occurred during custom object creation.
+Details: SuiteScript 2.0 entry point scripts must implement one script type function.
+File: ~/Objects/customscript_bps6_f20_arrow.xml
+Object: customscript_bps6_f20_arrow (suitelet)
+exit 1
+```
+
+Raw output of the runs (step 4), as the agent recorded each Suitelet's status and body:
+
+```
+Runtime, same-origin GET of each Suitelet deployment (records created by SDF), 2026-12-16:
+c21 200 {"file":"bps6_c21","tag":"2.1","promise":"function","toSource":"undefined","intl":"object","result":"2,2,t2,5,6"}
+f20_const 200 {"file":"bps6_f20_const","tag":"2.0","promise":"undefined","toSource":"function","intl":"undefined","result":"3"}
+e20 200 {"file":"bps6_e20","tag":"2.0","promise":"undefined","toSource":"function","intl":"undefined","result":"7"}
+kblock20 200 {"file":"bps6_kblock20","tag":"2.0","promise":"undefined","toSource":"function","intl":"undefined","result":"c=1,typeofDOutsideBlock=number"}
+kreassign20 200 {"file":"bps6_kreassign20","tag":"2.0","promise":"undefined","toSource":"function","intl":"undefined","result":"c=1,err=none"}
+kblock2x 200 result "c=1,typeofDOutsideBlock=number" toSource function (RHINO)
+kreassign2x 200 result "c=1,err=none" toSource function (RHINO)
+SuiteQL script.apiversion after SDF: c21 2.1; f20_const, e20, kblock20, kreassign20 2.0; kblock2x, kreassign2x 2.0 (2.x tag stored as "2.0").
+Files left in File Cabinet by the FAILED deploys: bps6_c20, c2x, r20, f20_arrow/let/tmpl/class/destr, kl20, kl2x (17 bps6 files total present).
 ```
 
 ## Explanation

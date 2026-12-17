@@ -15,7 +15,8 @@ import {
 import { ALL_ENTRY_POINTS } from "../lib/inference.ts";
 import { logCall } from "../lib/log.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
-import { descendants, functionName, isFunction } from "../lib/script-side.ts";
+import { firstParameterOwner } from "../lib/parameters.ts";
+import { descendants, functionName } from "../lib/script-side.ts";
 
 /** N/https calls that return a ClientResponse. */
 const REQUESTS = [
@@ -172,17 +173,9 @@ function isEntryRequest(
 
 /** Whether a binding is (or is destructured from) the first parameter of an entry point function. */
 function isEntryParameter(binding: AnyJsAstNode | undefined): boolean {
-  if (!binding) return false;
-  const fn = binding.ancestors().find(isFunction);
-  if (!fn) return false;
-  const name = functionName(fn);
-  if (!name || !ALL_ENTRY_POINTS.has(name)) return false;
-  const parameter = binding
-    .ancestors()
-    .find((a) => a.kind === "JS_FORMAL_PARAMETER" || sameKindAndText(a, fn));
-  return parameter && sameKindAndText(parameter, fn)
-    ? sameKindAndText(binding.parent, fn) // `context => ...`
-    : sameKindAndText(parameter?.parent?.children()[0], parameter);
+  const fn = firstParameterOwner(binding);
+  const name = fn && functionName(fn);
+  return !!name && ALL_ENTRY_POINTS.has(name);
 }
 
 /** An `N/https` request call, or a variable it initialises. */

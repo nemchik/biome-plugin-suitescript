@@ -7,15 +7,17 @@ import {
 } from "@biomejs/runtime/plugin";
 import { propertyKeyName } from "../lib/options.ts";
 import { functionName, isFunction } from "../lib/script-side.ts";
+import {
+  carriesValue,
+  isStringConcatenation,
+  isUntaggedTemplate,
+  templateHoles,
+} from "../lib/strings.ts";
 
 // Names that say the value is a token, an id or a secret.
 const SECRET_WORD =
   /token|nonce|secret|passw(or)?d|salt|uuid|guid|session|csrf|otp|key/i;
 const ID = /(^|_)id$|[a-z]Id$|ID$/;
-
-const isString = (node: AnyJsAstNode | undefined) =>
-  node?.kind === "JS_STRING_LITERAL_EXPRESSION" ||
-  node?.kind === "JS_TEMPLATE_EXPRESSION";
 
 /** The name a value is stored under: a variable, a property or an assignment target. */
 function storedName(node: AnyJsAstNode): string | undefined {
@@ -35,10 +37,8 @@ function storedName(node: AnyJsAstNode): string | undefined {
 function looksLikeToken(call: AnyJsAstNode): boolean {
   for (const ancestor of call.ancestors()) {
     if (
-      ancestor.kind === "JS_TEMPLATE_ELEMENT" ||
-      (ancestor.kind === "JS_BINARY_EXPRESSION" &&
-        ancestor.operatorToken === "+" &&
-        (isString(ancestor.left) || isString(ancestor.right))) ||
+      (ancestor.kind === "JS_TEMPLATE_ELEMENT" && carriesValue(ancestor)) ||
+      isStringConcatenation(ancestor) ||
       (ancestor.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
         ancestor.children()[1]?.text === "toString")
     ) {
@@ -51,12 +51,49 @@ function looksLikeToken(call: AnyJsAstNode): boolean {
   return false;
 }
 
-// Names that say a timestamp is a token or a secret, and names that say it is a time.
-const CLOCK_TOKEN =
-  /token|nonce|secret|passw(or)?d|salt|csrf|otp|session_?id|uuid|guid/i;
-const TIME_WORD = /time|date|stamp|expir|issued|ttl|age|start|end|At$/i;
+// Words that say a timestamp is a token or a secret, and words that say it is a time.
+const CLOCK_TOKEN = new Set([
+  "token",
+  "nonce",
+  "secret",
+  "password",
+  "passwd",
+  "salt",
+  "csrf",
+  "otp",
+  "uuid",
+  "guid",
+  "sessionid",
+]);
+const TIME_WORD =
+  /^(time|timestamp|date|stamp|expir\w*|issued|ttl|age|start|end|at|on|refresh|sent)$/;
 // A name that makes something (`generateTokenTimestamp`) names what it makes.
-const MAKER = /^(generate|create|make|new|build)[A-Z_]/;
+const MAKER = new Set(["generate", "create", "make", "new", "build"]);
+
+/** The lower-case words of a camelCase, PascalCase or snake_case name. */
+function words(name: string): string[] {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+}
+
+/**
+ * Whether a name says a clock reading stored under it is a token: a token word
+ * (`pageToken`, `session_id`) and no time word (`tokenExpiry`, `otpSentOn`), unless
+ * it makes one (`generateTokenTimestamp`).
+ */
+function isClockTokenName(name: string): boolean {
+  const w = words(name);
+  const token =
+    w.some((word) => CLOCK_TOKEN.has(word)) ||
+    w.some((word, i) => word === "session" && w[i + 1] === "id");
+  return (
+    token && (MAKER.has(w[0] ?? "") || !w.some((word) => TIME_WORD.test(word)))
+  );
+}
 
 /** `Date.now()`, or `getTime()`/`valueOf()` on a `new Date()` made with no arguments. */
 function isClock(call: JsCallExpression): boolean {
@@ -71,29 +108,33 @@ function isClock(call: JsCallExpression): boolean {
 }
 
 /**
- * Whether a clock reading becomes a token: it passes only through string-making
- * (a `+` with a string, a template, a method call on it such as `toString(36)`) up
- * to a variable, property or function whose name says token, nonce or secret, and
- * not a time (`tokenExpiry`, `startTime`) unless it makes one (`generateTokenTimestamp`). Arithmetic, a call that takes it as an
- * argument, or any other use stops the walk, so expiries, timings, cache keys and
- * error references are left alone.
+ * Whether a clock reading becomes a token: it is made into a string, and passes
+ * only through string-making (a `+` with a string literal, an untagged template whose
+ * only `${}` it is, a method call on it such as `toString(36)`) up to a variable,
+ * property or function whose name says token, nonce or secret (see
+ * {@link isClockTokenName}). Arithmetic, a call that takes it as an argument, a second
+ * value beside it (`${Date.now()}.${signature}`) or any other use stops the walk, so
+ * expiries, timings, cache keys, error references and signed tokens are left alone,
+ * and so is a bare reading (`otpSentOn = Date.now()`), which is a time.
  */
 function isClockToken(call: AnyJsAstNode): boolean {
+  let madeString = false;
   for (const ancestor of call.ancestors()) {
     const name = storedName(ancestor);
     if (name !== undefined || isFunction(ancestor))
-      return (
-        !!name &&
-        CLOCK_TOKEN.test(name) &&
-        (MAKER.test(name) || !TIME_WORD.test(name))
-      );
-    if (CLOCK_PASSTHROUGH.has(ancestor.kind)) continue;
-    if (
-      ancestor.kind === "JS_BINARY_EXPRESSION" &&
-      ancestor.operatorToken === "+" &&
-      (isString(ancestor.left) || isString(ancestor.right))
-    )
+      return madeString && !!name && isClockTokenName(name);
+    if (ancestor.kind === "JS_TEMPLATE_EXPRESSION") {
+      if (!isUntaggedTemplate(ancestor) || templateHoles(ancestor).length !== 1)
+        return false;
+      madeString = true;
       continue;
+    }
+    if (carriesValue(ancestor) || CLOCK_PASSTHROUGH.has(ancestor.kind))
+      continue;
+    if (isStringConcatenation(ancestor)) {
+      madeString = true;
+      continue;
+    }
     if (
       ancestor.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
       ancestor.parent?.kind === "JS_CALL_EXPRESSION"
@@ -102,18 +143,17 @@ function isClockToken(call: AnyJsAstNode): boolean {
     if (
       ancestor.kind === "JS_CALL_EXPRESSION" &&
       ancestor.callee?.kind === "JS_STATIC_MEMBER_EXPRESSION"
-    )
+    ) {
+      madeString = true;
       continue;
+    }
     return false;
   }
   return false;
 }
 
+// Statements a clock reading passes through on its way to a name.
 const CLOCK_PASSTHROUGH = new Set([
-  "JS_PARENTHESIZED_EXPRESSION",
-  "JS_TEMPLATE_ELEMENT",
-  "JS_TEMPLATE_ELEMENT_LIST",
-  "JS_TEMPLATE_EXPRESSION",
   "JS_INITIALIZER_CLAUSE",
   "JS_RETURN_STATEMENT",
   "JS_STATEMENT_LIST",
@@ -132,9 +172,11 @@ const CLOCK_PASSTHROUGH = new Set([
 // skill's GOOD samples build error references the same way (`'ERR-' +
 // Date.now().toString(36)`, references/05) and time requests with it (references/10),
 // and references/09's GOOD CSRF token joins a timestamp to an HMAC. A timestamp is
-// reported only when it reaches a token, nonce, secret, CSRF, OTP or session id name
-// through string-making alone; arithmetic (an expiry), a time name (`tokenIssuedAt`)
-// or any other use stops it. The SAFE guide
+// reported only when it is made into a string and reaches a token, nonce, secret,
+// CSRF, OTP or session id name (matched by word: `pageToken`, not `rootPath`) through
+// string-making alone; arithmetic (an expiry), a time word in the name (`tokenIssuedAt`,
+// `lastTokenRefresh`), a bare reading, a second value joined to it (the GOOD CSRF
+// token, `+` or template alike) or any other use stops it. The SAFE guide
 // (references/05-security-privacy.md) agrees: "Don't use `Math.random()` for
 // cryptographic purposes. Use `N/crypto/random`". The skill's quick-reference rates
 // the same pitfall (P29) Medium; SKILL.md outranks it (C-035, not testable). The type

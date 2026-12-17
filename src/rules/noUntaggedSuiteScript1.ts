@@ -8,8 +8,8 @@ import { descendants } from "../lib/script-side.ts";
 import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/SKILL.md`), "Detection
-// Algorithm": "2. If no @NApiVersion found: → Scan for define() or require() wrapper →
-// If absent: Likely SS1.0 → Scan for nlapi*/nlobj* function calls → If present:
+// Algorithm": "2. If no @NApiVersion found: -> Scan for define() or require() wrapper ->
+// If absent: Likely SS1.0 -> Scan for nlapi*/nlobj* function calls -> If present:
 // CONFIRMED SS1.0", and its "Version Classification": "SS1.0 | Global `nlapi*`/`nlobj*`,
 // no `define()`, no `@NScriptType`".
 // Tier 3, Oracle's "Transitioning To SuiteScript 2.1" page: support for "SuiteScript 1.0

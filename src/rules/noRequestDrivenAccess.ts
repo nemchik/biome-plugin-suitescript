@@ -7,14 +7,21 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { sameKindAndText } from "../lib/bindings.ts";
 import { moduleCall } from "../lib/module-calls.ts";
-import { objectMembers, optionsObject, unquote } from "../lib/options.ts";
+import {
+  callArguments,
+  objectMembers,
+  optionsObject,
+  unquote,
+} from "../lib/options.ts";
 import {
   descendants,
   scriptTypes as fileScriptTypes,
   functionName,
   isFunction,
 } from "../lib/script-side.ts";
+import { carriesValue, isPlus, isUntaggedTemplate } from "../lib/strings.ts";
 
 // The options that pick which record, saved search, query or file a call acts on.
 const TARGETS: Record<string, Record<string, string[]>> = {
@@ -71,18 +78,23 @@ function scriptTypes(fn: AnyJsAstNode): string[] {
   return fileScriptTypes(fn)?.map((t) => t.name.toLowerCase()) ?? [];
 }
 
-/** Kinds a value passes through unchanged in meaning: a string built around it. */
-const PASSTHROUGH = new Set([
-  "JS_PARENTHESIZED_EXPRESSION",
-  "JS_TEMPLATE_ELEMENT",
-  "JS_TEMPLATE_ELEMENT_LIST",
-  "JS_TEMPLATE_EXPRESSION",
+// Casts that change a value's type but not who chose it: `Number(p.folder)` is still
+// the caller's folder.
+const CASTS = new Set([
+  "Number",
+  "String",
+  "parseInt",
+  "parseFloat",
+  "Number.parseInt",
+  "Number.parseFloat",
 ]);
 
-/** Whether `node` is a `+` (string concatenation) expression. */
-const isConcatenation = (node: AnyJsAstNode): boolean =>
-  node.kind === "JS_BINARY_EXPRESSION" &&
-  (node as { operatorToken?: string }).operatorToken === "+";
+/** The value a cast call (`Number(x)`, `parseInt(x, 10)`) converts, if it is one. */
+function castValue(node: AnyJsAstNode | undefined): AnyJsAstNode | undefined {
+  if (node?.kind !== "JS_CALL_EXPRESSION") return undefined;
+  if (!CASTS.has(node.callee?.text.replace(/\s/g, "") ?? "")) return undefined;
+  return callArguments(node)[0];
+}
 
 /**
  * Whether a read is the value of an option {@link targetOptions} checks: directly,
@@ -95,21 +107,28 @@ function isTargetOption(
   depth = 0,
 ): boolean {
   let node = reference;
+  let climbed = false; // whether the walk left the bare reference
   for (const ancestor of reference.ancestors()) {
     if (
       ancestor.kind === "JS_IDENTIFIER_EXPRESSION" ||
-      PASSTHROUGH.has(ancestor.kind) ||
-      isConcatenation(ancestor)
+      carriesValue(ancestor) ||
+      isPlus(ancestor) ||
+      sameKindAndText(castValue(ancestor), node)
     ) {
       node = ancestor;
+      climbed = true;
       continue;
     }
+    if (
+      ancestor.kind === "JS_CALL_ARGUMENT_LIST" &&
+      sameKindAndText(castValue(ancestor.parent), node)
+    )
+      continue;
     if (ancestor.kind === "JS_INITIALIZER_CLAUSE" && depth < 3) {
       const declarator = ancestor.parent;
       const id = declarator?.children()[0];
       if (declarator?.kind !== "JS_VARIABLE_DECLARATOR") return false;
-      if (id?.kind !== "JS_IDENTIFIER_BINDING" || node === reference)
-        return false;
+      if (id?.kind !== "JS_IDENTIFIER_BINDING" || !climbed) return false;
       const binding = model.asBinding(id);
       const reads = binding?.allReads() ?? [];
       return (
@@ -185,9 +204,12 @@ function expressionLevel(
   model: SemanticModel,
 ): Level | undefined {
   let node = expression;
-  while (node.kind === "JS_PARENTHESIZED_EXPRESSION") {
-    const inner = node.children()[0];
-    if (!inner) return undefined;
+  for (;;) {
+    const inner =
+      node.kind === "JS_PARENTHESIZED_EXPRESSION"
+        ? node.children()[0]
+        : castValue(node);
+    if (!inner) break;
     node = inner;
   }
   if (node.kind === "JS_STATIC_MEMBER_EXPRESSION") {
@@ -196,7 +218,7 @@ function expressionLevel(
       ? step(expressionLevel(object, model), member.text)
       : undefined;
   }
-  if (isConcatenation(node) || node.kind === "JS_TEMPLATE_EXPRESSION") {
+  if (isPlus(node) || isUntaggedTemplate(node)) {
     // A string built around a request value still carries it (OSCP-029's path).
     const parts =
       node.kind === "JS_TEMPLATE_EXPRESSION"
@@ -252,7 +274,10 @@ function expressionLevel(
 // `name` are reported like a load's `id`, and so is `file.delete`'s `id`, the
 // destructive form of OSCP-016's IDOR (references/07's own `file.delete` deletes ids
 // from a search, which this rule never reports). A file loaded and then deleted is
-// already reported at the `file.load`. The skill's own OSCP-021 example, references/04's Example 8
+// already reported at the `file.load`. A request-driven `name` gets its own message,
+// which quotes the skill and claims nothing about where such a name puts the file:
+// whether `file.create` honours `../` or `/` in a name is unverified (C-047; probe
+// verification/probes/file-create-name-traversal.js, not run yet). The skill's own OSCP-021 example, references/04's Example 8
 // and references/05's GOOD example load `id: context.request.parameters.id` without
 // a check: code samples, not advice (C-039). Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md. It
 // can't see a check made elsewhere (a role, an ownership test after the load, the
@@ -261,13 +286,21 @@ function expressionLevel(
 // `search.load`, `lookupFields` and `delete`, of `query.load`, of `file.load` and
 // `file.delete`, and the `folder` or `name` of `file.create`, when it is read straight from a Suitelet's `context.request.parameters` or a
 // RESTlet entry point's argument, directly, through destructuring, inside a `+` or
-// template literal, or through a variable that is not read anywhere else. Any other
+// template literal (untagged: a tagged one is a call), through a cast (`Number`,
+// `String`, `parseInt`, `parseFloat`), or through a variable that is not read anywhere else. Any other
 // read of that variable (an `if`, a validator, even a `log` call) counts as a check,
 // since the order of reads can't be seen: references/04's GOOD samples escape only
 // that way. The script type is the declared
 // `@NScriptType`, or inferred from the returned entry points when there is no tag
-// (RESTlet entry points are generic, so an untagged RESTlet is skipped). A
-// recommendation, not a platform claim, so nothing to verify.
+// (RESTlet entry points are generic, so an untagged RESTlet is skipped). Reporting
+// it is a recommendation; the one platform question, whether a `name` can leave its
+// folder, is C-047 above and no message depends on it.
+const MESSAGES: Record<string, string> = {
+  folder:
+    "The file's folder comes straight from the request, so any caller picks the folder the file is saved in; use a folder set by the script, such as a script parameter.",
+  name: "The file's name comes straight from the request, so any caller picks it, and Oracle's OWASP skill warns it could be ../../malicious.html or file\\x00.txt.exe; sanitise it (strip any path, null bytes and extra extensions) and make it unique to prevent collisions.",
+};
+
 export const noRequestDrivenAccess = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
@@ -294,9 +327,8 @@ export const noRequestDrivenAccess = defineRule({
         registerDiagnostic(
           value,
           "error",
-          key === "folder" || key === "name"
-            ? `The file's ${key} comes straight from the request, so any caller picks where the file is saved and what it is called; use a folder set by the script and a sanitised name.`
-            : `The ${key} comes straight from the request, so any caller can act on any record or file the deployment's role can reach; validate it and check the caller may use it first.`,
+          MESSAGES[key] ??
+            `The ${key} comes straight from the request, so any caller can act on any record or file the deployment's role can reach; validate it and check the caller may use it first.`,
         );
       }
     }

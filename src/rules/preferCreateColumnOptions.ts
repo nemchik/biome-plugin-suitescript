@@ -9,7 +9,7 @@ const STRINGS = ["JS_STRING_LITERAL_EXPRESSION", "JS_TEMPLATE_EXPRESSION"];
 // options object with named properties." Its "Common Mistake" adds "Passing
 // positional arguments to SS2.1 methods instead of an options object", with
 // `record.load('customer', 456)` marked "WRONG -- positional parameters don't
-// work". SKILL.md's sample assessment rates "Positional params → options
+// work". SKILL.md's sample assessment rates "Positional params -> options
 // objects" Medium ("code will work but is not idiomatic SS2.1").
 // The skill's platform claim is false for `search.createColumn`: a field id
 // (`createColumn('entityid')`) and a name with a join (`createColumn('email',

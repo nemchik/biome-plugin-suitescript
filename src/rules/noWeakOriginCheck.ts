@@ -2,6 +2,7 @@ import {
   type AnyJsAstNode,
   ast,
   defineRule,
+  type JsCallExpression,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
@@ -13,6 +14,7 @@ import {
   unwrap,
 } from "../lib/bindings.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
+import { firstParameter, firstParameterOwner } from "../lib/parameters.ts";
 import { descendants, functionName, isFunction } from "../lib/script-side.ts";
 
 // Oracle's OWASP skill (SKILL.md, OSCP-038 "Wildcard postMessage Origins", High):
@@ -44,44 +46,82 @@ import { descendants, functionName, isFunction } from "../lib/script-side.ts";
 //
 // The rule does not guess: it reads only the `origin` of a `message` handler's event
 // (an `addEventListener('message', ...)` callback or an `onmessage` handler), so
-// `location.origin` and other origins are left alone. It reports `includes` and
+// `location.origin` and other origins are left alone. A missing check is reported only
+// on a window's messages, the ones another site can send: a bare `addEventListener` or
+// `onmessage`, or one on `window`, `self`, `globalThis`, `top`, `parent`, `frames`,
+// `opener` or a frame's `contentWindow`. A `Worker`, `SharedWorker` port, `MessageChannel`
+// port or `BroadcastChannel` only gets messages from the page's own code, and a receiver
+// the rule cannot identify is left alone too. It reports `includes` and
 // `indexOf` on that origin; a regex literal (directly or through a `const`) that does
 // not anchor every alternative with `^` and `$`, or is loose as above; and a handler
 // (inline, a function declaration or a `const` bound to one) whose event is only
 // ever read for other properties (`event.data`, `({ data })`). Reading `origin`,
 // comparing `source` with ===, or any other use of the event (passed to a function,
 // copied, destructured into a variable or with a rest element) counts as a check,
-// since it may happen there; a handler that reads no event is left alone. This is a
-// recommendation; there is no platform claim to verify.
+// since it may happen there; a handler that reads no event is left alone. So, as known
+// gaps, a destructured `source` counts even if it is never compared, any read of
+// `origin` counts (logging it, too), and a pattern built with `new RegExp(...)` is not
+// read. A regex's `i` flag is honoured. This is a recommendation; there is no platform
+// claim to verify.
 export const noWeakOriginCheck = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_ASSIGNMENT_EXPRESSION", {
     semantic: true,
   }),
   run(node, { model }) {
-    const handler = handlerOf(node);
-    if (handler && readsDataButNotOrigin(handler, model))
-      registerDiagnostic(handler, "error", UNCHECKED);
-    if (node.kind !== "JS_CALL_EXPRESSION") return;
-    const callee = node.callee;
-    if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return;
-    const [object, member] = callee.children();
-    if (!object || !member) return;
-    const first = callArguments(node)[0];
-
-    if (member.text === "includes" || member.text === "indexOf") {
-      if (isMessageOrigin(object, model))
-        registerDiagnostic(node, "error", SUBSTRING);
-    } else if (member.text === "match" || member.text === "search") {
-      const weak =
-        isMessageOrigin(object, model) && regexWeakness(first, model);
-      if (weak) registerDiagnostic(node, "error", weak);
-    } else if (member.text === "test") {
-      const weak =
-        isMessageOrigin(first, model) && regexWeakness(object, model);
-      if (weak) registerDiagnostic(node, "error", weak);
-    }
+    reportUncheckedListener(node, model);
+    if (node.kind === "JS_CALL_EXPRESSION") reportWeakCheck(node, model);
   },
 });
+
+/** Reports a window `message` listener that reads its event but never its origin. */
+function reportUncheckedListener(
+  node: AnyJsAstNode,
+  model: SemanticModel,
+): void {
+  const handler = handlerOf(node);
+  if (handler && listensOnWindow(node) && readsDataButNotOrigin(handler, model))
+    registerDiagnostic(handler, "error", UNCHECKED);
+}
+
+/** Reports a substring or weak regex check of a message's origin. */
+function reportWeakCheck(node: JsCallExpression, model: SemanticModel): void {
+  const callee = node.callee;
+  if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return;
+  const [object, member] = callee.children();
+  if (!object || !member) return;
+  const first = callArguments(node)[0];
+
+  if (member.text === "includes" || member.text === "indexOf") {
+    if (isMessageOrigin(object, model))
+      registerDiagnostic(node, "error", SUBSTRING);
+  } else if (member.text === "match" || member.text === "search") {
+    const weak = isMessageOrigin(object, model) && regexWeakness(first, model);
+    if (weak) registerDiagnostic(node, "error", weak);
+  } else if (member.text === "test") {
+    const weak = isMessageOrigin(first, model) && regexWeakness(object, model);
+    if (weak) registerDiagnostic(node, "error", weak);
+  }
+}
+
+// A window, reached through any of the window's own names for itself or its relatives.
+const WINDOW =
+  /^(?:window|self|globalThis|top|parent|frames|opener)(?:\.(?:window|self|top|parent|frames|opener))*$/;
+
+/**
+ * Whether a listener (`x.addEventListener(...)` or `x.onmessage = ...`) is on a
+ * window: none named (the global one), a window name, or a frame's `contentWindow`.
+ */
+function listensOnWindow(node: AnyJsAstNode): boolean {
+  const target =
+    node.kind === "JS_CALL_EXPRESSION"
+      ? node.callee?.text
+      : node.children()[0]?.text;
+  const path = (target ?? "").replace(/\s/g, "").replace(/\?\./g, ".");
+  const dot = path.lastIndexOf(".");
+  if (dot < 0) return true;
+  const receiver = path.slice(0, dot);
+  return WINDOW.test(receiver) || /(^|\.)contentWindow$/.test(receiver);
+}
 
 const UNCHECKED =
   "This message listener reads the event without checking event.origin, so any website can send it messages: compare the origin with === against the allowed origins first.";
@@ -122,17 +162,8 @@ function isMessageOrigin(
 
 /** Whether a binding is (or is destructured from) the first parameter of a `message` handler. */
 function isHandlerParameter(binding: AnyJsAstNode | undefined): boolean {
-  if (!binding) return false;
-  const fn = binding.ancestors().find(isFunction);
-  if (!fn) return false;
-  const parameter = binding
-    .ancestors()
-    .find((a) => a.kind === "JS_FORMAL_PARAMETER" || sameKindAndText(a, fn));
-  const isFirst =
-    parameter && sameKindAndText(parameter, fn)
-      ? sameKindAndText(binding.parent, fn) // `event => ...`
-      : sameKindAndText(parameter?.parent?.children()[0], parameter);
-  return isFirst && isMessageHandler(fn);
+  const fn = firstParameterOwner(binding);
+  return !!fn && isMessageHandler(fn);
 }
 
 /** Whether `addEventListener('message', <arg>)` or `onmessage = <arg>`. */
@@ -180,14 +211,15 @@ function regexWeakness(
 ): string | undefined {
   const regex = resolveConst(node, model);
   if (regex?.kind !== "JS_REGEX_LITERAL_EXPRESSION") return undefined;
-  const pattern = regex.text.slice(1, regex.text.lastIndexOf("/"));
+  const end = regex.text.lastIndexOf("/");
+  const pattern = regex.text.slice(1, end);
+  const https = regex.text.slice(end + 1).includes("i") ? /https:/i : /https:/;
   const alts = alternatives(pattern);
   if (
     alts.some((alt) => !alt.startsWith("^") || !/(^|[^\\])(\\\\)*\$$/.test(alt))
   )
     return UNANCHORED;
-  if (alts.some((alt) => !/https:/.test(alt) || hasWildcardDot(alt)))
-    return LOOSE;
+  if (alts.some((alt) => !https.test(alt) || hasWildcardDot(alt))) return LOOSE;
   return undefined;
 }
 
@@ -236,29 +268,6 @@ function handlerFunction(
   if (binding?.parent && isFunction(binding.parent)) return binding.parent;
   const init = constInitializer(binding);
   return init && isFunction(init) ? init : undefined;
-}
-
-/** A function's first parameter binding: an identifier or a destructuring pattern. */
-function firstParameter(fn: AnyJsAstNode): AnyJsAstNode | undefined {
-  for (const child of fn.children()) {
-    if (
-      child.kind === "JS_IDENTIFIER_BINDING" &&
-      fn.kind === "JS_ARROW_FUNCTION_EXPRESSION"
-    )
-      return child; // `event => ...`
-    if (child.kind !== "JS_PARAMETERS") continue;
-    for (const d of descendants(child))
-      if (d.kind === "JS_FORMAL_PARAMETER")
-        return d
-          .children()
-          .find(
-            (c) =>
-              c.kind === "JS_IDENTIFIER_BINDING" ||
-              c.kind === "JS_OBJECT_BINDING_PATTERN",
-          );
-    return undefined;
-  }
-  return undefined;
 }
 
 const EQUALITY = new Set(["===", "!==", "==", "!="]);
