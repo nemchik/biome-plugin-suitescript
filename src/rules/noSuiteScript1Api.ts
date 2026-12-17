@@ -1,4 +1,13 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import {
+  type AnyJsAstNode,
+  ast,
+  defineRule,
+  type JsConditionalExpression,
+  type JsIfStatement,
+  type JsLogicalExpression,
+  registerDiagnostic,
+} from "@biomejs/runtime/plugin";
+import { same } from "../lib/bindings.ts";
 
 // SuiteScript 2.1 only: nlapiXxx functions and nlobjXxx objects are 1.0 leftovers.
 // Oracle's upgrade skill lists "Any `nlapi[A-Z]` function call" and "Any
@@ -118,7 +127,12 @@ const V1_METHODS = new Set([
   "createJobRequest",
   "setCDNCacheable",
 ]);
-// nlobjError: only reported on a catch parameter, where the object is the error.
+/// nlobjError: only reported on a catch parameter, where the object is the error,
+// and not where the call is guarded by a check that the method exists
+// (`e.getCode ? e.getCode() : e.message`, `if (typeof e.getCode === "function")`,
+// `e.getCode && e.getCode()`): a 2.1 error has no such method, so the guarded
+// call never runs and cannot throw. A check of any of these methods guards the
+// others, since only a 1.0 error has them.
 const V1_ERROR_METHODS = new Set([
   "getCode",
   "getDetails",
@@ -173,7 +187,8 @@ export const noSuiteScript1Api = defineRule({
       );
     } else if (
       V1_ERROR_METHODS.has(member.text) &&
-      isCatchParameter(node, object.text)
+      isCatchParameter(node, object.text) &&
+      !isFeatureChecked(node, object.text, V1_ERROR_METHODS)
     ) {
       registerDiagnostic(
         node,
@@ -192,6 +207,40 @@ function isCatchParameter(
     if (ancestor.kind === "JS_CATCH_CLAUSE") {
       return new RegExp(`^catch\\s*\\(\\s*${name}\\b`).test(ancestor.text);
     }
+  }
+  return false;
+}
+
+/**
+ * Whether `node` only runs after a check that `<object>.<one of methods>` exists:
+ * it sits in the consequent of an `if` or `?:`, or the right of an `&&`, whose
+ * test reads that member.
+ */
+function isFeatureChecked(
+  node: AnyJsAstNode,
+  object: string,
+  methods: ReadonlySet<string>,
+): boolean {
+  const escaped = object.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const check = new RegExp(
+    `(^|[^\\w$.])${escaped}\\.(${[...methods].join("|")})\\b`,
+  );
+  let child: AnyJsAstNode = node;
+  for (const ancestor of node.ancestors()) {
+    let test: AnyJsAstNode | undefined;
+    if (ancestor.kind === "JS_CONDITIONAL_EXPRESSION") {
+      const conditional = ancestor as JsConditionalExpression;
+      if (same(child, conditional.consequent)) test = conditional.test;
+    } else if (ancestor.kind === "JS_IF_STATEMENT") {
+      const statement = ancestor as JsIfStatement;
+      if (same(child, statement.consequent)) test = statement.test;
+    } else if (ancestor.kind === "JS_LOGICAL_EXPRESSION") {
+      const logical = ancestor as JsLogicalExpression;
+      if (logical.operatorToken === "&&" && same(child, logical.right))
+        test = logical.left;
+    }
+    if (test && check.test(test.text)) return true;
+    child = ancestor;
   }
   return false;
 }

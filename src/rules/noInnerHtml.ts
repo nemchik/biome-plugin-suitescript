@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { constInitializer, declarationOf } from "../lib/bindings.ts";
 import { callArguments } from "../lib/options.ts";
 import { scriptSide } from "../lib/script-side.ts";
 import { isStaticString } from "../lib/suitescript.ts";
@@ -12,13 +13,16 @@ const SANITIZED = /sanitize|escape|encode|purify/i;
 // `outerHTML` and `insertAdjacentHTML`. Its own safe example assigns a static
 // string, so only a value that is not a literal is flagged, and a value wrapped
 // in a call named like a sanitizer is skipped. Server scripts are left to
-// noBrowserGlobals.
+/// noBrowserGlobals. A value read from a same-file `const` initialised with a literal
+// (or an expression-free template literal) is static too.
 // ADR 0013: `error`, at the OWASP skill's level for DOM XSS via innerHTML
 // (OSCP-012, High). Its quick reference rates it Medium (P07); `SKILL.md` outranks
 // it: docs/verification/contradictions.md, C-035 (not testable).
 export const noInnerHtml = defineRule({
-  query: ast("JS_ASSIGNMENT_EXPRESSION", "JS_CALL_EXPRESSION"),
-  run(node) {
+  query: ast("JS_ASSIGNMENT_EXPRESSION", "JS_CALL_EXPRESSION", {
+    semantic: true,
+  }),
+  run(node, { model }) {
     let value: ReturnType<typeof callArguments>[number] | undefined;
     if (node.kind === "JS_ASSIGNMENT_EXPRESSION") {
       const [target, assigned] = node.children();
@@ -36,6 +40,11 @@ export const noInnerHtml = defineRule({
       value = callee.endsWith(".insertAdjacentHTML") ? args[1] : args[0];
     }
     if (!value || isStaticString(value)) return;
+    if (
+      value.kind === "JS_IDENTIFIER_EXPRESSION" &&
+      isStaticString(constInitializer(declarationOf(value, model)))
+    )
+      return;
     if (value.kind === "JS_CALL_EXPRESSION" && SANITIZED.test(value.text))
       return;
     if (scriptSide(node) === "server") return;

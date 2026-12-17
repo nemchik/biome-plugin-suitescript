@@ -211,6 +211,12 @@ export const CASES: [string, string, number][] = [
   ["noSuiteQLLimit", "noSuiteQLLimit.js", 3],
   ["noServerLocaleDateString", "noServerLocaleDateString.js", 5],
   ["noServerLocaleDateString", "noServerLocaleDateString-client.js", 0],
+  ["requireClientValidateReturn", "entry-points-unreturned.js", 1],
+  ["noEmptyEntryPoints", "entry-points-unreturned.js", 1],
+  ["noInnerHtml", "innerhtml-const.js", 1],
+  ["noDynamicSuiteQL", "suiteql-const-interpolation.js", 1],
+  ["logRequireDetails", "log-local-binding.js", 1],
+  ["noSuiteScript1Api", "v1-error-guarded.js", 1],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

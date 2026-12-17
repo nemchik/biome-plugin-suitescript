@@ -8,9 +8,9 @@ import { scriptSide } from "../lib/script-side.ts";
 // unverified). It stays in `all`, not `recommended`, because it guesses (ADR 0005):
 // Oracle says N/log works in a client script deployed at the record level.
 export const noClientLog = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
-    const info = logCall(node);
+  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  run(node, { model }) {
+    const info = logCall(node, model);
     if (!info || scriptSide(node) !== "client") return;
     registerDiagnostic(
       node,

@@ -75,20 +75,35 @@ export function declaredType(node: AnyJsAstNode): ScriptType | undefined {
  * and for entry points that cannot be analysed.
  */
 export function inferredTypes(node: AnyJsAstNode): ScriptType[] | undefined {
+  const names = returnedNames(node);
+  return (names && inferScriptType(names))?.types;
+}
+
+/**
+ * Names the module containing `node` returns (a define() callback) or exports
+ * (an ES module). Undefined when there is no module or the names cannot be
+ * determined statically.
+ */
+export function returnedNames(node: AnyJsAstNode): string[] | undefined {
   for (const candidate of [node, ...node.ancestors()]) {
-    let names: string[] | undefined;
     if (candidate.kind === "JS_CALL_EXPRESSION") {
       const def = parseDefine(candidate);
       if (!def) continue;
-      names = amdReturnedNames(def);
-    } else if (candidate.kind === "JS_MODULE") {
-      names = esExportNames(candidate);
-    } else {
-      continue;
+      return amdReturnedNames(def);
     }
-    return (names && inferScriptType(names))?.types;
+    if (candidate.kind === "JS_MODULE") return esExportNames(candidate);
   }
   return undefined;
+}
+
+/**
+ * Whether a function named like an entry point may be one: false only when the
+ * module's returned names are known and leave `name` out (a template's unused
+ * stub, a commented-out entry in the returned object).
+ */
+export function mayBeEntryPoint(node: AnyJsAstNode, name: string): boolean {
+  const names = returnedNames(node);
+  return !names || names.includes(name);
 }
 
 /**
