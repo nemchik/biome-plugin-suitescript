@@ -42,7 +42,7 @@ Generated files (`biome-manifest.json`, `configs/`, `src/lib/modules.ts`, `src/l
 
 ## Pull requests
 
-- Use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `ci:`...); release-please builds the changelog and versions from them.
+- Use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `ci:`...); release-please builds the changelog and versions from them. The pull request title must follow them too: the squash commit takes it, and the `PR title` check enforces it ([#48](https://github.com/nemchik/biome-plugin-suitescript/issues/48)).
 - Run `npm run format` and `npm test` before pushing. CI runs `biome ci --error-on-warnings`, `tsc` and the tests against the pinned and the latest Biome.
 - Keep a pull request to one concern, and link the issue it closes.
 - Map every acceptance criterion to its evidence, as the next section describes.

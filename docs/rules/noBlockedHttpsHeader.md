@@ -7,7 +7,7 @@
 
 # `noBlockedHttpsHeader`
 
-No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...).
+No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; the discard unverified).
 
 - **Severity:** error
 - **Presets:** recommended, all

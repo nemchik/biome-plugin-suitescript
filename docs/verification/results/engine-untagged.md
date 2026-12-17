@@ -110,7 +110,7 @@ Oracle's "SuiteScript 2.1 JSDoc Tags" page makes the tag optional on a custom mo
 
 Not verified:
 
-- Which engine runs an untagged module loaded by a **2.0** entry script. The runner is 2.1, so it cannot load the module from a 2.0 entry; a hand-deployed 2.0 script record that loads it would settle it. The probable answer, Rhino, is unverified.
+- Which engine runs an untagged module loaded by a **2.0** entry script. The runner is 2.1, so it cannot load the module from a 2.0 entry; a hand-deployed 2.0 script record that loads it would settle it. The probable answer, Rhino, is unverified. Later: [engine-module-under-2-0-entry](engine-module-under-2-0-entry.md) settled it: Rhino.
 - The other account preference settings. With "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, Oracle says a 2.0 server script runs as 2.1; not tested here.
 
 ## Decision

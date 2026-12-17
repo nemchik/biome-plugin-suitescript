@@ -352,4 +352,4 @@ What else was observed:
 - `@NScriptType` values: `requireScriptType` accepts any case (spec #192, user story 65), which the corrected C-041 result supports, and reports a second `@NScriptType` in the same block, since SDF reads only the first ([nscripttype-value-case](nscripttype-value-case.md)).
 - C-034: `requireApiVersion` keeps accepting 1.0 and `noOldApiVersion` keeps reporting it as `warn`.
 - C-033: `requireScriptType` keeps accepting `CustomGLPlugin`; it no longer accepts `EmailCapturePlugin`, which NetSuite rejects for 2.1 ([nscripttype-value-case](nscripttype-value-case.md)).
-- C-022 stays unverified: `requireScriptType` keeps reporting `SpaClientScript` as invalid until an SPA deploy with the right object shape (or a SuiteApp project) settles it.
+- C-022 stays unverified: `requireScriptType` keeps reporting `SpaClientScript` as invalid until an SPA deploy with the right object shape (or a SuiteApp project) settles it. Later: [spa-client-script-type](spa-client-script-type.md) verified C-022; `SpaClientScript` is not a valid value.

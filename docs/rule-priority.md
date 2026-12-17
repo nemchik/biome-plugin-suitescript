@@ -58,13 +58,13 @@ Document every verification: the test performed, the NetSuite version, the resul
 No rule ships with a platform claim that rests on an unverified contradiction, and 1.0 waits until every such contradiction is verified.
 
 - A **recommendation conflict**, where two sources state opposite advice, can't be tested. It is decided by source tier, recorded as "not testable" in [`contradictions.md`](verification/contradictions.md), and can back only a rule in no preset.
-- A **code sample** that breaks another source's advice is evidence about behavior, not advice. It is recorded in `contradictions.md`, but it is not a recommendation conflict, so it does not move the rule that follows the advice.
+- A **code sample** that breaks another source's advice is evidence about behavior, not advice. It is recorded in `contradictions.md`, but it is not a recommendation conflict, so it does not move the rule that follows the advice. Its row also has the status "not testable" (the table allows only three statuses), but, not being a recommendation conflict, it does not limit which preset a rule is in (C-020, C-038).
 
 ## Severity and presets
 
 A consumer cannot change a rule's level or drop one rule from a preset, so every level means the same thing ([ADR 0013](adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)). There are only two:
 
-- **`error`:** the code fails or breaks. It throws, fails on upload or deploy, or silently does nothing or the wrong thing (a discarded header, ignored log output, an `each` that stops after one result, a check that is never true). The upgrade skill's Critical ("must fix before deployment") and High ("likely bugs if not fixed").
+- **`error`:** the code fails or breaks. It throws, fails on upload or deploy, or silently does nothing or the wrong thing (a discarded header, ignored log output, an `each` that stops after one result, a check that is never true). The upgrade skill's Critical ("must fix before deployment") and High ("likely bugs if not fixed"). A check counts only when it is never true for anything it can see: `noErrorInstanceof` is `warn`, because `e instanceof Error` is never true for a SuiteScriptError, but a `catch` can also see a plain JavaScript error, for which the check is right.
 - **`warn`:** the code works but is a bad idea, not idiomatic, or a style choice. The upgrade skill's Medium ("code will work but is not idiomatic SS2.1") and Low ("style improvements").
 
 No rule is `info`: it could never fail a consumer's CI.
@@ -80,7 +80,7 @@ Presets, which a rule's author may override with a recorded reason:
 - A rule that enforces only a style (a naming or logging convention) goes in `all`, whatever its tier, because a consumer of `recommended` cannot drop it.
 - Tier 4 conventions go in `all`.
 - Tier 5 rules are opt-in (in no preset) unless they would fail at runtime or on upload.
-- A rule that guesses (a heuristic that can misfire) stays out of `recommended`, and out of every preset when a false positive would be costly ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)). This holds whatever its level.
+- A rule that guesses (a heuristic that can misfire) is in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)), not `recommended` and not `all`. This holds whatever its level.
 
 ## Native Biome rules
 

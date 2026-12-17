@@ -60,7 +60,7 @@ t("engine", () => ({
 }));
 ```
 
-The fingerprints are the candidates in [the 2.0 and 2.1 research](../research/suitescript-2-0-vs-2-1.md) ("Engine fingerprint candidates"), all **unverified** until the first batch runs: `Object.prototype.toSource` is expected in Rhino only, `Promise` in 2.1 only, and `Graal` is GraalJS's own global. `guess` is a guess from them, not a documented API. `runtime.getCurrentScript().apiVersion` names the entry script's version (the runner's), not the probe module's, so it is not part of the report. A Suitelet probe that writes its own response puts the same object in its JSON body; a 2.0-tagged probe computes it in ECMAScript 5 ([engine-tagged-2-0](../../verification/probes/engine-tagged-2-0.js)).
+The fingerprints are the candidates in [the 2.0 and 2.1 research](../research/suitescript-2-0-vs-2-1.md) ("Engine fingerprint candidates"), all **unverified** until the first batch runs: `Object.prototype.toSource` is expected in Rhino only, `Promise` in 2.1 only, and `Graal` is GraalJS's own global. Later: the batches confirmed `Promise` and `toSource` on both engines, and found no `Graal` global on either ([engine-untagged](results/engine-untagged.md), [engine-tagged-2-0](results/engine-tagged-2-0.md), [ecmascript-level](results/ecmascript-level.md)). `guess` is a guess from them, not a documented API. `runtime.getCurrentScript().apiVersion` names the entry script's version (the runner's), not the probe module's, so it is not part of the report. A Suitelet probe that writes its own response puts the same object in its JSON body; a 2.0-tagged probe computes it in ECMAScript 5 ([engine-tagged-2-0](../../verification/probes/engine-tagged-2-0.js)).
 
 ## After a deploy
 

@@ -25,6 +25,6 @@ Reported as warning: Hard-coded internal id passed to search.load(); the record 
 ## Rule source
 
 - Tier 1: [OWASP skill, environment-specific values](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/05-security-misconfiguration.md)
-- Tier 2: [headintheclouddev `N/render`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/render.d.ts)
+- Tier 2: [headintheclouddev `N/render`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/render.d.ts)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noHardcodedInternalIds"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

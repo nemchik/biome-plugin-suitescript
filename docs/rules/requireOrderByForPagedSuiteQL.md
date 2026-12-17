@@ -7,7 +7,7 @@
 
 # `requireOrderByForPagedSuiteQL`
 
-A literal `runSuiteQLPaged` query has an `ORDER BY`.
+A literal `runSuiteQLPaged` query has an `ORDER BY` (duplicate or missing results without one unverified).
 
 - **Severity:** error
 - **Presets:** recommended, all

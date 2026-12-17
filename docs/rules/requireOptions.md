@@ -24,6 +24,6 @@ Reported as error: record.load() needs the 'id' option. (`r-typings.js`, line 3)
 
 ## Rule source
 
-- Tier 2: [headintheclouddev `N/*`](https://github.com/headintheclouddev/typings-suitescript-2.0/tree/master/N)
+- Tier 2: [headintheclouddev `N/*`](https://github.com/headintheclouddev/typings-suitescript-2.1/tree/47f906986ddf44e251ca91c10fdddeb88bb54a57/N)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireOptions"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

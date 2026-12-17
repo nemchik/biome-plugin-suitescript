@@ -25,7 +25,7 @@ Reported as error: A subrecord of a standard-mode record has no 'commit()' (it t
 ## Rule source
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/breaking-changes.md)
-- Tier 2: [headintheclouddev `N/record`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/record.d.ts)
+- Tier 2: [headintheclouddev `N/record`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/record.d.ts)
 - Verified: [suitescript-1-methods](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitescript-1-methods.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noSubrecordCommit"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
