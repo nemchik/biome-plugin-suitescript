@@ -9,15 +9,15 @@
 - **Contradictions settled:** none
 - **Issue:** [#237](https://github.com/nemchik/biome-plugin-suitescript/issues/237), [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
 
-A legacy codebase dry run (#237) met `noInvalidEnumMember` on `record.Type.SCRIPT`, which the type definitions (@hitc/netsuite-types 2026.2.11, `N/record.d.ts`, 330 members in `enum Type`) do not list. The probe lists every member at run time so the comparison covers the whole enum. The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0 with "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; the probe is tagged 2.1.
+Code that uses `record.Type.SCRIPT` is reported by `noInvalidEnumMember`, because the type definitions (@hitc/netsuite-types 2026.2.11, `N/record.d.ts`, 330 members in `enum Type`) do not list. The probe lists every member at run time so the comparison covers the whole enum. The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0 with "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; the probe is tagged 2.1.
 
 ## Test
 
 ```js
 /**
  * Does `record.Type.SCRIPT` exist at run time, and which `record.Type`
- * members exist that the type definitions lack? A legacy codebase dry run
- * (#237) met `noInvalidEnumMember` on `record.Type.SCRIPT`, which the type
+ * members exist that the type definitions lack? `noInvalidEnumMember`
+ * reports `record.Type.SCRIPT`, which the type
  * definitions (@hitc/netsuite-types 2026.2.11, N/record.d.ts, 330 members in
  * `enum Type`) do not list; they list the script types' own members
  * (`CLIENT_SCRIPT`, `SCHEDULED_SCRIPT` and the like) only.

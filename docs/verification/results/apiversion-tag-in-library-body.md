@@ -8,7 +8,7 @@
 - **Contradictions settled:** none
 - **Issue:** [#237](https://github.com/nemchik/biome-plugin-suitescript/issues/237) (spec [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192))
 
-A legacy codebase dry run (#237) met libraries with no header comment whose only `@NApiVersion` tag sits in a JSDoc block inside the `define` callback. The question: does NetSuite read a tag there, and does it change which engine runs the library? [engine-untagged](engine-untagged.md), [engine-tagged-2-0](engine-tagged-2-0.md) and [engine-module-under-2-0-entry](engine-module-under-2-0-entry.md) showed that a library runs on its entry script's engine when the tag is in the header; this page moves the tag.
+A library may have no header comment, with its only `@NApiVersion` tag in a JSDoc block inside the `define` callback. The question: does NetSuite read a tag there, and does it change which engine runs the library? [engine-untagged](engine-untagged.md), [engine-tagged-2-0](engine-tagged-2-0.md) and [engine-module-under-2-0-entry](engine-module-under-2-0-entry.md) showed that a library runs on its entry script's engine when the tag is in the header; this page moves the tag.
 
 ## Test
 
