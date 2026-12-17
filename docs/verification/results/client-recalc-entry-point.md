@@ -106,6 +106,8 @@ That `recalc` is never called at run time follows from it not being an entry poi
 
 ## Decision
 
+Settled since: on a Quote, a returned `recalc` was never called while `sublistChanged` fired on every sublist change ([client-recalc-not-called](client-recalc-not-called.md)).
+
 The `entryPoints` rule keeps reporting a returned `recalc` in a client script. Its source comment in `src/lib/inference.ts` now cites this page: verified that `recalc` is not a client entry point (a script returning only `recalc` is refused); that a returned `recalc` is never called at run time is not observed.
 
 ## Cleanup

@@ -1,10 +1,2 @@
 # Probes written for a deploy that has not run yet, one slug per line, sorted.
 # A results page comes with each probe's first run; delete its line then.
-https-get-headers-chunked
-https-get-headers-harmless
-https-get-headers-host-length
-https-request-headers-chunked
-https-request-headers-harmless
-https-request-headers-host-length
-server-promise-members
-server-promises-other-modules

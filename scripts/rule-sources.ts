@@ -114,7 +114,7 @@ const learning = () => skill("learning skill", "netsuite-suitescript-learning");
 export const RULES: Record<string, RuleInfo> = {
   entryPoints: {
     description:
-      "Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`)",
+      "Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`, never called: verified)",
     sources: [
       upgrade("upgrade skill", "references/script-type-changes.md"),
       help("entry point validation", "chapter_4527904430"),
@@ -160,7 +160,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noBlockedHttpsHeader: {
     description:
-      "No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; verified for `https.requestSuitelet`, other methods unverified; `JSESSIONID`, which Oracle lists, passed through)",
+      "No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; verified for `https.requestSuitelet`, `https.get` and `https.request`, `post`, `put`, `delete` and the other methods unverified; `JSESSIONID`, which Oracle lists, passed through)",
     sources: [help("N/https", "section_4418229131")],
   },
   noBlockedResponseHeader: {
@@ -564,7 +564,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noServerPromiseUnsupported: {
     description:
-      "No `.promise()` in a server script on a module other than `N/dataStore`, `N/email` and `N/record` (both verified to work, though Oracle does not list them), `N/http`, `N/https`, `N/llm`, `N/query`, `N/search` and `N/transaction`; `N/file` and `N/render` have no server promises",
+      "No `<module>.<function>.promise()` in a server script where the server has no such member (`file.load.promise`, `render.xmlToPdf.promise`): it throws a TypeError. Which functions have one is the server's own list (verified), not Oracle's: `N/record`, `N/email`, `N/action`, `N/dataset` and others work, `N/dataStore` has none; modules the list does not cover are not reported",
     sources: [
       help("Promises in SuiteScript 2.1 Server Scripts", "subsect_24165317531"),
     ],
@@ -766,7 +766,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireApiVersion: {
     description:
-      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified; a file with no tag is read as SuiteScript 1.0 and fails at run, verified)",
+      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified; a file with no tag is read as SuiteScript 1.0 and fails at run, and an invalid value is refused on upload and at script record creation, verified)",
     sources: [
       upgrade(),
       help("JSDoc tags", "bridgehead_4387808822"),
@@ -922,8 +922,12 @@ export const TIER_ZERO: Record<string, string[]> = {
 
 /** Rules whose behavior claims rest on a verification (a page in docs/verification/results), by rule name. */
 export const VERIFICATIONS: Record<string, string[]> = {
-  entryPoints: ["client-recalc-entry-point"],
-  noBlockedHttpsHeader: ["https-blocked-headers"],
+  entryPoints: ["client-recalc-entry-point", "client-recalc-not-called"],
+  noBlockedHttpsHeader: [
+    "https-blocked-headers",
+    "https-get-headers-harmless",
+    "https-request-headers-harmless",
+  ],
   noBlockedResponseHeader: [
     "suitelet-hsts-header",
     "suitelet-blocked-header-control",
@@ -968,6 +972,8 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "format-parse-timezone",
   ],
   noServerPromiseUnsupported: [
+    "server-promise-members",
+    "server-promises-other-modules",
     "server-promises",
     "server-promises-record",
     "server-promises-modules",
@@ -995,6 +1001,7 @@ export const VERIFICATIONS: Record<string, string[]> = {
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],
   requireApiVersion: [
+    "apiversion-invalid-value",
     "sdf-validate-tags",
     "apiversion-tag-in-library-body",
     "script-record-api-version",

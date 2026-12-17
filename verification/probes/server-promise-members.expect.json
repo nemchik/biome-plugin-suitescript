@@ -1,0 +1,141 @@
+{
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "failed": {
+    "N/commerce/webSite": "THROWS: MODULE_DOES_NOT_EXIST: Module does not exist: N/commerce/webSite.js",
+    "N/portlet": "THROWS: MODULE_DOES_NOT_EXIST: Module does not exist: N/portlet.js",
+    "N/task/accountMigration": "THROWS: MODULE_DOES_NOT_EXIST: Module does not exist: N/task/accountMigration.js"
+  },
+  "none": [
+    "N/auth",
+    "N/cache",
+    "N/certificateControl",
+    "N/commerce/recordView",
+    "N/commerce/webstore/order",
+    "N/commerce/webstore/shopper",
+    "N/compress",
+    "N/config",
+    "N/crypto",
+    "N/crypto/certificate",
+    "N/crypto/random",
+    "N/dataStore",
+    "N/datasetLink",
+    "N/encode",
+    "N/error",
+    "N/file",
+    "N/https/clientCertificate",
+    "N/keyControl",
+    "N/log",
+    "N/manufacturing/productionCharges",
+    "N/pgp",
+    "N/piremoval",
+    "N/plugin",
+    "N/redirect",
+    "N/render",
+    "N/runtime",
+    "N/sftp",
+    "N/sso",
+    "N/task",
+    "N/task/accounting/recognition",
+    "N/ui/dialog",
+    "N/ui/message",
+    "N/ui/serverWidget",
+    "N/url",
+    "N/util",
+    "N/workflow",
+    "N/xml"
+  ],
+  "withPromise": {
+    "N/action": ["execute", "find", "get"],
+    "N/commerce/promising": ["getAvailableDate"],
+    "N/currency": ["exchangeRate"],
+    "N/currentRecord": ["get"],
+    "N/dataset": ["describe", "list", "listPaged", "load"],
+    "N/documentCapture": [
+      "documentToStructure",
+      "documentToText",
+      "getRemainingConcurrency",
+      "getRemainingFreeUsage",
+      "parseResult"
+    ],
+    "N/email": ["send", "sendBulk", "sendCampaignEvent"],
+    "N/format": ["populatePhoneFormatCache"],
+    "N/format/i18n": ["populatePhoneFormatCache"],
+    "N/http": ["delete", "get", "post", "put", "request"],
+    "N/https": [
+      "delete",
+      "get",
+      "post",
+      "put",
+      "request",
+      "requestRestlet",
+      "requestSuiteTalkRest",
+      "requestSuitelet"
+    ],
+    "N/llm": [
+      "chat",
+      "chatStreamed",
+      "embed",
+      "evaluatePrompt",
+      "evaluatePromptStreamed",
+      "executePrompt",
+      "executePromptStreamed",
+      "generateText",
+      "generateTextStreamed",
+      "getRemainingConcurrency",
+      "getRemainingEmbedConcurrency",
+      "getRemainingFreeEmbedUsage",
+      "getRemainingFreeUsage",
+      "getRemainingUsage",
+      "reRank"
+    ],
+    "N/machineTranslation": ["translate"],
+    "N/query": [
+      "delete",
+      "listTables",
+      "load",
+      "runSuiteQL",
+      "runSuiteQLPaged"
+    ],
+    "N/record": [
+      "attach",
+      "copy",
+      "create",
+      "delete",
+      "detach",
+      "load",
+      "submitFields",
+      "transform"
+    ],
+    "N/recordContext": ["getContext"],
+    "N/search": [
+      "create",
+      "delete",
+      "duplicates",
+      "global",
+      "load",
+      "lookupFields"
+    ],
+    "N/suiteAppInfo": [
+      "isBundleInstalled",
+      "isSuiteAppInstalled",
+      "listBundlesContainingScripts",
+      "listInstalledBundles",
+      "listInstalledSuiteApps",
+      "listSuiteAppsContainingScripts"
+    ],
+    "N/transaction": ["void"],
+    "N/translation": ["get", "load"],
+    "N/workbook": [
+      "createPivotStorage",
+      "list",
+      "listPaged",
+      "load",
+      "loadPivotResults"
+    ]
+  }
+}

@@ -7,7 +7,7 @@
 
 # `noServerPromiseUnsupported`
 
-No `.promise()` in a server script on a module other than `N/dataStore`, `N/email` and `N/record` (both verified to work, though Oracle does not list them), `N/http`, `N/https`, `N/llm`, `N/query`, `N/search` and `N/transaction`; `N/file` and `N/render` have no server promises.
+No `<module>.<function>.promise()` in a server script where the server has no such member (`file.load.promise`, `render.xmlToPdf.promise`): it throws a TypeError. Which functions have one is the server's own list (verified), not Oracle's: `N/record`, `N/email`, `N/action`, `N/dataset` and others work, `N/dataStore` has none; modules the list does not cover are not reported.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -20,11 +20,13 @@ Flagged when this rule alone is enabled:
 await file.load.promise({ id: 1 });
 ```
 
-Reported as error: file.load.promise() throws in server scripts: SuiteScript 2.1 supports server-side promises only in N/dataStore, N/email, N/http, N/https, N/llm, N/query, N/record, N/search and N/transaction. Call file.load() instead. (`noServerPromiseUnsupported.js`, line 6).
+Reported as error: file.load.promise() throws a TypeError in server scripts: N/file has no promise members there. Call file.load() instead. (`noServerPromiseUnsupported.js`, line 6).
 
 ## Rule source
 
 - Tier 3: [Oracle help: Promises in SuiteScript 2.1 Server Scripts](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_24165317531.html)
+- Verified: [server-promise-members](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members.md)
+- Verified: [server-promises-other-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promises-other-modules.md)
 - Verified: [server-promises](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promises.md)
 - Verified: [server-promises-record](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promises-record.md)
 - Verified: [server-promises-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promises-modules.md)

@@ -195,11 +195,11 @@ Through `https.requestSuitelet`, seven of the eight headers behave as Oracle say
 
 `JSESSIONID` is the exception: our value `bps8-jsessionid` arrived at the target unchanged. For `https.requestSuitelet` Oracle's list is wrong about this header (C-048). Whether the value has any effect on the target's session was not tested; it was passed through, not discarded.
 
-Part B could not test `https.get` or `https.request`: the sandbox refuses the "available without login" deployment before the script runs, so there was no echo to call. Those methods may take another path (an external URL, through the public edge) and are untested.
+Part B could not test `https.get` or `https.request`: the sandbox refuses the "available without login" deployment before the script runs, so there was no echo to call. Settled since by runner probes against a public echo service: `https.get` and `https.request` (method GET) behave the same, `JSESSIONID` passing and the other seven discarded ([https-get-headers-harmless](https-get-headers-harmless.md), [https-get-headers-host-length](https-get-headers-host-length.md), [https-get-headers-chunked](https-get-headers-chunked.md), [https-request-headers-harmless](https-request-headers-harmless.md), [https-request-headers-host-length](https-request-headers-host-length.md), [https-request-headers-chunked](https-request-headers-chunked.md)). `https.post`, `https.put`, `https.delete` and the other methods are untested.
 
 ## Decision
 
-- `noBlockedHttpsHeader` stays `error` for the other seven headers. The maintainer decided to drop `JSESSIONID` from the rule: it is no longer reported (a test fixture checks that). The source comment cites this page: verified discarded for the seven through `https.requestSuitelet`, `JSESSIONID` passed through there (C-048), other methods untested.
+- `noBlockedHttpsHeader` stays `error` for the other seven headers. The maintainer decided to drop `JSESSIONID` from the rule: it is no longer reported (a test fixture checks that). The source comment cites this page: verified discarded for the seven through `https.requestSuitelet`, `JSESSIONID` passed through there (C-048). Later, the `https.get` and `https.request` pages above extended both to those methods.
 - C-048 records the `JSESSIONID` result, verified for `https.requestSuitelet`.
-- The README marks the other methods as unverified.
-- `automation.md` lessons 27 and 28 record why the external half could not run.
+- The README marks the other methods as unverified (since: verified for `https.requestSuitelet`, `https.get` and `https.request`; `https.post`, `https.put`, `https.delete` and the rest unverified).
+- `automation.md` lessons 27 and 28 record why the external half could not run here, and lesson 28 how a public echo service then served as the target.

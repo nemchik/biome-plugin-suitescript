@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { SERVER_PROMISE_MEMBERS } from "../src/lib/server-promise-members.ts";
 import { CASES } from "./cases.ts";
 import { count, lint, rule } from "./helpers.ts";
 
@@ -56,18 +58,55 @@ test("noStackInResponse says a caught error written as a string carries its stac
   );
 });
 
-test("noServerPromiseUnsupported leaves N/record and N/email promises alone and names the modules that work", () => {
+test("noServerPromiseUnsupported reports only a .promise the server does not have", () => {
   const out = lint(
     rule("noServerPromiseUnsupported"),
     "noServerPromiseUnsupported.js",
   );
-  assert.doesNotMatch(out, /record\.load\.promise\(\) throws/);
-  assert.doesNotMatch(out, /email\.send\.promise\(\)/);
+  for (const callee of [
+    "record.load",
+    "email.send",
+    "https.get",
+    "action.find",
+    "dataset.load",
+    "currency.exchangeRate",
+    "portlet.resize",
+  ]) {
+    assert.doesNotMatch(out, new RegExp(`${callee}\\.promise\\(\\) throws`));
+  }
   assert.match(
     out,
-    /file\.load\.promise\(\) throws in server scripts: .*N\/email, N\/http, .*N\/query, N\/record, N\/search/,
+    /file\.load\.promise\(\) throws a TypeError in server scripts: N\/file has no promise members there\. Call file\.load\(\) instead\./,
   );
-  assert.match(out, /render\.xmlToPdf\.promise\(\) throws in server scripts/);
+  assert.match(out, /render\.xmlToPdf\.promise\(\) throws a TypeError/);
+  assert.match(
+    out,
+    /runtime\.getCurrentUser\.promise\(\) throws a TypeError in server scripts: N\/runtime has no promise members/,
+  );
+  assert.match(
+    out,
+    /https\.createSecretKey\.promise\(\) throws a TypeError in server scripts: N\/https has \.promise only on delete, get, post, put, request, requestRestlet, requestSuiteTalkRest, requestSuitelet there/,
+  );
+});
+
+test("noServerPromiseUnsupported's list matches the server-promise-members probe's expected output", () => {
+  const expected = JSON.parse(
+    readFileSync(
+      new URL(
+        "../verification/probes/server-promise-members.expect.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ) as { none: string[]; withPromise: Record<string, string[]> };
+  const fromProbe: Record<string, string[]> = { ...expected.withPromise };
+  for (const module of expected.none) fromProbe[module] = [];
+  assert.deepEqual(
+    Object.fromEntries(
+      Object.entries(SERVER_PROMISE_MEMBERS).map(([m, f]) => [m, [...f]]),
+    ),
+    fromProbe,
+  );
 });
 
 test("noSubrecordCommit names the standard-mode record whose subrecord lacks the method", () => {

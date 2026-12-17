@@ -39,11 +39,12 @@ function missingRequired(type: ScriptType, names: string[]): string[] {
 // gotchas: "The `recalc` event type was **renamed** to `sublistChanged`; the function
 // name in the return object must use the new name". SKILL.md: "`recalc(type)` |
 // `sublistChanged(context)` | ... **renamed**". A returned `recalc` is never called,
-// so the handler silently stops running. Verified in part (2026.2,
-// docs/verification/results/client-recalc-entry-point.md): NetSuite does not count
+// so the handler silently stops running. Verified (2026.2): NetSuite does not count
 // `recalc` as a client entry point (a 2.1 client script returning only `recalc` is
-// refused, "must implement one script type function"); that it is never called at run
-// time was not observed.
+// refused, "must implement one script type function":
+// docs/verification/results/client-recalc-entry-point.md), and a returned `recalc` was
+// never called on a Quote whose item sublist changed its total, while `sublistChanged`
+// fired each time (docs/verification/results/client-recalc-not-called.md).
 const RENAMED_ENTRY_POINTS: Record<string, Record<string, string>> = {
   ClientScript: { recalc: "sublistChanged" },
 };
