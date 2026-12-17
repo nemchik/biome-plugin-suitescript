@@ -976,3 +976,133 @@ test("server-locale-timezone sets the time zone preferences beside the Date and 
   );
   assert.doesNotMatch(JSON.stringify(result), /4242/);
 });
+
+test("search-createcolumn-string compares bare-string columns with options-object columns and returns no field value", () => {
+  // #192 batch 4: whether search.createColumn takes a bare field id is what
+  // the probe asks, so this stub accepts both forms and fails the formula
+  // column at run time, to check the probe's reporting, not to claim either.
+  const rows = [
+    { email: "a@example.com", entityid: "Acme Corp", internalid: "101" },
+    { email: "b@example.com", entityid: "Bolt Ltd", internalid: "102" },
+  ];
+  const column = (name: string, join?: string) => ({
+    join,
+    name,
+    sort: "NONE",
+    toJSON: () => ({ join, name }),
+  });
+  const searchModule = {
+    create: ({ columns }: { columns: { name: string }[] }) => ({
+      run: () => ({
+        getRange: () => {
+          if (columns.some((c) => c.name === "formulatext")) {
+            throw nsError("INVALID_SRCH_COL", "formula missing");
+          }
+          return rows.map((row) => ({
+            getValue: (c: { name: keyof typeof row }) => row[c.name],
+          }));
+        },
+      }),
+    }),
+    createColumn: (options: unknown, join?: string) =>
+      typeof options === "string"
+        ? column(options, join)
+        : column(
+            (options as { name: string }).name,
+            (options as { join?: string }).join,
+          ),
+    Sort: { ASC: "ASC" },
+  };
+  const result = runProbe("search-createcolumn-string", {
+    "N/search": searchModule,
+  });
+  assert.deepEqual(result["createColumn('entityid')"], {
+    "JSON matches options form": true,
+    join: "undefined",
+    name: "entityid",
+    type: "object",
+  });
+  assert.equal(result["createColumn('email', 'salesrep') join"], "salesrep");
+  assert.deepEqual(result["search: string columns vs options columns"], {
+    "row counts": [2, 2],
+    "values equal": true,
+  });
+  assert.match(
+    String(result["search: createColumn('formulatext')"]),
+    /^THROWS: INVALID_SRCH_COL/,
+  );
+  assert.doesNotMatch(JSON.stringify(result), /Acme|example\.com|10[12]/);
+});
+
+test("format-parse-timezone parses one formatted instant with and without a time zone and sets the results beside the locale rendering", () => {
+  // #192 batch 4: what format.parse returns for a time zone is what the probe
+  // asks, so this stub shifts by a made-up offset per zone to check the
+  // probe's arithmetic and reporting, not to claim a shift.
+  const noon = Date.UTC(2012, 11, 21, 12);
+  const offsets: Record<string, number> = { "America/New_York": -5 };
+  const parsed: Record<string, unknown>[] = [];
+  const formatModule = {
+    format: ({ value, timezone }: { value: Date; timezone?: string }) =>
+      `${timezone ?? "user"} ${value.getTime()}`,
+    parse: (options: { timezone?: string; type: string; value: string }) => {
+      parsed.push(options);
+      if (options.type === "datetimetz" && !options.timezone) {
+        return options.value;
+      }
+      const hours = offsets[options.timezone ?? ""] ?? 0;
+      return new Date(noon - hours * 3600000);
+    },
+    Timezone: {
+      AMERICA_LOS_ANGELES: "America/Los_Angeles",
+      AMERICA_NEW_YORK: "America/New_York",
+    },
+    Type: { DATETIME: "datetime", DATETIMETZ: "datetimetz" },
+  };
+  const result = runProbe("format-parse-timezone", {
+    "N/format": formatModule,
+    "N/runtime": {
+      getCurrentUser: () => ({
+        getPreference: () => "America/New_York",
+        id: 4242,
+      }),
+    },
+  });
+  assert.equal(result.input, `America/New_York ${noon}`);
+  assert.ok(parsed.every((options) => options.value === result.input));
+  const ny = result["parse DATETIME, timezone AMERICA_NEW_YORK"] as Result;
+  assert.equal(ny["hours after 12:00 UTC"], 5);
+  assert.equal(ny.toISOString, "2012-12-21T17:00:00.000Z");
+  assert.equal(
+    ny["format.format, same timezone"],
+    `America/New_York ${noon + 5 * 3600000}`,
+  );
+  assert.equal(typeof ny["toLocaleString()"], "string");
+  const plain = result["parse DATETIME, no timezone"] as Result;
+  assert.equal(plain["hours after 12:00 UTC"], 0);
+  assert.deepEqual(result["parse DATETIMETZ, no timezone"], {
+    "returned the input": true,
+    "returned type": "string",
+  });
+  assert.equal(result["runtime user preference TIMEZONE"], "America/New_York");
+  assert.doesNotMatch(JSON.stringify(result), /4242/);
+});
+
+test("record-type-members reports record.Type.SCRIPT and every record.Type member with its value", () => {
+  // #192 batch 4: whether record.Type.SCRIPT exists is what the probe asks,
+  // so the stubs give one of each outcome.
+  const present = runProbe("record-type-members", {
+    "N/record": { Type: { CUSTOMER: "customer", SCRIPT: "script" } },
+  });
+  assert.equal(present["typeof record.Type.SCRIPT"], "string");
+  assert.equal(present["record.Type.SCRIPT"], "script");
+  assert.equal(present["record.Type member count"], 2);
+  assert.equal(
+    JSON.stringify(present["record.Type"]),
+    '{"CUSTOMER":"customer","SCRIPT":"script"}',
+  );
+  const absent = runProbe("record-type-members", {
+    "N/record": { Type: { CUSTOMER: "customer" } },
+  });
+  assert.equal(absent["typeof record.Type.SCRIPT"], "undefined");
+  assert.equal(absent["record.Type.SCRIPT"], "undefined");
+});
