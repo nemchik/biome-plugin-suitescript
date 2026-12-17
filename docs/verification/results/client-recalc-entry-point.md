@@ -3,7 +3,7 @@
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
 - **Date:** 2026-12-17
-- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: three client script objects (deployed to Journal Entry, status Testing) deployed one at a time with SuiteCloud `project:deploy` in a throwaway SDF project. The planned run in the browser was not done (see Results). Everything was deleted afterwards
+- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: three client script objects (deployed to Journal Entry, status Testing) deployed one at a time with SuiteCloud `project:deploy` in a throwaway SDF project. The planned run in the browser was not done (see Results). Everything was deleted afterwards (see Cleanup)
 - **Script type:** ClientScript
 - **Contradictions settled:** none
 - **Issue:** [#216](https://github.com/nemchik/biome-plugin-suitescript/issues/216)
@@ -107,3 +107,9 @@ That `recalc` is never called at run time follows from it not being an entry poi
 ## Decision
 
 The `entryPoints` rule keeps reporting a returned `recalc` in a client script. Its source comment in `src/lib/inference.ts` now cites this page: verified that `recalc` is not a client entry point (a script returning only `recalc` is refused); that a returned `recalc` is never called at run time is not observed.
+
+## Cleanup
+
+Created: the client scripts `customscript_bps8_sublistchanged` and `customscript_bps8_recalc` on Journal Entry, with their deployments `customdeploy_bps8_sublistchanged` and `customdeploy_bps8_recalc` (status Testing); `customscript_bps8_recalc_only` was refused, so it has no record, but its file was uploaded. Files: `bps8_sublistchanged.js`, `bps8_recalc.js` and `bps8_recalc_only.js` in `/SuiteScripts/probe192h/`. No journal entry was opened or saved.
+
+Removed: the deployments were deleted with `N/record`, then the script records, then the files and the `probe192h` folder. SuiteQL then counted what was left with the batch's names: scripts `customscript_bps8%`, deployments `customdeploy_bps8%`, custom record types `customrecord_bps8%`, files `bps8%` and folders `probe192h%`. Each count was 0 (re-run 2026-12-17). The account preference "Execute SuiteScript 2.0 Server Scripts as 2.1" was confirmed unchecked.

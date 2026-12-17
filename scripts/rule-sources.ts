@@ -35,8 +35,10 @@ const SKILLS =
   "https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/";
 const HELP = "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/";
 /** The type definitions repository at the commit #224 compared against (its master then), so every link is a permalink. */
-const TYPINGS_COMMIT =
-  "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/";
+const TYPINGS_REPO =
+  "https://github.com/headintheclouddev/typings-suitescript-2.1";
+const TYPINGS_SHA = "47f906986ddf44e251ca91c10fdddeb88bb54a57";
+const TYPINGS_COMMIT = `${TYPINGS_REPO}/blob/${TYPINGS_SHA}/`;
 const TYPINGS = `${TYPINGS_COMMIT}N/`;
 export const BIOME = "https://biomejs.dev/linter/rules/";
 /** Where the generated page for each rule lives (absolute: the README is published to npm, docs/ is not). */
@@ -99,7 +101,7 @@ const typingsResult = (page: string): Source => ({
 const typingsDirectory = (): Source => ({
   label: "headintheclouddev `N/*`",
   tier: 2,
-  url: "https://github.com/headintheclouddev/typings-suitescript-2.1/tree/47f906986ddf44e251ca91c10fdddeb88bb54a57/N",
+  url: `${TYPINGS_REPO}/tree/${TYPINGS_SHA}/N`,
 });
 const owasp = (label = "OWASP skill", path = "SKILL.md") =>
   skill(label, "netsuite-owasp-secure-coding", path);
@@ -226,14 +228,14 @@ export const RULES: Record<string, RuleInfo> = {
       ),
       upgrade("upgrade skill (error handling, key changes)"),
       {
-        label: "headintheclouddev `N/error` (commit 47f9069)",
+        label: `headintheclouddev \`N/error\` (commit ${TYPINGS_SHA.slice(0, 7)})`,
         tier: 2,
-        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/error.d.ts#L16-L22",
+        url: `${TYPINGS_COMMIT}N/error.d.ts#L16-L22`,
       },
       {
         label: "headintheclouddev verification: SuiteScriptError shape",
         tier: 2,
-        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/error-suitescripterror-shape.md",
+        url: `${TYPINGS_RESULTS}error-suitescripterror-shape.md`,
       },
     ],
   },
@@ -415,7 +417,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noModuleScopeApiCalls: {
     description:
-      "No `N/` API call that costs governance units while the `define` callback runs (it fails there); call it from an entry point",
+      "No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet; other calls and script types unverified); call it from an entry point",
     sources: [
       safe(),
       help("SuiteScript 2.1 API Governance", "section_157072844224"),
@@ -795,14 +797,14 @@ export const RULES: Record<string, RuleInfo> = {
       "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged; it blocks the save or the change, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified)",
     sources: [
       {
-        label: "headintheclouddev `N/types` (commit 47f9069)",
+        label: `headintheclouddev \`N/types\` (commit ${TYPINGS_SHA.slice(0, 7)})`,
         tier: 2,
-        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/types.d.ts#L151-L160",
+        url: `${TYPINGS_COMMIT}N/types.d.ts#L151-L160`,
       },
       {
         label: "headintheclouddev verification: async entry points",
         tier: 2,
-        url: "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/async-entry-points.md",
+        url: `${TYPINGS_RESULTS}async-entry-points.md`,
       },
       help("saveRecord", "section_4410693749"),
       help("validateField", "section_4410693152"),
@@ -1018,6 +1020,14 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "missing-scripttype-tag",
   ],
   requireServerWidgetOptions: ["serverwidget-options"],
+};
+
+/**
+ * Verifications that ran but did not confirm a rule's claim, by rule name. The rule page links
+ * them; the README's Verified column does not, since the claim still rests on its source.
+ */
+export const UNCONFIRMED: Record<string, string[]> = {
+  requireOrderByForPagedSuiteQL: ["suiteql-paged-order-by"],
 };
 
 /** Descriptions and Biome documentation slugs for the native rules in `NATIVE_RULES`. */

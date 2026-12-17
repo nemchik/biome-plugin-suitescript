@@ -1,7 +1,7 @@
 /**
  * Does `record.Type.SCRIPT` exist at run time, and which `record.Type`
- * members exist that the type definitions lack? A legacy codebase dry run
- * (#237) met `noInvalidEnumMember` on `record.Type.SCRIPT`, which the type
+ * members exist that the type definitions lack? `noInvalidEnumMember`
+ * reports `record.Type.SCRIPT`, which the type
  * definitions (@hitc/netsuite-types 2026.2.11, N/record.d.ts, 330 members in
  * `enum Type`) do not list; they list the script types' own members
  * (`CLIENT_SCRIPT`, `SCHEDULED_SCRIPT` and the like) only.

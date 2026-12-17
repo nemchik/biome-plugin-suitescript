@@ -2,7 +2,7 @@
  * Does `search.createColumn` accept a bare field id (`createColumn('entityid')`)
  * in place of its options object, and does a search built from such columns
  * return what the options form returns? `noPositionalOptions` reports the
- * string form as `error`; a legacy codebase dry run (#237) met it.
+ * string form as `error`.
  *
  * What the sources say (read in full, 2026-12-16):
  * - Oracle help, search.createColumn(options) (section_4345776927): "The

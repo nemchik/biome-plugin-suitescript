@@ -10,7 +10,7 @@
 - **Issue:** [#237](https://github.com/nemchik/biome-plugin-suitescript/issues/237), [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
 - **Type definitions repo:** [search-create-columns-shape](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/search-create-columns-shape.md): string columns in `search.create` become Column objects (2026.2); it did not test `createColumn` with a string
 
-A legacy codebase dry run (#237) met `noPositionalOptions` on `search.createColumn('fieldid')`, reported as `error`. No Oracle source documents the string form for `createColumn`; the upgrade skill says SuiteScript 2.1 uses options objects and that "positional parameters don't work" (C-044). The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0 with "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; the probe is tagged 2.1.
+`noPositionalOptions` reports `search.createColumn('fieldid')` as `error`. No Oracle source documents the string form for `createColumn`; the upgrade skill says SuiteScript 2.1 uses options objects and that "positional parameters don't work" (C-044). The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0 with "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; the probe is tagged 2.1.
 
 ## Test
 
@@ -19,7 +19,7 @@ A legacy codebase dry run (#237) met `noPositionalOptions` on `search.createColu
  * Does `search.createColumn` accept a bare field id (`createColumn('entityid')`)
  * in place of its options object, and does a search built from such columns
  * return what the options form returns? `noPositionalOptions` reports the
- * string form as `error`; a legacy codebase dry run (#237) met it.
+ * string form as `error`.
  *
  * What the sources say (read in full, 2026-12-16):
  * - Oracle help, search.createColumn(options) (section_4345776927): "The

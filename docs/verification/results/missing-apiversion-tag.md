@@ -3,7 +3,7 @@
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
 - **Date:** 2026-12-17
-- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: SuiteCloud `project:deploy` of a throwaway SDF project, one Suitelet object at a time (status Testing), each created record read with SuiteQL (`script.scripttype`, `script.apiversion`) and its deployment opened in the browser; the same files uploaded through the File Cabinet's New File page into a separate folder, then Customization > Scripting > Scripts > New > Create Script Record. Everything was deleted afterwards
+- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: SuiteCloud `project:deploy` of a throwaway SDF project, one Suitelet object at a time (status Testing), each created record read with SuiteQL (`script.scripttype`, `script.apiversion`) and its deployment opened in the browser; the same files uploaded through the File Cabinet's New File page into a separate folder, then Customization > Scripting > Scripts > New > Create Script Record. Everything was deleted afterwards (see Cleanup)
 - **Script type:** Suitelet
 - **Contradictions settled:** none
 - **Issue:** [#209](https://github.com/nemchik/biome-plugin-suitescript/issues/209)
@@ -153,3 +153,9 @@ So the file is still broken, as the upgrade skill's "Critical" implies, but the 
 ## Decision
 
 `requireApiVersion` stays `error` in `recommended`. Its source comment now cites this page and corrects the reason: a missing tag makes the file a SuiteScript 1.0 script whose `define` fails at run, not an upload error (Oracle's FAILED_TO_VALIDATE_SCRIPT_FILE was not raised). The message does not mention the upload, so it is unchanged. The README drops the "unverified" mark for the missing tag.
+
+## Cleanup
+
+Created by SDF: the Suitelets `customscript_bps8_t_both`, `customscript_bps8_t_noapi_es5_df` and `customscript_bps8_t_none_df`, with their deployments `customdeploy_bps8_t_both`, `customdeploy_bps8_t_noapi_es5_df` and `customdeploy_bps8_t_none_df` (status Testing); the objects that failed created no record. Their script files (`bps8_t_*.js`) in `/SuiteScripts/probe192h/`. Created in the UI: copies of the files uploaded into `/SuiteScripts/probe192h-ui/`; Create Script Record stopped at the 1.0 script type list or the error, so no script record was saved from the UI.
+
+Removed: the deployments were deleted with `N/record`, then the script records, then the files and both folders. SuiteQL then counted what was left with the batch's names: scripts `customscript_bps8%`, deployments `customdeploy_bps8%`, custom record types `customrecord_bps8%`, files `bps8%` and folders `probe192h%`. Each count was 0 (re-run 2026-12-17). The account preference "Execute SuiteScript 2.0 Server Scripts as 2.1" was confirmed unchecked.

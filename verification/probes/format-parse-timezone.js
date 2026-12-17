@@ -1,7 +1,7 @@
 /**
  * What `Date` does `format.parse` return for a date-time string with a
- * `timezone`, and how does that `Date` render? A legacy codebase dry run
- * (#237) met `noServerLocaleDateString` on a `toLocaleDateString()` of a
+ * `timezone`, and how does that `Date` render? `noServerLocaleDateString`
+ * reports a `toLocaleDateString()` of a
  * `format.parse` result that named a time zone; if the parse already shifts
  * the instant, rendering it in the server's zone might be what the author
  * meant.

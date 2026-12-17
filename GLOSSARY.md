@@ -68,6 +68,10 @@ _Avoid_: Write probe, mutating probe
 The custom record type and File Cabinet folder the verification package gives writing probes to write into. The host deletes what a run created there when the probe ends, and `cleanup` empties it. Every writing probe's execution role holds FULL on both.
 _Avoid_: Sandbox (the sandbox is the whole NetSuite account)
 
+**Hand check**:
+A verification an agent runs by hand in the sandbox, not through the runner, for a claim a probe cannot settle: an SDF deploy of a disposable project, creating and deleting records and script records, or toggling an account preference and restoring it. It needs the maintainer's authorization in that session, never touches production, and its results page records what it created or changed and how that was removed or restored (ADR 0015).
+_Avoid_: Manual test, snippet (a snippet is pasted by the user and run by hand)
+
 **Verification package**:
 The separate npm package, `suitescript-verify`, that holds the runner, its CLI and its guardrails so any project can run probes in a sandbox.
 _Avoid_: Harness, verification tool

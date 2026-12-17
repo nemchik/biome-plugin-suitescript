@@ -80,7 +80,7 @@ Presets, which a rule's author may override with a recorded reason:
 - A rule that enforces only a style (a naming or logging convention) goes in `all`, whatever its tier, because a consumer of `recommended` cannot drop it.
 - Tier 4 conventions go in `all`.
 - Tier 5 rules are opt-in (in no preset) unless they would fail at runtime or on upload.
-- A rule that guesses (a heuristic that can misfire) is in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)), not `recommended` and not `all`. This holds whatever its level.
+- A rule that guesses (a heuristic whose reported claim may itself be false for the code it flags) is in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)), not `recommended` and not `all`. This holds whatever its level.
 
 ## Native Biome rules
 
@@ -88,7 +88,7 @@ When Biome already ships a rule for what an Oracle source asks, do not reimpleme
 
 ## Low-confidence rules
 
-A rule whose source is clear but whose detection guesses (it reads names, sees only literals, or cannot tell intent) may still be written. Put it in no preset, mark it opt-in in the README rules table, and give the reason there. Do not write a rule when its sources contradict themselves or when it needs information a static AST cannot provide.
+A rule whose source is clear but whose detection guesses (its reported claim may be false for the code it flags, because it reads names, sees only literals, or cannot tell what the code does) may still be written. A rule whose claim is always true but whose consequence depends on intent, such as `noErrorInstanceof`, does not guess. Put it in no preset, mark it opt-in in the README rules table, and give the reason there. Do not write a rule when its sources contradict themselves or when it needs information a static AST cannot provide.
 
 ## Generic JavaScript rules
 

@@ -9,15 +9,15 @@
 - **Contradictions settled:** none (adds to C-028)
 - **Issue:** [#237](https://github.com/nemchik/biome-plugin-suitescript/issues/237), [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
 
-A legacy codebase dry run (#237) met `noServerLocaleDateString` on `toLocaleDateString()` of a `Date` returned by `format.parse` with a `timezone`. If the parse shifted the instant into the named zone, rendering it in the server's zone might give the intended text. The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0 with "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; the probe is tagged 2.1.
+`noServerLocaleDateString` reports `toLocaleDateString()` of a `Date` returned by `format.parse` with a `timezone`. If the parse shifted the instant into the named zone, rendering it in the server's zone might give the intended text. The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0 with "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; the probe is tagged 2.1.
 
 ## Test
 
 ```js
 /**
  * What `Date` does `format.parse` return for a date-time string with a
- * `timezone`, and how does that `Date` render? A legacy codebase dry run
- * (#237) met `noServerLocaleDateString` on a `toLocaleDateString()` of a
+ * `timezone`, and how does that `Date` render? `noServerLocaleDateString`
+ * reports a `toLocaleDateString()` of a
  * `format.parse` result that named a time zone; if the parse already shifts
  * the instant, rendering it in the server's zone might be what the author
  * meant.
