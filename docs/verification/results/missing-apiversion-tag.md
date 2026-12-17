@@ -148,7 +148,7 @@ UI:
 
 A 2.1-style entry file with no `@NApiVersion` is read as a SuiteScript 1.0 script on every path. The File Cabinet does not raise Oracle's FAILED_TO_VALIDATE_SCRIPT_FILE on upload, for 2.1 syntax or ECMAScript 5: Oracle's claim did not hold in this account. Create Script Record treats the file as 1.0, and SDF asks for the 1.0 `defaultfunction`. Given one, SDF creates a 1.0 script record, and the script then fails at its first run, because SuiteScript 1.0 has no `define`.
 
-So the file is still broken, as the upgrade skill's "Critical" implies, but the failure is not an upload error: the file becomes a 1.0 script that cannot run (and that SuiteScript 1.0's sunset in 2028.2 would retire anyway).
+So the file is still broken, as the upgrade skill's "Critical" implies, but the failure is not an upload error: the file becomes a 1.0 script that cannot run (and that SuiteScript 1.0's sunset in 2028.2 would retire anyway). An invalid value (`3.0`) is different: it is refused on upload and at script record creation, as Oracle says ([apiversion-invalid-value](apiversion-invalid-value.md)).
 
 ## Decision
 

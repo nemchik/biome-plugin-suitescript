@@ -114,7 +114,7 @@ const learning = () => skill("learning skill", "netsuite-suitescript-learning");
 export const RULES: Record<string, RuleInfo> = {
   entryPoints: {
     description:
-      "Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`)",
+      "Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`, never called: verified)",
     sources: [
       upgrade("upgrade skill", "references/script-type-changes.md"),
       help("entry point validation", "chapter_4527904430"),
@@ -766,7 +766,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireApiVersion: {
     description:
-      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified; a file with no tag is read as SuiteScript 1.0 and fails at run, verified)",
+      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified; a file with no tag is read as SuiteScript 1.0 and fails at run, and an invalid value is refused on upload and at script record creation, verified)",
     sources: [
       upgrade(),
       help("JSDoc tags", "bridgehead_4387808822"),
@@ -922,7 +922,7 @@ export const TIER_ZERO: Record<string, string[]> = {
 
 /** Rules whose behavior claims rest on a verification (a page in docs/verification/results), by rule name. */
 export const VERIFICATIONS: Record<string, string[]> = {
-  entryPoints: ["client-recalc-entry-point"],
+  entryPoints: ["client-recalc-entry-point", "client-recalc-not-called"],
   noBlockedHttpsHeader: [
     "https-blocked-headers",
     "https-get-headers-harmless",
@@ -1001,6 +1001,7 @@ export const VERIFICATIONS: Record<string, string[]> = {
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],
   requireApiVersion: [
+    "apiversion-invalid-value",
     "sdf-validate-tags",
     "apiversion-tag-in-library-body",
     "script-record-api-version",
