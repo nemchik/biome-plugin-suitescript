@@ -564,7 +564,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noServerPromiseUnsupported: {
     description:
-      "No `.promise()` in a server script on a module other than `N/dataStore`, `N/email` and `N/record` (both verified to work, though Oracle does not list them), `N/http`, `N/https`, `N/llm`, `N/query`, `N/search` and `N/transaction`; `N/file` and `N/render` have no server promises",
+      "No `<module>.<function>.promise()` in a server script where the server has no such member (`file.load.promise`, `render.xmlToPdf.promise`): it throws a TypeError. Which functions have one is the server's own list (verified), not Oracle's: `N/record`, `N/email`, `N/action`, `N/dataset` and others work, `N/dataStore` has none; modules the list does not cover are not reported",
     sources: [
       help("Promises in SuiteScript 2.1 Server Scripts", "subsect_24165317531"),
     ],
@@ -972,6 +972,8 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "format-parse-timezone",
   ],
   noServerPromiseUnsupported: [
+    "server-promise-members",
+    "server-promises-other-modules",
     "server-promises",
     "server-promises-record",
     "server-promises-modules",
