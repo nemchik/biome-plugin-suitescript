@@ -7,7 +7,7 @@
 
 # `noWeakOriginCheck`
 
-No `includes`/`indexOf` or unanchored regex check of a `message` event's `origin`.
+No `message` listener that reads the event without checking its `origin`, and no `includes`/`indexOf`, unanchored or loose regex check of that `origin`.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -26,5 +26,6 @@ Reported as error: A substring check accepts https://evil-company.com: compare t
 
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
 - Tier 1: [OWASP skill: client-side](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/09-client-side-security.md)
+- Tier 1: [OWASP skill: quick reference](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/quick-reference.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noWeakOriginCheck"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

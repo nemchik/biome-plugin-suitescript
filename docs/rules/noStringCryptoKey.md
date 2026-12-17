@@ -7,7 +7,7 @@
 
 # `noStringCryptoKey`
 
-No string `key` for `crypto.createCipher`, `createDecipher` or `createHmac`; use a `SecretKey`.
+No string `key` (a literal, `encode.convert()` or a `+` with a string) for `crypto.createCipher`, `createDecipher` or `createHmac`; use a `SecretKey`.
 
 - **Severity:** error
 - **Presets:** recommended, all

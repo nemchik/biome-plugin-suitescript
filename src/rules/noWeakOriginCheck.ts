@@ -25,15 +25,43 @@ import { descendants, functionName, isFunction } from "../lib/script-side.ts";
 // matches exactly the allowed origins" or an exact match. quick-reference.md lists
 // "P06 | Unanchored regex for origin validation | High | Anchor with `^https://` and
 // `$` end boundary." High is `error` under ADR 0013 (docs/rule-priority.md, "Severity
-// and presets"), so it is in `recommended`. The rule does not guess: it reads only
-// the `origin` of a `message` handler's event (an `addEventListener('message', ...)`
-// callback or an `onmessage` handler), so `location.origin` and other origins are
-// left alone. It reports `includes` and `indexOf` on that origin, and a regex
-// literal (directly or through a `const`) that does not anchor every alternative
-// with `^` and `$`. This is a recommendation; there is no platform claim to verify.
+// and presets"), so it is in `recommended`.
+//
+// No check at all is the weakest check, so this rule reports it too: quick-reference.md
+// lists "P05 | No origin check on postMessage listeners | High | Validate `e.origin`
+// with anchored regex or exact match.", and its 4d "postMessage Origin Validation",
+// references/09 ("BAD: No origin check - accepts messages from any source") and
+// OSCP-038 ("BAD: No origin check on message listener") show a listener that reads
+// `e.data` and never `e.origin`. High, so `error` in `recommended` like the rest of
+// the rule: a new rule would have the same scope, source and level.
+//
+// A loose regex is P06's other half: "Anchor with `^https://` and `$` end boundary",
+// and the quick reference's GOOD "anchored regex with protocol" is
+// `/^https:\/\/[a-z0-9\-]+\.netsuite\.com$/`, every dot escaped and the subdomain a
+// character class. An anchored pattern that is not tied to `https:`, or that has an
+// unescaped `.` (`^https://.*`, `^https://app.company.com$`, which accepts
+// `https://app-company.com`), lets another host through the same way.
+//
+// The rule does not guess: it reads only the `origin` of a `message` handler's event
+// (an `addEventListener('message', ...)` callback or an `onmessage` handler), so
+// `location.origin` and other origins are left alone. It reports `includes` and
+// `indexOf` on that origin; a regex literal (directly or through a `const`) that does
+// not anchor every alternative with `^` and `$`, or is loose as above; and a handler
+// (inline, a function declaration or a `const` bound to one) whose event is only
+// ever read for other properties (`event.data`, `({ data })`). Reading `origin`,
+// comparing `source` with ===, or any other use of the event (passed to a function,
+// copied, destructured into a variable or with a rest element) counts as a check,
+// since it may happen there; a handler that reads no event is left alone. This is a
+// recommendation; there is no platform claim to verify.
 export const noWeakOriginCheck = defineRule({
-  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  query: ast("JS_CALL_EXPRESSION", "JS_ASSIGNMENT_EXPRESSION", {
+    semantic: true,
+  }),
   run(node, { model }) {
+    const handler = handlerOf(node);
+    if (handler && readsDataButNotOrigin(handler, model))
+      registerDiagnostic(handler, "error", UNCHECKED);
+    if (node.kind !== "JS_CALL_EXPRESSION") return;
     const callee = node.callee;
     if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return;
     const [object, member] = callee.children();
@@ -44,17 +72,23 @@ export const noWeakOriginCheck = defineRule({
       if (isMessageOrigin(object, model))
         registerDiagnostic(node, "error", SUBSTRING);
     } else if (member.text === "match" || member.text === "search") {
-      if (isMessageOrigin(object, model) && isUnanchored(first, model))
-        registerDiagnostic(node, "error", UNANCHORED);
+      const weak =
+        isMessageOrigin(object, model) && regexWeakness(first, model);
+      if (weak) registerDiagnostic(node, "error", weak);
     } else if (member.text === "test") {
-      if (isMessageOrigin(first, model) && isUnanchored(object, model))
-        registerDiagnostic(node, "error", UNANCHORED);
+      const weak =
+        isMessageOrigin(first, model) && regexWeakness(object, model);
+      if (weak) registerDiagnostic(node, "error", weak);
     }
   },
 });
 
+const UNCHECKED =
+  "This message listener reads the event without checking event.origin, so any website can send it messages: compare the origin with === against the allowed origins first.";
 const SUBSTRING =
   "A substring check accepts https://evil-company.com: compare the message origin with === against the allowed origins.";
+const LOOSE =
+  "This origin pattern accepts other hosts: start it with ^https://, escape each dot (\\.) and match a subdomain with a class such as [a-z0-9-]+, not . or .*.";
 const UNANCHORED =
   "An unanchored regex accepts https://company.com.evil.net: anchor the origin pattern with ^ and $, or compare with ===.";
 
@@ -135,17 +169,39 @@ function isMessageHandler(fn: AnyJsAstNode): boolean {
   return false;
 }
 
-/** Whether `node` is (or is a const bound to) a regex literal with an unanchored alternative. */
-function isUnanchored(
+/**
+ * What is wrong with an origin regex literal (directly or through a const): an
+ * alternative without ^ and $ (UNANCHORED), or one that is not tied to https:// or
+ * has an unescaped `.` that matches any character (LOOSE). Undefined when fine.
+ */
+function regexWeakness(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
-): boolean {
+): string | undefined {
   const regex = resolveConst(node, model);
-  if (regex?.kind !== "JS_REGEX_LITERAL_EXPRESSION") return false;
+  if (regex?.kind !== "JS_REGEX_LITERAL_EXPRESSION") return undefined;
   const pattern = regex.text.slice(1, regex.text.lastIndexOf("/"));
-  return alternatives(pattern).some(
-    (alt) => !alt.startsWith("^") || !/(^|[^\\])(\\\\)*\$$/.test(alt),
-  );
+  const alts = alternatives(pattern);
+  if (
+    alts.some((alt) => !alt.startsWith("^") || !/(^|[^\\])(\\\\)*\$$/.test(alt))
+  )
+    return UNANCHORED;
+  if (alts.some((alt) => !/https:/.test(alt) || hasWildcardDot(alt)))
+    return LOOSE;
+  return undefined;
+}
+
+/** Whether a pattern has a `.` outside a character class that is not escaped. */
+function hasWildcardDot(pattern: string): boolean {
+  let inClass = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "\\") i++;
+    else if (inClass) inClass = c !== "]";
+    else if (c === "[") inClass = true;
+    else if (c === ".") return true;
+  }
+  return false;
 }
 
 /** The top-level alternatives of a regex pattern (split on `|` outside groups and classes). */
@@ -168,4 +224,96 @@ function alternatives(pattern: string): string[] {
   }
   out.push(pattern.slice(start));
   return out;
+}
+
+/** The function a handler expression is: inline, a function declaration or a const bound to one. */
+function handlerFunction(
+  handler: AnyJsAstNode,
+  model: SemanticModel,
+): AnyJsAstNode | undefined {
+  if (isFunction(handler)) return handler;
+  const binding = declarationOf(handler, model);
+  if (binding?.parent && isFunction(binding.parent)) return binding.parent;
+  const init = constInitializer(binding);
+  return init && isFunction(init) ? init : undefined;
+}
+
+/** A function's first parameter binding: an identifier or a destructuring pattern. */
+function firstParameter(fn: AnyJsAstNode): AnyJsAstNode | undefined {
+  for (const child of fn.children()) {
+    if (
+      child.kind === "JS_IDENTIFIER_BINDING" &&
+      fn.kind === "JS_ARROW_FUNCTION_EXPRESSION"
+    )
+      return child; // `event => ...`
+    if (child.kind !== "JS_PARAMETERS") continue;
+    for (const d of descendants(child))
+      if (d.kind === "JS_FORMAL_PARAMETER")
+        return d
+          .children()
+          .find(
+            (c) =>
+              c.kind === "JS_IDENTIFIER_BINDING" ||
+              c.kind === "JS_OBJECT_BINDING_PATTERN",
+          );
+    return undefined;
+  }
+  return undefined;
+}
+
+const EQUALITY = new Set(["===", "!==", "==", "!="]);
+
+/**
+ * Whether a `message` handler reads its event but never its origin. Only plain reads
+ * count against it (`event.data`, `{ data }`): reading `origin`, comparing `source`
+ * with ===, or any other use of the event (passed to a function, copied, destructured
+ * into a variable) is taken as a check, since the check may happen there.
+ */
+function readsDataButNotOrigin(
+  handler: AnyJsAstNode,
+  model: SemanticModel,
+): boolean {
+  const fn = handlerFunction(handler, model);
+  const parameter = fn && firstParameter(fn);
+  if (!parameter) return false;
+  if (parameter.kind === "JS_OBJECT_BINDING_PATTERN") {
+    const keys: string[] = [];
+    for (const d of descendants(parameter)) {
+      const owner = d
+        .ancestors()
+        .find((a) => a.kind === "JS_OBJECT_BINDING_PATTERN");
+      if (!sameKindAndText(owner, parameter)) continue; // a nested pattern
+      if (d.kind === "JS_OBJECT_BINDING_PATTERN_REST") return false;
+      if (d.kind === "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY")
+        keys.push(d.text.trim());
+      else if (d.kind === "JS_OBJECT_BINDING_PATTERN_PROPERTY")
+        keys.push(d.children()[0]?.text.trim() ?? "");
+    }
+    return (
+      keys.length > 0 && !keys.some((k) => k === "origin" || k === "source")
+    );
+  }
+  if (parameter.kind !== "JS_IDENTIFIER_BINDING") return false;
+  const references = model.asBinding(parameter)?.allReferences() ?? [];
+  if (references.length === 0) return false;
+  return references.every((reference) => {
+    const expression = reference.syntax().parent;
+    const member = expression?.parent;
+    if (
+      expression?.kind !== "JS_IDENTIFIER_EXPRESSION" ||
+      member?.kind !== "JS_STATIC_MEMBER_EXPRESSION" ||
+      !sameKindAndText(member.children()[0], expression)
+    )
+      return false;
+    const name = member.children()[1]?.text.trim();
+    if (name === "origin") return false;
+    const parent = member.parent;
+    if (
+      name === "source" &&
+      parent?.kind === "JS_BINARY_EXPRESSION" &&
+      EQUALITY.has(parent.operatorToken ?? "")
+    )
+      return false;
+    return true;
+  });
 }
