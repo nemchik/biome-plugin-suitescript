@@ -178,4 +178,4 @@ With "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, the 2.0 Suitelet b
 
 ## Decision
 
-`requireApiVersion21`'s source comment cites this page: a module's tag never picks the engine, so tagging every module 2.1 is about uploads and the 2028.2 removal, not about how the module runs. The rule does not change (opt-in, no preset, `error`). [The 2.0 vs 2.1 research page](../../research/suitescript-2-0-vs-2-1.md) now says the module rule holds for both entry versions.
+`requireApiVersion21`'s source comment cites this page: a module's tag never picks the engine, so tagging every module 2.1 is about uploads and the 2028.2 removal, not about how the module runs. The rule does not change (opt-in, no preset; the 1.0 review later made it `warn`, ADR 0013). [The 2.0 vs 2.1 research page](../../research/suitescript-2-0-vs-2-1.md) now says the module rule holds for both entry versions.

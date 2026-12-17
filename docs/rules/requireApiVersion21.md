@@ -9,7 +9,7 @@
 
 Every file, custom modules included, declares `@NApiVersion 2.1`.
 
-- **Severity:** error
+- **Severity:** warn
 - **Presets:** none (opt-in)
 - **Opt-in:** Oracle makes `@NApiVersion` optional on custom modules, and under a 2.1 script an untagged or 2.0-tagged module runs as 2.1 (verified; a 2.0 script record ran on Rhino); turn it on to require 2.1 everywhere before 2028.2
 
@@ -21,7 +21,7 @@ Flagged when this rule alone is enabled:
 define(["N/record"], (record) => {
 ```
 
-Reported as error: Missing @NApiVersion 2.1 tag: this project requires it on every file, custom modules included. (`requireApiVersion21.js`, line 2).
+Reported as warning: Missing @NApiVersion 2.1 tag: this project requires it on every file, custom modules included. (`requireApiVersion21.js`, line 2).
 
 ## Rule source
 
