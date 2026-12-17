@@ -25,5 +25,7 @@ Reported as error: A Suitelet cannot set the location header; NetSuite throws SS
 ## Rule source
 
 - Tier 3: [Oracle help: N/https](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4418229131.html)
+- Verified: [suitelet-hsts-header](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitelet-hsts-header.md)
+- Verified: [suitelet-blocked-header-control](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitelet-blocked-header-control.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noBlockedResponseHeader"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

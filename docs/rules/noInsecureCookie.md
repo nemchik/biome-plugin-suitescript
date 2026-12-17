@@ -9,9 +9,9 @@
 
 A literal `Set-Cookie` value has `HttpOnly`, `Secure` and `SameSite`.
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** none (opt-in)
-- **Opt-in:** only literal values are checked, and we have not confirmed a Suitelet may set `Set-Cookie`
+- **Opt-in:** only a literal or a call's text is checked, so a cookie built elsewhere is missed and a helper call can be reported
 
 ## Example
 
@@ -21,11 +21,12 @@ Flagged when this rule alone is enabled:
 context.response.setHeader({ name: 'Set-Cookie', value: 'sid=1' });
 ```
 
-Reported as warning: Set-Cookie needs the HttpOnly, Secure and SameSite attributes. (`r-server.js`, line 5).
+Reported as error: Set-Cookie needs the HttpOnly, Secure and SameSite attributes. (`r-server.js`, line 5).
 
 ## Rule source
 
 - Tier 0: [ADR 0005](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0005-guessing-rules-are-in-no-preset.md)
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
+- Verified: [suitelet-set-cookie](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitelet-set-cookie.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noInsecureCookie"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

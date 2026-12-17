@@ -6,8 +6,6 @@ email-send-scalar-cc
 engine-tagged-2-0
 engine-untagged
 error-serialisation
-globals-log-util-suitelet
-globals-shadowing-suitelet
 governance-lookup-fields
 json-parse-invalid
 module-member-gaps
@@ -19,11 +17,7 @@ recordview-scalar-fields
 reserved-word-property
 rhino-leftovers
 server-promises
-serverwidget-options
 strict-mode
-suitelet-blocked-header-control
-suitelet-hsts-header
-suitelet-set-cookie
 suiteql-syntax
 suiteql-transaction-lines
 suitescript-1-methods

@@ -26,5 +26,6 @@ Reported as warning: 'log' hides the global log in its scope; rename it. (`r-amd
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/SKILL.md)
 - Verified: [globals-shadowing](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/globals-shadowing.md)
+- Verified: [globals-shadowing-suitelet](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/globals-shadowing-suitelet.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noGlobalShadowing"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
