@@ -1,11 +1,11 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { typeByName } from "../lib/inference.ts";
 import {
-  allTags,
   FILE_ROOTS,
   fileComments,
   findTag,
   impliedScriptTypes,
+  reportRepeatedTag,
   rootItems,
 } from "../lib/tags.ts";
 
@@ -55,17 +55,7 @@ export const requireScriptType = defineRule({
           `Invalid @NScriptType value '${tag.value}'; use a script type from Oracle's SuiteScript 2.1 JSDoc Tags page.`,
         );
       }
-      const values = allTags(tag.comment, "NScriptType").map((t) => t.value);
-      if (values.length > 1) {
-        const same = values.every(
-          (v) => v?.toLowerCase() === tag.value?.toLowerCase(),
-        );
-        registerDiagnostic(
-          tag.comment,
-          same ? "warning" : "error",
-          `This JSDoc block has ${values.length} @NScriptType tags; SDF uses the first one ('${tag.value ?? ""}'), so keep only that one${same ? "" : " or move the right value first"}.`,
-        );
-      }
+      reportRepeatedTag(tag, "NScriptType", "SDF uses");
       return;
     }
     const implied = impliedScriptTypes(root);
