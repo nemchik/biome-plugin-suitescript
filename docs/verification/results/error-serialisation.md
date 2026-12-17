@@ -312,4 +312,4 @@ A `catch` can see either kind, and NetSuite's own calls throw `SuiteScriptError`
 
 ## Decision
 
-`noStackInResponse` now also reports `JSON.stringify(e)` of a caught value inside `response.write`/`writeLine` arguments, or returned from a RESTlet entry point, at the rule's existing level and preset (spec #192, user story 83). A bare error passed to `write` is not reported: what `write` does with an object was not tested. `noErrorStringify` and D-02 belong to the 2.0/2.1 differences work (#239); this page is evidence for it, and this ticket does not change that rule.
+`noStackInResponse` now also reports `JSON.stringify(e)` of a caught value inside `response.write`/`writeLine` arguments, or returned from a RESTlet entry point, at the rule's existing level and preset (spec #192, user story 83). A bare error passed to `write` is not reported: what `write` does with an object was not tested. `noErrorStringify` and D-02 belong to the 2.0/2.1 differences work (#239); this page is evidence for it, and this ticket does not change that rule. The 1.0 review later cited this page in `noErrorStringify`'s comment and verifications: what it reports does not change.

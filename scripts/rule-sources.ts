@@ -350,7 +350,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noInvalidModules: {
     description:
-      "Unknown `N/...` modules, and a runtime load of `N/types`, which exists only in the type definitions (unverified)",
+      "Unknown `N/...` modules, and a runtime load of `N/types`, which exists only in the type definitions (verified: it throws MODULE_DOES_NOT_EXIST)",
     sources: [
       typings("types"),
       acdvs("no-invalid-modules"),
@@ -898,6 +898,7 @@ export const VERIFICATIONS: Record<string, string[]> = {
   ],
   noDeprecatedMember: ["https-request-suitelet"],
   noEntryPointPositionalParams: ["entry-point-positional-params"],
+  noErrorStringify: ["error-serialisation"],
   noFindLineGreaterThanZero: ["record-sublist-line-index"],
   noGlobalShadowing: ["globals-shadowing", "globals-shadowing-suitelet"],
   noInsecureCookie: ["suitelet-set-cookie"],

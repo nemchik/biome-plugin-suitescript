@@ -7,7 +7,7 @@
 
 # `noInvalidModules`
 
-Unknown `N/...` modules, and a runtime load of `N/types`, which exists only in the type definitions (unverified).
+Unknown `N/...` modules, and a runtime load of `N/types`, which exists only in the type definitions (verified: it throws MODULE_DOES_NOT_EXIST).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all
