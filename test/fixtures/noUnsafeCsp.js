@@ -37,6 +37,12 @@ define([], () => {
         "frame-ancestors 'self'",
       ].join("; "),
     });
+    // Not reported: what an expression returns is unknown, even one whose code holds
+    // braces and an unsafe-looking string.
+    context.response.setHeader({
+      name: "Content-Security-Policy",
+      value: `script-src 'self' ${pick({ strict: true }, " 'unsafe-inline' ")}`,
+    });
     // Not reported: a nonce in a template literal.
     const nonce = "abc";
     context.response.setHeader({

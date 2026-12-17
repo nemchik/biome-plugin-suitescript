@@ -40,13 +40,21 @@ function staticText(value: AnyJsAstNode, model: SemanticModel): string {
     if (child.kind === "JS_STRING_LITERAL_EXPRESSION")
       parts.push(child.text.slice(1, -1));
     else if (child.kind === "JS_TEMPLATE_EXPRESSION")
-      parts.push(
-        child.text
-          .replace(/^[^`]*`|`$/g, "")
-          .replace(/\$\{[^}]*\}/g, "EXPRESSION"),
-      );
+      parts.push(templateText(child));
   }
   return parts.join("; ");
+}
+
+/** A template literal's text, with each `${}` (whatever braces it holds) as EXPRESSION. */
+function templateText(template: AnyJsAstNode): string {
+  const list = template
+    .children()
+    .find((c) => c.kind === "JS_TEMPLATE_ELEMENT_LIST");
+  return (list?.children() ?? [])
+    .map((element) =>
+      element.kind === "JS_TEMPLATE_ELEMENT" ? "EXPRESSION" : element.text,
+    )
+    .join("");
 }
 
 /** The unsafe sources the policy allows for scripts, or none. */
