@@ -198,9 +198,10 @@ Suppress a diagnostic with `// biome-ignore lint/plugin: reason`.
 
 ### Opt-in rules and typings
 
-The rules marked :key: are in no preset, because each one guesses and may misfire. Add the ones you want to
-`plugins` yourself, for example `"biome-plugin-suitescript/noHardcodedSecrets"`. The reason each is left out is in
-the table. `noHardcodedSecrets` matches names (`password`, `passwd`, `pwd`, `secret`, `apiKey`, `clientSecret`,
+The rules marked :key: are in no preset. Most guess and may misfire; others enforce a choice each project makes for
+itself (for example `requireApiVersion21`, or when a public saved search or an unsafe CSP is acceptable). Add the
+ones you want to `plugins` yourself, for example `"biome-plugin-suitescript/noHardcodedSecrets"`. The table says why
+each is left out. `noHardcodedSecrets` matches names (`password`, `passwd`, `pwd`, `secret`, `apiKey`, `clientSecret`,
 `tokenSecret`, `consumerSecret`, exact match only) rather than knowing a value is a credential. Oracle says "Don't
 hard-code any passwords in scripts." Biome's `noSecrets`, which matches known token formats and high-entropy strings
 instead, is not enabled in any config: on a real-world SuiteScript codebase (286 files) it reported 282 times, nearly
