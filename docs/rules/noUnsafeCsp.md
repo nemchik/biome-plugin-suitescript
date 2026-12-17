@@ -7,7 +7,7 @@
 
 # `noUnsafeCsp`
 
-No Content-Security-Policy that lets any script run (`'unsafe-inline'`, `'unsafe-eval'`, `*` or a bare scheme in `script-src`, or in `default-src` without one).
+No Content-Security-Policy that lets any script run (`'unsafe-inline'`, `'unsafe-eval'`, `*` or a bare scheme in `script-src`, or in `default-src` without one; with `'strict-dynamic'` and a nonce or hash, only `'unsafe-eval'`).
 
 - **Severity:** warn
 - **Presets:** none (opt-in)
@@ -27,5 +27,7 @@ Reported as warning: This Content-Security-Policy lets any script run ('unsafe-i
 
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
 - Tier 1: [OWASP skill: CSP templates](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/appendices/appendix-csp-header-templates.md)
+- Tier 1: [OWASP skill: client-side security](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/09-client-side-security.md)
+- Tier 1: [OWASP skill: XSS](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/03-xss-output-encoding.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noUnsafeCsp"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

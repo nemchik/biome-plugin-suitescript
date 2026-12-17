@@ -171,4 +171,4 @@ Settled later (2026-12-16, batch 3 hand checks):
 
 ## Decision
 
-`requireApiVersion21`'s docs state the result together with [engine-untagged](engine-untagged.md): under a 2.1 entry script, a module runs as 2.1 whatever its own tag says; a 2.0 script record runs on Rhino with these preferences. The rule's behaviour does not change (opt-in, no preset, `error`). Probes that need the 2.0 side cannot get it from the runner: they need a hand-deployed 2.0 script record. The probe's `result` is its expected output (`engine-tagged-2-0.expect.json`).
+`requireApiVersion21`'s docs state the result together with [engine-untagged](engine-untagged.md): under a 2.1 entry script, a module runs as 2.1 whatever its own tag says; a 2.0 script record runs on Rhino with these preferences. The rule's behaviour does not change (opt-in, no preset; the 1.0 review later made it `warn`, ADR 0013). Probes that need the 2.0 side cannot get it from the runner: they need a hand-deployed 2.0 script record. The probe's `result` is its expected output (`engine-tagged-2-0.expect.json`).

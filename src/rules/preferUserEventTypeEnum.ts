@@ -1,9 +1,8 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { unwrap } from "../lib/bindings.ts";
-import { stringValue } from "../lib/options.ts";
-import { functionName, inferredTypes, isFunction } from "../lib/script-side.ts";
-import { fileComments, findTag } from "../lib/tags.ts";
+import { stringValue, unquote } from "../lib/options.ts";
+import { functionName, isFunction, scriptTypes } from "../lib/script-side.ts";
 
 const ENTRY_POINTS = new Set(["afterSubmit", "beforeLoad", "beforeSubmit"]);
 const EQUALITY = new Set(["==", "===", "!=", "!=="]);
@@ -87,12 +86,9 @@ export const preferUserEventTypeEnum = defineRule({
   },
 });
 
-/** Whether the file declares `@NScriptType UserEventScript`, or declares none and returns user event entry points. */
+/** Whether the file declares a valid `@NScriptType UserEventScript`, or declares no valid type and returns user event entry points. */
 function isUserEventScript(node: AnyJsAstNode): boolean {
-  const root = node.ancestors().at(-1) ?? node;
-  const declared = findTag(fileComments(root), "NScriptType")?.value;
-  if (declared) return declared.toLowerCase() === "usereventscript";
-  return !!inferredTypes(node)?.some((t) => t.name === "UserEventScript");
+  return !!scriptTypes(node)?.some((t) => t.name === "UserEventScript");
 }
 
 /** The entry point name when `node` reads its context's `type`, else undefined. */
@@ -138,6 +134,6 @@ function readsTypeKey(property: AnyJsAstNode | undefined): boolean {
   if (property?.kind === "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY")
     return property.identifier?.text === "type";
   if (property?.kind === "JS_OBJECT_BINDING_PATTERN_PROPERTY")
-    return property.member?.text.replace(/^['"]|['"]$/g, "") === "type";
+    return unquote(property.member?.text ?? "") === "type";
   return false;
 }

@@ -1,7 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { dependencies } from "../lib/biome-modules.ts";
 import { scriptSide } from "../lib/script-side.ts";
-import { fileComments, findTag, suiteScript20Tag } from "../lib/tags.ts";
+import { fileComments, suiteScript20Tag } from "../lib/tags.ts";
 
 // Tier 3 (Oracle help, "SuiteScript 2.1 Modules", chapter_4220488571, "Supported Script
 // Types" column): N/dataStore, N/documentCapture, N/llm, N/machineTranslation and N/pgp
@@ -39,9 +39,7 @@ export const noSuiteScript21OnlyModule = defineRule({
     const comments = fileComments(root);
     const tag = suiteScript20Tag(comments);
     if (!tag) return;
-    const client =
-      findTag(comments, "NScriptType")?.value?.toLowerCase() ===
-        "clientscript" || scriptSide(node) === "client";
+    const client = scriptSide(node) === "client";
     for (const { name, nameNode } of deps) {
       if (!nameNode || (name === SERVER_21_ONLY && client)) continue;
       const where = name === SERVER_21_ONLY ? " in server scripts" : "";

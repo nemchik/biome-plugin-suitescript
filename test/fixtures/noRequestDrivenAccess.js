@@ -23,6 +23,16 @@ define(["N/record", "N/search", "N/file", "N/error"], (
     // Reported: a record deleted by an id from the request.
     record.delete({ type: "customrecord_feedback", id: params.deleteId });
 
+    // Reported: a path built from the request (OSCP-029's BAD sample).
+    const fileName = context.request.parameters.file;
+    const filePath = "/SuiteScripts/uploads/" + fileName;
+    file.load({ id: filePath });
+    // Reported: a template built from the request, inline.
+    file.load({ id: `/SuiteScripts/uploads/${params.other}` });
+    // Not reported: the name is sanitised by a call first (OSCP-029's GOOD sample).
+    const safeName = String(params.safe).split("/").pop();
+    file.load({ id: "/SuiteScripts/uploads/" + safeName });
+
     // Not reported: the id is converted and checked first (OSCP-016's fix).
     const orderId = Number.parseInt(params.orderId, 10);
     if (!orderId) throw error.create({ name: "INVALID", message: "Bad id" });

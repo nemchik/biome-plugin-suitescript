@@ -43,6 +43,20 @@ define([], () => {
       name: "Content-Security-Policy",
       value: `default-src 'none'; script-src 'self' 'nonce-${nonce}'`,
     });
+    // Not reported: with 'strict-dynamic' and a nonce, CSP3 browsers ignore host and
+    // scheme sources (the OWASP skill's SPA sample, references/09).
+    context.response.setHeader({
+      name: "Content-Security-Policy",
+      value: [
+        "default-src 'none'",
+        `script-src 'nonce-${nonce}' 'strict-dynamic' https:`,
+      ].join("; "),
+    });
+    // Reported: 'strict-dynamic' does not neutralise 'unsafe-eval'.
+    context.response.setHeader({
+      name: "Content-Security-Policy",
+      value: `script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-eval'`,
+    });
     // Not reported: Report-Only does not enforce anything.
     context.response.setHeader({
       name: "Content-Security-Policy-Report-Only",

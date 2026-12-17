@@ -9,7 +9,7 @@ import {
   constInitializer,
   declarationOf,
   initializerOf,
-  same,
+  sameKindAndText,
   unwrap,
 } from "../lib/bindings.ts";
 import { ALL_ENTRY_POINTS } from "../lib/inference.ts";
@@ -48,17 +48,20 @@ const STOPS = [
 // "Logging request headers (may contain Authorization tokens)",
 // `log.debug('Request headers', JSON.stringify(request.headers))`, and
 // `log.debug('API response', JSON.stringify(response))` for an `https.post` response
-// ("Response may contain tokens or sensitive data"); references/05 logs
-// `response.headers` in its BAD sample and "Log response status, not full body" in
-// its GOOD one. Critical is `error` under ADR 0013 (docs/rule-priority.md, "Severity
+// ("Response may contain tokens or sensitive data"); references/05 ("Logging
+// credentials and full request/response bodies") logs `JSON.stringify(response.headers)`
+// in its BAD sample and "Log response status, not full body" in its GOOD one. Critical is `error` under ADR 0013 (docs/rule-priority.md, "Severity
 // and presets"), so it is in `recommended`. The rule does not guess from names: it
 // reports `<entry point parameter>.request.headers` (also destructured or copied to a
-// const) and the whole result of an `N/https` request call, when a `log.*` call gets
+// const), the whole result of an `N/https` request call and its `.headers`, when a `log.*` call gets
 // it as is, through `JSON.stringify` or in an object or array literal (a template or
 // `+` prints a plain object as "[object Object]", so neither is reported). A
 // member read (`headers['user-agent']`, `response.body`, `response.code`) is left
 // alone: the skill's own GOOD samples log a header subset, `response.code` and, in
-// references/02, `response.body`. A rule that matches names (`password`, `token`)
+// references/02 and references/10, `response.body`, though references/05 and 10 mark
+// logging `response.body` BAD (C-045). References/10's request-headers sample sits in a
+// helper that receives `request`; the rule follows only an entry point's own
+// parameter, so that sample is not reported. A rule that matches names (`password`, `token`)
 // would guess, so it is not part of this one (#192: any name-matching part is
 // opt-in). This is a recommendation; there is no platform claim to verify.
 export const noSensitiveLog = defineRule({
@@ -72,7 +75,9 @@ export const noSensitiveLog = defineRule({
           ? HEADERS
           : isHttpsResponse(candidate, model)
             ? RESPONSE
-            : undefined;
+            : isResponseHeaders(candidate, model)
+              ? RESPONSE_HEADERS
+              : undefined;
         if (problem && isLoggedWhole(candidate, argument)) {
           registerDiagnostic(candidate, "error", problem);
         }
@@ -86,9 +91,23 @@ const HEADERS =
 const RESPONSE =
   "Do not log a whole https response: its headers and body can carry tokens. Log its status code instead.";
 
+const RESPONSE_HEADERS =
+  "Do not log a whole https response's headers: they can carry tokens and cookies. Log only the headers you need.";
+
+/** `<https response>.headers`, the response inline or through a variable. */
+function isResponseHeaders(node: AnyJsAstNode, model: SemanticModel): boolean {
+  if (node.kind !== "JS_STATIC_MEMBER_EXPRESSION") return false;
+  const [object, property] = node.children();
+  return (
+    property?.text === "headers" &&
+    !!object &&
+    isHttpsResponse(unwrap(object) ?? object, model)
+  );
+}
+
 /** Whether `node` reaches the log argument `top` whole, not through a member read or another call. */
 function isLoggedWhole(node: AnyJsAstNode, top: AnyJsAstNode): boolean {
-  if (same(node, top)) return true;
+  if (sameKindAndText(node, top)) return true;
   for (const ancestor of node.ancestors()) {
     if (STOPS.includes(ancestor.kind)) return false;
     if (
@@ -96,7 +115,7 @@ function isLoggedWhole(node: AnyJsAstNode, top: AnyJsAstNode): boolean {
       ancestor.callee?.text !== "JSON.stringify"
     )
       return false;
-    if (same(ancestor, top)) return true;
+    if (sameKindAndText(ancestor, top)) return true;
   }
   return false;
 }
@@ -160,10 +179,10 @@ function isEntryParameter(binding: AnyJsAstNode | undefined): boolean {
   if (!name || !ALL_ENTRY_POINTS.has(name)) return false;
   const parameter = binding
     .ancestors()
-    .find((a) => a.kind === "JS_FORMAL_PARAMETER" || same(a, fn));
-  return parameter && same(parameter, fn)
-    ? same(binding.parent, fn) // `context => ...`
-    : same(parameter?.parent?.children()[0], parameter);
+    .find((a) => a.kind === "JS_FORMAL_PARAMETER" || sameKindAndText(a, fn));
+  return parameter && sameKindAndText(parameter, fn)
+    ? sameKindAndText(binding.parent, fn) // `context => ...`
+    : sameKindAndText(parameter?.parent?.children()[0], parameter);
 }
 
 /** An `N/https` request call, or a variable it initialises. */

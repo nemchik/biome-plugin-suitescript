@@ -12,7 +12,11 @@ import { descendants } from "../lib/script-side.ts";
 // host over a scheme (`https:`).
 const UNSAFE = /^('unsafe-inline'|'unsafe-eval'|\*|https?:)$/i;
 
-/** The text of every string literal and template chunk in the value, in order. */
+/**
+ * The text of every string literal and template literal in the value, in order,
+ * joined with "; " (as `[...].join("; ")` would). A template keeps its own text, each
+ * `${}` read as one placeholder word, so a nonce does not split its directive.
+ */
 function staticText(value: AnyJsAstNode, model: SemanticModel): string {
   let node = value;
   // `value: csp`, where `const csp = "..."` or `[...].join("; ")`.
@@ -31,9 +35,16 @@ function staticText(value: AnyJsAstNode, model: SemanticModel): string {
   }
   const parts: string[] = [];
   for (const child of [node, ...descendants(node)]) {
+    if (child.ancestors().some((a) => a.kind === "JS_TEMPLATE_EXPRESSION"))
+      continue; // read with its template
     if (child.kind === "JS_STRING_LITERAL_EXPRESSION")
       parts.push(child.text.slice(1, -1));
-    else if (child.kind === "JS_TEMPLATE_CHUNK_ELEMENT") parts.push(child.text);
+    else if (child.kind === "JS_TEMPLATE_EXPRESSION")
+      parts.push(
+        child.text
+          .replace(/^[^`]*`|`$/g, "")
+          .replace(/\$\{[^}]*\}/g, "EXPRESSION"),
+      );
   }
   return parts.join("; ");
 }
@@ -48,7 +59,15 @@ function unsafeScriptSources(policy: string): string[] {
   }
   const sources =
     directives.get("script-src") ?? directives.get("default-src") ?? [];
-  return sources.filter((s) => UNSAFE.test(s));
+  // CSP Level 3: with 'strict-dynamic' and a nonce or hash, a browser ignores host
+  // and scheme sources and 'unsafe-inline'; 'unsafe-eval' still applies.
+  const strictDynamic =
+    sources.some((s) => s.toLowerCase() === "'strict-dynamic'") &&
+    sources.some((s) => /^'(nonce|sha256|sha384|sha512)-/i.test(s));
+  return sources.filter(
+    (s) =>
+      UNSAFE.test(s) && (!strictDynamic || s.toLowerCase() === "'unsafe-eval'"),
+  );
 }
 
 // Tier 1: Oracle's OWASP skill, OSCP-037 (Medium, so `warn`: ADR 0013) and its CSP
@@ -62,7 +81,15 @@ function unsafeScriptSources(policy: string): string[] {
 // script sources are checked (`script-src`, or `default-src` when there is none).
 // Opt-in (no preset): the same appendix's SuiteCommerce Advanced template needs
 // 'unsafe-eval' ("required for SuiteCommerce Advanced due to its template
-// compilation engine"). A browser rule, not a platform claim, so nothing to verify.
+// compilation engine"), and references/03 warns that "NetSuite's own UI relies on
+// inline scripts" and suggests `Content-Security-Policy-Report-Only` first, which is
+// not checked. References/09 marks BAD "script-src 'unsafe-inline' 'unsafe-eval'"
+// ("defeats XSS protection entirely") and GOOD a policy with
+// `script-src 'nonce-...' 'strict-dynamic' https:`, against the appendix's
+// "WRONG: script-src 'self' https:" (C-046). CSP Level 3 settles it: with
+// 'strict-dynamic' and a nonce or hash, a browser ignores host and scheme sources and
+// 'unsafe-inline', so those are not reported there; 'unsafe-eval' still is.
+// A browser rule, not a platform claim, so nothing to verify.
 // Only static text is read; a policy built at runtime is not seen.
 export const noUnsafeCsp = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),

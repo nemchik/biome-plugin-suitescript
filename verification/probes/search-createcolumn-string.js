@@ -2,7 +2,7 @@
  * Does `search.createColumn` accept a bare field id (`createColumn('entityid')`)
  * in place of its options object, and does a search built from such columns
  * return what the options form returns? `noPositionalOptions` reports the
- * string form as `error`; a legacy codebase dry run (#237) met it 27 times.
+ * string form as `error`; a legacy codebase dry run (#237) met it.
  *
  * What the sources say (read in full, 2026-12-16):
  * - Oracle help, search.createColumn(options) (section_4345776927): "The
@@ -16,7 +16,7 @@
  *   overload; `SearchCreateOptions.columns` is `(Column | string)[]`.
  * - Upgrade skill, references/breaking-changes.md, "2. Options Objects vs
  *   Positional Parameters": "SS2.1 uses a single options object with named
- *   properties", with `record.load('customer', 456)` as "WRONG — positional
+ *   properties", with `record.load('customer', 456)` as "WRONG -- positional
  *   parameters don't work". It does not name createColumn. Every createColumn
  *   call in the skills passes an object; none recommends for or against a
  *   string.

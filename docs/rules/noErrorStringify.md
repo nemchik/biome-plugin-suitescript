@@ -25,5 +25,6 @@ Reported as error: JSON.stringify() drops the message of an Error created with a
 ## Rule source
 
 - Tier 3: [Oracle help: Error Object Properties](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_158755291553.html)
+- Verified: [error-serialisation](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/error-serialisation.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noErrorStringify"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

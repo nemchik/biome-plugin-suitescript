@@ -1,5 +1,10 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { objectMembers, optionsObject, propertyValue } from "../lib/options.ts";
+import {
+  objectMembers,
+  optionsObject,
+  propertyKeyName,
+  propertyValue,
+} from "../lib/options.ts";
 
 const INTERNAL =
   /^https\.(requestRestlet|requestSuitelet|requestSuiteTalkRest)(\.promise)?$/;
@@ -16,7 +21,7 @@ export const noAuthorizationHeaderInInternalRequest = defineRule({
     const headers = options && propertyValue(options, "headers");
     if (headers?.kind !== "JS_OBJECT_EXPRESSION") return;
     for (const member of objectMembers(headers)) {
-      const name = member.children()[0]?.text.replace(/^['"]|['"]$/g, "");
+      const name = propertyKeyName(member);
       if (name?.toLowerCase() === "authorization") {
         registerDiagnostic(
           member,

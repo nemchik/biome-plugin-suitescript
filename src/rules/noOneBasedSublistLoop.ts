@@ -1,6 +1,7 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isCallOrBoundCall, unwrap } from "../lib/bindings.ts";
+import { unquote } from "../lib/options.ts";
 import { descendants } from "../lib/script-side.ts";
 import { inSuiteScriptModule } from "../lib/suitescript.ts";
 
@@ -11,7 +12,7 @@ const LINE_COUNT = /\.getLineCount$/;
 // uses **0-based** indexing", and its common mistake: "Using 1-based indexing in SS2.1; the
 // first line is `0`, not `1`. Off-by-one errors cause `SSS_INVALID_SUBLIST_OPERATION` or
 // access the wrong line", shown as `for (let i = 1; i <= lineCount; i++)` with `line: i`
-// ("WRONG — skips first line, errors on last"). SKILL.md validation check #6 rates
+// ("WRONG -- skips first line, errors on last"). SKILL.md validation check #6 rates
 // "1-based indexing" High ("likely bugs if not fixed"). Oracle's documentation (Tier 3,
 // Record.findSublistLineWithValue) agrees: "line indexing begins at 0 with SuiteScript 2.x".
 // `error` (ADR 0013): the loop silently skips the first line whatever happens on the last.
@@ -86,7 +87,7 @@ const isIdentifier = (node: AnyJsAstNode | undefined, name: string) =>
 function passesAsLine(body: AnyJsAstNode, counter: string): boolean {
   for (const member of descendants(body)) {
     if (member.kind !== "JS_PROPERTY_OBJECT_MEMBER") continue;
-    const name = member.name?.text.replace(/^['"]|['"]$/g, "");
+    const name = member.name && unquote(member.name.text);
     if (name === "line" && isIdentifier(member.value, counter)) return true;
   }
   return false;

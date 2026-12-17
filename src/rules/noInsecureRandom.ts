@@ -4,6 +4,7 @@ import {
   defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { propertyKeyName } from "../lib/options.ts";
 import { functionName, isFunction } from "../lib/script-side.ts";
 
 // Names that say the value is a token, an id or a secret.
@@ -18,8 +19,7 @@ const isString = (node: AnyJsAstNode | undefined) =>
 /** The name a value is stored under: a variable, a property or an assignment target. */
 function storedName(node: AnyJsAstNode): string | undefined {
   if (node.kind === "JS_VARIABLE_DECLARATOR") return node.id?.text;
-  if (node.kind === "JS_PROPERTY_OBJECT_MEMBER")
-    return node.children()[0]?.text.replace(/^['"]|['"]$/g, "");
+  if (node.kind === "JS_PROPERTY_OBJECT_MEMBER") return propertyKeyName(node);
   if (node.kind === "JS_ASSIGNMENT_EXPRESSION")
     return node.children()[0]?.text.split(".").pop();
   if (isFunction(node)) return functionName(node);
@@ -53,7 +53,11 @@ function looksLikeToken(call: AnyJsAstNode): boolean {
 // Tier 1: Oracle's OWASP skill, OSCP-025 (SKILL.md, High, so `error`: ADR 0013):
 // "`Math.random()` uses a PRNG that is not cryptographically secure. Tokens
 // generated with it can be predicted by an attacker who observes a few outputs";
-// its fix is `N/crypto/random` (`random.generateUUID()`). The SAFE guide
+// its fix is `N/crypto/random` (`random.generateUUID()`). Its
+// references/06-cryptography-data-protection.md: "Never use `Math.random()` for
+// security-sensitive values such as tokens, nonces, or session identifiers". The same
+// file's BAD "Timestamp-based tokens" (`Date.now().toString(36)`) are not reported:
+// the skill's GOOD samples build error references the same way. The SAFE guide
 // (references/05-security-privacy.md) agrees: "Don't use `Math.random()` for
 // cryptographic purposes. Use `N/crypto/random`". The skill's quick-reference rates
 // the same pitfall (P29) Medium; SKILL.md outranks it (C-035, not testable). The type

@@ -2,7 +2,7 @@
 
 Research for #223 (spec #192, user stories 14 to 16, #187). It lists every difference between SuiteScript 2.0 and 2.1 that a retag to `@NApiVersion 2.1`, or the 2028.1 default that runs 2.0/2.x server scripts as 2.1, can expose. For each it records whether a static rule can detect it, whether Biome already covers it natively, whether a probe can settle it, and its proposed level under ADR 0013 (the severity model in spec #192: `error` when the code throws, fails on upload or silently does the wrong thing; `warn` when it works but is not idiomatic).
 
-The probe ticket (#225) and the rule tickets (#216, #217, #233) read this page. Nothing here is verified yet: every platform claim is Oracle's or the upgrade skill's until a probe settles it.
+The probe ticket (#225) and the rule tickets (#216, #217, #233) read this page. It was written before the probes ran, so its table records Oracle's and the upgrade skill's claims as they stood. What the sandbox showed is in the results pages (`docs/verification/results/`) and `docs/verification/contradictions.md`; where they differ from this page, they win.
 
 ## Sources read in full
 

@@ -41,17 +41,39 @@ export function initializerOf(
   return unwrap(initializer?.children()[0]);
 }
 
+/**
+ * The keyword a variable binding is declared with (`const`, `let`, `var`), else
+ * undefined: binding -> declarator -> declarator list -> declaration.
+ */
+export function declarationKind(
+  binding: AnyJsAstNode | undefined,
+): string | undefined {
+  if (binding?.parent?.kind !== "JS_VARIABLE_DECLARATOR") return undefined;
+  const declaration = binding.parent.parent?.parent;
+  return declaration?.text.trimStart().match(/^(const|let|var)\b/)?.[1];
+}
+
 /** The initializer of a `const` binding (`const x = <init>`), else undefined. */
 export function constInitializer(
   binding: AnyJsAstNode | undefined,
 ): AnyJsAstNode | undefined {
-  const declaration = binding?.parent?.parent?.parent;
-  if (!declaration?.text.trimStart().startsWith("const")) return undefined;
+  if (declarationKind(binding) !== "const") return undefined;
   return initializerOf(binding);
 }
 
+/** Whether `name` is the parameter of a `catch` clause around `node`. */
+export function isCaughtValue(node: AnyJsAstNode, name: string): boolean {
+  return node.ancestors().some((ancestor) => {
+    if (ancestor.kind !== "JS_CATCH_CLAUSE") return false;
+    const binding = ancestor.declaration?.binding;
+    return (
+      binding?.kind === "JS_IDENTIFIER_BINDING" && binding.text.trim() === name
+    );
+  });
+}
+
 /** Node wrappers are not unique, so two nodes on one parent chain are compared by kind and text. */
-export const same = (
+export const sameKindAndText = (
   a: AnyJsAstNode | undefined,
   b: AnyJsAstNode | undefined,
 ): boolean => !!a && !!b && a.kind === b.kind && a.text === b.text;

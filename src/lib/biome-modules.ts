@@ -1,8 +1,7 @@
 // Helpers over Biome's JS plugin AST for AMD `define()` and ES `import`/`export`.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { type Dependency, pairs, parseDefine } from "./define.ts";
-
-const unquote = (text: string): string => text.replace(/^['"]|['"]$/g, "");
+import { unquote } from "./options.ts";
 
 function moduleItems(moduleNode: AnyJsAstNode): readonly AnyJsAstNode[] {
   return (

@@ -182,12 +182,14 @@ test("noOldApiVersion only warns and points to Oracle's upgrade skill", () => {
   assert.match(out, /netsuite-suitescript-upgrade/);
 });
 
-test("requireApiVersion21 fails the build on any file not tagged @NApiVersion 2.1", () => {
+test("requireApiVersion21 warns on any file not tagged @NApiVersion 2.1", () => {
+  // warn, not error: an untagged or 2.0-tagged custom module does not break under
+  // a 2.1 entry script (ADR 0013 keeps error for what breaks).
   const untagged = lint(rule("requireApiVersion21"), "requireApiVersion21.js");
-  assert.match(untagged, /×/);
+  assert.doesNotMatch(untagged, /×/);
   assert.match(untagged, /Missing @NApiVersion 2\.1 tag/);
   const old = lint(rule("requireApiVersion21"), "tags-bad.js");
-  assert.match(old, /×/);
+  assert.doesNotMatch(old, /×/);
   assert.match(old, /@NApiVersion 2\.x is not 2\.1/);
 });
 
@@ -357,7 +359,7 @@ test("a 2.0 entry script keeps the messages about its own tag", () => {
       rule("noModernSyntaxInSuiteScript20"),
       "noModernSyntaxInSuiteScript20.js",
     ),
-    /this file is tagged @NApiVersion 2\.x, so it fails to upload/,
+    /this file is tagged @NApiVersion 2\.x: NetSuite cannot create a script record from it, and a script record already on it fails at run time/,
   );
 });
 

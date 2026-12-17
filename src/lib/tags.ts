@@ -47,19 +47,26 @@ export function fileComments(root: AnyJsAstNode): TriviaPiece[] {
 const escapeRegExp = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Whether a comment is a JSDoc block: it opens with slash and two stars, and is not empty. */
+const isJsDoc = (text: string): boolean =>
+  text.startsWith("/**") && text !== "/**/";
+
 /**
- * The first `@<name>` tag in a block comment, the name matched without regard
+ * The first `@<name>` tag in a JSDoc block, the name matched without regard
  * to case: NetSuite reads `@NAPIVersion` and `@nscripttype` as the tags they
  * spell (docs/verification/results/sdf-validate-tags.md), and Oracle's own custom
  * record action template writes `@NAPIVersion`. The value's case is left to each rule.
- * Line comments are skipped: JSDoc tags live in block comments.
+ * Only JSDoc blocks (slash and two stars) are read, as NetSuite does: it ignores a tag in a
+ * plain block comment, a line comment or a string
+ * (docs/verification/results/apiversion-tag-in-library-body.md), so such a tag
+ * counts as missing.
  */
 export function findTag(
   comments: readonly TriviaPiece[],
   name: string,
 ): Tag | undefined {
   for (const comment of comments) {
-    if (!comment.text.startsWith("/*")) continue;
+    if (!isJsDoc(comment.text)) continue;
     const tag = allTags(comment, name)[0];
     if (tag) return tag;
   }

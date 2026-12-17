@@ -137,6 +137,6 @@ Biome's native `noUndeclaredVariables` is turned on in `recommended` and `all` a
 Legacy false-positive check, 2026-12-16, Biome 2.6.11 with only `noUndeclaredVariables` on and the presets' globals (`define`, `require`, `log`, `util`):
 
 - 62 public SuiteScript files (the samples in Oracle's SuiteCloud SDK repository, the type definitions repository and this plugin's example repository): 2 diagnostics, both `nlapi*` calls in the example repository's deliberate SuiteScript 1.0 file. They are true positives (`nlapi*` does not exist in 2.x), which `noSuiteScript1Api` also reports.
-- 287 SuiteScript files of a private account-customization project, 22 of them tagged `@NApiVersion` 2.0 or 2.x: no diagnostics.
+- A legacy codebase dry run (#237), with files tagged `@NApiVersion` 2.0 or 2.x among them: no diagnostics.
 
 Browser globals (`window`, `document`) are known to Biome and not reported. A client script that relies on a page global NetSuite does not document, such as `jQuery`, is reported; none of the files checked did. C-030 is verified.

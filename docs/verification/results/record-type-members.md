@@ -443,4 +443,4 @@ No member of the type definitions is missing at run time. The list is the accoun
 
 - `noInvalidEnumMember` keeps reporting `record.Type.SCRIPT` (a true positive).
 - The nine members above are added as an enum-member gap in `scripts/typings-gaps.ts`, cited to this page, so `noInvalidEnumMember` no longer reports them; the typings test fails once the type definitions list them, and the gap is then removed.
-- An issue for the type definitions repository listing the nine members is drafted for the maintainer's approval.
+- An issue for the type definitions repository lists the nine members: [headintheclouddev/typings-suitescript-2.1#493](https://github.com/headintheclouddev/typings-suitescript-2.1/issues/493).

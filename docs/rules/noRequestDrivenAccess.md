@@ -7,7 +7,7 @@
 
 # `noRequestDrivenAccess`
 
-No record, saved search, query or file picked by a `type` or `id` straight from a Suitelet or RESTlet request (`record.load`, `submitFields`, `delete`, `search.load`, `file.load` and others).
+No record, saved search, query or file picked by a `type` or `id` straight from a Suitelet or RESTlet request, or a string built around it (`record.load`, `submitFields`, `delete`, `search.load`, `file.load` and others).
 
 - **Severity:** error
 - **Presets:** none (opt-in)
@@ -27,5 +27,8 @@ Reported as error: The type comes straight from the request, so any caller can a
 
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
 - Tier 1: [OWASP skill: access control](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/04-access-control.md)
+- Tier 1: [OWASP skill: file handling](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/07-file-upload-download.md)
+- Tier 1: [OWASP skill: API security](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/08-api-restlet-security.md)
+- Tier 1: [OWASP skill: quick reference](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/quick-reference.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noRequestDrivenAccess"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

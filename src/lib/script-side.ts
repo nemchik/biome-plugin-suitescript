@@ -10,6 +10,7 @@ import { parseDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
 import { type ScriptSide, sideOf } from "./module-script-types.ts";
+import { unquote } from "./options.ts";
 import type { ScriptType } from "./script-types.ts";
 import { fileComments, findTag } from "./tags.ts";
 
@@ -127,8 +128,6 @@ const FUNCTION_KINDS = [
   "JS_ARROW_FUNCTION_EXPRESSION",
   "JS_METHOD_OBJECT_MEMBER",
 ];
-
-const unquote = (text: string): string => text.replace(/^['"]|['"]$/g, "");
 
 /** The name a function is bound to: its declaration, variable, object key or `o.name =` target. */
 export function functionName(fn: AnyJsAstNode): string | undefined {

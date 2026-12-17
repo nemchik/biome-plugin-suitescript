@@ -72,4 +72,4 @@ With no `Content-Type` header, a string body (including a JSON string) is sent a
 
 ## Decision
 
-No rule relies on it. C-005 is verified. Part 1 of #71 is done; `createSecretKey` (needs an API secret, a write) and `sendRedirect` (needs two Suitelets) are still open.
+No rule relies on it. C-005 is verified. Part 1 of #71 is done. Part 2 (`createSecretKey`, C-006) is settled in [crypto-api-secret](crypto-api-secret.md), and part 3 (`sendRedirect`, C-007) in [redirect-parameter-prefix](redirect-parameter-prefix.md).

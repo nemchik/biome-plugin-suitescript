@@ -1,9 +1,5 @@
-import {
-  type AnyJsAstNode,
-  ast,
-  defineRule,
-  registerDiagnostic,
-} from "@biomejs/runtime/plugin";
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { isCaughtValue } from "../lib/bindings.ts";
 import { inSuiteScriptModule } from "../lib/suitescript.ts";
 
 // Tier 1: Oracle's upgrade skill, `references/conversion-guide.md` ("Step 7: Error
@@ -47,14 +43,3 @@ export const noErrorInstanceof = defineRule({
     );
   },
 });
-
-/** Whether `name` is the parameter of a `catch` clause around `node`. */
-function isCaughtValue(node: AnyJsAstNode, name: string): boolean {
-  return node.ancestors().some((ancestor) => {
-    if (ancestor.kind !== "JS_CATCH_CLAUSE") return false;
-    const binding = ancestor.declaration?.binding;
-    return (
-      binding?.kind === "JS_IDENTIFIER_BINDING" && binding.text.trim() === name
-    );
-  });
-}

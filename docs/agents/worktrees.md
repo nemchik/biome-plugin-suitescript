@@ -26,6 +26,8 @@ npm run skills:install
 
 Base it on another branch (an integration branch, say) by naming that branch instead of `origin/main`. Use the Node version in `devEngines`, as in the main checkout.
 
+`npm ci` in several worktrees at once can fail on a file rename in the shared SuiteCloud SDK folder (`~/.suitecloud-sdk`), when two installs fetch the SDK jar together. Run `npm ci` again in the worktree that failed; it succeeds once the other install is done.
+
 ## Remove
 
 When the branch is pushed or merged, remove its worktree from the main checkout:
@@ -59,6 +61,8 @@ Refusing to use <path> as an isolation worktree: git resolves its working tree t
 ```
 
 There was no `core.worktree` setting. The session path began with `c:\` and git reported `C:/`, and a difference only in the drive letter's case was read as a redirect. It has not happened every time.
+
+A second refusal came when several isolation worktrees were created at once: the message said git could not be run to resolve the working tree. The fix is the same.
 
 **What it cost.** Every subagent in the batch failed to start, and each left a locked stub worktree under `.claude/worktrees/` to remove by hand.
 
