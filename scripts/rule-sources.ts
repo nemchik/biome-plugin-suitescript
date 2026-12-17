@@ -481,6 +481,16 @@ export const RULES: Record<string, RuleInfo> = {
       "A script uses `define()`, not a top-level `require([...], cb)`",
     sources: [help("invalid script example", "section_4527901694")],
   },
+  noRestletStringReturn: {
+    description:
+      "No string returned from a RESTlet entry point in a file tagged `@NApiVersion` 2.0 or 2.x: 2.0 JSON-encodes it again for JSON callers, 2.1 does not",
+    sources: [
+      help(
+        "String Differences for RESTlet Post Method",
+        "subsect_159526606165",
+      ),
+    ],
+  },
   noSecretKeyGuidAndSecret: {
     description: "`https.createSecretKey` takes `guid` or `secret`, not both",
     sources: [
@@ -823,6 +833,7 @@ export const TIER_ZERO: Record<string, string[]> = {
     "0013-rule-severity-means-it-breaks-or-it-should-not-be-done",
   ],
   noPublicFileUpload: ["0005-guessing-rules-are-in-no-preset"],
+  noRestletStringReturn: ["0004-assume-suitescript-2-1-only"],
   noSensitiveBrowserStorage: ["0005-guessing-rules-are-in-no-preset"],
   noStackInResponse: ["0005-guessing-rules-are-in-no-preset"],
   noSuiteQLSelectStar: ["0005-guessing-rules-are-in-no-preset"],
@@ -851,13 +862,17 @@ export const VERIFICATIONS: Record<string, string[]> = {
   noGlobalShadowing: ["globals-shadowing", "globals-shadowing-suitelet"],
   noInsecureCookie: ["suitelet-set-cookie"],
   noInvalidEnumMember: ["crypto-hashalg", "serverwidget-options"],
+  noInvalidJsonLiteral: ["json-parse-invalid"],
   noModuleScopeApiCalls: [
     "module-scope-record-calls",
     "module-scope-search-call",
     "module-scope-runtime-calls",
   ],
+  noRestletStringReturn: ["restlet-string-return"],
   noSecretKeyGuidAndSecret: ["crypto-api-secret"],
   noStringCryptoKey: ["crypto-hmac-algorithms", "crypto-api-secret"],
+  noSuiteScript21OnlyModule: ["suitescript-2-1-only-modules"],
+  noToSource: ["to-source"],
   noUnsupportedServerWidgetFieldType: ["serverwidget-options"],
   noWeakHash: [
     "crypto-hashalg",
@@ -894,6 +909,11 @@ export const NATIVE_INFO: Record<
     description:
       "No `new Function()` or string-form `setTimeout`/`setInterval` (OWASP skill)",
     slug: "no-implied-eval",
+  },
+  noUndeclaredVariables: {
+    description:
+      "No undeclared variables: a read throws `ReferenceError`, and so does an assignment under `'use strict'`, which 2.0 ignored and 2.1 honours (Oracle, [Strict Mode](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_159526433919.html); verified: [strict-mode](docs/verification/results/strict-mode.md))",
+    slug: "no-undeclared-variables",
   },
   noVar: {
     description:

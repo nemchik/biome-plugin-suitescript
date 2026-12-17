@@ -193,6 +193,10 @@ export const CASES: [string, string, number][] = [
   ["noInsecureRandom", "noInsecureRandom.js", 4],
   ["noRequestDrivenAccess", "noRequestDrivenAccess.js", 5],
   ["noRequestDrivenAccess", "noRequestDrivenAccess-restlet.js", 4],
+  ["noRestletStringReturn", "noRestletStringReturn.js", 3],
+  ["noRestletStringReturn", "noRestletStringReturn-2x.js", 1],
+  ["noRestletStringReturn", "noRestletStringReturn-21.js", 0],
+  ["noRestletStringReturn", "noRestletStringReturn-suitelet.js", 0],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

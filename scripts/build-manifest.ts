@@ -94,6 +94,7 @@ const recommended = [
   "noServerPromiseUnsupported",
   "noSuiteScript21OnlyModule",
   "noModernSyntaxInSuiteScript20",
+  "noRestletStringReturn",
   "noDeprecatedMember",
   "requireArrayOption",
 ];

@@ -1,21 +1,13 @@
 # Probes written for a deploy that has not run yet, one slug per line, sorted.
 # A results page comes with each probe's first run; delete its line then.
-date-locale-string
 email-send-scalar-cc
 error-serialisation
 governance-lookup-fields
-json-parse-invalid
 module-member-gaps
 n-types-load
-record-decimal-trailing-zeros
 record-mode-mismatch
 record-sublist-line-index
 recordview-scalar-fields
-reserved-word-property
-rhino-leftovers
-server-promises
-strict-mode
 suiteql-syntax
 suiteql-transaction-lines
 suitescript-1-methods
-to-source
