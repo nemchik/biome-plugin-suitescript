@@ -2,7 +2,7 @@
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox (account preferences: "Execute SuiteScript 2.x Server Scripts as" 2.0, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked)
-- **Date:** 2026-12-16
+- **Date:** 2026-12-16 (first run), 2026-12-17 (rerun that kept the raw output)
 - **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: two 2.1 Suitelets deployed with SuiteCloud `project:deploy` in a throwaway SDF project, Suitelet A opened in the logged-in browser session (once per redirect mode) and Suitelet B's page read; everything deleted afterwards
 - **Script type:** Suitelet
 - **Contradictions settled:** C-007
@@ -11,6 +11,62 @@
 Oracle's `ServerResponse.sendRedirect` page (section_4315616450) says the parameters it passes must be prefixed `custparam`; its own sample passes unprefixed ones (C-007). `docs/rule-priority.md` names it among Oracle's documentation mistakes. The question: does NetSuite drop a redirect parameter without the prefix? The runner cannot answer it, because its host follows redirects and refuses them (#71).
 
 ## Test
+
+The check ran twice, with the same design. The rerun's two Suitelets were deployed the same way (a throwaway SDF project, both 2.1, deployments in Testing) and keep the raw output below.
+
+### Rerun (2026-12-17)
+
+Suitelet A redirects to Suitelet B with one plain and one `custparam_`-prefixed parameter, plus a `via` parameter that names the branch that ran: `redirect.toSuitelet` by default, `ServerResponse.sendRedirect` when opened with `&mode=send`:
+
+```js
+/**
+ * Hand check C-007, Suitelet A.
+ * @NApiVersion 2.1
+ * @NScriptType Suitelet
+ */
+define(["N/redirect", "N/http"], (redirect, http) => {
+  const onRequest = (context) => {
+    const mode = context.request.parameters.mode === "send" ? "sendRedirect" : "toSuitelet";
+    const parameters = { plain: "1", custparam_prefixed: "2", via: mode };
+    const scriptId = "customscript_bps7_redir_b";
+    const deploymentId = "customdeploy_bps7_redir_b";
+    try {
+      if (mode === "sendRedirect") {
+        context.response.sendRedirect({
+          type: http.RedirectType.SUITELET,
+          identifier: scriptId,
+          id: deploymentId,
+          parameters: parameters,
+        });
+      } else {
+        redirect.toSuitelet({ scriptId: scriptId, deploymentId: deploymentId, parameters: parameters });
+      }
+    } catch (e) {
+      context.response.write("A " + mode + " THROWS: " + e.name + ": " + e.message);
+    }
+  };
+  return { onRequest };
+});
+```
+
+Suitelet B writes every parameter it received as plain text:
+
+```js
+/**
+ * Hand check C-007, Suitelet B.
+ * @NApiVersion 2.1
+ * @NScriptType Suitelet
+ */
+define([], () => {
+  const onRequest = (context) => {
+    context.response.setHeader({ name: "Content-Type", value: "text/plain" });
+    context.response.write(JSON.stringify(context.request.parameters));
+  };
+  return { onRequest };
+});
+```
+
+### First run (2026-12-16)
 
 Suitelet A redirects to Suitelet B with one plain and one `custparam_`-prefixed parameter, by `redirect.toSuitelet` by default and by `ServerResponse.sendRedirect` when opened with `&mode=send`:
 
@@ -80,22 +136,33 @@ define([], () => ({
 
 ## Results
 
-As recorded during the check (the raw page text was not kept; the names are listed in sorted order, as Suitelet B prints them):
+Raw output of the rerun: Suitelet B's page body, verbatim, and the parameter names of the URL it was opened at, in order. Three values are redacted: `compid` (the account id), and `script` and `deploy`, which after the redirect hold Suitelet B's internal script and deployment ids (numbers, not the script ids passed to the API). `whence` arrived empty.
+
+`redirect.toSuitelet` (Suitelet A opened without `mode`):
 
 ```
-redirect.toSuitelet (Suitelet A, default):
-  landed on Suitelet B; parameters: compid, custparam_prefixed, deploy, plain, script, whence
-  plain = 1, custparam_prefixed = 2
-response.sendRedirect (Suitelet A, &mode=send):
-  the same: compid, custparam_prefixed, deploy, plain, script, whence
-  plain = 1, custparam_prefixed = 2
+{"compid":"<redacted>","whence":"","plain":"1","custparam_prefixed":"2","script":"<redacted>","deploy":"<redacted>","via":"toSuitelet"}
 ```
 
-Neither call threw.
+```
+/app/site/hosting/scriptlet.nl: script, deploy, compid, plain, custparam_prefixed, via, whence
+```
+
+`ServerResponse.sendRedirect` (Suitelet A opened with `&mode=send`):
+
+```
+{"compid":"<redacted>","whence":"","plain":"1","custparam_prefixed":"2","script":"<redacted>","deploy":"<redacted>","via":"sendRedirect"}
+```
+
+```
+/app/site/hosting/scriptlet.nl: script, deploy, compid, plain, custparam_prefixed, via, whence
+```
+
+Neither call threw (Suitelet A's `THROWS` text never appeared), and Suitelet A's own `mode` parameter was not carried over. The first run's raw page text was not kept: its notes recorded the same six names (compid, custparam_prefixed, deploy, plain, script, whence), `plain` 1 and `custparam_prefixed` 2 in both modes, and no error, which the rerun confirms.
 
 ## Explanation
 
-A redirect parameter without the `custparam` prefix reaches the target Suitelet under its own name, with its value, through both `redirect.toSuitelet` and `ServerResponse.sendRedirect`. Nothing is dropped or renamed. So the `sendRedirect` page's "must be prefixed" sentence is wrong as a requirement, and its own unprefixed sample is right. The platform does not enforce the prefix.
+A redirect parameter without the `custparam` prefix reaches the target Suitelet under its own name, with its value, through both (the rerun's `via` parameter shows each branch ran) `redirect.toSuitelet` and `ServerResponse.sendRedirect`. Nothing is dropped or renamed. So the `sendRedirect` page's "must be prefixed" sentence is wrong as a requirement, and its own unprefixed sample is right. The platform does not enforce the prefix.
 
 Not tested: other redirect targets (`redirect.toRecord`, `toTaskLink`, `redirect.redirect` to a URL), a GET versus POST target, and a parameter whose name collides with one NetSuite adds (`script`, `deploy`, `compid`, `whence`).
 
