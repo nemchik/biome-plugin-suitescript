@@ -17,7 +17,9 @@ const VALIDATORS = [
 // Oracle: saveRecord and validateField return "true ... false otherwise". Only a
 // body with no `return <value>` at all is flagged; code paths are not analysed.
 // ADR 0013: `error`, because a validator that returns no value is falsy, so the
-// save or the change is silently rejected (unverified).
+// save or the change is silently rejected. Verified (2026.2) for saveRecord and
+// validateField (docs/verification/results/client-validate-no-return.md): with no
+// return statement the save was blocked and the field change held, with no message.
 //
 // An `async saveRecord` is an `error` (ADR 0013: it silently does the wrong thing).
 // Tier 2: the type definitions, `N/types.d.ts` (commit 47f9069,

@@ -7,7 +7,7 @@
 
 # `noSuiteScript21OnlyModule`
 
-No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in server scripts) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for `N/pgp` and `N/crypto/random`; the other four unverified).
+No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in server scripts) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for all six).
 
 - **Severity:** error
 - **Presets:** recommended, all

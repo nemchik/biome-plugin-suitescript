@@ -158,7 +158,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noBlockedHttpsHeader: {
     description:
-      "No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; the discard unverified)",
+      "No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; verified for `https.requestSuitelet`, other methods unverified; `JSESSIONID`, which Oracle lists, passed through)",
     sources: [help("N/https", "section_4418229131")],
   },
   noBlockedResponseHeader: {
@@ -173,7 +173,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noClientLog: {
     description:
-      "`log.*` is ignored in client scripts attached to a form (unverified); use `console`",
+      "`log.*` is ignored in client scripts attached to a form (verified); use `console`",
     optIn:
       "it guesses: it cannot tell a form-level deployment, where `log.*` is ignored, from a record-level one, where it works",
     sources: [help("N/log", "section_4574548135")],
@@ -636,7 +636,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noSuiteScript21OnlyModule: {
     description:
-      "No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in server scripts) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for `N/pgp` and `N/crypto/random`; the other four unverified)",
+      "No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in server scripts) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for all six)",
     sources: [help("SuiteScript 2.1 Modules", "chapter_4220488571")],
   },
   noToSource: {
@@ -764,7 +764,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireApiVersion: {
     description:
-      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified; the upload error for a missing tag unverified)",
+      "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified; a file with no tag is read as SuiteScript 1.0 and fails at run, verified)",
     sources: [
       upgrade(),
       help("JSDoc tags", "bridgehead_4387808822"),
@@ -792,7 +792,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireClientValidateReturn: {
     description:
-      "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged; that it rejects the save unverified), and none of them is `async` (NetSuite treats the promise as true, verified)",
+      "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged; it blocks the save or the change, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified)",
     sources: [
       {
         label: "headintheclouddev `N/types` (commit 47f9069)",
@@ -830,7 +830,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireOrderByForPagedSuiteQL: {
     description:
-      "A literal `runSuiteQLPaged` query has an `ORDER BY` (duplicate or missing results without one unverified)",
+      "A literal `runSuiteQLPaged` query has an `ORDER BY` (Oracle: duplicate or missing results without one; not reproduced in 10 passes)",
     sources: [help("query.runSuiteQLPaged", "section_157960586441")],
   },
   requireQueryOptions: {
@@ -843,7 +843,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireScriptType: {
     description:
-      "`@NScriptType` has a valid value (any case; NetSuite rejects four of the values Oracle lists for 2.1), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (the script-record error for a missing one unverified)",
+      "`@NScriptType` has a valid value (any case; NetSuite rejects four of the values Oracle lists for 2.1), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (NetSuite refuses the script record without one, verified)",
     sources: [
       upgrade(),
       help("JSDoc tags", "bridgehead_4387808822"),
@@ -920,10 +920,13 @@ export const TIER_ZERO: Record<string, string[]> = {
 
 /** Rules whose behavior claims rest on a verification (a page in docs/verification/results), by rule name. */
 export const VERIFICATIONS: Record<string, string[]> = {
+  entryPoints: ["client-recalc-entry-point"],
+  noBlockedHttpsHeader: ["https-blocked-headers"],
   noBlockedResponseHeader: [
     "suitelet-hsts-header",
     "suitelet-blocked-header-control",
   ],
+  noClientLog: ["client-log-form-level"],
   noDeprecatedMember: ["https-request-suitelet"],
   noEntryPointPositionalParams: ["entry-point-positional-params"],
   noErrorStringify: ["error-serialisation"],
@@ -993,6 +996,7 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "sdf-validate-tags",
     "apiversion-tag-in-library-body",
     "script-record-api-version",
+    "missing-apiversion-tag",
   ],
   requireApiVersion21: [
     "engine-untagged",
@@ -1001,13 +1005,17 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "engine-20-to-21-switch",
   ],
   requireArrayOption: ["email-send-scalar-cc", "recordview-scalar-fields"],
-  requireClientValidateReturn: ["client-validate-async"],
+  requireClientValidateReturn: [
+    "client-validate-async",
+    "client-validate-no-return",
+  ],
   requireCustpagePrefix: ["custpage-prefix"],
   requireScriptType: [
     "sdf-validate-tags",
     "nscripttype-value-case",
     "spa-client-script-type",
     "custom-gl-plugin-21",
+    "missing-scripttype-tag",
   ],
   requireServerWidgetOptions: ["serverwidget-options"],
 };

@@ -17,8 +17,10 @@ import {
 // case (C-041, docs/verification/results/nscripttype-value-case.md), so values match
 // without regard to case. Oracle's "Entry Point Script Validation Error Reference" says
 // MISSING_SCRIPT_TYPE "occurs if you try to create a script record for a SuiteScript
-// 2.1 script that doesn't include the @NScriptType JSDoc tag" (unverified here). So
-// this is `error`, in `recommended`.
+// 2.1 script that doesn't include the @NScriptType JSDoc tag". Verified (2026.2,
+// docs/verification/results/missing-scripttype-tag.md): the upload passes, but Create
+// Script Record and SDF object creation refuse the file with "@NScriptType is mandatory
+// for SuiteScript 2.x entry point scripts." So this is `error`, in `recommended`.
 //
 // A file is reported for a missing tag only when its entry points imply a script
 // type, so untagged libraries and SPA client scripts (Oracle's page shows them with no

@@ -89,8 +89,84 @@ Every 2.0 script object also got the warning "The project contains SuiteScript 2
 
 ## Explanation
 
-NetSuite evaluates a script when it creates the script record, with the engine of the file's tag: the `org.mozilla.javascript` classes in the error are Rhino, the 2.0 engine. Under 2.0 neither `N/pgp` nor `N/crypto/random` loads (`MODULE_DOES_NOT_EXIST`), so a 2.0 server script that lists either one cannot become a script record. This matches Oracle's [SuiteScript 2.1 Modules](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_4220488571.html) table, which marks `N/pgp` "SuiteScript 2.1 only" and `N/crypto/random` "server scripts support SuiteScript 2.1 only" (D-14 in [the 2.0 vs 2.1 research](../../research/suitescript-2-0-vs-2-1.md)). `N/llm`, `N/dataStore`, `N/documentCapture` and `N/machineTranslation` were not tried, nor `N/crypto/random` in a 2.0 client script.
+NetSuite evaluates a script when it creates the script record, with the engine of the file's tag: the `org.mozilla.javascript` classes in the error are Rhino, the 2.0 engine. Under 2.0 neither `N/pgp` nor `N/crypto/random` loads (`MODULE_DOES_NOT_EXIST`), so a 2.0 server script that lists either one cannot become a script record. This matches Oracle's [SuiteScript 2.1 Modules](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_4220488571.html) table, which marks `N/pgp` "SuiteScript 2.1 only" and `N/crypto/random` "server scripts support SuiteScript 2.1 only" (D-14 in [the 2.0 vs 2.1 research](../../research/suitescript-2-0-vs-2-1.md)). `N/crypto/random` was not tried in a 2.0 client script; the other four modules are in the update below.
 
 ## Decision
 
-`noSuiteScript21OnlyModule` stays `error` in `recommended`. Its comment now cites this page for `N/pgp` and `N/crypto/random` in server scripts; the other modules rest on Oracle's table alone.
+`noSuiteScript21OnlyModule` stays `error` in `recommended`. Its comment now cites this page for `N/pgp` and `N/crypto/random` in server scripts; the other modules rested on Oracle's table alone until the update below.
+
+## Update (2026-12-17): `N/dataStore`, `N/documentCapture`, `N/llm` and `N/machineTranslation`
+
+The same method, NetSuite 2026.2, the same sandbox, with a 2.1 control per module: a module can also be missing because a feature is off in the account, which would make a 2.0 failure say nothing. The account preference "Execute SuiteScript 2.0 Server Scripts as 2.1" was unchecked (the 2.0 control ran on Rhino). Issue [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192).
+
+### Test
+
+For each module (`N/llm` shown; `N/dataStore`, `N/documentCapture` and `N/machineTranslation` differ only in the module name and file name), a 2.0 Suitelet in ECMAScript 5:
+
+```js
+/**
+ * Hand check (spec #192, batch 8) for noSuiteScript21OnlyModule: N/llm, 2.0.
+ * ECMAScript 5 in the 2.0 files, so only the module can fail.
+ *
+ * @NApiVersion 2.0
+ * @NScriptType Suitelet
+ */
+define(["N/llm"], function (m) {
+    return {
+        onRequest: function (context) {
+            context.response.write(
+                JSON.stringify({
+                    file: "bps8_m_llm_20",
+                    module: "N/llm",
+                    typeofModule: typeof m,
+                    members: m ? Object.keys(m).sort() : null,
+                    promise: typeof Promise,
+                    toSource: typeof Object.prototype.toSource,
+                }),
+            );
+        },
+    };
+});
+```
+
+and a 2.1 control:
+
+```js
+/**
+ * Hand check (spec #192, batch 8) for noSuiteScript21OnlyModule: N/llm, 2.1.
+ * ECMAScript 5 in the 2.0 files, so only the module can fail.
+ *
+ * @NApiVersion 2.1
+ * @NScriptType Suitelet
+ */
+define(["N/llm"], (m) => ({
+    onRequest: (context) =>
+        context.response.write(
+            JSON.stringify({
+                file: "bps8_m_llm_21",
+                module: "N/llm",
+                typeofModule: typeof m,
+                members: m ? Object.keys(m).sort() : null,
+                promise: typeof Promise,
+                toSource: typeof Object.prototype.toSource,
+            }),
+        ),
+}));
+```
+
+plus a 2.0 Suitelet with no module (`define([], function () { ... })`, writing `file`, `promise` and `toSource`). One SDF deploy per object: the no-module control, then per module the 2.1 control and the 2.0 file. Each created Suitelet was opened in the browser.
+
+### Results
+
+- 2.0, no module: created (with the 2.0 sunset warning); the page returned `{"file":"bps8_m_none_20","promise":"undefined","toSource":"function"}` (Rhino).
+- 2.1, each module: created; each page returned code 200 with `typeofModule` `object` on Graal (`promise` function, `toSource` undefined). Members: `N/dataStore` `getCollection`, `getDatastore`; `N/documentCapture` 9 (`DocumentType`, `Feature`, `FieldType`, `Language`, `documentToStructure`, `documentToText`, `getRemainingConcurrency`, `getRemainingFreeUsage`, `parseResult`); `N/llm` 30; `N/machineTranslation` 3.
+- 2.0, each module: FAILED at step 20, `CUSTOM_OBJECT_CREATION`, after the file upload, with the 2.0 sunset warning and the same error as `N/pgp` above (Java object hashes removed):
+
+```text
+ERROR: An error occurred during custom object creation.
+Details: Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"{stack=[Ljava.lang.Object;@<hash>, toJSON=org.mozilla.javascript.InterpretedFunction@<hash>, name=MODULE_DOES_NOT_EXIST, toString=org.mozilla.javascript.InterpretedFunction@<hash>, id=, message=Module does not exist: /SS_SCRIPT_FOR_METADATA.js, TYPE=error.SuiteScriptModuleLoaderError}","message":"","stack":[]}
+```
+
+### Explanation and decision
+
+Each of the four modules loads in a 2.1 script in this account, so the 2.0 failure is the version and not a missing feature: under 2.0 the module does not exist, and NetSuite refuses to create the script record. Oracle's table holds for all six modules (`N/crypto/random` in server scripts only; it was not tried in a 2.0 client script). `noSuiteScript21OnlyModule` stays `error` in `recommended`; its comment and the README now say all six are verified.

@@ -120,6 +120,14 @@ This repository uses the package defaults: the runner is the RESTlet `customscri
 
 24. **A file whose name contains `/` cannot be loaded by path.** `file.create` keeps `/` in a name literally ([file-create-name-traversal](results/file-create-name-traversal.md)), but `file.load({ id: path })` reads it as a folder separator and throws `RCRD_DSNT_EXIST` for the file's own `path`; a name with `\` loads by path. A probe that saves such a name loads and deletes it by the id `save` returns.
 
+25. **Client hand checks on a light record type (#192, batch 8).** A new Journal Entry page froze the browser automation twice in one session, so the runtime half of a client check on it could not run ([client-recalc-entry-point](results/client-recalc-entry-point.md)). Prefer a custom record type deployed with the check (one text field, no name field, so nothing is mandatory) for client script checks, and use a transaction only when the claim needs one.
+
+26. **Customizing a custom record's form (#192, batch 8).** The "Customize Form" link on a new record page of the custom record type is the reliable way to create a custom entry form for it; opening `custentryform.nl` with guessed parameters returned "An unexpected error". The form's Custom Code subtab takes a 2.1 client script file, and refuses another type with "SuiteScript version 2 file used for form scripts must implement client script type." ([client-log-form-level](results/client-log-form-level.md)).
+
+27. **"Available without login" Suitelets in this sandbox (#192, batch 8).** A Suitelet deployment set Available Without Login (Released, all roles) answered "You do not have privileges to view this page" in this sandbox before the script ran (no execution log rows), from `https.get` and from the browser alike, so a check that needs an external URL cannot use one here. Delete such a deployment right after the attempt ([https-blocked-headers](results/https-blocked-headers.md)).
+
+28. **Runner probes cannot see request headers (#192, batch 8).** A Suitelet probe's request holds only `method` and `parameters`, so no probe can act as the echo target for a header check: test what a request sends with a hand-deployed Suitelet that calls itself and echoes what it received ([https-blocked-headers](results/https-blocked-headers.md)).
+
 When you hit a problem that is not specific to this repository, open an issue or pull request in the [suitescript-verify](https://github.com/nemchik/suitescript-verify) repository so it ships in the package guide (where "Adding a lesson" in `guide/troubleshooting.md` says); add one that is, here, in the same pull request, and correct an entry that proves wrong. Never put an account number, id, token or real record id in it.
 
 ## Not automated yet

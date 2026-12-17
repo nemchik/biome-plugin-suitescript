@@ -9,7 +9,7 @@
 - **Contradictions settled:** none
 - **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
 
-**Setup.** The maintainer uploaded a throwaway certificate with the script id `custcertificate_bps_probe` by hand for the run, and deleted it afterwards (the deletion was clicked but not confirmed: the session expired). `LIST_CERTIFICATES` at `VIEW` was enough for every call. The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0, with "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; the probe is tagged 2.1 and reported the 2.1 engine.
+**Setup.** The maintainer uploaded a throwaway certificate with the script id `custcertificate_bps_probe` by hand for the run, and deleted it afterwards (the deletion was clicked but not confirmed at the time, as the session expired; on 2026-12-17 the Certificate Settings list no longer had it, so the deletion is confirmed). `LIST_CERTIFICATES` at `VIEW` was enough for every call. The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0, with "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; the probe is tagged 2.1 and reported the 2.1 engine.
 
 ## Test
 

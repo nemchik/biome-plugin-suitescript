@@ -7,7 +7,7 @@
 
 # `noBlockedHttpsHeader`
 
-No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; the discard unverified).
+No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; verified for `https.requestSuitelet`, other methods unverified; `JSESSIONID`, which Oracle lists, passed through).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -25,5 +25,6 @@ Reported as error: NetSuite discards the Host header set in an N/https request. 
 ## Rule source
 
 - Tier 3: [Oracle help: N/https](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4418229131.html)
+- Verified: [https-blocked-headers](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-blocked-headers.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noBlockedHttpsHeader"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
