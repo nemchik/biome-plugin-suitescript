@@ -390,7 +390,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noModernSyntaxInSuiteScript20: {
     description:
-      "No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, destructuring, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: it fails upload (`const` is not reported, C-026); in a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script (verified)",
+      "No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, destructuring, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: NetSuite cannot create a script record from it, and a record already on it fails at run time (`const` is accepted and not reported, C-026); in a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script (verified)",
     sources: [
       upgrade(
         "upgrade skill (conversion guide)",
@@ -910,7 +910,10 @@ export const VERIFICATIONS: Record<string, string[]> = {
   noInvalidJsonLiteral: ["json-parse-invalid"],
   noInvalidModules: ["n-types-load"],
   noMixedRecordMode: ["record-mode-mismatch"],
-  noModernSyntaxInSuiteScript20: ["apiversion-tag-in-library-body"],
+  noModernSyntaxInSuiteScript20: [
+    "es2015-syntax-in-2-0-entry",
+    "apiversion-tag-in-library-body",
+  ],
   noModuleScopeApiCalls: [
     "module-scope-record-calls",
     "module-scope-search-call",

@@ -145,7 +145,7 @@ The rules in `recommended` report the 2.0/2.1 differences a retag can expose: `n
 What this repo verified, and what it did not:
 
 - With "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, a 2.0 server script and the modules it loads ran exactly like 2.1 ([engine-20-to-21-switch](verification/results/engine-20-to-21-switch.md)). The 2.x preference was not tested.
-- The preferences do not change upload validation: a file tagged 2.0 or 2.x is still checked against 2.0 syntax, so 2.1-only syntax in it fails upload until you retag it (Oracle's page; `noModernSyntaxInSuiteScript20` reports it).
+- A file tagged 2.0 or 2.x is still parsed as 2.0 when NetSuite creates its script record. With 2.1-only syntax in it, the file uploads, but NetSuite cannot create a script record from it (Create Script Record and SDF deploy both fail), and a script record already on it fails at run time with a syntax error, until you retag it ([es2015-syntax-in-2-0-entry](verification/results/es2015-syntax-in-2-0-entry.md); `noModernSyntaxInSuiteScript20` reports it). `const` alone is accepted under 2.0, but it is function-scoped and a reassignment is silently ignored. That was checked with both preferences off; Oracle's page says the preferences do not change this.
 - Client scripts are not affected: they run in the user's browser (Oracle's page).
 - A custom module runs on the engine of the script that loads it, whatever its own tag says ([engine-untagged](verification/results/engine-untagged.md), [engine-tagged-2-0](verification/results/engine-tagged-2-0.md)). The opt-in `requireApiVersion21` reports every file, library modules included, without `@NApiVersion 2.1`, if you want the tag everywhere.
 

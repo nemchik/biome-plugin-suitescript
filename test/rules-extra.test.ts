@@ -359,7 +359,7 @@ test("a 2.0 entry script keeps the messages about its own tag", () => {
       rule("noModernSyntaxInSuiteScript20"),
       "noModernSyntaxInSuiteScript20.js",
     ),
-    /this file is tagged @NApiVersion 2\.x, so it fails to upload/,
+    /this file is tagged @NApiVersion 2\.x: NetSuite cannot create a script record from it, and a script record already on it fails at run time/,
   );
 });
 
