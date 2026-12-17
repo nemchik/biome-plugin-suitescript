@@ -1,5 +1,10 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { descendants, functionName, scriptSide } from "../lib/script-side.ts";
+import {
+  descendants,
+  functionName,
+  mayBeEntryPoint,
+  scriptSide,
+} from "../lib/script-side.ts";
 
 const VALIDATORS = [
   "saveRecord",
@@ -38,6 +43,8 @@ export const requireClientValidateReturn = defineRule({
     const name = functionName(node);
     if (!name || !VALIDATORS.includes(name)) return;
     if (scriptSide(node) !== "client") return;
+    // A function the module does not return is not an entry point.
+    if (!mayBeEntryPoint(node, name)) return;
     if (node.asyncToken) {
       registerDiagnostic(
         node,

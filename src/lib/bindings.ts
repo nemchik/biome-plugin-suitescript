@@ -1,5 +1,11 @@
 // Follows identifiers to what they are declared as, through Biome's semantic model.
-import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
+import type {
+  AnyJsAstNode,
+  JsBinaryExpression,
+  JsTemplateElement,
+  JsTemplateExpression,
+  SemanticModel,
+} from "@biomejs/runtime/plugin";
 
 /** Strips parentheses around an expression. */
 export function unwrap(
@@ -98,4 +104,52 @@ function boundInitializer(
   const binding = model.binding(reference);
   if (!binding || binding.allWrites().length > 0) return undefined;
   return initializerOf(binding.syntax());
+}
+
+/**
+ * Whether an expression is a string fixed in the source: a literal, a template
+ * literal, a parenthesised or `+` concatenation, or a same-file `const` initialised
+ * that way, where each `${}` and each operand is itself fixed. Nothing in it can
+ * change at run time, so it cannot carry caller input.
+ */
+export function isConstString(
+  node: AnyJsAstNode | undefined,
+  model: SemanticModel,
+  depth = 0,
+): boolean {
+  const expression = unwrap(node);
+  if (!expression || depth > 5) return false;
+  switch (expression.kind) {
+    case "JS_STRING_LITERAL_EXPRESSION":
+      return true;
+    case "JS_TEMPLATE_EXPRESSION": {
+      const template = expression as JsTemplateExpression;
+      if (template.tag) return false; // a tagged template runs a function
+      return template.elements.every(
+        (element) =>
+          element.kind !== "JS_TEMPLATE_ELEMENT" ||
+          isConstString(
+            (element as JsTemplateElement).expression,
+            model,
+            depth + 1,
+          ),
+      );
+    }
+    case "JS_BINARY_EXPRESSION": {
+      const binary = expression as JsBinaryExpression;
+      return (
+        binary.operatorToken === "+" &&
+        isConstString(binary.left, model, depth + 1) &&
+        isConstString(binary.right, model, depth + 1)
+      );
+    }
+    case "JS_IDENTIFIER_EXPRESSION":
+      return isConstString(
+        constInitializer(declarationOf(expression, model)),
+        model,
+        depth + 1,
+      );
+    default:
+      return false;
+  }
 }

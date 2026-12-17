@@ -6,9 +6,9 @@ import { hasProperty, logCall } from "../lib/log.ts";
 // requiring it does not contradict that, it is a house practice from the ESLint
 // log-args rules. As the lowest-precedence kind of source it is in `all` only.
 export const logRequireDetails = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
-    const info = logCall(node);
+  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  run(node, { model }) {
+    const info = logCall(node, model);
     if (!info) return;
     const { firstArg, args, prop } = info;
     const isObject = firstArg.kind === "JS_OBJECT_EXPRESSION";

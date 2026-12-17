@@ -64,7 +64,7 @@ const STOPS = [
 export const noSensitiveLog = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
-    const log = logCall(node);
+    const log = logCall(node, model);
     if (!log) return;
     for (const argument of log.args) {
       for (const candidate of [argument, ...descendants(argument)]) {
