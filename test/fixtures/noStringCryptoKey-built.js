@@ -26,6 +26,18 @@ define(["N/crypto", "N/encode", "N/runtime"], (crypto, encode, runtime) => {
     crypto.createHmac({ algorithm: crypto.HashAlg.SHA256, key: "prefix-" + suffix });
     const joined = `${suffix}-key`;
     crypto.createDecipher({ algorithm: crypto.EncryptionAlg.AES, iv: "abc", key: joined });
+    // Reported: a template with a value in it, and a string method on a built key.
+    crypto.createHmac({ algorithm: crypto.HashAlg.SHA256, key: `k-${suffix}` });
+    crypto.createHmac({
+      algorithm: crypto.HashAlg.SHA256,
+      key: encode
+        .convert({
+          string: suffix,
+          inputEncoding: encode.Encoding.HEX,
+          outputEncoding: encode.Encoding.UTF_8,
+        })
+        .toUpperCase(),
+    });
 
     // Left alone: a SecretKey from createSecretKey, even with a GUID built by +.
     const key = crypto.createSecretKey({

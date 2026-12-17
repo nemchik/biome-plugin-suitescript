@@ -10,10 +10,19 @@ export const isUntaggedTemplate = (node: AnyJsAstNode | undefined): boolean =>
 export const isStringLiteral = (node: AnyJsAstNode | undefined): boolean =>
   node?.kind === "JS_STRING_LITERAL_EXPRESSION" || isUntaggedTemplate(node);
 
-/** A string literal, or an untagged template literal with no `${}`. */
+const LITERALS = new Set([
+  "JS_STRING_LITERAL_EXPRESSION",
+  "JS_NUMBER_LITERAL_EXPRESSION",
+  "JS_BOOLEAN_LITERAL_EXPRESSION",
+]);
+
+/** A string literal, or an untagged template literal whose every `${}` holds a literal. */
 export const isConstantString = (node: AnyJsAstNode | undefined): boolean =>
   node?.kind === "JS_STRING_LITERAL_EXPRESSION" ||
-  (isUntaggedTemplate(node) && !templateHoles(node).length);
+  (isUntaggedTemplate(node) &&
+    templateHoles(node).every((hole) =>
+      hole.children().some((c) => LITERALS.has(c.kind)),
+    ));
 
 /** A `+` expression, whatever its operands. */
 export const isPlus = (

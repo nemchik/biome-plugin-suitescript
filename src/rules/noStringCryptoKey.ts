@@ -2,19 +2,41 @@ import {
   type AnyJsAstNode,
   ast,
   defineRule,
-  type JsBinaryExpression,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { constInitializer, resolveConst, unwrap } from "../lib/bindings.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
 import { objectMembers, optionsObject, propertyValue } from "../lib/options.ts";
+import {
+  isConstantString,
+  isPlus,
+  isStringLiteral,
+  isUntaggedTemplate,
+} from "../lib/strings.ts";
 
 const KEYED = ["createCipher", "createDecipher", "createHmac"];
-/** A string literal or an untagged template literal. */
-const isString = (node: AnyJsAstNode | undefined): boolean =>
-  node?.kind === "JS_STRING_LITERAL_EXPRESSION" ||
-  (node?.kind === "JS_TEMPLATE_EXPRESSION" && node.text.startsWith("`"));
+// String methods that return a string made from the one they are called on.
+const STRING_METHODS = new Set([
+  "concat",
+  "normalize",
+  "padEnd",
+  "padStart",
+  "repeat",
+  "replace",
+  "replaceAll",
+  "slice",
+  "substr",
+  "substring",
+  "toLocaleLowerCase",
+  "toLocaleUpperCase",
+  "toLowerCase",
+  "toString",
+  "toUpperCase",
+  "trim",
+  "trimEnd",
+  "trimStart",
+]);
 
 // Oracle's OWASP skill (SKILL.md, OSCP-027 "Hardcoded Encryption Keys", Critical):
 // "Encryption keys embedded in source code provide no protection. Anyone with
@@ -35,8 +57,10 @@ const isString = (node: AnyJsAstNode | undefined): boolean =>
 // (N/encode.d.ts), which the verified results above show N/crypto refuses. A `+`
 // with a string on either side is a string too, so both are reported with their own
 // message, through a `const` as well; no new platform claim, only the verified one.
-// Reported: a string or template literal, an `encode.convert()` call or a `+` with a
-// string operand, directly or through a `const`.
+// Reported: a string literal or a template whose `${}` hold only literals (a key in the
+// source); a template with any other value, an `encode.convert()` call, a `+` with a
+// string operand, or a string method called on one of those (`.toUpperCase()`) gets the
+// "built" message; directly or through a `const`.
 export const noStringCryptoKey = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
@@ -48,38 +72,43 @@ export const noStringCryptoKey = defineRule({
     const options = optionsObject(node);
     if (!options) return;
 
-    let key = propertyValue(options, "key");
-    if (!key) {
-      const shorthand = objectMembers(options).find(
-        (m) =>
-          m.kind === "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER" && m.text === "key",
-      );
-      const reference = shorthand?.children()[0];
-      key =
-        reference?.kind === "JS_REFERENCE_IDENTIFIER"
-          ? resolveConst(
-              constInitializer(model.binding(reference)?.syntax()),
-              model,
-            )
-          : undefined;
-      if (isString(key))
-        registerDiagnostic(shorthand ?? node, "error", message(member.text));
-      else if (isBuiltString(key, model))
-        registerDiagnostic(shorthand ?? node, "error", built(member.text));
-      return;
-    }
-    const value = resolveConst(unwrap(key), model);
-    if (isString(value)) {
-      registerDiagnostic(key, "error", message(member.text));
-    } else if (isBuiltString(value, model)) {
-      registerDiagnostic(key, "error", built(member.text));
-    }
+    const { at, value } = keyOption(options, node, model);
+    if (isConstantString(value))
+      registerDiagnostic(at, "error", literalKeyMessage(member.text));
+    else if (isBuiltString(value, model))
+      registerDiagnostic(at, "error", builtKeyMessage(member.text));
   },
 });
 
 /**
- * Whether an expression makes a string at run time: `encode.convert()` (typed to
- * return a string) or a `+` with a string or template literal on either side.
+ * The `key` option's value (through a `const`) and the node to report it at: the
+ * property's value, or a shorthand `{ key }` member (the call when neither is found).
+ */
+function keyOption(
+  options: AnyJsAstNode,
+  call: AnyJsAstNode,
+  model: SemanticModel,
+): { at: AnyJsAstNode; value: AnyJsAstNode | undefined } {
+  const key = propertyValue(options, "key");
+  if (key) return { at: key, value: resolveConst(unwrap(key), model) };
+  const shorthand = objectMembers(options).find(
+    (m) => m.kind === "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER" && m.text === "key",
+  );
+  const reference = shorthand?.children()[0];
+  const value =
+    reference?.kind === "JS_REFERENCE_IDENTIFIER"
+      ? resolveConst(
+          constInitializer(model.binding(reference)?.syntax()),
+          model,
+        )
+      : undefined;
+  return { at: shorthand ?? call, value };
+}
+
+/**
+ * Whether an expression makes a string at run time: a template with a value in it,
+ * `encode.convert()` (typed to return a string), a `+` with a string or template
+ * literal on either side, or a string method called on any of these.
  */
 function isBuiltString(
   node: AnyJsAstNode | undefined,
@@ -88,27 +117,30 @@ function isBuiltString(
 ): boolean {
   const value = resolveConst(unwrap(node), model);
   if (!value || depth > 5) return false;
+  if (isUntaggedTemplate(value)) return !isConstantString(value);
   if (value.kind === "JS_CALL_EXPRESSION") {
     const callee = value.callee;
     if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return false;
     const [receiver, member] = callee.children();
+    if (!receiver || !member) return false;
+    if (STRING_METHODS.has(member.text)) {
+      const on = resolveConst(unwrap(receiver), model);
+      return isStringLiteral(on) || isBuiltString(on, model, depth + 1);
+    }
     return (
-      member?.text === "convert" &&
-      !!receiver &&
+      member.text === "convert" &&
       moduleOfReceiver(receiver, model) === "N/encode"
     );
   }
-  if (value.kind !== "JS_BINARY_EXPRESSION") return false;
-  const binary = value as JsBinaryExpression;
-  if (binary.operatorToken !== "+") return false;
-  return [binary.left, binary.right].some((side) => {
+  if (!isPlus(value)) return false;
+  return [value.left, value.right].some((side) => {
     const operand = resolveConst(unwrap(side), model);
-    return isString(operand) || isBuiltString(operand, model, depth + 1);
+    return isStringLiteral(operand) || isBuiltString(operand, model, depth + 1);
   });
 }
 
-const built = (fn: string): string =>
-  `Pass ${fn}() a crypto.SecretKey from crypto.createSecretKey(), not a string built with encode.convert() or +: N/crypto refuses a string key, and a decoded or assembled key is no secret.`;
+const builtKeyMessage = (fn: string): string =>
+  `Pass ${fn}() a crypto.SecretKey from crypto.createSecretKey(), not a string built with encode.convert(), + or a template: N/crypto refuses a string key, and a decoded or assembled key is no secret.`;
 
-const message = (fn: string): string =>
+const literalKeyMessage = (fn: string): string =>
   `Pass ${fn}() a crypto.SecretKey from crypto.createSecretKey(), not a string: a key in the source is no secret.`;

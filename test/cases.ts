@@ -114,7 +114,7 @@ export const CASES: [string, string, number][] = [
   ["requireApiVersion", "requireApiVersion-same-tag.js", 1],
   ["noSensitiveLog", "noSensitiveLog.js", 7],
   ["noStringCryptoKey", "noStringCryptoKey.js", 3],
-  ["noStringCryptoKey", "noStringCryptoKey-built.js", 4],
+  ["noStringCryptoKey", "noStringCryptoKey-built.js", 6],
   ["noWeakHash", "noWeakHash.js", 10],
   ["noWeakOriginCheck", "noWeakOriginCheck.js", 9],
   ["noWeakOriginCheck", "noWeakOriginCheck-missing.js", 5],

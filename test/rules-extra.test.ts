@@ -393,3 +393,11 @@ test("requireApiVersion reports a second @NApiVersion in a block, since SDF read
   );
   assert.doesNotMatch(same, /×/);
 });
+
+test("noStringCryptoKey tells a built key from a literal one", () => {
+  const built = lint(rule("noStringCryptoKey"), "noStringCryptoKey-built.js");
+  assert.equal((built.match(/not a string built with/g) ?? []).length, 6);
+  assert.doesNotMatch(built, /a key in the source is no secret/);
+  const literal = lint(rule("noStringCryptoKey"), "noStringCryptoKey.js");
+  assert.doesNotMatch(literal, /not a string built with/);
+});
