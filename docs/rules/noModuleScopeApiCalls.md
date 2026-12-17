@@ -7,7 +7,7 @@
 
 # `noModuleScopeApiCalls`
 
-No `N/` API call that costs governance units while the `define` callback runs (it fails there); call it from an entry point.
+No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet; other calls and script types unverified); call it from an entry point.
 
 - **Severity:** error
 - **Presets:** recommended, all
