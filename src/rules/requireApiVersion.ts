@@ -12,10 +12,14 @@ import {
 // check #3: "Missing @NApiVersion | No `@NApiVersion` in JSDoc header | Critical".
 // Tier 3, Oracle's "SuiteScript 2.1 JSDoc Tags" page: `@NApiVersion` is "Required for
 // entry point scripts". Oracle's "Entry Point Script Validation Error Reference" says
-// both fail on upload (unverified here): FAILED_TO_VALIDATE_SCRIPT_FILE "if your script is
-// formatted correctly for SuiteScript 2.1 in all ways except that it is missing the
-// @NApiVersion JSDoc tag", and INVALID_API_VERSION, "Valid values are: 2.0, 2.1, 2.x,
-// and 2.X". So this is `error`, in `recommended`.
+// both fail on upload: FAILED_TO_VALIDATE_SCRIPT_FILE "if your script is formatted
+// correctly for SuiteScript 2.1 in all ways except that it is missing the @NApiVersion
+// JSDoc tag", and INVALID_API_VERSION, "Valid values are: 2.0, 2.1, 2.x, and 2.X".
+// Verified (2026.2, docs/verification/results/missing-apiversion-tag.md): a file with no
+// tag uploads silently, but it is read as SuiteScript 1.0 everywhere (Create Script
+// Record offers 1.0 types, SDF asks for `defaultfunction`), and the 1.0 record it makes
+// fails at run (`ReferenceError: "define" is not defined.`). So the script still
+// breaks, though not on upload: this is `error`, in `recommended`.
 //
 // A script is a file with an `@NScriptType` tag, or whose entry points imply a script
 // type. Untagged libraries are left alone (the opt-in rule for them is separate). The
