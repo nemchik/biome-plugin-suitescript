@@ -29,5 +29,6 @@ Reported as error: MapReduceScript requires entry point map or reduce. (`mr-miss
 - Tier 3: [Oracle help: validation errors](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4503568059.html)
 - Tier 4: [acdvs `entry-points`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/entry-points.ts)
 - Tier 4: [btonasse `entry-points`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/entry-points.js)
+- Verified: [client-recalc-entry-point](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/client-recalc-entry-point.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/entryPoints"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

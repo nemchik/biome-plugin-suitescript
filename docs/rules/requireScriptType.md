@@ -7,7 +7,7 @@
 
 # `requireScriptType`
 
-`@NScriptType` has a valid value (any case; NetSuite rejects four of the values Oracle lists for 2.1), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (the script-record error for a missing one unverified).
+`@NScriptType` has a valid value (any case; NetSuite rejects four of the values Oracle lists for 2.1), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (NetSuite refuses the script record without one, verified).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -34,5 +34,6 @@ Reported as error: Missing @NScriptType tag; the returned entry points imply Use
 - Verified: [nscripttype-value-case](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/nscripttype-value-case.md)
 - Verified: [spa-client-script-type](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/spa-client-script-type.md)
 - Verified: [custom-gl-plugin-21](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/custom-gl-plugin-21.md)
+- Verified: [missing-scripttype-tag](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/missing-scripttype-tag.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireScriptType"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

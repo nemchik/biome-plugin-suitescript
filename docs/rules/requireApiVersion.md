@@ -7,7 +7,7 @@
 
 # `requireApiVersion`
 
-A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified; the upload error for a missing tag unverified).
+A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified; a file with no tag is read as SuiteScript 1.0 and fails at run, verified).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -32,5 +32,6 @@ Reported as error: Missing @NApiVersion 2.1 tag: an entry point script must decl
 - Verified: [sdf-validate-tags](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/sdf-validate-tags.md)
 - Verified: [apiversion-tag-in-library-body](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/apiversion-tag-in-library-body.md)
 - Verified: [script-record-api-version](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/script-record-api-version.md)
+- Verified: [missing-apiversion-tag](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/missing-apiversion-tag.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireApiVersion"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
