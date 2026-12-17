@@ -1106,3 +1106,88 @@ test("record-type-members reports record.Type.SCRIPT and every record.Type membe
   assert.equal(absent["typeof record.Type.SCRIPT"], "undefined");
   assert.equal(absent["record.Type.SCRIPT"], "undefined");
 });
+
+test("file-create-name-traversal reports each name's save, folder and path, deletes every file it saved and returns no id", () => {
+  // #192 second review: whether file.create honours a path in `name` is what
+  // the probe asks (C-047), so the stub gives one of each outcome: it keeps a
+  // name with "/" as given, throws on "\", and puts a leading "../" one level up.
+  const prefix = "ssv-run-";
+  const scratch = "SuiteScripts/runner-folder/scratch/";
+  const files = new Map<
+    number,
+    { name: string; path: string; folder: number }
+  >();
+  const deleted: number[] = [];
+  let next = 9001;
+  const fileModule = {
+    create({ name, folder }: { name: string; folder: number }) {
+      return {
+        save() {
+          if (name.includes("\\"))
+            throw nsError("INVALID_NAME", `Bad name ${name}`);
+          const up = name.startsWith("../");
+          const absolute = name.startsWith("/SuiteScripts/");
+          const base = up ? name.slice(3) : absolute ? name.slice(14) : name;
+          const dir = up
+            ? "SuiteScripts/runner-folder/"
+            : absolute
+              ? "SuiteScripts/"
+              : scratch;
+          const id = next++;
+          files.set(id, {
+            folder: up || absolute ? 77 : folder,
+            name: base,
+            path: dir + base,
+          });
+          return id;
+        },
+      };
+    },
+    delete({ id }: { id: number }) {
+      deleted.push(id);
+    },
+    load({ id }: { id: number | string }) {
+      const entry =
+        typeof id === "number"
+          ? files.get(id)
+          : [...files.entries()].find(([, f]) => f.path === id);
+      if (!entry)
+        throw nsError("RCRD_DSNT_EXIST", "That record does not exist.");
+      return Array.isArray(entry)
+        ? { id: entry[0], ...entry[1] }
+        : { id, ...entry };
+    },
+    Type: { PLAINTEXT: "PLAINTEXT" },
+  };
+  const result = runProbe(
+    "file-create-name-traversal",
+    { "N/file": fileModule },
+    { scratch: { folderId: 55, prefix, recordType: "customrecord_x" } },
+  );
+  const json = JSON.stringify(result);
+  assert.doesNotMatch(json, /900\d|runner-folder|ssv-run-/);
+  const control = result.control as Result;
+  assert.equal(control.save, "saved");
+  assert.equal(control.folder, "same");
+  assert.equal(control.savedPath, "<scratch>/<prefix>control.txt");
+  assert.match(
+    String((result["..\\ after the prefix"] as Result).save),
+    /^THROWS: INVALID_NAME: Bad name <prefix>\.\.\\up\.txt$/,
+  );
+  const lead = result["leading ../"] as Result;
+  assert.equal(lead.folder, "different");
+  assert.equal(lead.savedPath, "<runner folder>/<prefix>lead.txt");
+  assert.deepEqual(lead.loadByPath, {
+    "<runner folder>/<prefix>lead.txt": "found the saved file",
+    "<scratch>/../<prefix>lead.txt":
+      "THROWS: RCRD_DSNT_EXIST: That record does not exist.",
+  });
+  const absolute = result["absolute /SuiteScripts/"] as Result;
+  assert.equal(absolute.folder, "different");
+  assert.equal(
+    (absolute.loadByPath as Result)["SuiteScripts/<prefix>abs.txt"],
+    "found the saved file",
+  );
+  assert.deepEqual(result.cleanup, { deleted: 5, failed: [] });
+  assert.deepEqual(deleted.sort(), [...files.keys()].sort());
+});
