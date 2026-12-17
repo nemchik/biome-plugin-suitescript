@@ -5,7 +5,7 @@ import { inSuiteScriptModule } from "../lib/suitescript.ts";
 // Tier 1: Oracle's upgrade skill, `references/conversion-guide.md` ("Step 7: Error
 // Handling Conversion", "Property Mapping"): "`e instanceof nlobjError` |
 // `e.type === 'error.SuiteScriptError'` or check for `e.name`"; and `SKILL.md`
-// (error handling, "Key changes"): "`instanceof nlobjError` → check `e.name` or
+// (error handling, "Key changes"): "`instanceof nlobjError` -> check `e.name` or
 // `e.type === 'error.SuiteScriptError'`."
 //
 // Tier 2: the type definitions, `N/error.d.ts` (commit 47f9069,

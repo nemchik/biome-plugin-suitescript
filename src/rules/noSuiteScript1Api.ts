@@ -14,7 +14,7 @@ import { sameKindAndText } from "../lib/bindings.ts";
 // `nlobj[A-Z]` constructor or instanceof" as Critical, and also "Old getter/setter
 // methods" (`.getFieldValue()`, `.setFieldValue()`) and "Old error handling"
 // (`e.getCode()`). Only method names that exist in no 2.1 module are flagged, so a
-// 2.1 method of the sameKindAndText name on another object is never hit.
+// 2.1 method of the same name on another object is never hit.
 //
 // The upgrade skill's references/object-mapping.json maps every method of the 34
 // nlobj* objects to its 2.1 form (a renamed method, a property, or "(no

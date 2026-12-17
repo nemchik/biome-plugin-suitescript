@@ -25,9 +25,13 @@ import { scriptSide } from "../lib/script-side.ts";
 // 2028.1 default applies.
 // Only what Oracle's page covers is reported: `JSON.stringify` of a `new Error(...)` (or
 // another native error constructor) with an argument, inline or through a variable it
-// initialises. A catch parameter is left alone: the same page shows a SuiteScriptError
-// (what NetSuite's own calls throw) serialises with its message and its stack, so nothing
-// is lost; noStackInResponse reports sending that stack to a caller.
+// initialises. A catch parameter is left alone, a known gap:
+// docs/verification/results/error-serialisation.md verified that an engine TypeError
+// serialises to `{}` and loses its message (other engine errors, such as the SyntaxError
+// `JSON.parse` throws, are native errors too, but were not run), while a
+// SuiteScriptError (what NetSuite's own calls throw) serialises with its message and its
+// stack. The rule cannot tell which of the two a catch parameter holds, so it reports
+// neither; noStackInResponse reports sending a SuiteScriptError's stack to a caller.
 // Oracle's page is about server execution, so a module inferred as a client script is
 // left alone; a library is checked, since a server script may load it.
 const ERROR_WITH_ARGUMENT =

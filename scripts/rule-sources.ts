@@ -135,7 +135,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   moduleVars: {
     description:
-      "Conventional identifier per `N/` module (`N/record` → `record`)",
+      "Conventional identifier per `N/` module (`N/record` -> `record`)",
     sources: [acdvs("module-vars"), btonasse("module-vars")],
   },
   noAmdName: {

@@ -7,7 +7,7 @@
 
 # `moduleVars`
 
-Conventional identifier per `N/` module (`N/record` → `record`).
+Conventional identifier per `N/` module (`N/record` -> `record`).
 
 - **Severity:** warn
 - **Presets:** all
