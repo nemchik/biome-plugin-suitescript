@@ -27,15 +27,12 @@ npm i -D @biomejs/biome biome-plugin-suitescript
 
 Extend one of the three configs. Each turns on the matching plugin preset, Biome's own recommended rules and the
 native Biome rules that Oracle's documentation or agent skills ask for, and declares the SuiteScript globals
-(`define`, `require`, `log`, `util`):
+(`define`, `require`, `log`, `util`). In `biome.json`, with an individual rule added on top:
 
-```jsonc
-// biome.json
+```json
 {
     "extends": ["biome-plugin-suitescript/configs/recommended"],
-    "plugins": [
-        "biome-plugin-suitescript/noLogModule" // add individual rules on top
-    ]
+    "plugins": ["biome-plugin-suitescript/noLogModule"]
 }
 ```
 
@@ -240,8 +237,8 @@ fails a server script that uses `alert`, which does not exist there.
 
 ### `entryPoints` and script types
 
-Biome plugins cannot read comments, so the script type is **inferred from what the module returns**
-(`beforeLoad` → User Event, `onRequest` → Suitelet, ...). The rule reports mixed entry points
+The script type is the declared `@NScriptType` when its value is valid; otherwise it is **inferred from what the
+module returns** (`beforeLoad` → User Event, `onRequest` → Suitelet, ...). The rule reports mixed entry points
 (`pageInit` with `execute`) and missing required ones (Map/Reduce needs `getInputData` and `map` or `reduce`).
 Modules that return no distinctive entry point are libraries and are ignored. Generic names such as
 `get`, `post`, `map` and `run` alone never make a module a script. `noWrongScriptTypeModules` follows Oracle's
@@ -254,17 +251,16 @@ does.
 - **Pick rules.** `log-args`' two options are the separate `logRequireTitle` / `logRequireDetails` rules.
 - **Scope with `includes`.** For example, keep `noRecordInLoop` away from Map/Reduce `map` files:
 
-    ```jsonc
+    ```json
     { "path": "biome-plugin-suitescript/noRecordInLoop", "includes": ["src/**", "!src/**/map-reduce/**"] }
     ```
 - **Skip the presets and list rules one by one.** A preset can't be trimmed: extending a config and adding `plugins`
   merges the two lists, so an empty `plugins` list, or one that names a rule again, leaves every preset rule on. To
   enforce only some rules, extend `configs/suitescript2` (it declares the SuiteScript globals and nothing else), list
   the rules you want under `plugins`, and set the native rules yourself. Turn off `noUnusedFunctionParameters`, which
-  the other configs turn off for you:
+  the other configs turn off for you. In `biome.json`:
 
-    ```jsonc
-    // biome.json
+    ```json
     {
         "extends": ["biome-plugin-suitescript/configs/suitescript2"],
         "plugins": [
@@ -299,7 +295,9 @@ The tags are checked by rules that run in `biome check`
 - `entryPoints` and `noWrongScriptTypeModules` check the returned entry points and the loaded modules against the
   declared type (see [`entryPoints` and script types](#entrypoints-and-script-types)).
 
-Files with no tags and no implied entry points (libraries) are not reported. To check only your **script sources**
+`requireApiVersion` and `requireScriptType` leave files with no tags and no implied entry points (libraries) alone.
+`noOldApiVersion`, `noModernSyntaxInSuiteScript20` and the opt-in `requireApiVersion21` read a library's
+`@NApiVersion` too. To check only your **script sources**
 (files deployed to the file cabinet, or the sources they are transpiled from; not the transpiled output, and not
 build files such as `swc.mts`), scope Biome with its `includes`. The plugin does not guess them from `deploy.xml`.
 

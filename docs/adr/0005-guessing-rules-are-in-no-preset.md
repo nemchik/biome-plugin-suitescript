@@ -1,6 +1,6 @@
 # Rules that guess are in no preset
 
-A rule that guesses (it reads names, sees only literals, or cannot tell intent) can misfire, and a preset is a promise that its rules are safe to enable together. So `noHardcodedSecrets`, `noLogModule` and the low-confidence rules (`noInsecureCookie`, `noWeakHash`, `noStackInResponse`, `noSensitiveBrowserStorage`, `noLocationHeader`, `noPublicFileUpload`, `noSuiteQLSelectStar`, `noSuiteQLSystemNoteJoin`) are in no preset, whatever their source says, and the README table says why. This holds even for `noHardcodedSecrets`, where Oracle's own documentation says "Don't hard-code any passwords in scripts".
+A rule that guesses (it reads names, sees only literals, or cannot tell intent) can misfire, and a preset is a promise that its rules are safe to enable together. So `noHardcodedSecrets`, `noLogModule` and the low-confidence rules (`noInsecureCookie`, `noSensitiveBrowserStorage`, `noLocationHeader`, `noPublicFileUpload`, `noSuiteQLSelectStar`, `noSuiteQLSystemNoteJoin`) are in no preset, whatever their source says, and the README table says why. `noWeakHash` and `noStackInResponse` were on this list until release 1.0 (see Consequences). This holds even for `noHardcodedSecrets`, where Oracle's own documentation says "Don't hard-code any passwords in scripts".
 
 ## Consequences
 
