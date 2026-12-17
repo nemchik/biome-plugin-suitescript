@@ -1,8 +1,10 @@
 # SuiteScript 2.0 vs 2.1: runtime differences
 
+> **Snapshot, not maintained.** This is research done while implementing #192. It was written before the probes ran, so its table records Oracle's and the upgrade skill's claims as they stood, and it is not updated as they are settled. Current status lives in [`docs/verification/contradictions.md`](../verification/contradictions.md), the results pages ([`docs/verification/results/`](../verification/results/)) and each rule's page ([`docs/rules/`](../rules/)); where they differ from this page, they win.
+
 Research for #223 (spec #192, user stories 14 to 16, #187). It lists every difference between SuiteScript 2.0 and 2.1 that a retag to `@NApiVersion 2.1`, or the 2028.1 default that runs 2.0/2.x server scripts as 2.1, can expose. For each it records whether a static rule can detect it, whether Biome already covers it natively, whether a probe can settle it, and its proposed level under ADR 0013 (the severity model in spec #192: `error` when the code throws, fails on upload or silently does the wrong thing; `warn` when it works but is not idiomatic).
 
-The probe ticket (#225) and the rule tickets (#216, #217, #233) read this page. It was written before the probes ran, so its table records Oracle's and the upgrade skill's claims as they stood. What the sandbox showed is in the results pages (`docs/verification/results/`) and `docs/verification/contradictions.md`; where they differ from this page, they win.
+The probe ticket (#225) and the rule tickets (#216, #217, #233) read this page.
 
 ## Sources read in full
 
