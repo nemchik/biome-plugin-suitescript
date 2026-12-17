@@ -16,6 +16,7 @@ import {
   type RuleInfo,
   type Source,
   TIER_ZERO,
+  UNCONFIRMED,
   VERIFICATION,
   VERIFICATIONS,
 } from "./rule-sources.ts";
@@ -73,6 +74,9 @@ function page(
     ...info.sources.map((s) => `- Tier ${s.tier}: ${link(s)}`),
     ...(VERIFICATIONS[name] ?? []).map(
       (v) => `- Verified: [${v}](${VERIFICATION}${v}.md)`,
+    ),
+    ...(UNCONFIRMED[name] ?? []).map(
+      (v) => `- Tested, not confirmed: [${v}](${VERIFICATION}${v}.md)`,
     ),
   ];
   const where = presets.length > 0 ? presets.join(", ") : "none (opt-in)";

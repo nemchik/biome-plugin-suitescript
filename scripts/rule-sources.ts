@@ -1022,6 +1022,14 @@ export const VERIFICATIONS: Record<string, string[]> = {
   requireServerWidgetOptions: ["serverwidget-options"],
 };
 
+/**
+ * Verifications that ran but did not confirm a rule's claim, by rule name. The rule page links
+ * them; the README's Verified column does not, since the claim still rests on its source.
+ */
+export const UNCONFIRMED: Record<string, string[]> = {
+  requireOrderByForPagedSuiteQL: ["suiteql-paged-order-by"],
+};
+
 /** Descriptions and Biome documentation slugs for the native rules in `NATIVE_RULES`. */
 export const NATIVE_INFO: Record<
   string,
