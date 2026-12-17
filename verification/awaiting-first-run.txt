@@ -1,5 +1,4 @@
 # Probes written for a deploy that has not run yet, one slug per line, sorted.
 # A results page comes with each probe's first run; delete its line then.
-certificate-signing
-server-promises-record
-suitelet-write-error
+server-locale-timezone
+server-promises-modules

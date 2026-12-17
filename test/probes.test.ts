@@ -840,3 +840,129 @@ test("a probe that saves a .js or .html file declares the JS / HTML upload permi
     );
   }
 });
+
+test("server-promises-modules saves, loads and deletes a scratch file and calls email and render promises, returning no id", async () => {
+  // #192 batch 3: whether N/file, N/email and N/render promise APIs work on
+  // the server is what the probe asks, so the stubs give one of each outcome
+  // to check the probe's reporting, not to claim one.
+  const steps: string[] = [];
+  const created: Record<string, unknown>[] = [];
+  const fileModule = {
+    create(options: Record<string, unknown>) {
+      created.push(options);
+      return {
+        name: options.name,
+        save: Object.assign(() => 8642, {
+          promise: () => {
+            steps.push("save.promise");
+            return Promise.resolve(8642);
+          },
+        }),
+      };
+    },
+    delete: Object.assign(({ id }: { id: number }) => {
+      steps.push(`delete ${id}`);
+    }, {}),
+    load: Object.assign(() => undefined, {
+      promise: ({ id }: { id: number }) => {
+        steps.push(`load.promise ${id}`);
+        return Promise.resolve({ name: created[0]?.name });
+      },
+    }),
+    Type: { PLAINTEXT: "PLAINTEXT" },
+  };
+  const authorError = () =>
+    nsError("SSS_AUTHOR_MUST_BE_EMPLOYEE", "author must be an employee");
+  const emailModule = {
+    send: Object.assign(
+      () => {
+        throw authorError();
+      },
+      { promise: () => Promise.reject(authorError()) },
+    ),
+  };
+  const renderModule = {
+    xmlToPdf: () => ({ fileType: "PDF" }),
+  };
+  const result = await runProbeAsync(
+    "server-promises-modules",
+    { "N/email": emailModule, "N/file": fileModule, "N/render": renderModule },
+    scratchContext,
+  );
+  assert.equal(created[0]?.folder, 1);
+  assert.match(String(created[0]?.name), /^ssv-run-/);
+  assert.deepEqual(steps, ["save.promise", "load.promise 8642", "delete 8642"]);
+  assert.deepEqual(result["with .promise"], {
+    "N/email": ["send"],
+    "N/file": ["load"],
+    "N/render": [],
+  });
+  assert.deepEqual(result["File.save.promise"], {
+    resolved: "an id of type number",
+  });
+  assert.deepEqual(result["file.load.promise"], {
+    resolved: "name matches: true",
+  });
+  assert.match(String(result["file.delete.promise"]), /^no \.promise member/);
+  assert.match(
+    String(result["email.send.promise"]),
+    /^REJECTS: SSS_AUTHOR_MUST_BE_EMPLOYEE/,
+  );
+  assert.match(
+    String(result["email.send (synchronous control)"]),
+    /^THROWS: SSS_AUTHOR_MUST_BE_EMPLOYEE/,
+  );
+  assert.match(String(result["render.xmlToPdf.promise"]), /^no \.promise/);
+  assert.equal(result["render.xmlToPdf (synchronous control)"], "fileType PDF");
+  assert.doesNotMatch(JSON.stringify(result), /8642/);
+});
+
+test("server-locale-timezone sets the time zone preferences beside the Date and Intl output, and reports a failed read", () => {
+  const result = runProbe("server-locale-timezone", {
+    "N/config": {
+      load: ({ type }: { type: string }) => {
+        if (type === "companyinformation") {
+          throw nsError("INSUFFICIENT_PERMISSION", "no access");
+        }
+        return {
+          getText: () => "(GMT-08:00) Pacific Time",
+          getValue: () => "America/Los_Angeles",
+        };
+      },
+      Type: {
+        COMPANY_INFORMATION: "companyinformation",
+        USER_PREFERENCES: "userpreferences",
+      },
+    },
+    "N/format": {
+      format: ({ value }: { value: Date }) => `formatted ${value.getTime()}`,
+      Type: { DATETIME: "datetime" },
+    },
+    "N/runtime": {
+      getCurrentUser: () => ({
+        getPreference: ({ name }: { name: string }) =>
+          name === "TIMEZONE" ? "America/Los_Angeles" : "",
+        id: 4242,
+      }),
+    },
+  });
+  assert.equal(
+    result["runtime user preference TIMEZONE"],
+    "America/Los_Angeles",
+  );
+  assert.deepEqual(result["config user preferences TIMEZONE"], {
+    text: "(GMT-08:00) Pacific Time",
+    value: "America/Los_Angeles",
+  });
+  assert.match(
+    String(result["config company information timezone"]),
+    /^THROWS: INSUFFICIENT_PERMISSION/,
+  );
+  assert.equal(result["format.format DATETIME"], "formatted 1356091200000");
+  assert.equal(typeof result["toLocaleString()"], "string");
+  assert.equal(
+    typeof result["Intl.DateTimeFormat().resolvedOptions().timeZone"],
+    "string",
+  );
+  assert.doesNotMatch(JSON.stringify(result), /4242/);
+});
