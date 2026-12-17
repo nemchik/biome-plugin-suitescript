@@ -85,13 +85,14 @@
         "noRestletStringReturn",
         "noDeprecatedMember",
         "requireArrayOption",
+        "noServerLocaleDateString",
         "noModuleExtensions",
         "moduleVars",
         "logRequireTitle",
         "logRequireDetails",
         "noUnknownOptions",
-        "noServerLocaleDateString",
         "noInvalidEnumMember",
+        "preferCreateColumnOptions",
         "requireLogModule",
         "requireUtilModule",
         "preferUtilTypeChecks",
@@ -176,7 +177,8 @@
         "noModernSyntaxInSuiteScript20",
         "noRestletStringReturn",
         "noDeprecatedMember",
-        "requireArrayOption"
+        "requireArrayOption",
+        "noServerLocaleDateString"
       ]
     },
     "rules": [
@@ -425,6 +427,9 @@
       },
       {
         "noWrongScriptTypeModules": "./dist/rules/noWrongScriptTypeModules.js"
+      },
+      {
+        "preferCreateColumnOptions": "./dist/rules/preferCreateColumnOptions.js"
       },
       {
         "preferEntryPointInit": "./dist/rules/preferEntryPointInit.js"

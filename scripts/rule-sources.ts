@@ -441,7 +441,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noPositionalOptions: {
     description:
-      "No literal passed where a module function takes an options object (`record.load('customer', 1)`)",
+      "No literal passed where a module function takes an options object (`record.load('customer', 1)`); a string to `search.createColumn()` works (verified) and is left to `preferCreateColumnOptions`",
     sources: [typingsDirectory()],
   },
   noPostMessageWildcard: {
@@ -693,6 +693,11 @@ export const RULES: Record<string, RuleInfo> = {
       "No client-only module (`N/currentRecord`, `N/ui/dialog`) in a server script, a server-only one in a client script, or a module the script type does not support; the declared `@NScriptType` decides the type",
     sources: [help("SuiteScript 2.1 modules", "chapter_4220488571")],
   },
+  preferCreateColumnOptions: {
+    description:
+      "`search.createColumn()` takes an options object (`{ name, join }`), not a field id and join (`createColumn('email', 'salesrep')`); the string form works (verified), but SuiteScript 2.1 uses options objects",
+    sources: [upgrade("upgrade skill", "references/breaking-changes.md")],
+  },
   preferEntryPointInit: {
     description:
       "Initialize lazily from an entry point instead of calling an ungoverned `N/` API while the `define` callback runs (`runtime.getCurrentScript()`, `search.createColumn()`; they work, but the SAFE guide recommends lazy initialization)",
@@ -896,7 +901,11 @@ export const VERIFICATIONS: Record<string, string[]> = {
   noFindLineGreaterThanZero: ["record-sublist-line-index"],
   noGlobalShadowing: ["globals-shadowing", "globals-shadowing-suitelet"],
   noInsecureCookie: ["suitelet-set-cookie"],
-  noInvalidEnumMember: ["crypto-hashalg", "serverwidget-options"],
+  noInvalidEnumMember: [
+    "crypto-hashalg",
+    "serverwidget-options",
+    "record-type-members",
+  ],
   noInvalidJsonLiteral: ["json-parse-invalid"],
   noInvalidModules: ["n-types-load"],
   noMixedRecordMode: ["record-mode-mismatch"],
@@ -906,12 +915,14 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "module-scope-runtime-calls",
   ],
   noOneBasedSublistLoop: ["record-sublist-line-index"],
+  noPositionalOptions: ["search-createcolumn-string"],
   noRestletStringReturn: ["restlet-string-return"],
   noSecretKeyGuidAndSecret: ["crypto-api-secret"],
   noServerLocaleDateString: [
     "date-locale-string",
     "server-locale-date",
     "server-locale-timezone",
+    "format-parse-timezone",
   ],
   noServerPromiseUnsupported: [
     "server-promises",
@@ -933,6 +944,7 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "https-securestring-hash",
     "certificate-signing",
   ],
+  preferCreateColumnOptions: ["search-createcolumn-string"],
   preferEntryPointInit: ["module-scope-runtime-calls"],
   preferLookupFields: ["governance-lookup-fields"],
   preferSubmitFields: ["governance-lookup-fields"],

@@ -305,3 +305,29 @@ test("noInsecureCookie fails the build on a literal cookie without its security 
     ),
   );
 });
+
+test("the recommended preset warns on a server Date rendered in the server's time zone", () => {
+  const out = lint(
+    ["biome-plugin-suitescript/presets/recommended"],
+    "noServerLocaleDateString.js",
+  );
+  assert.equal((out.match(/uses the server's time zone/g) ?? []).length, 5);
+});
+
+test("search.createColumn with a field id is a warning in all, not in recommended", () => {
+  const all = lint(
+    ["biome-plugin-suitescript/presets/all"],
+    "preferCreateColumnOptions.js",
+  );
+  assert.equal(
+    (all.match(/Pass search\.createColumn\(\) an options object/g) ?? [])
+      .length,
+    4,
+  );
+  assert.doesNotMatch(all, /takes an options object, not positional/);
+  const recommended = lint(
+    ["biome-plugin-suitescript/presets/recommended"],
+    "preferCreateColumnOptions.js",
+  );
+  assert.doesNotMatch(recommended, /search\.createColumn/);
+});
