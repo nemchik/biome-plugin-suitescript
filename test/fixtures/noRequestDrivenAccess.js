@@ -23,6 +23,9 @@ define(["N/record", "N/search", "N/file", "N/error"], (
     // Reported: a record deleted by an id from the request.
     record.delete({ type: "customrecord_feedback", id: params.deleteId });
 
+    // Reported: a numeric cast still lets the caller pick the record.
+    record.load({ type: "salesorder", id: Number(params.id) });
+
     // Reported: a path built from the request (OSCP-029's BAD sample).
     const fileName = context.request.parameters.file;
     const filePath = "/SuiteScripts/uploads/" + fileName;

@@ -208,7 +208,7 @@ export const CASES: [string, string, number][] = [
   ["noPublicSavedSearch", "noPublicSavedSearch.js", 2],
   ["noInsecureRandom", "noInsecureRandom.js", 4],
   ["noInsecureRandom", "noInsecureRandom-timestamp.js", 9],
-  ["noRequestDrivenAccess", "noRequestDrivenAccess.js", 7],
+  ["noRequestDrivenAccess", "noRequestDrivenAccess.js", 8],
   ["noRequestDrivenAccess", "noRequestDrivenAccess-restlet.js", 4],
   ["noRequestDrivenAccess", "noRequestDrivenAccess-invalid-tag.js", 1],
   ["noRequestDrivenAccess", "noRequestDrivenAccess-file.js", 5],
