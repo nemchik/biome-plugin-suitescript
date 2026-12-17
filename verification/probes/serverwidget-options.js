@@ -66,6 +66,21 @@ define(["N/ui/serverWidget"], (ui) => ({
     t("typeof FieldType.DATETIME", () => typeof ui.FieldType.DATETIME);
     t("FieldType.DATETIMETZ", () => ui.FieldType.DATETIMETZ);
     t("FieldType keys", () => Object.keys(ui.FieldType).sort());
+    // The member itself, not the string 'datetime' (#231): if it exists,
+    // what it holds and what addField and addColumn do with it.
+    t("FieldType.DATETIME", () => ({
+      typeof: typeof ui.FieldType.DATETIME,
+      value: String(ui.FieldType.DATETIME),
+    }));
+    t("addField FieldType.DATETIME", () =>
+      Boolean(
+        form.addField({
+          id: "custpage_dt_member",
+          label: "x",
+          type: ui.FieldType.DATETIME,
+        }),
+      ),
+    );
     t("addField type 'datetime'", () =>
       Boolean(
         form.addField({ id: "custpage_d1", label: "D1", type: "datetime" }),
@@ -129,6 +144,15 @@ define(["N/ui/serverWidget"], (ui) => ({
     t("List.addColumn 'datetime'", () =>
       Boolean(
         list.addColumn({ id: "custpage_d", label: "D", type: "datetime" }),
+      ),
+    );
+    t("List.addColumn FieldType.DATETIME", () =>
+      Boolean(
+        list.addColumn({
+          id: "custpage_dt_member",
+          label: "x",
+          type: ui.FieldType.DATETIME,
+        }),
       ),
     );
     t("List.addColumn SELECT", () =>

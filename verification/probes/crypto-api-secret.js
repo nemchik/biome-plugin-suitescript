@@ -1,6 +1,7 @@
 /**
  * What works with a real API secret? `crypto.createHmac` and
- * `SecureString.hmac` with MD5, SHA-1 and SHA-256; a `crypto.SecretKey` from
+ * `SecureString.hmac` with MD5, SHA-1 and SHA-256 (for `createHmac`, as
+ * `HashAlg` members and as plain strings); a `crypto.SecretKey` from
  * `secret`, from `guid` and `secret` together and from the `passwordGuid`
  * option the `crypto.createSecretKey` page names but does not list;
  * `https.createSecretKey` with each option (C-006, #71 part 2); an AES cipher
@@ -11,12 +12,10 @@
  * Needs the API secret `custsecret_bps_crypto_probe`, which the maintainer
  * creates by hand (Setup > Company > Preferences > API Secrets; an agent never
  * does): a throwaway password of 32 random hex characters (a valid AES key
- * length that decodes as HEX and as UTF_8), restricted to the script
- * `customscript_suitescript_verify_rh` (the RESTlet host, where a writing
- * RESTlet probe runs) and to an invalid domain, not available to SuiteApps.
- * A change to the secret needs no deploy: on an access error, add
- * `customscript_suitescript_verify_sl` (the slot that forwards here) and run
- * it again, and record on the results page what was needed.
+ * length that decodes as HEX and as UTF_8), restricted to an invalid domain,
+ * not available to SuiteApps. A restriction to the runner's scripts left it
+ * undecryptable (automation.md, Lessons), so turn on Allow For All Scripts for
+ * the run and off again afterwards; a change to the secret needs no deploy.
  * Nothing derived from the secret is returned: only types, lengths and
  * whether a round trip matched. `@writes` because suitescript-verify 3
  * classes `N/https` as a writing module; this makes no request and saves
@@ -125,6 +124,15 @@ define(["N/crypto", "N/encode", "N/https"], (crypto, encode, https) => ({
       t(
         `createHmac with HashAlg.${name} and the secret`,
         hmac(crypto.HashAlg[name], realKey),
+      );
+    }
+    // The algorithm as a plain string (#230): crypto-hmac-algorithms tried
+    // 'SHA1' only with a string key, which createHmac refused before it
+    // checked the algorithm. The HashAlg cases above are the controls.
+    for (const name of ["MD5", "SHA1", "SHA256"]) {
+      t(
+        `createHmac with the string '${name}' and the secret`,
+        hmac(name, realKey),
       );
     }
     t(

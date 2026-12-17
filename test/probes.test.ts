@@ -227,6 +227,410 @@ for (const slug of ["https-securestring-hash", "crypto-api-secret"]) {
   });
 }
 
+test("crypto-api-secret calls createHmac with the real key and the algorithm as a string and as HashAlg", () => {
+  // The string form was only tried with a string key, which failed before
+  // the algorithm was checked (#230). Each case must reach createHmac with
+  // the key from the API secret.
+  const realKey = { from: "secret" };
+  const calls: Array<{ algorithm: unknown; key: unknown }> = [];
+  const result = runProbe("crypto-api-secret", {
+    "N/crypto": {
+      ...stubCrypto,
+      createHmac: (options: { algorithm: unknown; key: unknown }) => {
+        calls.push(options);
+        return stubCrypto.createHmac();
+      },
+      createSecretKey: ({ secret }: { secret?: string }) =>
+        secret === "custsecret_bps_crypto_probe" ? realKey : {},
+    },
+    "N/encode": {
+      Encoding: { BASE_64: "BASE_64", HEX: "HEX", UTF_8: "UTF_8" },
+    },
+    "N/https": stubHttps(),
+  });
+  for (const name of ["MD5", "SHA1", "SHA256"]) {
+    for (const key of [
+      `createHmac with the string '${name}' and the secret`,
+      `createHmac with HashAlg.${name} and the secret`,
+    ]) {
+      assert.equal(result[key], "digest string, length 0", key);
+    }
+    assert.ok(
+      calls.some((c) => c.algorithm === name && c.key === realKey),
+      `createHmac never got '${name}' with the real key`,
+    );
+  }
+});
+
+test("serverwidget-options reports FieldType.DATETIME and adds a field and a column with it", () => {
+  // The type definitions have no FieldType.DATETIME (C-004), so the stub
+  // leaves it out: the probe must report that and still try both calls.
+  const control = () => ({ id: "x" });
+  const ui = {
+    createForm: () => ({
+      addButton: control,
+      addField: control,
+      addSecretKeyField: control,
+      addSublist: () => ({ addField: control }),
+    }),
+    createList: () => ({
+      addColumn: (o: { type: unknown }) => {
+        if (o.type === undefined) {
+          throw nsError("SSS_MISSING_REQD_ARGUMENT", "options.type");
+        }
+        return control();
+      },
+    }),
+    FieldType: { CHECKBOX: "checkbox", DATETIMETZ: "datetimetz", TEXT: "text" },
+    SublistType: { LIST: "list" },
+  };
+  const result = runProbe("serverwidget-options", { "N/ui/serverWidget": ui });
+  assert.deepEqual(result["FieldType.DATETIME"], {
+    typeof: "undefined",
+    value: "undefined",
+  });
+  assert.equal(result["addField FieldType.DATETIME"], true);
+  assert.match(
+    String(result["List.addColumn FieldType.DATETIME"]),
+    /^THROWS: SSS_MISSING_REQD_ARGUMENT/,
+  );
+  assert.ok("typeof FieldType.DATETIME" in result, "the existing keys stay");
+});
+
+/** Like runProbe, for a probe whose `run()` returns a Promise. */
+async function runProbeAsync(
+  slug: string,
+  modules: Record<string, unknown>,
+  context: Record<string, unknown> = {},
+): Promise<Result> {
+  let deps: string[] = [];
+  let factory: Fn | undefined;
+  runInNewContext(readFileSync(join(probesDir, `${slug}.js`), "utf8"), {
+    define: (d: string[], f: Fn) => {
+      deps = d;
+      factory = f;
+    },
+  });
+  assert.ok(factory, `${slug} did not call define`);
+  const probe = (factory as (...args: unknown[]) => { run: Fn })(
+    ...deps.map((dep) => modules[dep]),
+  );
+  const value = await (probe.run as (...args: unknown[]) => unknown)(
+    {},
+    context,
+  );
+  return JSON.parse(JSON.stringify(value));
+}
+
+const scratchContext = {
+  scratch: { folderId: 1, prefix: "ssv-run-", recordType: "customrecord_x_sc" },
+};
+
+test("server-promises-record creates, saves, loads and deletes a scratch record through N/record promises, returning no id", async () => {
+  const steps: string[] = [];
+  const saved: Record<string, Record<string, unknown>> = {};
+  const makeRecord = (values: Record<string, unknown> = {}) => {
+    const rec: Record<string, unknown> = {
+      getValue: ({ fieldId }: { fieldId: string }) => values[fieldId],
+      nluser: "internal user id",
+      save: {
+        promise: () => {
+          steps.push("save");
+          saved["8642"] = { ...values };
+          return Promise.resolve(8642);
+        },
+      },
+      setValue({ fieldId, value }: { fieldId: string; value: unknown }) {
+        values[fieldId] = value;
+        return rec;
+      },
+    };
+    return rec;
+  };
+  const record = {
+    create: {
+      promise: ({ type }: { type: string }) => {
+        steps.push(`create ${type}`);
+        return Promise.resolve(makeRecord());
+      },
+    },
+    delete: {
+      promise: ({ id, type }: { id: number; type: string }) => {
+        steps.push(`delete ${type}`);
+        return id === 8642
+          ? Promise.resolve(id)
+          : Promise.reject(nsError("RCRD_DSNT_EXIST", "missing"));
+      },
+    },
+    load: {
+      promise: ({ id, type }: { id: number; type: string }) => {
+        steps.push(`load ${type}`);
+        const values = saved[String(id)];
+        return values
+          ? Promise.resolve(makeRecord({ ...values }))
+          : Promise.reject(nsError("RCRD_DSNT_EXIST", "missing"));
+      },
+    },
+  };
+  const result = await runProbeAsync(
+    "server-promises-record",
+    { "N/record": record },
+    scratchContext,
+  );
+  assert.deepEqual(steps, [
+    "create customrecord_x_sc",
+    "save",
+    "load customrecord_x_sc",
+    "delete customrecord_x_sc",
+  ]);
+  assert.match(String(saved["8642"]?.name), /^ssv-run-/);
+  for (const key of [
+    "record.create.promise",
+    "rec.save.promise",
+    "record.load.promise",
+    "record.delete.promise",
+  ]) {
+    assert.match(JSON.stringify(result[key]), /resolved/, key);
+  }
+  const out = JSON.stringify(result);
+  assert.doesNotMatch(out, /8642/, "the probe returned a record id");
+  assert.doesNotMatch(out, /nluser/, "a serialised Record leaked");
+});
+
+test("server-promises-record reports a rejection and a synchronous throw, and stops after a failed step", async () => {
+  const later = {
+    promise: () => {
+      throw nsError("SHOULD_NOT_RUN", "x");
+    },
+  };
+  const rejecting = await runProbeAsync(
+    "server-promises-record",
+    {
+      "N/record": {
+        create: {
+          promise: () =>
+            Promise.reject(nsError("SSS_INVALID_API", "no promise")),
+        },
+        delete: later,
+        load: later,
+      },
+    },
+    scratchContext,
+  );
+  assert.equal(
+    rejecting["record.create.promise"],
+    "REJECTS: SSS_INVALID_API: no promise",
+  );
+  assert.doesNotMatch(JSON.stringify(rejecting), /SHOULD_NOT_RUN/);
+
+  const throwing = await runProbeAsync(
+    "server-promises-record",
+    {
+      "N/record": {
+        create: {
+          promise: () => {
+            throw nsError("SSS_INVALID_API", "sync");
+          },
+        },
+        delete: later,
+        load: later,
+      },
+    },
+    scratchContext,
+  );
+  assert.equal(
+    throwing["record.create.promise"],
+    "THROWS: SSS_INVALID_API: sync",
+  );
+});
+
+test("governance-lookup-fields measures submitFields, lookupFields and load on a scratch record, returning no id", () => {
+  // C-037 (#234): the sources price submitFields on a custom record at 2 and
+  // at 10. The stub charges made-up units per call so each measurement can be
+  // told apart; they are not the platform's prices.
+  let remaining = 1000;
+  const charge =
+    <T>(units: number, value: T) =>
+    (..._args: unknown[]) => {
+      remaining -= units;
+      return value;
+    };
+  const submitted: unknown[] = [];
+  const rec = {
+    save: charge(3, 9753),
+    setValue: () => rec,
+  };
+  const result = runProbe(
+    "governance-lookup-fields",
+    {
+      "N/record": {
+        create: charge(0, rec),
+        delete: charge(4, 9753),
+        load: charge(5, { getValue: () => "x" }),
+        submitFields: (options: unknown) => {
+          submitted.push(options);
+          remaining -= 7;
+          return 9753;
+        },
+      },
+      "N/runtime": {
+        getCurrentScript: () => ({ getRemainingUsage: () => remaining }),
+      },
+      "N/search": {
+        create: () => ({
+          run: () => ({ getRange: () => [{ id: "4321" }] }),
+        }),
+        lookupFields: charge(1, { name: "x" }),
+      },
+    },
+    scratchContext,
+  );
+  assert.equal(result["record.submitFields on a scratch record"], 7);
+  assert.equal(result["search.lookupFields on a scratch record"], 1);
+  assert.equal(result["record.load on a scratch record"], 5);
+  assert.equal(result["search.lookupFields on a customer"], 1);
+  assert.equal(result["record.load on a customer"], 5);
+  assert.match(
+    JSON.stringify(submitted),
+    /"type":"customrecord_x_sc".*"name":"ssv-run-/,
+  );
+  assert.doesNotMatch(JSON.stringify(result), /9753|4321/);
+});
+
+test("governance-lookup-fields still measures the scratch record when no customer is found", () => {
+  let remaining = 1000;
+  const rec = { save: () => 1, setValue: () => rec };
+  const result = runProbe(
+    "governance-lookup-fields",
+    {
+      "N/record": {
+        create: () => rec,
+        delete: () => 1,
+        load: () => ({}),
+        submitFields: () => {
+          remaining -= 2;
+          return 1;
+        },
+      },
+      "N/runtime": {
+        getCurrentScript: () => ({ getRemainingUsage: () => remaining }),
+      },
+      "N/search": {
+        create: () => ({ run: () => ({ getRange: () => [] }) }),
+        lookupFields: () => ({}),
+      },
+    },
+    scratchContext,
+  );
+  assert.equal(result.search, "no customer found");
+  assert.equal(result["record.submitFields on a scratch record"], 2);
+});
+
+test("suitelet-write-error writes the error the way its parameter says and returns nothing", () => {
+  // noStackInResponse (#234): what reaches the body when a Suitelet writes a
+  // caught SuiteScriptError. The host replays each recorded call with the
+  // same argument, so the probe must hand write() the error itself.
+  const thrown = nsError("INVALID_RCRD_TYPE", "The record type is invalid.");
+  const writes: unknown[] = [];
+  const response = { write: (o: unknown) => writes.push(o) };
+  const modules = {
+    "N/search": {
+      create: () => {
+        throw thrown;
+      },
+    },
+  };
+  const load = (kind: string) => {
+    writes.length = 0;
+    let deps: string[] = [];
+    let factory: Fn | undefined;
+    runInNewContext(
+      readFileSync(join(probesDir, "suitelet-write-error.js"), "utf8"),
+      {
+        define: (d: string[], f: Fn) => {
+          deps = d;
+          factory = f;
+        },
+      },
+    );
+    const probe = (factory as (...args: unknown[]) => { run: Fn })(
+      ...deps.map((dep) => modules[dep as keyof typeof modules]),
+    );
+    return (probe.run as (...args: unknown[]) => unknown)(
+      { kind },
+      { response },
+    );
+  };
+  assert.equal(load("bare"), undefined);
+  assert.equal(writes[0], thrown);
+  load("string");
+  assert.equal(writes[0], String(thrown));
+  load("output");
+  // The probe's object literal comes from another realm, so compare fields.
+  const written = writes[0] as { output?: unknown };
+  assert.deepEqual(Object.keys(written), ["output"]);
+  assert.equal(written.output, thrown);
+});
+
+test("certificate-signing signs and verifies with each algorithm and reports each step", () => {
+  // #230: SHA-1 signing with a real certificate. The stub refuses SHA1 at
+  // createSigner so the test can see that a refused step ends its case and
+  // the others still run; that is not a claim about the platform.
+  const calls: string[] = [];
+  const signer = (algorithm: string) => ({
+    sign: () => {
+      calls.push(`sign ${algorithm}`);
+      return "c2lnbmF0dXJl";
+    },
+    update: () => calls.push(`update ${algorithm}`),
+  });
+  const result = runProbe("certificate-signing", {
+    "N/crypto/certificate": {
+      createSigner: ({
+        algorithm,
+        certId,
+      }: {
+        algorithm: string;
+        certId: string;
+      }) => {
+        if (certId !== "custcertificate_bps_probe") {
+          throw nsError("INVALID_CERTIFICATE_ID", "missing");
+        }
+        if (algorithm === "SHA1") {
+          throw nsError("INVALID_ALGORITHM", "Invalid algorithm: SHA1");
+        }
+        return signer(algorithm);
+      },
+      createVerifier: ({ algorithm }: { algorithm: string }) => ({
+        update: () => calls.push(`verifier update ${algorithm}`),
+        verify: ({ signature }: { signature: string }) => {
+          calls.push(`verify ${algorithm}`);
+          assert.equal(signature, "c2lnbmF0dXJl");
+        },
+      }),
+      HashAlg: { SHA256: "SHA256" },
+    },
+  });
+  assert.match(
+    String(result["sign with the string 'SHA1'"]),
+    /^THROWS at createSigner: INVALID_ALGORITHM/,
+  );
+  assert.equal(
+    result["sign with the string 'SHA256'"],
+    "signature string, length 12",
+  );
+  assert.equal(
+    result["verify with the string 'SHA256'"],
+    "verify returned undefined",
+  );
+  assert.ok(calls.includes("verify SHA256"));
+  assert.match(
+    String(result["sign with the string 'SHA256' and a missing certificate"]),
+    /^THROWS at createSigner: INVALID_CERTIFICATE_ID/,
+  );
+  assert.doesNotMatch(JSON.stringify(result), /c2lnbmF0dXJl/);
+});
+
 test("suiteql-transaction-lines filters every query to a few picked transactions", () => {
   // A permissioned RESTlet probe gets about 45 s through its slot. Unbounded
   // COUNT(*) over transactionline, and then MAX(id) to bound it, both timed

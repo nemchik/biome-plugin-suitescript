@@ -1,5 +1,6 @@
 # Probes written for a deploy that has not run yet, one slug per line, sorted.
 # A results page comes with each probe's first run; delete its line then.
+certificate-signing
 date-locale-string
 ecmascript-level
 email-send-scalar-cc
@@ -17,7 +18,9 @@ recordview-scalar-fields
 reserved-word-property
 rhino-leftovers
 server-promises
+server-promises-record
 strict-mode
+suitelet-write-error
 suiteql-syntax
 suiteql-transaction-lines
 suitescript-1-methods
