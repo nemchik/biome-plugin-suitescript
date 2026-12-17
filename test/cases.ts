@@ -211,7 +211,7 @@ export const CASES: [string, string, number][] = [
   ["noRequestDrivenAccess", "noRequestDrivenAccess.js", 7],
   ["noRequestDrivenAccess", "noRequestDrivenAccess-restlet.js", 4],
   ["noRequestDrivenAccess", "noRequestDrivenAccess-invalid-tag.js", 1],
-  ["noRequestDrivenAccess", "noRequestDrivenAccess-file.js", 3],
+  ["noRequestDrivenAccess", "noRequestDrivenAccess-file.js", 5],
   ["noRestletStringReturn", "noRestletStringReturn.js", 3],
   ["noRestletStringReturn", "noRestletStringReturn-2x.js", 1],
   ["noRestletStringReturn", "noRestletStringReturn-21.js", 0],

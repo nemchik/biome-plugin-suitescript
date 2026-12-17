@@ -187,10 +187,24 @@ test("requireApiVersion21 warns on any file not tagged @NApiVersion 2.1", () => 
   // a 2.1 entry script (ADR 0013 keeps error for what breaks).
   const untagged = lint(rule("requireApiVersion21"), "requireApiVersion21.js");
   assert.doesNotMatch(untagged, /×/);
-  assert.match(untagged, /Missing @NApiVersion 2\.1 tag/);
+  assert.match(untagged, /^\s*! Missing @NApiVersion 2\.1 tag/m);
   const old = lint(rule("requireApiVersion21"), "tags-bad.js");
   assert.doesNotMatch(old, /×/);
-  assert.match(old, /@NApiVersion 2\.x is not 2\.1/);
+  assert.match(old, /^\s*! @NApiVersion 2\.x is not 2\.1/m);
+});
+
+test("noRequestDrivenAccess tells a request-driven file name from a folder, and claims nothing about where a name saves", () => {
+  const out = lint(
+    rule("noRequestDrivenAccess"),
+    "noRequestDrivenAccess-file.js",
+  );
+  const name = /The file's name comes straight from the request[^\n]*/g;
+  const folder = /The file's folder comes straight from the request[^\n]*/g;
+  assert.equal((out.match(name) ?? []).length, 2);
+  assert.equal((out.match(folder) ?? []).length, 2);
+  for (const message of out.match(name) ?? [])
+    assert.doesNotMatch(message, /where the file is saved/);
+  assert.match(out, /\.\.\/\.\.\/malicious\.html/);
 });
 
 test("requireScriptType fails the build and says what is wrong with the tag", () => {

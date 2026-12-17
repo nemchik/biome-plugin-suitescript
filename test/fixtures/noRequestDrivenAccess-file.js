@@ -12,8 +12,26 @@ define(["N/file", "N/runtime"], (file, runtime) => {
       contents: body.contents,
       folder: body.folderId,
     });
+    // Reported: a numeric cast does not restrict the folder; a name built around a
+    // request value is still the caller's.
+    file.create({
+      name: "invoice_" + body.tranid + ".pdf",
+      fileType: file.Type.PDF,
+      contents: body.contents,
+      folder: Number(body.targetFolder),
+    });
+    // Not reported: a tagged template is a call, as a sanitiser would be.
+    file.create({
+      name: tidy`${body.rawName}`,
+      fileType: file.Type.PLAINTEXT,
+      contents: body.contents,
+      folder: 123,
+    });
     return created.save();
   };
+  function tidy(strings, value) {
+    return strings.join("") + String(value).replace(/[^a-zA-Z0-9._-]/g, "_");
+  }
   // Not reported: a constant folder, a sanitised name and a folder from a script
   // parameter (references/07's GOOD sample); a server-generated id.
   const put = (body) => {
