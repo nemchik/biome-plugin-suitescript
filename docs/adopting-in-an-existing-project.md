@@ -1,0 +1,273 @@
+# Adopting the plugin in an existing SDF project
+
+The [README](../README.md#use) turns every rule on at once, which suits a project that starts clean. An existing SDF project with hundreds of legacy files cannot fix everything in one pull request. This guide shows how to roll the plugin out one folder, file or feature at a time, and how to pair it with Biome's own rules for what the plugin does not cover. The package assumes SuiteScript 2.1 ([ADR 0004](adr/0004-assume-suitescript-2-1-only.md)): the rules that mention 1.0, 2.0 and 2.x exist to find that code so you can upgrade it.
+
+Every config on this page was run on Biome 2.6.11 (the version this repo pins) in a scratch SDF project, unless it says otherwise. The paths assume the SuiteCloud project layout (`src/FileCabinet/SuiteScripts/`); change them to yours. The configs go in `biome.json`, which Biome reads as plain JSON: to keep comments in it, name it `biome.jsonc`.
+
+## 1. Decide what Biome lints
+
+Lint your **script sources**: the files you deploy to the File Cabinet, or the TypeScript they are compiled from. Do not lint build scripts, tests or compiled output with this plugin: its rules assume NetSuite's runtime, so a build script that uses `document` is reported for no reason.
+
+**Only script sources.** If Biome lints nothing else in the repo, limit the linter with `linter.includes` and keep the config the README recommends:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "linter": {
+        "includes": ["src/FileCabinet/SuiteScripts/**"]
+    }
+}
+```
+
+`linter.includes` limits every lint rule, Biome's own included. Files outside it are still formatted.
+
+**Script sources plus other code.** If Biome should also lint your build scripts and tests with its own rules, scope the plugin instead. A config you extend cannot be scoped, so put the preset in an `overrides` entry and set there what `configs/recommended` would have set (the SuiteScript globals and the native rules it enables):
+
+```jsonc
+{
+    "overrides": [
+        {
+            "includes": ["src/FileCabinet/SuiteScripts/**"],
+            "javascript": { "globals": ["define", "require", "log", "util"] },
+            "linter": {
+                "rules": {
+                    "correctness": {
+                        "noUndeclaredVariables": "error",
+                        "noUnusedFunctionParameters": "off"
+                    },
+                    "nursery": { "noImpliedEval": "error" },
+                    "security": { "noGlobalEval": "error" },
+                    "suspicious": { "noAlert": "warn" }
+                }
+            },
+            "plugins": ["biome-plugin-suitescript/presets/recommended"]
+        }
+    ]
+}
+```
+
+The native rules above are the ones `configs/recommended` sets today; compare with `node_modules/biome-plugin-suitescript/configs/recommended.json` after an upgrade. A plugin entry can also carry its own `includes`, which works for a preset as well as a single rule:
+
+```jsonc
+{
+    "plugins": [
+        {
+            "path": "biome-plugin-suitescript/presets/recommended",
+            "includes": ["src/FileCabinet/SuiteScripts/**"]
+        }
+    ]
+}
+```
+
+The `@NApiVersion` and `@NScriptType` rules (`requireApiVersion`, `noOldApiVersion`, `requireScriptType`) are plugin rules like the rest, so the same `includes` scope them. A file with no tags and no entry points is a library module and is not reported by them.
+
+**`.js` files that use `import`.** Biome reads `"type"` in the nearest `package.json`. With `"type": "commonjs"` (what `npm init -y` writes), Biome parses `.js` files as scripts, and a file that uses `import` fails with "Illegal use of an import declaration outside of a module". AMD `define()` files parse either way. Remove the field, or set it to `"module"`, if your `.js` sources use `import`.
+
+## 2. Roll out one file or folder at a time
+
+There are two ways to keep unreviewed code quiet while new and reviewed code is checked. Both work with the configs above.
+
+**Exclude unreviewed folders.** Add a negated glob for each folder nobody has reviewed yet, and delete it when the folder is done:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "linter": {
+        "includes": [
+            "src/FileCabinet/SuiteScripts/**",
+            "!src/FileCabinet/SuiteScripts/legacy/**"
+        ]
+    }
+}
+```
+
+**Suppress whole files.** Put a `biome-ignore-all` comment at the top of each unreviewed file, and remove it when the file is reviewed. It can go before or after the JSDoc tag block:
+
+```js
+// biome-ignore-all lint/plugin: not yet reviewed for biome-plugin-suitescript
+/**
+ * @NApiVersion 2.1
+ * @NScriptType Suitelet
+ */
+define(["N/record"], (record) => {
+    // ...
+});
+```
+
+- `lint/plugin` suppresses every plugin rule in the file and leaves Biome's own rules on. Add `// biome-ignore-all lint: ...` instead to suppress everything.
+- A plugin rule cannot be suppressed by name: `lint/plugin/noSuiteScript1Api` does not suppress anything, so it is `lint/plugin` or nothing.
+- Biome does not report a `lint/plugin` suppression that no longer suppresses anything, so a stale one stays until you remove it. Search for `biome-ignore-all lint/plugin` to see what is left to review.
+
+Excluding folders suits a project whose folders match its review plan; suppressing files suits one where reviewed and unreviewed files sit side by side. The comment travels with the file, so it also survives a move.
+
+## 3. Roll out one feature at a time
+
+To turn rules on in batches instead of all at once, skip the presets and list rules by hand. Extend `configs/suitescript2`, which declares the SuiteScript globals and nothing else, and add rules as each batch is fixed:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/suitescript2"],
+    "plugins": [
+        "biome-plugin-suitescript/noSuiteScript1Api",
+        "biome-plugin-suitescript/noUntaggedSuiteScript1",
+        "biome-plugin-suitescript/noOldApiVersion",
+        "biome-plugin-suitescript/requireApiVersion",
+        "biome-plugin-suitescript/requireScriptType"
+    ],
+    "linter": {
+        "includes": ["src/FileCabinet/SuiteScripts/**"],
+        "rules": {
+            "correctness": { "noUnusedFunctionParameters": "off" }
+        }
+    }
+}
+```
+
+That first batch is an inventory of the old code:
+
+- `noSuiteScript1Api` reports `nlapi*`/`nlobj*` calls and methods that only exist on 1.0 objects (`error`).
+- `noUntaggedSuiteScript1` reports a file with no tag, no `define`, `require` or `import`, and 1.0 calls: an untagged 1.0 script (`warn`).
+- `noOldApiVersion` reports `@NApiVersion` 1.0, 2.0 or 2.x and points to Oracle's [upgrade skill](https://github.com/oracle/netsuite-suitecloud-sdk/tree/master/packages/agent-skills/netsuite-suitescript-upgrade) (`warn`).
+- `requireApiVersion` and `requireScriptType` report a script whose tags are missing or invalid (`error`).
+
+When the batches cover most of a preset, switch to `configs/recommended` (or `configs/all`) and drop the hand-written list. A rule's severity is fixed: Biome does not let you change it or drop one rule from a preset ([Choosing what to enforce](../README.md#choosing-what-to-enforce)).
+
+## 4. Upgrade 2.0 and 2.x scripts to 2.1
+
+Oracle says to move every 1.0, 2.0 and 2.x script to 2.1 "by the 2028.2 release" ([Enabling SuiteScript 2.1 at the Account Level](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157960966997.html)). Plan to finish before 2028.1, so a release is left for what you find.
+
+The rules in `recommended` report the 2.0/2.1 differences a retag can expose: `noToSource`, `noErrorStringify`, `noRestletStringReturn`, `noModernSyntaxInSuiteScript20`, `noSuiteScript21OnlyModule` and others (the [2.0 vs 2.1 research page](research/suitescript-2-0-vs-2-1.md) lists them). Some differences are not visible in the source, so also run the scripts on the 2.1 engine before you retag them:
+
+1. In a **sandbox**, go to Setup > Company > Preferences > General Preferences and set "Execute SuiteScript 2.x Server Scripts as" to 2.1, and check "Execute SuiteScript 2.0 Server Scripts as 2.1". 2.0- and 2.x-tagged server scripts then run on the 2.1 engine without a change to the file.
+2. Run your server scripts and read their execution logs. Oracle calls a script validated when it runs with the preference on, does what it should, and logs no 2.1 compatibility errors.
+3. Retag each validated file `@NApiVersion 2.1`. Turn the preference off again at any time to go back.
+
+What this repo verified, and what it did not:
+
+- With "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, a 2.0 server script and the modules it loads ran exactly like 2.1 ([engine-20-to-21-switch](verification/results/engine-20-to-21-switch.md)). The 2.x preference was not tested.
+- The preferences do not change upload validation: a file tagged 2.0 or 2.x is still checked against 2.0 syntax, so 2.1-only syntax in it fails upload until you retag it (Oracle's page; `noModernSyntaxInSuiteScript20` reports it).
+- Client scripts are not affected: they run in the user's browser (Oracle's page).
+- A custom module runs on the engine of the script that loads it, whatever its own tag says ([engine-untagged](verification/results/engine-untagged.md), [engine-tagged-2-0](verification/results/engine-tagged-2-0.md)). The opt-in `requireApiVersion21` reports every file, library modules included, without `@NApiVersion 2.1`, if you want the tag everywhere.
+
+## 5. Choose one log style and one util style
+
+NetSuite provides `log` and `util` as globals, and Oracle's sources disagree on whether to load `N/log` and `N/util` anyway ([ADR 0006](adr/0006-suitescript-globals-have-two-opposite-loading-styles.md)). Pick one style per module and enable only its rule:
+
+| Style           | `log`                                 | `util`                                 |
+| --------------- | ------------------------------------- | -------------------------------------- |
+| Load the module | `requireLogModule` (`warn`, in `all`) | `requireUtilModule` (`warn`, in `all`) |
+| Use the global  | `noLogModule` (`warn`, opt-in)        | `noUtilModule` (`warn`, opt-in)        |
+
+`configs/all` includes `requireLogModule` and `requireUtilModule`, and a preset rule cannot be dropped. If you choose the global style, extend `configs/recommended`, add `noLogModule` and `noUtilModule`, and add the other `all` rules you want one by one:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "plugins": [
+        "biome-plugin-suitescript/noLogModule",
+        "biome-plugin-suitescript/noUtilModule",
+        "biome-plugin-suitescript/noHardcodedInternalIds",
+        "biome-plugin-suitescript/preferLookupFields"
+    ]
+}
+```
+
+`preferUtilEach`, `preferUtilExtend` and `preferUtilTypeChecks` (all `warn`, in `all`) go one step further and ask for `util` helpers over plain JavaScript. Leave them off if your team prefers plain JavaScript.
+
+## 6. Block vendored libraries and path aliases with `noRestrictedImports`
+
+Legacy projects often ship copies of libraries (moment, lodash, Papa Parse) and load modules through AMD config path aliases (`@NAmdConfig`). Biome's own `noRestrictedImports` can steer new code to `N/` modules and relative paths:
+
+```jsonc
+{
+    "linter": {
+        "rules": {
+            "style": {
+                "noRestrictedImports": {
+                    "level": "error",
+                    "options": {
+                        "paths": {
+                            "moment": "Use N/format or Date instead of moment.",
+                            "lodash": "Use N/util or plain JavaScript instead of lodash.",
+                            "papaparse": "Use an N/ module or plain JavaScript instead of Papa Parse."
+                        },
+                        "patterns": [
+                            {
+                                "group": ["*/**", "!N/**", "!./**", "!../**"],
+                                "message": "Use a relative path, not an AMD config path alias or an absolute path."
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+- `paths` names each library with the message to show. The keys are the module ids your code imports: use the alias name if the library is loaded through one.
+- The pattern reports any id with a `/` that is not an `N/` module or a relative path, such as `lib/helpers` or `/SuiteScripts/lib/helpers`. An alias with no `/` (`helpers`) is not matched: add it to `paths`, or use the group `["**", "!N/**", "!./**", "!../**"]` to allow only `N/` modules and relative paths, which also reports every bare library name a second time with the pattern's message.
+
+**It only sees `import` and `require("...")` calls.** On Biome 2.6.11 it reports ES `import` declarations (in `.js` and `.ts`) and a CommonJS `require("lodash")`, but not the dependency array of an AMD `define([...])`. In AMD sources it reports nothing, so it is a guard for new code written with `import`, or for TypeScript sources, not a way to find old AMD dependencies.
+
+## 7. Add the opt-in rules where they fit
+
+The rules marked :key: in the [README](../README.md#rules) are in no preset because each one guesses ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)). Add them for a specific review rather than for every build:
+
+- **Security reviews:** `noHardcodedSecrets`, `noInsecureCookie`, `noInsecureRandom`, `noLocationHeader`, `noRequestDrivenAccess`, `noPublicFileUpload`, `noPublicSavedSearch`, `noSensitiveBrowserStorage` and `noUnsafeCsp`.
+- **SuiteQL hygiene:** `noSuiteQLSelectStar` and `noSuiteQLSystemNoteJoin`.
+- **Before 2028.2:** `requireApiVersion21`, to require `@NApiVersion 2.1` in every file.
+- **Style:** `noLogModule` and `noUtilModule` (section 5).
+
+A review can run with extra rules without changing the main config. Put them in a second file next to `biome.json` that extends it, and run `npx biome lint --config-path=biome.review.jsonc .`:
+
+```jsonc
+// biome.review.jsonc
+{
+    "extends": ["./biome.json"],
+    "plugins": [
+        "biome-plugin-suitescript/noHardcodedSecrets",
+        "biome-plugin-suitescript/noInsecureRandom",
+        "biome-plugin-suitescript/noRequestDrivenAccess"
+    ]
+}
+```
+
+Keep it in the project root under a name other than `biome.json`: a `biome.json` in a subfolder is a second root config, and Biome refuses to run ("Found a nested root configuration").
+
+### Biome's `noSecrets`
+
+Biome's `noSecrets` matches known token formats and high-entropy strings. No config here enables it: on a real SuiteScript codebase it reported mostly false positives (log messages, NetSuite URLs, minified vendor files). To try it on a security review:
+
+```jsonc
+{
+    "linter": {
+        "rules": {
+            "security": {
+                "noSecrets": "error"
+            }
+        }
+    }
+}
+```
+
+Raise or lower its `entropyThreshold` option (`{ "level": "error", "options": { "entropyThreshold": 50 } }`, default 41) to trade missed secrets for fewer false positives. A `biome-ignore` comment with a reason is the way to accept a string it reports wrongly.
+
+## 8. Lint TypeScript sources, not the compiled AMD
+
+If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and exclude the compiled output. The rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "linter": {
+        "includes": ["src/TypeScripts/**/*.ts"]
+    }
+}
+```
+
+Keep the `@NApiVersion` and `@NScriptType` block at the top of each `.ts` file, as you would in JavaScript. `import type` from `N/types` is fine; a runtime load of `N/types` is reported by `noInvalidModules`, because the module exists only in the type definitions.
+
+**The build target.** A 2.1 server script ran every ECMAScript 2015 to 2025 feature this repo sampled, syntax and built-ins, and SDF validated and deployed ES2024 and ES2025 syntax written in a 2.1 file; ES2026's `Error.isError` and `Math.sumPrecise` are missing ([ecmascript-level](verification/results/ecmascript-level.md), [ecmascript-2025-sdf](verification/results/ecmascript-2025-sdf.md), NetSuite 2026.2). Oracle's page states ECMAScript 2023. So target ES2023, which Oracle promises, or up to ES2025, which this repo verified for server scripts; do not use an open-ended "latest" target, which can pass newer syntax through. A compiler does not add missing built-ins, so a target does not make ES2026 methods available. Client scripts run in the user's browser, so their level is the browser's.
+
+**The compiler.** TypeScript 7 removed `"module": "amd"` (`tsc` 7.0.2: "Option 'module=AMD' has been removed"). To emit AMD, use a TypeScript version that still has it, or a compiler with an AMD output such as swc. Either way, lint the sources.
