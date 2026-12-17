@@ -529,9 +529,20 @@ export const RULES: Record<string, RuleInfo> = {
       "`console` is not defined in server scripts, so every `console.*` call throws (verified); use `log.*` (`console` is for client scripts, so Biome's native `noConsole`, which cannot tell them apart, does not fit alongside this rule)",
     sources: [safe("SAFE guide", "quick-reference.md")],
   },
+  noServerLocaleDateString: {
+    description:
+      "No `toLocaleDateString`, `toLocaleTimeString` or `toLocaleString` on a `Date` in a server script without a `timeZone` option: it renders in the server's time zone, not the user's preference; use `N/format`",
+    sources: [
+      help(
+        "Formats for Converting Dates to Local Date Strings",
+        "subsect_159526522746",
+      ),
+      typings("format"),
+    ],
+  },
   noServerPromiseUnsupported: {
     description:
-      "No `.promise()` in a server script on a module other than `N/dataStore`, `N/http`, `N/https`, `N/llm`, `N/query`, `N/record` (verified to work, though Oracle does not list it), `N/search` and `N/transaction`",
+      "No `.promise()` in a server script on a module other than `N/dataStore`, `N/email` and `N/record` (both verified to work, though Oracle does not list them), `N/http`, `N/https`, `N/llm`, `N/query`, `N/search` and `N/transaction`; `N/file` and `N/render` have no server promises",
     sources: [
       help("Promises in SuiteScript 2.1 Server Scripts", "subsect_24165317531"),
     ],
@@ -659,7 +670,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noWeakHash: {
     description:
-      "No MD5 or SHA-1 in `crypto.createHash` or `crypto.createHmac` (enum member or string): both throw `HASHING_ALGORITHM_IS_NO_LONGER_VALID`",
+      "No MD5 or SHA-1 in `crypto.createHash` or `crypto.createHmac` (enum member or string), and no SHA-1 in `certificate.createSigner`: each throws `HASHING_ALGORITHM_IS_NO_LONGER_VALID` (the signer at `sign()`)",
     sources: [owasp()],
   },
   noWeakOriginCheck: {
@@ -897,7 +908,16 @@ export const VERIFICATIONS: Record<string, string[]> = {
   noOneBasedSublistLoop: ["record-sublist-line-index"],
   noRestletStringReturn: ["restlet-string-return"],
   noSecretKeyGuidAndSecret: ["crypto-api-secret"],
-  noServerPromiseUnsupported: ["server-promises", "server-promises-record"],
+  noServerLocaleDateString: [
+    "date-locale-string",
+    "server-locale-date",
+    "server-locale-timezone",
+  ],
+  noServerPromiseUnsupported: [
+    "server-promises",
+    "server-promises-record",
+    "server-promises-modules",
+  ],
   noStackInResponse: ["error-serialisation", "suitelet-write-error"],
   noStringCryptoKey: ["crypto-hmac-algorithms", "crypto-api-secret"],
   noSubrecordCommit: ["suitescript-1-methods"],
@@ -920,10 +940,21 @@ export const VERIFICATIONS: Record<string, string[]> = {
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],
   requireApiVersion: ["sdf-validate-tags"],
-  requireApiVersion21: ["engine-untagged", "engine-tagged-2-0"],
+  requireApiVersion21: [
+    "engine-untagged",
+    "engine-tagged-2-0",
+    "engine-module-under-2-0-entry",
+    "engine-20-to-21-switch",
+  ],
   requireArrayOption: ["email-send-scalar-cc", "recordview-scalar-fields"],
   requireClientValidateReturn: ["client-validate-async"],
-  requireScriptType: ["sdf-validate-tags", "nscripttype-value-case"],
+  requireCustpagePrefix: ["custpage-prefix"],
+  requireScriptType: [
+    "sdf-validate-tags",
+    "nscripttype-value-case",
+    "spa-client-script-type",
+    "custom-gl-plugin-21",
+  ],
   requireServerWidgetOptions: ["serverwidget-options"],
 };
 

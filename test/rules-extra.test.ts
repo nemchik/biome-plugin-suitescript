@@ -56,16 +56,18 @@ test("noStackInResponse says a caught error written as a string carries its stac
   );
 });
 
-test("noServerPromiseUnsupported leaves N/record promises alone and names the modules that work", () => {
+test("noServerPromiseUnsupported leaves N/record and N/email promises alone and names the modules that work", () => {
   const out = lint(
     rule("noServerPromiseUnsupported"),
     "noServerPromiseUnsupported.js",
   );
   assert.doesNotMatch(out, /record\.load\.promise\(\) throws/);
+  assert.doesNotMatch(out, /email\.send\.promise\(\)/);
   assert.match(
     out,
-    /email\.send\.promise\(\) throws in server scripts: .*N\/query, N\/record, N\/search/,
+    /file\.load\.promise\(\) throws in server scripts: .*N\/email, N\/http, .*N\/query, N\/record, N\/search/,
   );
+  assert.match(out, /render\.xmlToPdf\.promise\(\) throws in server scripts/);
 });
 
 test("noSubrecordCommit names the standard-mode record whose subrecord lacks the method", () => {
@@ -89,7 +91,7 @@ test("Oracle runtime-failure rules fail the build", () => {
   assert.match(error, /×/);
 });
 
-test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1", () => {
+test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1, and a SHA-1 certificate signer", () => {
   const found = messages(lint(rule("noWeakHash"), "noWeakHash.js")).filter(
     (line) => !line.includes("Some errors were emitted"),
   );
@@ -101,7 +103,22 @@ test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1",
     "× crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
     "× crypto.createHmac() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
     "× crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
   ]);
+});
+
+test("noServerLocaleDateString warns that the server's time zone is used, not the user's", () => {
+  const found = messages(
+    lint(rule("noServerLocaleDateString"), "noServerLocaleDateString.js"),
+  );
+  assert.equal(found.length, 5);
+  assert.equal(
+    found[0],
+    "! toLocaleDateString() in a server script uses the server's time zone, not the user's time zone preference; use N/format's format.format() or pass an explicit timeZone option.",
+  );
+  assert.ok(found.every((line) => line.startsWith("! ")));
 });
 
 test("noGlobalShadowing warns that the binding hides the global, without claiming a failure", () => {

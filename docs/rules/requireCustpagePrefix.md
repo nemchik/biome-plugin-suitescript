@@ -25,5 +25,6 @@ Reported as error: The id of a UI object added to an existing page must start wi
 ## Rule source
 
 - Tier 3: [Oracle help: N/ui/serverWidget](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4321345532.html)
+- Verified: [custpage-prefix](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/custpage-prefix.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireCustpagePrefix"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

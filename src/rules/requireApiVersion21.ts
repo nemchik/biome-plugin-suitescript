@@ -17,8 +17,12 @@ import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 // as 2.1, so a module's own tag does not pick the engine there
 // (docs/verification/results/engine-untagged.md,
 // docs/verification/results/engine-tagged-2-0.md); a 2.0 script record ran on Rhino (a
-// hand check on the second page). Which engine runs a module under a 2.0 entry script is
-// unverified. That only informs the docs, not what this rule reports. Scope it to
+// hand check on the second page). Under a 2.0 entry script every module runs on Rhino
+// whatever its tag, and a 2.1-tagged module with ES2015+ syntax fails to load
+// (docs/verification/results/engine-module-under-2-0-entry.md); with "Execute SuiteScript
+// 2.0 Server Scripts as 2.1" checked, 2.0 runs as 2.1
+// (docs/verification/results/engine-20-to-21-switch.md). So a module's tag never picks
+// its engine. That only informs the docs, not what this rule reports. Scope it to
 // SuiteScript sources with Biome's `includes`. It overlaps `requireApiVersion` and `noOldApiVersion` on scripts by
 // design. Tag names match without regard to case, as in `requireApiVersion`.
 export const requireApiVersion21 = defineRule({

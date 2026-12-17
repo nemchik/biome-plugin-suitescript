@@ -164,10 +164,10 @@ So for spec #192's probe batch (user story 41): a probe tagged 2.0 reports the *
 
 Oracle's "SuiteScript 2.1 JSDoc Tags" page says the tag on a custom module "can be used to prevent compatibility issues if a script that references your custom module uses another SuiteScript version". Under a 2.1 caller the tag did not change the engine here; it may still matter for upload validation of the file and for a 2.0 caller, neither tested here.
 
-Not verified:
+Settled later (2026-12-16, batch 3 hand checks):
 
-- Which engine runs a 2.1-tagged module loaded by a 2.0 entry script.
-- The account preference "Execute SuiteScript 2.0 Server Scripts as 2.1" checked: Oracle says a 2.0 server script then runs as 2.1; the hand check ran with it unchecked.
+- A module loaded by a 2.0 entry script runs on Rhino whatever its tag, and a 2.1-tagged module written with ES2015+ syntax fails to load there: [engine-module-under-2-0-entry](engine-module-under-2-0-entry.md).
+- With the account preference "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, a 2.0 server script runs exactly like 2.1, as Oracle says: [engine-20-to-21-switch](engine-20-to-21-switch.md).
 
 ## Decision
 

@@ -177,4 +177,4 @@ The probe has no expected output yet; copy one from this run's `result` if it is
 ## Decision
 
 - C-043 is verified for `N/record`: Oracle's list of modules is incomplete. `noServerPromiseUnsupported` exempts `N/record` (#192, maintainer decision 5) and stays `error` for the other unlisted modules, whose failure is still unverified.
-- The `server-promises-modules` probe (awaiting its first run) tests `N/file`, `N/email` and `N/render` promises on the server.
+- The `server-promises-modules` probe later tested `N/file`, `N/email` and `N/render`: `N/email` promises resolve, and `N/file` and `N/render` have no server promise members ([server-promises-modules](server-promises-modules.md)).

@@ -90,6 +90,7 @@
         "logRequireTitle",
         "logRequireDetails",
         "noUnknownOptions",
+        "noServerLocaleDateString",
         "noInvalidEnumMember",
         "requireLogModule",
         "requireUtilModule",
@@ -358,6 +359,9 @@
       },
       {
         "noServerConsole": "./dist/rules/noServerConsole.js"
+      },
+      {
+        "noServerLocaleDateString": "./dist/rules/noServerLocaleDateString.js"
       },
       {
         "noServerPromiseUnsupported": "./dist/rules/noServerPromiseUnsupported.js"

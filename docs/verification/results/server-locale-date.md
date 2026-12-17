@@ -119,9 +119,9 @@ Both answered HTTP 200 with `Content-Type: text/plain;charset=utf-8`. The bodies
 
 So Oracle's date page is right that 2.0 gives the long format and 2.1 the short one, right that 2.0 ignores a locale and options, and wrong that 2.1 ignores them (C-028).
 
-**Time zone.** Both engines printed 12:00 UTC as 04:00 PST: the scripts ran in the Pacific time zone, not in UTC. Whether that zone is the server's, the company's or the running user's time zone preference was not checked: no preference was read. The `server-locale-timezone` probe (awaiting its first run) reads the user's and the company's time zone beside the same outputs.
+**Time zone.** Both engines printed 12:00 UTC as 04:00 PST: the scripts ran in the Pacific time zone, not in UTC. Whether that zone is the server's, the company's or the running user's time zone preference was not checked: no preference was read. The `server-locale-timezone` probe (awaiting its first run) reads the user's and the company's time zone beside the same outputs. It ran later: the running user's preference was America/New_York, yet `Intl` and the `Date` methods still used America/Los_Angeles; only `N/format` followed the preference ([server-locale-timezone](server-locale-timezone.md)).
 
 ## Decision
 
 - C-028's 2.0 half is now observed: the long English format, with locale and options ignored, in a 2.0 RESTlet.
-- `noServerLocaleDateString` (D-09) is not built yet (#192, maintainer decision 6): which time zone the output follows is still open, and the `server-locale-timezone` probe is written to settle it in the next deploy.
+- `noServerLocaleDateString` (D-09) was not built here (#192, maintainer decision 6) because the time zone was open. The `server-locale-timezone` probe then showed the default zone is the server's, not the user's preference, and the rule was built as `warn` in `all` ([server-locale-timezone](server-locale-timezone.md)).

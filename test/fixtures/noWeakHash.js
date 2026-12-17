@@ -2,7 +2,7 @@
  * @NApiVersion 2.1
  * @NScriptType ScheduledScript
  */
-define(["N/crypto", "N/https", "N/certificate"], (crypto, https, certificate) => {
+define(["N/crypto", "N/https", "N/crypto/certificate"], (crypto, https, certificate) => {
   const WEAK = crypto.HashAlg.SHA1;
 
   const execute = () => {
@@ -14,14 +14,21 @@ define(["N/crypto", "N/https", "N/certificate"], (crypto, https, certificate) =>
     crypto.createHmac({ algorithm: crypto.HashAlg.SHA1, key: secretKey() });
     crypto.createHmac({ algorithm: "MD5", key: secretKey() });
     crypto.createHmac({ algorithm: "SHA1", key: secretKey() });
+    // Reported: the signer is created, but sign() throws for SHA-1.
+    certificate.createSigner({ certId: "custcertificate_x", algorithm: "SHA1" });
+    certificate.createSigner({ certId: "custcertificate_x", algorithm: "sha1" });
+    certificate.createSigner({ certId: "custcertificate_x", algorithm: certificate.HashAlg.SHA1 });
 
     // Left alone: strong algorithms.
     crypto.createHash({ algorithm: crypto.HashAlg.SHA256 });
     crypto.createHmac({ algorithm: crypto.HashAlg.SHA512, key: secretKey() });
+    certificate.createSigner({ certId: "custcertificate_x", algorithm: certificate.HashAlg.SHA256 });
+    certificate.createSigner({ certId: "custcertificate_x", algorithm: "SHA256" });
 
     // Left alone: not verified to reject MD5 or SHA-1.
     https.createSecureString({ input: "x" }).hash({ algorithm: https.HashAlg.MD5 });
-    certificate.createSigner({ certId: "custcertificate_x", algorithm: "SHA1" });
+    certificate.createVerifier({ certId: "custcertificate_x", algorithm: "SHA1" });
+    certificate.createSigner({ certId: "custcertificate_x", algorithm: "MD5" });
     const members = [crypto.HashAlg.MD5];
 
     // Left alone: a createHash that is not N/crypto's.

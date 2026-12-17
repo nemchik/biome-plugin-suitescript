@@ -138,7 +138,7 @@ Nothing threw or rejected.
 
 ## Explanation
 
-A client script can call `record.load`, both synchronously and as `record.load.promise`, and gets the record it asked for. Oracle's `N/record` page is right (it lists `record.load` for client and server scripts and `record.load.promise` for client scripts); the upgrade skill's breaking-changes table, which says `N/record` load and save are "Server-side scripts only (not client scripts)", is wrong about load. Only load was tested: `record.save` from a client script was not.
+A client script can call `record.load`, both synchronously and as `record.load.promise`, and gets the record it asked for. Oracle's `N/record` page is right (it lists `record.load` for client and server scripts and `record.load.promise` for client scripts); the upgrade skill's breaking-changes table, which says `N/record` load and save are "Server-side scripts only (not client scripts)", is wrong about load. Only load was tested here; `record.save`, `submitFields`, `save.promise` and `delete` were tested later and work too ([client-record-save](client-record-save.md)).
 
 ## Decision
 
