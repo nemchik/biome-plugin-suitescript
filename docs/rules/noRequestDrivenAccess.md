@@ -7,7 +7,7 @@
 
 # `noRequestDrivenAccess`
 
-No record, saved search, query or file picked by a `type` or `id` straight from a Suitelet or RESTlet request, or a string built around it (`record.load`, `submitFields`, `delete`, `search.load`, `file.load` and others).
+No record, saved search, query or file picked by a `type` or `id` straight from a Suitelet or RESTlet request, or a string built around it (`record.load`, `submitFields`, `delete`, `search.load`, `file.load`, `file.delete` and others), and no `file.create` `folder` or `name` taken from it.
 
 - **Severity:** error
 - **Presets:** none (opt-in)

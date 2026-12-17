@@ -18,7 +18,7 @@ import {
 
 // The options that pick which record, saved search, query or file a call acts on.
 const TARGETS: Record<string, Record<string, string[]>> = {
-  "N/file": { load: ["id"] },
+  "N/file": { create: ["folder", "name"], delete: ["id"], load: ["id"] },
   "N/query": { load: ["id"] },
   "N/record": {
     copy: ["type", "id"],
@@ -243,14 +243,23 @@ function expressionLevel(
 // operations", P15 path traversal, P36 IDOR; C-035), and references/04, 07
 // (`file.load({ id: fileId }) // No access check`) and 08 repeat them. Critical and
 // High are `error` (ADR 0013). (OSCP-020, a search with no entity filter, is not what
-// this rule detects.) The skill's own OSCP-021 example, references/04's Example 8
+// this rule detects.) references/07-file-upload-download.md carries the same pitfall
+// to where a file is written: its BAD "Allowing arbitrary folder selection" passes
+// `folder: folderId // User-controlled folder ID` to `file.create`, and "BAD: Using
+// user-supplied filename directly" passes `name: userFilename, // Could be:
+// "../../malicious.html" or "file\x00.txt.exe"`; its GOOD sample takes the folder
+// from a script parameter and sanitises the name. So `file.create`'s `folder` and
+// `name` are reported like a load's `id`, and so is `file.delete`'s `id`, the
+// destructive form of OSCP-016's IDOR (references/07's own `file.delete` deletes ids
+// from a search, which this rule never reports). A file loaded and then deleted is
+// already reported at the `file.load`. The skill's own OSCP-021 example, references/04's Example 8
 // and references/05's GOOD example load `id: context.request.parameters.id` without
 // a check: code samples, not advice (C-039). Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md. It
 // can't see a check made elsewhere (a role, an ownership test after the load, the
 // deployment's audience), so no preset includes it. It reports the `type` or `id`
 // of `record.load`, `copy`, `transform`, `submitFields` and `delete`, of
-// `search.load`, `lookupFields` and `delete`, of `query.load` and of `file.load`,
-// when it is read straight from a Suitelet's `context.request.parameters` or a
+// `search.load`, `lookupFields` and `delete`, of `query.load`, of `file.load` and
+// `file.delete`, and the `folder` or `name` of `file.create`, when it is read straight from a Suitelet's `context.request.parameters` or a
 // RESTlet entry point's argument, directly, through destructuring, inside a `+` or
 // template literal, or through a variable that is not read anywhere else. Any other
 // read of that variable (an `if`, a validator, even a `log` call) counts as a check,
@@ -285,7 +294,9 @@ export const noRequestDrivenAccess = defineRule({
         registerDiagnostic(
           value,
           "error",
-          `The ${key} comes straight from the request, so any caller can act on any record or file the deployment's role can reach; validate it and check the caller may use it first.`,
+          key === "folder" || key === "name"
+            ? `The file's ${key} comes straight from the request, so any caller picks where the file is saved and what it is called; use a folder set by the script and a sanitised name.`
+            : `The ${key} comes straight from the request, so any caller can act on any record or file the deployment's role can reach; validate it and check the caller may use it first.`,
         );
       }
     }

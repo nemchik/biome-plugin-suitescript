@@ -325,7 +325,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noInsecureRandom: {
     description:
-      "No `Math.random()` for a token, id or secret (turned into a string, or stored under such a name); use `N/crypto/random`",
+      "No `Math.random()` for a token, id or secret (turned into a string, or stored under such a name), and no timestamp (`Date.now()`) made into a token, nonce or secret; use `N/crypto/random`",
     optIn:
       "it guesses intent from names and string use, and `Math.random()` has legitimate uses (the SAFE guide samples with it)",
     sources: [
@@ -483,7 +483,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noRequestDrivenAccess: {
     description:
-      "No record, saved search, query or file picked by a `type` or `id` straight from a Suitelet or RESTlet request, or a string built around it (`record.load`, `submitFields`, `delete`, `search.load`, `file.load` and others)",
+      "No record, saved search, query or file picked by a `type` or `id` straight from a Suitelet or RESTlet request, or a string built around it (`record.load`, `submitFields`, `delete`, `search.load`, `file.load`, `file.delete` and others), and no `file.create` `folder` or `name` taken from it",
     optIn:
       "it cannot see a check made elsewhere (an ownership test, the caller's role, the deployment's audience)",
     sources: [
@@ -571,7 +571,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noStringCryptoKey: {
     description:
-      "No string `key` for `crypto.createCipher`, `createDecipher` or `createHmac`; use a `SecretKey`",
+      "No string `key` (a literal, `encode.convert()` or a `+` with a string) for `crypto.createCipher`, `createDecipher` or `createHmac`; use a `SecretKey`",
     sources: [
       owasp(),
       owasp(
@@ -697,13 +697,14 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noWeakOriginCheck: {
     description:
-      "No `includes`/`indexOf` or unanchored regex check of a `message` event's `origin`",
+      "No `message` listener that reads the event without checking its `origin`, and no `includes`/`indexOf`, unanchored or loose regex check of that `origin`",
     sources: [
       owasp(),
       owasp(
         "OWASP skill: client-side",
         "references/09-client-side-security.md",
       ),
+      owasp("OWASP skill: quick reference", "quick-reference.md"),
     ],
   },
   noWildcardCors: {

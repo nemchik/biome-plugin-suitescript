@@ -2,7 +2,9 @@ import {
   type AnyJsAstNode,
   ast,
   defineRule,
+  type JsBinaryExpression,
   registerDiagnostic,
+  type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { constInitializer, resolveConst, unwrap } from "../lib/bindings.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
@@ -27,7 +29,14 @@ const isString = (node: AnyJsAstNode | undefined): boolean =>
 // with UNEXPECTED_ERROR at the call (docs/verification/results/crypto-hmac-algorithms.md),
 // even a 32-character string that works as a secret's value
 // (docs/verification/results/crypto-api-secret.md), so the code cannot run either.
-// Only a string or template literal, directly or through a `const`, is reported.
+// The same file's "Key Management" marks "BAD: Base64-encoded secrets (obscured, not
+// secured)", `const SECRET = encode.convert({ string: 'bXlfc2VjcmV0X2tleQ==', ... })`:
+// decoding a key does not make it secret, and `encode.convert` returns a string
+// (N/encode.d.ts), which the verified results above show N/crypto refuses. A `+`
+// with a string on either side is a string too, so both are reported with their own
+// message, through a `const` as well; no new platform claim, only the verified one.
+// Reported: a string or template literal, an `encode.convert()` call or a `+` with a
+// string operand, directly or through a `const`.
 export const noStringCryptoKey = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
@@ -53,16 +62,53 @@ export const noStringCryptoKey = defineRule({
               model,
             )
           : undefined;
-      if (!isString(key)) return;
-      registerDiagnostic(shorthand ?? node, "error", message(member.text));
+      if (isString(key))
+        registerDiagnostic(shorthand ?? node, "error", message(member.text));
+      else if (isBuiltString(key, model))
+        registerDiagnostic(shorthand ?? node, "error", built(member.text));
       return;
     }
     const value = resolveConst(unwrap(key), model);
     if (isString(value)) {
       registerDiagnostic(key, "error", message(member.text));
+    } else if (isBuiltString(value, model)) {
+      registerDiagnostic(key, "error", built(member.text));
     }
   },
 });
+
+/**
+ * Whether an expression makes a string at run time: `encode.convert()` (typed to
+ * return a string) or a `+` with a string or template literal on either side.
+ */
+function isBuiltString(
+  node: AnyJsAstNode | undefined,
+  model: SemanticModel,
+  depth = 0,
+): boolean {
+  const value = resolveConst(unwrap(node), model);
+  if (!value || depth > 5) return false;
+  if (value.kind === "JS_CALL_EXPRESSION") {
+    const callee = value.callee;
+    if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return false;
+    const [receiver, member] = callee.children();
+    return (
+      member?.text === "convert" &&
+      !!receiver &&
+      moduleOfReceiver(receiver, model) === "N/encode"
+    );
+  }
+  if (value.kind !== "JS_BINARY_EXPRESSION") return false;
+  const binary = value as JsBinaryExpression;
+  if (binary.operatorToken !== "+") return false;
+  return [binary.left, binary.right].some((side) => {
+    const operand = resolveConst(unwrap(side), model);
+    return isString(operand) || isBuiltString(operand, model, depth + 1);
+  });
+}
+
+const built = (fn: string): string =>
+  `Pass ${fn}() a crypto.SecretKey from crypto.createSecretKey(), not a string built with encode.convert() or +: N/crypto refuses a string key, and a decoded or assembled key is no secret.`;
 
 const message = (fn: string): string =>
   `Pass ${fn}() a crypto.SecretKey from crypto.createSecretKey(), not a string: a key in the source is no secret.`;
