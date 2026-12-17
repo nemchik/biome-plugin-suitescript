@@ -25,27 +25,36 @@ Suitelet A redirects to Suitelet B with one plain and one `custparam_`-prefixed 
  * @NScriptType Suitelet
  */
 define(["N/redirect", "N/http"], (redirect, http) => {
-  const onRequest = (context) => {
-    const mode = context.request.parameters.mode === "send" ? "sendRedirect" : "toSuitelet";
-    const parameters = { plain: "1", custparam_prefixed: "2", via: mode };
-    const scriptId = "customscript_bps7_redir_b";
-    const deploymentId = "customdeploy_bps7_redir_b";
-    try {
-      if (mode === "sendRedirect") {
-        context.response.sendRedirect({
-          type: http.RedirectType.SUITELET,
-          identifier: scriptId,
-          id: deploymentId,
-          parameters: parameters,
-        });
-      } else {
-        redirect.toSuitelet({ scriptId: scriptId, deploymentId: deploymentId, parameters: parameters });
-      }
-    } catch (e) {
-      context.response.write("A " + mode + " THROWS: " + e.name + ": " + e.message);
-    }
-  };
-  return { onRequest };
+    const onRequest = (context) => {
+        const mode =
+            context.request.parameters.mode === "send"
+                ? "sendRedirect"
+                : "toSuitelet";
+        const parameters = { plain: "1", custparam_prefixed: "2", via: mode };
+        const scriptId = "customscript_bps7_redir_b";
+        const deploymentId = "customdeploy_bps7_redir_b";
+        try {
+            if (mode === "sendRedirect") {
+                context.response.sendRedirect({
+                    type: http.RedirectType.SUITELET,
+                    identifier: scriptId,
+                    id: deploymentId,
+                    parameters: parameters,
+                });
+            } else {
+                redirect.toSuitelet({
+                    scriptId: scriptId,
+                    deploymentId: deploymentId,
+                    parameters: parameters,
+                });
+            }
+        } catch (e) {
+            context.response.write(
+                "A " + mode + " THROWS: " + e.name + ": " + e.message,
+            );
+        }
+    };
+    return { onRequest };
 });
 ```
 
@@ -58,11 +67,14 @@ Suitelet B writes every parameter it received as plain text:
  * @NScriptType Suitelet
  */
 define([], () => {
-  const onRequest = (context) => {
-    context.response.setHeader({ name: "Content-Type", value: "text/plain" });
-    context.response.write(JSON.stringify(context.request.parameters));
-  };
-  return { onRequest };
+    const onRequest = (context) => {
+        context.response.setHeader({
+            name: "Content-Type",
+            value: "text/plain",
+        });
+        context.response.write(JSON.stringify(context.request.parameters));
+    };
+    return { onRequest };
 });
 ```
 

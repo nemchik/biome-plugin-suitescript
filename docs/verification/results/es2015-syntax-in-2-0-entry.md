@@ -71,10 +71,10 @@ What each step showed. Steps 1, 2 and 5 are browser pages, recorded by hand (the
 
 1. File Cabinet upload: every file saved, 2.0 and 2.x with all features included. No notice.
 2. Create Script Record:
-   - 2.0 and 2.x, all features: an error before the record form opens: `Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"UNEXPECTED_ERROR","message":"syntax error (SS_SCRIPT_FOR_METADATA#8)","stack":[]}`
-   - 2.0 and 2.x, `const` and `let`: `Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"UNEXPECTED_ERROR","message":"missing ; before statement (SS_SCRIPT_FOR_METADATA#8)","stack":[]}`
-   - 2.0, `const` only (block scope): the record form opened with API Version 2.0 and saved.
-   - 2.x, `const` only: the record form opened with API Version 2.0. 2.1, all features: API Version 2.1.
+    - 2.0 and 2.x, all features: an error before the record form opens: `Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"UNEXPECTED_ERROR","message":"syntax error (SS_SCRIPT_FOR_METADATA#8)","stack":[]}`
+    - 2.0 and 2.x, `const` and `let`: `Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"UNEXPECTED_ERROR","message":"missing ; before statement (SS_SCRIPT_FOR_METADATA#8)","stack":[]}`
+    - 2.0, `const` only (block scope): the record form opened with API Version 2.0 and saved.
+    - 2.x, `const` only: the record form opened with API Version 2.0. 2.1, all features: API Version 2.1.
 3. `project:validate` passed with 9 warnings, one per 2.0 or 2.x object (the CLI also printed 'The "--server" option has no effect. Project validation is always performed on the server.'). `project:deploy`, one object at a time: FILE_UPLOAD succeeded for every file, then object creation failed for 2.0 all features, 2.x all features, the 2.0 RESTlet, 2.0 arrow, `let`, template literal, class, destructuring, and `const` + `let` (2.0 and 2.x), each with "SuiteScript 2.0 entry point scripts must implement one script type function." (2.x files: "SuiteScript 2.x entry point scripts must implement one script type function."). Deployed: 2.1 all features, 2.0 `const`, the `const` block-scope and reassignment files (2.0 and 2.x), and the ES5 control. A failed deploy left its uploaded files in the File Cabinet, and a combined deploy stopped at the first failing object.
 4. Runs: see the raw output. The 2.x records' SuiteQL `script.apiversion` is 2.0.
 5. File Cabinet replace of a 2.0 record's file with arrow code: refused, with a page titled "Notice" reading "Syntax error: syntax error"; the file was unchanged and the record still ran. An SDF files-only deploy of arrow code over the ES5 control's file: SUCCESS, no warning, and the record stayed 2.0. Running it gave HTTP 500, a page titled "Notice (SuiteScript)": `{"type":"error.SuiteScriptModuleLoaderError","name":"UNEXPECTED_ERROR","message":"syntax error (/SuiteScripts/probe192f/bps6_e20.js#8)","stack":[]}`
