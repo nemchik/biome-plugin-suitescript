@@ -142,7 +142,8 @@ export const ENUM_GAPS: EnumGap[] = [
     ],
     // record.Type lists these at runtime on NetSuite 2026.2 (339 members); the
     // type definitions (2026.2.11, 330 members) omit them. record.Type.SCRIPT
-    // is undefined at runtime and stays reported.
+    // is undefined at runtime and stays reported. Reported upstream:
+    // https://github.com/headintheclouddev/typings-suitescript-2.1/issues/493
     module: "N/record",
     source: "docs/verification/results/record-type-members.md",
   },
