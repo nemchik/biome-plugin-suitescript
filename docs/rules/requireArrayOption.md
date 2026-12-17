@@ -24,8 +24,8 @@ Reported as error: email.send() throws unless 'cc' is an array: wrap the value i
 
 ## Rule source
 
-- Tier 2: [headintheclouddev `N/email`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/email.d.ts)
-- Tier 2: [headintheclouddev `N/commerce/recordView`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/commerce/recordView.d.ts)
+- Tier 2: [headintheclouddev `N/email`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/master/N/email.d.ts)
+- Tier 2: [headintheclouddev `N/commerce/recordView`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/master/N/commerce/recordView.d.ts)
 - Tier 2: [headintheclouddev verification `email-send-recipients`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/email-send-recipients.md)
 - Tier 2: [headintheclouddev verification `commerce-recordview`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/commerce-recordview.md)
 - Verified: [email-send-scalar-cc](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/email-send-scalar-cc.md)

@@ -25,7 +25,7 @@ Reported as warning: toLocaleDateString() in a server script uses the server's t
 ## Rule source
 
 - Tier 3: [Oracle help: Formats for Converting Dates to Local Date Strings](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_159526522746.html)
-- Tier 2: [headintheclouddev `N/format`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/format.d.ts)
+- Tier 2: [headintheclouddev `N/format`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/master/N/format.d.ts)
 - Verified: [date-locale-string](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/date-locale-string.md)
 - Verified: [server-locale-date](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-locale-date.md)
 - Verified: [server-locale-timezone](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-locale-timezone.md)

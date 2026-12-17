@@ -24,6 +24,6 @@ Reported as error: N/record has no export 'loadRecord'. (`r-typings.js`, line 8)
 
 ## Rule source
 
-- Tier 2: [headintheclouddev `N/*`](https://github.com/headintheclouddev/typings-suitescript-2.0/tree/master/N)
+- Tier 2: [headintheclouddev `N/*`](https://github.com/headintheclouddev/typings-suitescript-2.1/tree/master/N)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noUnknownModuleMember"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

@@ -24,7 +24,7 @@ Reported as warning: CUSTOMR is not a member of record.Type. (`r-typings.js`, li
 
 ## Rule source
 
-- Tier 2: [headintheclouddev `N/*`](https://github.com/headintheclouddev/typings-suitescript-2.0/tree/master/N)
+- Tier 2: [headintheclouddev `N/*`](https://github.com/headintheclouddev/typings-suitescript-2.1/tree/master/N)
 - Verified: [crypto-hashalg](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/crypto-hashalg.md)
 - Verified: [serverwidget-options](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/serverwidget-options.md)
 - Verified: [record-type-members](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/record-type-members.md)

@@ -24,7 +24,7 @@ Reported as error: createColumn() needs the 'type' option when it uses 'formula'
 
 ## Rule source
 
-- Tier 2: [headintheclouddev `N/query`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/query.d.ts)
+- Tier 2: [headintheclouddev `N/query`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/master/N/query.d.ts)
 - Tier 3: [Oracle help: Query.createColumn](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510780373.html)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireQueryOptions"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

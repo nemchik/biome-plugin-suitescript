@@ -24,7 +24,7 @@ Reported as error: Pass createSecretKey() either 'guid' or 'secret', not both. (
 
 ## Rule source
 
-- Tier 2: [headintheclouddev `N/https`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/https.d.ts)
+- Tier 2: [headintheclouddev `N/https`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/master/N/https.d.ts)
 - Tier 3: [Oracle help: https.createSecretKey](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4418247967.html)
 - Verified: [crypto-api-secret](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/crypto-api-secret.md)
 

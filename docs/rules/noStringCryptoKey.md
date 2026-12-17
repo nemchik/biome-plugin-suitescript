@@ -26,7 +26,7 @@ Reported as error: Pass createCipher() a crypto.SecretKey from crypto.createSecr
 
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
 - Tier 1: [OWASP skill: cryptography](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/06-cryptography-data-protection.md)
-- Tier 2: [headintheclouddev `N/crypto`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/crypto.d.ts)
+- Tier 2: [headintheclouddev `N/crypto`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/master/N/crypto.d.ts)
 - Verified: [crypto-hmac-algorithms](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/crypto-hmac-algorithms.md)
 - Verified: [crypto-api-secret](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/crypto-api-secret.md)
 

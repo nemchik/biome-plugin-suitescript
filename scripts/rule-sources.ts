@@ -35,7 +35,7 @@ const SKILLS =
   "https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/";
 const HELP = "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/";
 const TYPINGS =
-  "https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/";
+  "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/master/N/";
 export const BIOME = "https://biomejs.dev/linter/rules/";
 /** Where the generated page for each rule lives (absolute: the README is published to npm, docs/ is not). */
 export const RULE_PAGES =
@@ -98,7 +98,7 @@ const typingsResult = (page: string): Source => ({
 const typingsDirectory = (): Source => ({
   label: "headintheclouddev `N/*`",
   tier: 2,
-  url: "https://github.com/headintheclouddev/typings-suitescript-2.0/tree/master/N",
+  url: "https://github.com/headintheclouddev/typings-suitescript-2.1/tree/master/N",
 });
 const owasp = (label = "OWASP skill", path = "SKILL.md") =>
   skill(label, "netsuite-owasp-secure-coding", path);

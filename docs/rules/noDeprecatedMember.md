@@ -24,7 +24,7 @@ Reported as warning: The 'ociConfig' option of llm.generateText() is deprecated 
 
 ## Rule source
 
-- Tier 2: [headintheclouddev `N/*`](https://github.com/headintheclouddev/typings-suitescript-2.0/tree/master/N)
+- Tier 2: [headintheclouddev `N/*`](https://github.com/headintheclouddev/typings-suitescript-2.1/tree/master/N)
 - Verified: [https-request-suitelet](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-request-suitelet.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noDeprecatedMember"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
