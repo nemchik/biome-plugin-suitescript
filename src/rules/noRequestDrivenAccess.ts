@@ -9,8 +9,11 @@ import {
 } from "@biomejs/runtime/plugin";
 import { moduleCall } from "../lib/module-calls.ts";
 import { objectMembers, optionsObject } from "../lib/options.ts";
-import { functionName, inferredTypes, isFunction } from "../lib/script-side.ts";
-import { fileComments, findTag } from "../lib/tags.ts";
+import {
+  scriptTypes as fileScriptTypes,
+  functionName,
+  isFunction,
+} from "../lib/script-side.ts";
 
 // The options that pick which record, saved search, query or file a call acts on.
 const TARGETS: Record<string, Record<string, string[]>> = {
@@ -60,14 +63,11 @@ function targetOptions(
 
 /**
  * The script types of the file around a function, lower case: the declared
- * `@NScriptType`, or the types its entry points imply when none is declared (RESTlet
+ * `@NScriptType` when it is valid, else the types its entry points imply (RESTlet
  * entry points are generic, so an untagged RESTlet is not recognised).
  */
 function scriptTypes(fn: AnyJsAstNode): string[] {
-  const root = fn.ancestors().at(-1);
-  const declared = root && findTag(fileComments(root), "NScriptType")?.value;
-  if (declared) return [declared.toLowerCase()];
-  return inferredTypes(fn)?.map((t) => t.name.toLowerCase()) ?? [];
+  return fileScriptTypes(fn)?.map((t) => t.name.toLowerCase()) ?? [];
 }
 
 const unquote = (text: string): string => text.replace(/^['"]|['"]$/g, "");
