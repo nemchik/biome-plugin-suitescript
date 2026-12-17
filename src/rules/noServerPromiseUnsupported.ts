@@ -10,10 +10,12 @@ import { scriptSide } from "../lib/script-side.ts";
 // modules. Using Promises with unsupported module APIs results in an error."
 // The type definitions declare `.promise` members on other modules (for client scripts),
 // so noUnknownModuleMember does not report them. The rule is `error` because Oracle says
-// the call fails (ADR 0013), but the probe contradicts that for N/record
-// (docs/verification/results/server-promises.md): record.load.promise and
-// record.create.promise exist and reject with the role's permission error, as the
-// synchronous calls do, rather than throwing. Whether the level changes is open (#239).
+// the call fails (ADR 0013). Verified (2026.2): `N/record` promises work in a 2.1
+// server script, against Oracle's list (C-043): `record.create.promise`,
+// `Record.save.promise`, `record.load.promise` and `record.delete.promise` all resolve
+// (docs/verification/results/server-promises-record.md, server-promises.md), so
+// `N/record` is exempt. Whether the other modules' promises fail is unverified until
+// the `server-promises-modules` probe runs (`N/file`, `N/email`, `N/render`).
 // Only `<module>.<function>.promise(...)` on a loaded N/ module is seen. Client scripts
 // support these promises, so only a module positively inferred as a server script is
 // checked: a library may be shared with client scripts.
@@ -23,6 +25,7 @@ const SUPPORTED = new Set([
   "N/https",
   "N/llm",
   "N/query",
+  "N/record",
   "N/search",
   "N/transaction",
 ]);
@@ -42,7 +45,7 @@ export const noServerPromiseUnsupported = defineRule({
     registerDiagnostic(
       node,
       "error",
-      `${inner.text}.promise() throws in server scripts: SuiteScript 2.1 supports server-side promises only in N/dataStore, N/http, N/https, N/llm, N/query, N/search and N/transaction. Call ${inner.text}() instead.`,
+      `${inner.text}.promise() throws in server scripts: SuiteScript 2.1 supports server-side promises only in N/dataStore, N/http, N/https, N/llm, N/query, N/record, N/search and N/transaction. Call ${inner.text}() instead.`,
     );
   },
 });

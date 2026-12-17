@@ -7,7 +7,7 @@
 
 # `noSubrecordCommit`
 
-No `.commit()` or `.cancel()` on a subrecord (2.1 saves it with the parent record).
+No `.commit()` or `.cancel()` on a subrecord of a standard-mode record: it has neither, so the call throws (verified; a dynamic-mode subrecord has both).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -20,11 +20,12 @@ Flagged when this rule alone is enabled:
 address.commit();
 ```
 
-Reported as error: A SuiteScript 2.1 subrecord has no 'commit()'; it is saved with its parent record, so remove the call. (`noSubrecordCommit.js`, line 11).
+Reported as error: A subrecord of a standard-mode record has no 'commit()' (it throws a TypeError); it is saved with its parent record, so remove the call. (`noSubrecordCommit.js`, line 11).
 
 ## Rule source
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/breaking-changes.md)
 - Tier 2: [headintheclouddev `N/record`](https://github.com/headintheclouddev/typings-suitescript-2.0/blob/master/N/record.d.ts)
+- Verified: [suitescript-1-methods](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitescript-1-methods.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noSubrecordCommit"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

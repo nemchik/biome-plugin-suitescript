@@ -104,6 +104,10 @@ This repository uses the package defaults: the runner is the RESTlet `customscri
 
 16. **`run --draft` does not overwrite an existing draft.** Move the old page aside before rerunning a changed probe, or the results stay stale (#228). It is tracked for the package in [suitescript-verify#137](https://github.com/nemchik/suitescript-verify/issues/137).
 
+17. **Never name a JSDoc tag in a hand-check file's description.** SDF reads the first `@NScriptType` in the block, even mid-sentence, so a description such as "a lower-case @NScriptType value" is read as the tag: it made [sdf-validate-tags](results/sdf-validate-tags.md) report a false "SDF rejects `suitelet`", and failed all 48 objects of the first #192 value-case run ([nscripttype-value-case](results/nscripttype-value-case.md)). Write "the script type value" instead.
+
+18. **More cleanup after hand checks (#192).** A file's edit page has no Delete button and `N/record` cannot delete a `file` (`INVALID_RCRD_TYPE`): use the folder's Delete Files view. A custom plug-in type deletes from its own page in edit mode, after its implementations are deleted from theirs. Posting a record page's own form with `delete=Delete` and `redirect: 'manual'` deletes a script record in a second or two instead of waiting about 40 seconds for the script list to load.
+
 When you hit a problem that is not specific to this repository, open an issue or pull request in the [suitescript-verify](https://github.com/nemchik/suitescript-verify) repository so it ships in the package guide (where "Adding a lesson" in `guide/troubleshooting.md` says); add one that is, here, in the same pull request, and correct an entry that proves wrong. Never put an account number, id, token or real record id in it.
 
 ## Not automated yet

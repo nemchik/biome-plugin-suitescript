@@ -55,6 +55,31 @@ function isSerialisedError(node: AnyJsAstNode): boolean {
   );
 }
 
+/** Whether `node` is the identifier of a caught value. */
+const isCaughtIdentifier = (node: AnyJsAstNode | undefined) =>
+  node?.kind === "JS_IDENTIFIER_EXPRESSION" &&
+  isCaughtValue(node, node.text.trim());
+
+/**
+ * Whether `node` turns a caught value `e` into a string: `String(e)`, a template
+ * element `${e}`, or a `+` with `e` on either side.
+ */
+function isStringifiedError(node: AnyJsAstNode): boolean {
+  if (node.kind === "JS_CALL_EXPRESSION") {
+    return (
+      node.callee?.text === "String" &&
+      isCaughtIdentifier(callArguments(node)[0])
+    );
+  }
+  if (node.kind === "JS_TEMPLATE_ELEMENT") {
+    return node.children().some(isCaughtIdentifier);
+  }
+  if (node.kind === "JS_BINARY_EXPRESSION" && node.operatorToken === "+") {
+    return isCaughtIdentifier(node.left) || isCaughtIdentifier(node.right);
+  }
+  return false;
+}
+
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.
 // Oracle's OWASP skill: "Returning stack traces, internal IDs, script file paths,
 // or record structure details in error responses gives attackers a map of the
@@ -68,31 +93,46 @@ function isSerialisedError(node: AnyJsAstNode): boolean {
 // returned the same way. A SuiteScriptError serialises with its `stack` (an array,
 // also inside `cause` for a platform error), while a native Error serialises to `{}`
 // (docs/verification/results/error-serialisation.md); a catch can see either, and
-// NetSuite's own calls throw SuiteScriptErrors. A bare error passed to `write` is not
-// reported: what `write` makes of an object is unverified.
+// NetSuite's own calls throw SuiteScriptErrors. A caught error turned into a string
+// (`String(e)`, `${e}`, `"..." + e`) and written counts as well: a SuiteScriptError's
+// string form is the same JSON, stack included
+// (docs/verification/results/suitelet-write-error.md). A bare error passed to `write`
+// (as `options` or as `output`) is not reported: `write` throws WRONG_PARAMETER_TYPE,
+// so nothing reaches the client (same page). The string forms are reported only when
+// written, not when returned from a RESTlet (unverified there).
 // Logging `e.stack` is allowed (C-024, not testable), so a logged stack is not reported.
 // ADR 0013: `warn`, at the OWASP skill's level for verbose errors (OSCP-021,
 // Medium). Its quick reference rates stack traces High (P32); `SKILL.md` outranks it:
 // docs/verification/contradictions.md, C-035 (not testable).
 export const noStackInResponse = defineRule({
-  query: ast("JS_STATIC_MEMBER_EXPRESSION", "JS_CALL_EXPRESSION"),
+  query: ast(
+    "JS_STATIC_MEMBER_EXPRESSION",
+    "JS_CALL_EXPRESSION",
+    "JS_TEMPLATE_ELEMENT",
+    "JS_BINARY_EXPRESSION",
+  ),
   run(node) {
     const serialised = isSerialisedError(node);
+    const stringified = !serialised && isStringifiedError(node);
     const stack =
       node.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
       node.children()[1]?.text === "stack";
-    if (!serialised && !stack) return;
+    if (!serialised && !stringified && !stack) return;
     const type = declaredType(node);
     if (type?.name !== "Suitelet" && type?.name !== "Restlet") return;
     const restletReturn =
-      type.name === "Restlet" && isReturnedFrom(node, type.entryPoints);
+      !stringified &&
+      type.name === "Restlet" &&
+      isReturnedFrom(node, type.entryPoints);
     if (!isWritten(node) && !restletReturn) return;
     registerDiagnostic(
       node,
       "warning",
       serialised
         ? "A serialised NetSuite error carries its stack trace: send only the message (e.message)."
-        : "Do not send a stack trace to the client.",
+        : stringified
+          ? "A NetSuite error turned into a string is its JSON, stack included: send only the message (e.message)."
+          : "Do not send a stack trace to the client.",
     );
   },
 });

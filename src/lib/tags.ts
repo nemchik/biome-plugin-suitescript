@@ -57,18 +57,25 @@ export function findTag(
   comments: readonly TriviaPiece[],
   name: string,
 ): Tag | undefined {
-  const pattern = new RegExp(
-    `@(${escapeRegExp(name)})(?![\\w-])(?:[ \\t]+([^\\s*]\\S*))?`,
-    "i",
-  );
   for (const comment of comments) {
     if (!comment.text.startsWith("/*")) continue;
-    const match = pattern.exec(comment.text.slice(2, -2));
-    if (match) {
-      return { comment, name: match[1] ?? name, value: match[2] };
-    }
+    const tag = allTags(comment, name)[0];
+    if (tag) return tag;
   }
   return undefined;
+}
+
+/** Every `@<name>` tag in one block comment, in order, matched as `findTag` does. */
+export function allTags(comment: TriviaPiece, name: string): Tag[] {
+  const pattern = new RegExp(
+    `@(${escapeRegExp(name)})(?![\\w-])(?:[ \\t]+([^\\s*]\\S*))?`,
+    "gi",
+  );
+  return [...comment.text.slice(2, -2).matchAll(pattern)].map((match) => ({
+    comment,
+    name: match[1] ?? name,
+    value: match[2],
+  }));
 }
 
 /** The top-level statements of a file root. */

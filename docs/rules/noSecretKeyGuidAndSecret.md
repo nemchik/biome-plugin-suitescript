@@ -7,7 +7,7 @@
 
 # `noSecretKeyGuidAndSecret`
 
-`https.createSecretKey` takes `guid` or `secret`, not both.
+`https.createSecretKey` and `crypto.createSecretKey` take `guid` or `secret`, not both.
 
 - **Severity:** error
 - **Presets:** recommended, all

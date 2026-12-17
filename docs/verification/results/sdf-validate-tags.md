@@ -8,6 +8,8 @@
 - **Contradictions settled:** C-033, C-034, C-041 (C-022 tried, not settled)
 - **Issue:** [#236](https://github.com/nemchik/biome-plugin-suitescript/issues/236), [#209](https://github.com/nemchik/biome-plugin-suitescript/issues/209), [#210](https://github.com/nemchik/biome-plugin-suitescript/issues/210)
 
+**Correction (#192, 2026-12-16).** This page first concluded that SDF rejects a lower-case `@NScriptType` value. That result was an artifact of the test file: `v_tagvalue_scripttype_lower.js` mentions `@NScriptType` in its description ("a lower-case @NScriptType value. Expected to pass ..."), above the real tag, and SDF reads the first `@NScriptType` in the block, so it read the value `value.` and rejected it. A rerun with clean files found the value case-insensitive in SDF and in the File Cabinet ([nscripttype-value-case](nscripttype-value-case.md)). The explanation and decision below are corrected; the Results are left as recorded.
+
 ## Test
 
 A plain `suitecloud project:validate` over the files with no script objects returned success with no errors, no warnings and no file named: SDF validation does not read a file no object references. So each file got its own SDF project object, deployed one at a time with `project:deploy` (which always validates on the server first):
@@ -336,18 +338,18 @@ What else was observed:
 
 **Tag names are read without regard to case.** `@NAPIVersion 2.1` was read as `@NApiVersion 2.1`: the file uses an arrow function, which a 2.0 file rejects ("SuiteScript 2.0 entry point scripts must implement one script type function", seen for an arrow function in a 2.0 file in the same batch), and the record says 2.1. `@nscripttype Suitelet` was read as `@NScriptType Suitelet`. Both were created and ran.
 
-**The `@NScriptType` value is case-sensitive in SDF.** `@NScriptType suitelet` failed validation ("must be set to one of the following values: suitelet"; the message lower-cases the expected value, which hides the cause), while `Suitelet` passes. Oracle's "SuiteScript 2.1 Anatomy of a Script" page says "The value isn't case sensitive, but using Pascal case ... makes it easier to read." That is wrong for an SDF deploy (C-041). Only SDF was tested: a File Cabinet upload and a script record created in the UI were not.
+**The `@NScriptType` value failure was the description, not the case (corrected).** `v_tagvalue_scripttype_lower` failed validation ("must be set to one of the following values: suitelet"). Its description names `@NScriptType` before the real tag, and SDF reads the first `@NScriptType` in the block, even mid-sentence, so it saw the value `value.`, not `suitelet`. With clean files, `suitelet`, `Suitelet` and `SUITELET` all pass, as Oracle's "SuiteScript 2.1 Anatomy of a Script" page says ("The value isn't case sensitive"): see [nscripttype-value-case](nscripttype-value-case.md) (C-041).
 
 **`@NApiVersion 1.0` is read as SuiteScript 1.0, not rejected as invalid.** SDF did not raise INVALID_API_VERSION (Oracle's "Entry Point Script Validation Error Reference" says it is raised on upload for any value other than 2.0, 2.1, 2.x and 2.X); the file uploaded, and SDF validated the object as a SuiteScript 1.0 Suitelet, asking for 1.0's `defaultfunction` field and warning about SuiteScript 1.0 files. The upgrade skill's reading of 1.0 as "CONFIRMED SS1.0" holds (C-034).
 
-**A 2.1 Custom GL Lines plug-in is accepted.** Oracle's "Available Core Plug-ins" table lists Custom GL Lines as SuiteScript 1.0 only; SDF created a 2.1 plug-in implementation, so the JSDoc tags page, which lists `CustomGLPlugin` as a 2.1 value, is right about acceptance (C-033). Email Capture was not tested, and neither plug-in was run.
+**A 2.1 Custom GL Lines plug-in is accepted.** Oracle's "Available Core Plug-ins" table lists Custom GL Lines as SuiteScript 1.0 only; SDF created a 2.1 plug-in implementation, so the JSDoc tags page, which lists `CustomGLPlugin` as a 2.1 value, is right about acceptance (C-033). The plug-in was not run. Email Capture, tested later, is rejected as an unsupported 2.1 script type ([nscripttype-value-case](nscripttype-value-case.md)).
 
 **`SpaClientScript` is still open (C-022).** The run never reached the file.
 
 ## Decision
 
 - Tag names stay matched without regard to case in every rule that reads them (`findTag` in `src/lib/tags.ts`), now as a verified fact rather than a guess.
-- `@NScriptType` values: `requireScriptType` still accepts any case (spec #192, user story 65), which C-041 shows SDF rejects. Whether to report a mis-cased value is left to the maintainer (#236).
+- `@NScriptType` values: `requireScriptType` accepts any case (spec #192, user story 65), which the corrected C-041 result supports, and reports a second `@NScriptType` in the same block, since SDF reads only the first ([nscripttype-value-case](nscripttype-value-case.md)).
 - C-034: `requireApiVersion` keeps accepting 1.0 and `noOldApiVersion` keeps reporting it as `warn`.
-- C-033: `requireScriptType` keeps accepting `CustomGLPlugin` and `EmailCapturePlugin`.
+- C-033: `requireScriptType` keeps accepting `CustomGLPlugin`; it no longer accepts `EmailCapturePlugin`, which NetSuite rejects for 2.1 ([nscripttype-value-case](nscripttype-value-case.md)).
 - C-022 stays unverified: `requireScriptType` keeps reporting `SpaClientScript` as invalid until an SPA deploy with the right object shape (or a SuiteApp project) settles it.

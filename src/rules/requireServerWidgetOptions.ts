@@ -20,7 +20,8 @@ const REQUIRED: Record<string, string[]> = {
 // addSecretKeyField's `restrictToScriptIds` optional (C-003). A Suitelet probe
 // (2026.2) shows both throw SSS_MISSING_REQD_ARGUMENT when left out, so the pages
 // win: docs/verification/results/serverwidget-options.md. The probe built its
-// form with createForm; a form passed to a user event was not tested. The
+// form with createForm; a hand check on a user event's beforeLoad form threw the
+// same for addButton without `id` in create, view and edit (same page). The
 // receiver cannot be typed, so a method of the same name on another object can
 // misfire. Only an options object literal without a spread is checked.
 // ADR 0013: `error`, the missing option throws.

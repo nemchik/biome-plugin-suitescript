@@ -503,7 +503,8 @@ export const RULES: Record<string, RuleInfo> = {
     ],
   },
   noSecretKeyGuidAndSecret: {
-    description: "`https.createSecretKey` takes `guid` or `secret`, not both",
+    description:
+      "`https.createSecretKey` and `crypto.createSecretKey` take `guid` or `secret`, not both",
     sources: [
       typings("https"),
       help("https.createSecretKey", "section_4418247967"),
@@ -530,14 +531,14 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noServerPromiseUnsupported: {
     description:
-      "No `.promise()` in a server script on a module other than `N/dataStore`, `N/http`, `N/https`, `N/llm`, `N/query`, `N/search` and `N/transaction`",
+      "No `.promise()` in a server script on a module other than `N/dataStore`, `N/http`, `N/https`, `N/llm`, `N/query`, `N/record` (verified to work, though Oracle does not list it), `N/search` and `N/transaction`",
     sources: [
       help("Promises in SuiteScript 2.1 Server Scripts", "subsect_24165317531"),
     ],
   },
   noStackInResponse: {
     description:
-      "No `.stack`, or `JSON.stringify(e)` of a caught error (it carries the stack, verified), inside `response.write`/`writeLine` arguments or returned from a RESTlet entry point; only in files that declare `@NScriptType Suitelet` or `Restlet` (untagged files are not checked)",
+      "No `.stack`, or `JSON.stringify(e)` of a caught error (it carries the stack, verified), inside `response.write`/`writeLine` arguments or returned from a RESTlet entry point, and no caught error turned into a string (`String(e)`, a template or `+`: the same JSON, verified) inside `response.write`/`writeLine` arguments; only in files that declare `@NScriptType Suitelet` or `Restlet` (untagged files are not checked)",
     sources: [owasp()],
   },
   noStringCryptoKey: {
@@ -554,7 +555,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noSubrecordCommit: {
     description:
-      "No `.commit()` or `.cancel()` on a subrecord (2.1 saves it with the parent record)",
+      "No `.commit()` or `.cancel()` on a subrecord of a standard-mode record: it has neither, so the call throws (verified; a dynamic-mode subrecord has both)",
     sources: [
       upgrade("upgrade skill", "references/breaking-changes.md"),
       typings("record"),
@@ -658,7 +659,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noWeakHash: {
     description:
-      "No MD5 or SHA-1 in `crypto.createHash` (enum member or string) or `crypto.createHmac` (enum member): both throw `HASHING_ALGORITHM_IS_NO_LONGER_VALID`",
+      "No MD5 or SHA-1 in `crypto.createHash` or `crypto.createHmac` (enum member or string): both throw `HASHING_ALGORITHM_IS_NO_LONGER_VALID`",
     sources: [owasp()],
   },
   noWeakOriginCheck: {
@@ -799,7 +800,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   requireScriptType: {
     description:
-      "`@NScriptType` has a valid value (any case), and a script whose entry points imply a type declares it",
+      "`@NScriptType` has a valid value (any case; NetSuite rejects four of the values Oracle lists for 2.1), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it",
     sources: [
       upgrade(),
       help("JSDoc tags", "bridgehead_4387808822"),
@@ -896,8 +897,10 @@ export const VERIFICATIONS: Record<string, string[]> = {
   noOneBasedSublistLoop: ["record-sublist-line-index"],
   noRestletStringReturn: ["restlet-string-return"],
   noSecretKeyGuidAndSecret: ["crypto-api-secret"],
-  noStackInResponse: ["error-serialisation"],
+  noServerPromiseUnsupported: ["server-promises", "server-promises-record"],
+  noStackInResponse: ["error-serialisation", "suitelet-write-error"],
   noStringCryptoKey: ["crypto-hmac-algorithms", "crypto-api-secret"],
+  noSubrecordCommit: ["suitescript-1-methods"],
   noSuiteQLLimit: ["suiteql-syntax"],
   noSuiteScript1Api: ["suitescript-1-methods"],
   noSuiteScript21OnlyModule: ["suitescript-2-1-only-modules"],
@@ -908,9 +911,11 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "crypto-hmac-algorithms",
     "crypto-api-secret",
     "https-securestring-hash",
+    "certificate-signing",
   ],
   preferEntryPointInit: ["module-scope-runtime-calls"],
   preferLookupFields: ["governance-lookup-fields"],
+  preferSubmitFields: ["governance-lookup-fields"],
   preferUtilEach: ["util-each"],
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],
@@ -918,7 +923,7 @@ export const VERIFICATIONS: Record<string, string[]> = {
   requireApiVersion21: ["engine-untagged", "engine-tagged-2-0"],
   requireArrayOption: ["email-send-scalar-cc", "recordview-scalar-fields"],
   requireClientValidateReturn: ["client-validate-async"],
-  requireScriptType: ["sdf-validate-tags"],
+  requireScriptType: ["sdf-validate-tags", "nscripttype-value-case"],
   requireServerWidgetOptions: ["serverwidget-options"],
 };
 

@@ -44,6 +44,42 @@ test("the recommended preset reports a stack returned from a tagged RESTlet", ()
   );
 });
 
+test("noStackInResponse says a caught error written as a string carries its stack", () => {
+  const out = lint(rule("noStackInResponse"), "noStackInResponse-suitelet.js");
+  assert.equal(
+    (
+      out.match(
+        /A NetSuite error turned into a string is its JSON, stack included/g,
+      ) ?? []
+    ).length,
+    3,
+  );
+});
+
+test("noServerPromiseUnsupported leaves N/record promises alone and names the modules that work", () => {
+  const out = lint(
+    rule("noServerPromiseUnsupported"),
+    "noServerPromiseUnsupported.js",
+  );
+  assert.doesNotMatch(out, /record\.load\.promise\(\) throws/);
+  assert.match(
+    out,
+    /email\.send\.promise\(\) throws in server scripts: .*N\/query, N\/record, N\/search/,
+  );
+});
+
+test("noSubrecordCommit names the standard-mode record whose subrecord lacks the method", () => {
+  const out = lint(rule("noSubrecordCommit"), "noSubrecordCommit.js");
+  assert.match(
+    out,
+    /× A subrecord of a standard-mode record has no 'commit\(\)' \(it throws a TypeError\)/,
+  );
+  assert.match(
+    out,
+    /× A subrecord of a standard-mode record has no 'cancel\(\)' \(it throws a TypeError\)/,
+  );
+});
+
 test("noMissingModules no longer asks for N/log", () => {
   assert.equal(count(lint(rule("noMissingModules"), "r-log.js")), 0);
 });
@@ -61,6 +97,8 @@ test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1",
     "× crypto.createHash() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
     "× crypto.createHash() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
     "× crypto.createHash() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× crypto.createHmac() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "× crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
     "× crypto.createHmac() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
     "× crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
   ]);
@@ -151,6 +189,27 @@ test("requireScriptType fails the build and says what is wrong with the tag", ()
     lint(rule("requireScriptType"), "requireScriptType-invalid.js"),
     /Invalid @NScriptType value 'SuiteletScript'/,
   );
+  assert.match(
+    lint(rule("requireScriptType"), "requireScriptType-unsupported.js"),
+    /Invalid @NScriptType value 'EmailCapturePlugin'/,
+  );
+});
+
+test("requireScriptType reports a second @NScriptType in a block, since SDF reads only the first", () => {
+  const differ = lint(
+    rule("requireScriptType"),
+    "requireScriptType-second-tag.js",
+  );
+  assert.match(
+    differ,
+    /× This JSDoc block has 2 @NScriptType tags; SDF uses the first one \('value'\)/,
+  );
+  const same = lint(rule("requireScriptType"), "requireScriptType-same-tag.js");
+  assert.match(
+    same,
+    /! This JSDoc block has 2 @NScriptType tags; SDF uses the first one \('Suitelet'\)/,
+  );
+  assert.doesNotMatch(same, /×/);
 });
 
 test("noDeprecatedMember fails the build only on the verified failure, requestSuitelet's external", () => {

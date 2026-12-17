@@ -1,6 +1,11 @@
 // SuiteScript script types (the valid `@NScriptType` values) and the entry points
 // each one supports. A value is valid when one of its sources shows it; each
-// entry records where it comes from (spec #192, #210).
+// entry records where it comes from (spec #192, #210). Four values on Oracle's JSDoc
+// Tags page are left out: NetSuite rejects `EmailCapturePlugin`,
+// `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin` and `ShippingPartnersPlugin`
+// as unsupported 2.1 script types at File Cabinet upload, and `EmailCapturePlugin` at
+// SDF deploy too (verified, 2026.2: docs/verification/results/nscripttype-value-case.md,
+// C-033).
 export interface ScriptType {
   name: string;
   entryPoints: string[];
@@ -9,7 +14,7 @@ export interface ScriptType {
 }
 
 const HELP = "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/";
-/** Oracle, "SuiteScript 2.1 JSDoc Tags": the 20 `@NScriptType` values. */
+/** Oracle, "SuiteScript 2.1 JSDoc Tags": 20 `@NScriptType` values, 16 of them accepted. */
 const JSDOC_TAGS = `${HELP}bridgehead_4387808822.html`;
 /** Oracle's SDF templates, in `@oracle/suitecloud-sdk-core` (build/resources/templates/suitescript/). */
 const SDF_TEMPLATE = (file: string) =>
@@ -59,11 +64,6 @@ export const SCRIPT_TYPES: ScriptType[] = [
     sources: [JSDOC_TAGS],
   },
   {
-    entryPoints: [],
-    name: "ConsolidatedRateAdjustorPlugin",
-    sources: [JSDOC_TAGS],
-  },
-  {
     entryPoints: ["customizeGlImpact"],
     name: "CustomGLPlugin",
     sources: [JSDOC_TAGS],
@@ -85,11 +85,6 @@ export const SCRIPT_TYPES: ScriptType[] = [
     entryPoints: ["createDataset"],
     name: "DatasetBuilderPlugin",
     sources: [`${HELP}article_160129974584.html`],
-  },
-  {
-    entryPoints: [],
-    name: "EmailCapturePlugin",
-    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["handle"],
@@ -122,11 +117,6 @@ export const SCRIPT_TYPES: ScriptType[] = [
     sources: [JSDOC_TAGS],
   },
   {
-    entryPoints: [],
-    name: "PromotionsPlugin",
-    sources: [JSDOC_TAGS],
-  },
-  {
     entryPoints: ["delete", "get", "post", "put"],
     name: "Restlet",
     sources: [JSDOC_TAGS],
@@ -144,11 +134,6 @@ export const SCRIPT_TYPES: ScriptType[] = [
       SAFE,
       TYPINGS("SDFInstallation"),
     ],
-  },
-  {
-    entryPoints: [],
-    name: "ShippingPartnersPlugin",
-    sources: [JSDOC_TAGS],
   },
   {
     entryPoints: ["initializeSpa"],

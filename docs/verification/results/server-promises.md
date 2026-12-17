@@ -164,4 +164,6 @@ The listed modules work: `query.runSuiteQL.promise` and `search.create.promise` 
 
 ## Decision
 
+Settled since (#192): [server-promises-record](server-promises-record.md) shows `N/record` promises resolving with a record type the role may write, so `noServerPromiseUnsupported` exempts `N/record` and stays `error` (maintainer decision); C-043 records the incomplete module list. The original open question follows.
+
 Open, for the maintainer: `noServerPromiseUnsupported` (from #233a, not this ticket) reports `error` because the call throws, which this result contradicts. Its comment now cites this page and says so; its level and preset are unchanged until the maintainer decides. Suggested default: make it `warn` in `all` (Oracle documents the support as limited to those modules, which is a statement of support, not "must"), and add the writing probe above to settle whether the promise resolves.
