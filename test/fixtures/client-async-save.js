@@ -11,9 +11,10 @@ define(['N/search'], (search) => {
 		await pageInit();
 		return context.currentRecord.getValue({ fieldId: 'custrecord_ok' }) === true;
 	};
-	// Left alone until a client check settles the validate entry points.
+	// Reported: the validate entry points do not wait for the promise either.
 	async function validateField() {
 		return true;
 	}
-	return { pageInit, saveRecord, validateField };
+	const validateLine = async () => false;
+	return { pageInit, saveRecord, validateField, validateLine };
 });

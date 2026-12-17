@@ -8,9 +8,12 @@ import { scriptSide } from "../lib/script-side.ts";
 // N/http Module, N/https Module, N/llm Module, N/query Module, N/search Module,
 // N/transaction Module" and "Note: Server-side Promise support is limited to these
 // modules. Using Promises with unsupported module APIs results in an error."
-// The code throws, so the rule is `error` (ADR 0013). The type definitions declare
-// `.promise` members on other modules (for client scripts), so noUnknownModuleMember does
-// not report them. Unverified: no probe has run (docs/research/suitescript-2-0-vs-2-1.md, D-13).
+// The type definitions declare `.promise` members on other modules (for client scripts),
+// so noUnknownModuleMember does not report them. The rule is `error` because Oracle says
+// the call fails (ADR 0013), but the probe contradicts that for N/record
+// (docs/verification/results/server-promises.md): record.load.promise and
+// record.create.promise exist and reject with the role's permission error, as the
+// synchronous calls do, rather than throwing. Whether the level changes is open (#239).
 // Only `<module>.<function>.promise(...)` on a loaded N/ module is seen. Client scripts
 // support these promises, so only a module positively inferred as a server script is
 // checked: a library may be shared with client scripts.

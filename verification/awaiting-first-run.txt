@@ -1,27 +1,16 @@
 # Probes written for a deploy that has not run yet, one slug per line, sorted.
 # A results page comes with each probe's first run; delete its line then.
 certificate-signing
-date-locale-string
-ecmascript-level
 email-send-scalar-cc
-engine-tagged-2-0
-engine-untagged
 error-serialisation
 governance-lookup-fields
-json-parse-invalid
 module-member-gaps
 n-types-load
-record-decimal-trailing-zeros
 record-mode-mismatch
 record-sublist-line-index
 recordview-scalar-fields
-reserved-word-property
-rhino-leftovers
-server-promises
 server-promises-record
-strict-mode
 suitelet-write-error
 suiteql-syntax
 suiteql-transaction-lines
 suitescript-1-methods
-to-source

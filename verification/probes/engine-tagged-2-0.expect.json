@@ -1,0 +1,12 @@
+{
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "entryScriptApiVersion": "2.1",
+  "java": "undefined",
+  "packages": "undefined",
+  "stackType": "string"
+}

@@ -1,0 +1,96 @@
+# `N/pgp` and `N/crypto/random` in a SuiteScript 2.0 server script
+
+- **NetSuite version:** 2026.2
+- **Account type:** sandbox
+- **Date:** 2026-12-16
+- **Method:** hand check, not a runner probe: `suitecloud project:deploy` of an SDF project with one Suitelet script object per file (status Testing). The file upload and `project:validate` pass; the error comes when NetSuite creates the script record
+- **Script type:** Suitelet
+- **Contradictions settled:** none
+- **Issue:** [#239](https://github.com/nemchik/biome-plugin-suitescript/issues/239)
+
+## Test
+
+A 2.0 Suitelet that loads `N/pgp`:
+
+```js
+/**
+ * D-14 (#223): is N/pgp 2.1-only? A 2.0-tagged Suitelet that lists N/pgp in
+ * its define. A rejected upload or a failing load is the answer. ECMAScript 5
+ * on purpose: a 2.0-tagged file is validated with 2.0 syntax rules (D-15).
+ *
+ * @NApiVersion 2.0
+ * @NScriptType Suitelet
+ */
+define(["N/pgp"], function (pgp) {
+    function t(out, key, read) {
+        try {
+            out[key] = read();
+        } catch (e) {
+            out[key] = "THROWS: " + e.name + ": " + e.message;
+        }
+    }
+    return {
+        onRequest: function (context) {
+            var out = {};
+            var toSource = typeof Object.prototype.toSource;
+            var promise = typeof Promise;
+            var guess = "unknown";
+            if (toSource === "function") guess = "2.0";
+            else if (promise === "function") guess = "2.1";
+            out.engine = {
+                graal: typeof Graal,
+                guess: guess,
+                promise: promise,
+                toSource: toSource,
+            };
+            t(out, "typeof pgp", function () {
+                return typeof pgp;
+            });
+            t(out, "pgp members", function () {
+                return Object.keys(pgp).sort();
+            });
+            context.response.write(JSON.stringify(out));
+        },
+    };
+});
+```
+
+A 2.0 Suitelet that loads `N/crypto/random`:
+
+```js
+/**
+ * D-14: is N/crypto/random 2.1-only in server scripts? A 2.0-tagged Suitelet
+ * listing it. ECMAScript 5 so only the module can fail.
+ *
+ * @NApiVersion 2.0
+ * @NScriptType Suitelet
+ */
+define(["N/crypto/random"], function (random) {
+    return {
+        onRequest: function (context) {
+            context.response.write("typeof random: " + typeof random);
+        },
+    };
+});
+```
+
+Controls in the same deploys: the same kind of Suitelet tagged 2.0 with no module, and one tagged 2.1, were both created.
+
+## Results
+
+Both deploys failed at `CUSTOM_OBJECT_CREATION` for the script object, with the same error (Java object hashes removed):
+
+```text
+ERROR: An error occurred during custom object creation.
+Details: Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"{stack=[Ljava.lang.Object;@<hash>, toJSON=org.mozilla.javascript.InterpretedFunction@<hash>, name=MODULE_DOES_NOT_EXIST, toString=org.mozilla.javascript.InterpretedFunction@<hash>, id=, message=Module does not exist: /SS_SCRIPT_FOR_METADATA.js, TYPE=error.SuiteScriptModuleLoaderError}","message":"","stack":[]}
+```
+
+Every 2.0 script object also got the warning "The project contains SuiteScript 2.0 script files. These scripts will stop working in NetSuite 2028.2. To ensure compatibility, convert these scripts to SuiteScript 2.1 as soon as possible."
+
+## Explanation
+
+NetSuite evaluates a script when it creates the script record, with the engine of the file's tag: the `org.mozilla.javascript` classes in the error are Rhino, the 2.0 engine. Under 2.0 neither `N/pgp` nor `N/crypto/random` loads (`MODULE_DOES_NOT_EXIST`), so a 2.0 server script that lists either one cannot become a script record. This matches Oracle's [SuiteScript 2.1 Modules](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_4220488571.html) table, which marks `N/pgp` "SuiteScript 2.1 only" and `N/crypto/random` "server scripts support SuiteScript 2.1 only" (D-14 in [the 2.0 vs 2.1 research](../../research/suitescript-2-0-vs-2-1.md)). `N/llm`, `N/dataStore`, `N/documentCapture` and `N/machineTranslation` were not tried, nor `N/crypto/random` in a 2.0 client script.
+
+## Decision
+
+`noSuiteScript21OnlyModule` stays `error` in `recommended`. Its comment now cites this page for `N/pgp` and `N/crypto/random` in server scripts; the other modules rest on Oracle's table alone.

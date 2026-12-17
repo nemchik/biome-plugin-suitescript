@@ -12,7 +12,9 @@ import {
 // check #4: "Missing @NScriptType | No `@NScriptType` in JSDoc header | Critical".
 // Tier 3, Oracle's "SuiteScript 2.1 JSDoc Tags" page: `@NScriptType` is "Required for
 // entry point scripts", and "SuiteScript 2.1 Anatomy of a Script": "The value isn't case
-// sensitive". Oracle's "Entry Point Script Validation Error Reference" says
+// sensitive". SDF rejects `@NScriptType suitelet` (C-041,
+// docs/verification/results/sdf-validate-tags.md), but values still match without
+// regard to case (spec #192, user story 65) until the maintainer decides. Oracle's "Entry Point Script Validation Error Reference" says
 // MISSING_SCRIPT_TYPE "occurs if you try to create a script record for a SuiteScript
 // 2.1 script that doesn't include the @NScriptType JSDoc tag" (unverified here). So
 // this is `error`, in `recommended`.
@@ -23,7 +25,8 @@ import {
 // `src/lib/script-types.ts`. `SpaClientScript` is not one: no Oracle page shows it
 // as a value, and the SAFE guide contradicts itself on it (C-022). `CustomGLPlugin`
 // and `EmailCapturePlugin` are valid because the JSDoc tags page lists them, though
-// Oracle's plug-in table says they are SuiteScript 1.0 only (C-033).
+// Oracle's plug-in table says they are SuiteScript 1.0 only; SDF accepts a 2.1
+// `CustomGLPlugin` (C-033, verified).
 export const requireScriptType = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {

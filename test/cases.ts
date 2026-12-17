@@ -92,6 +92,7 @@ export const CASES: [string, string, number][] = [
   ["requireApiVersion", "requireApiVersion-empty.js", 1],
   ["requireApiVersion", "requireApiVersion-invalid.js", 1],
   ["requireApiVersion", "requireApiVersion-case.js", 0],
+  ["requireApiVersion", "requireScriptType-name-case.js", 0],
   ["requireApiVersion", "tags-missing.ts", 1],
   ["requireApiVersion", "tags-bad.js", 0],
   ["requireApiVersion", "tags-ok.js", 0],
@@ -160,6 +161,7 @@ export const CASES: [string, string, number][] = [
   ["requireScriptType", "requireScriptType-empty.js", 1],
   ["requireScriptType", "requireScriptType-invalid.js", 1],
   ["requireScriptType", "requireScriptType-case.js", 0],
+  ["requireScriptType", "requireScriptType-name-case.js", 0],
   ["requireScriptType", "requireScriptType-record-action.js", 0],
   ["requireScriptType", "requireScriptType-spa-server.js", 0],
   ["requireScriptType", "requireScriptType-spa-client.js", 1],
@@ -191,6 +193,10 @@ export const CASES: [string, string, number][] = [
   ["noInsecureRandom", "noInsecureRandom.js", 4],
   ["noRequestDrivenAccess", "noRequestDrivenAccess.js", 5],
   ["noRequestDrivenAccess", "noRequestDrivenAccess-restlet.js", 4],
+  ["noRestletStringReturn", "noRestletStringReturn.js", 3],
+  ["noRestletStringReturn", "noRestletStringReturn-2x.js", 1],
+  ["noRestletStringReturn", "noRestletStringReturn-21.js", 0],
+  ["noRestletStringReturn", "noRestletStringReturn-suitelet.js", 0],
 ];
 
 /** Rules that no case above covers, each with a fixture where the rule reports something. */

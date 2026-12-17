@@ -16,7 +16,8 @@ import { callArguments } from "../lib/options.ts";
 // The code throws, so the rule is `error` (ADR 0013). Only a string or template literal
 // with no substitutions is checked: a computed argument cannot be judged without guessing.
 // Client scripts are checked too: a browser's JSON.parse follows the same specification.
-// Unverified: no probe has run (docs/research/suitescript-2-0-vs-2-1.md, D-03).
+// Verified for 2.1 (docs/verification/results/json-parse-invalid.md): a trailing comma,
+// quoted or unquoted non-JSON keys, a bare word, "" and "01" all throw SyntaxError.
 const SIMPLE_ESCAPES: Record<string, string> = {
   "0": "\0",
   b: "\b",

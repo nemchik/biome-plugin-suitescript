@@ -8,7 +8,8 @@ import { scriptSide } from "../lib/script-side.ts";
 // Its sample's 2.1 result: "An error is thrown indicating toSource is not a valid function."
 // The code throws, so the rule is `error` (ADR 0013) whatever the file's @NApiVersion: a
 // 2.0 server script runs as 2.1 once the account preference or the 2028.1 default applies.
-// Unverified: no probe has run (docs/research/suitescript-2-0-vs-2-1.md, D-08).
+// Verified (docs/verification/results/to-source.md): in a 2.1 server script
+// Object/Array/Function.prototype.toSource are undefined and a call throws TypeError.
 // Oracle's page is about server execution, so a module inferred as a client script is
 // left alone; a library is checked, since a server script may load it.
 export const noToSource = defineRule({
