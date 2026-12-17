@@ -80,7 +80,7 @@ Presets, which a rule's author may override with a recorded reason:
 - A rule that enforces only a style (a naming or logging convention) goes in `all`, whatever its tier, because a consumer of `recommended` cannot drop it.
 - Tier 4 conventions go in `all`.
 - Tier 5 rules are opt-in (in no preset) unless they would fail at runtime or on upload.
-- A rule that guesses (a heuristic that can misfire) stays out of `recommended`, and out of every preset when a false positive would be costly ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)). This holds whatever its level.
+- A rule that guesses (a heuristic that can misfire) is in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)), not `recommended` and not `all`. This holds whatever its level.
 
 ## Native Biome rules
 

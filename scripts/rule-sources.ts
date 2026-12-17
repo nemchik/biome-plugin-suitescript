@@ -172,7 +172,9 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noClientLog: {
     description:
-      "`log.*` is ignored in client scripts attached to a form; use `console`",
+      "`log.*` is ignored in client scripts attached to a form (unverified); use `console`",
+    optIn:
+      "it guesses: it cannot tell a form-level deployment, where `log.*` is ignored, from a record-level one, where it works",
     sources: [help("N/log", "section_4574548135")],
   },
   noConflictingClientScriptProps: {
@@ -878,6 +880,7 @@ export const RULES: Record<string, RuleInfo> = {
 export const TIER_ZERO: Record<string, string[]> = {
   logRequireDetails: ["0002-options-are-separate-rules"],
   logRequireTitle: ["0002-options-are-separate-rules"],
+  noClientLog: ["0005-guessing-rules-are-in-no-preset"],
   noHardcodedSecrets: ["0005-guessing-rules-are-in-no-preset"],
   noInsecureCookie: ["0005-guessing-rules-are-in-no-preset"],
   noLocationHeader: ["0005-guessing-rules-are-in-no-preset"],
