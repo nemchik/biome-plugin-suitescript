@@ -841,7 +841,7 @@ test("a probe that saves a .js or .html file declares the JS / HTML upload permi
   }
 });
 
-test("server-promises-modules saves, loads and deletes a scratch file and calls email and render promises, returning no id", async () => {
+test("server-promises-modules saves, loads and deletes a scratch file, mails the running user by promise and calls render, returning no id", async () => {
   // #192 batch 3: whether N/file, N/email and N/render promise APIs work on
   // the server is what the probe asks, so the stubs give one of each outcome
   // to check the probe's reporting, not to claim one.
@@ -871,14 +871,18 @@ test("server-promises-modules saves, loads and deletes a scratch file and calls 
     }),
     Type: { PLAINTEXT: "PLAINTEXT" },
   };
-  const authorError = () =>
-    nsError("SSS_AUTHOR_MUST_BE_EMPLOYEE", "author must be an employee");
+  const sent: Record<string, unknown>[] = [];
   const emailModule = {
     send: Object.assign(
       () => {
-        throw authorError();
+        throw new Error("the synchronous send must not run");
       },
-      { promise: () => Promise.reject(authorError()) },
+      {
+        promise: (options: Record<string, unknown>) => {
+          sent.push(options);
+          return Promise.resolve(undefined);
+        },
+      },
     ),
   };
   const renderModule = {
@@ -886,10 +890,20 @@ test("server-promises-modules saves, loads and deletes a scratch file and calls 
   };
   const result = await runProbeAsync(
     "server-promises-modules",
-    { "N/email": emailModule, "N/file": fileModule, "N/render": renderModule },
+    {
+      "N/email": emailModule,
+      "N/file": fileModule,
+      "N/render": renderModule,
+      "N/runtime": { getCurrentUser: () => ({ id: 4242 }) },
+    },
     scratchContext,
   );
   assert.equal(created[0]?.folder, 1);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0]?.author, 4242);
+  assert.equal(JSON.stringify(sent[0]?.recipients), "[4242]");
+  assert.match(String(sent[0]?.subject), /^ssv-run-/);
+  assert.equal(result["running user id is a number"], true);
   assert.match(String(created[0]?.name), /^ssv-run-/);
   assert.deepEqual(steps, ["save.promise", "load.promise 8642", "delete 8642"]);
   assert.deepEqual(result["with .promise"], {
@@ -904,14 +918,10 @@ test("server-promises-modules saves, loads and deletes a scratch file and calls 
     resolved: "name matches: true",
   });
   assert.match(String(result["file.delete.promise"]), /^no \.promise member/);
-  assert.match(
-    String(result["email.send.promise"]),
-    /^REJECTS: SSS_AUTHOR_MUST_BE_EMPLOYEE/,
-  );
-  assert.match(
-    String(result["email.send (synchronous control)"]),
-    /^THROWS: SSS_AUTHOR_MUST_BE_EMPLOYEE/,
-  );
+  assert.deepEqual(result["email.send.promise"], {
+    resolved: "resolved to undefined",
+  });
+  assert.equal(result["email.send (synchronous control)"], undefined);
   assert.match(String(result["render.xmlToPdf.promise"]), /^no \.promise/);
   assert.equal(result["render.xmlToPdf (synchronous control)"], "fileType PDF");
   assert.doesNotMatch(JSON.stringify(result), /8642/);
