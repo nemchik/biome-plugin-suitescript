@@ -64,7 +64,7 @@ No rule ships with a platform claim that rests on an unverified contradiction, a
 
 A consumer cannot change a rule's level or drop one rule from a preset, so every level means the same thing ([ADR 0013](adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)). There are only two:
 
-- **`error`:** the code fails or breaks. It throws, fails on upload or deploy, or silently does nothing or the wrong thing (a discarded header, ignored log output, an `each` that stops after one result, a check that is never true). The upgrade skill's Critical ("must fix before deployment") and High ("likely bugs if not fixed").
+- **`error`:** the code fails or breaks. It throws, fails on upload or deploy, or silently does nothing or the wrong thing (a discarded header, ignored log output, an `each` that stops after one result, a check that is never true). The upgrade skill's Critical ("must fix before deployment") and High ("likely bugs if not fixed"). A check counts only when it is never true for anything it can see: `noErrorInstanceof` is `warn`, because `e instanceof Error` is never true for a SuiteScriptError, but a `catch` can also see a plain JavaScript error, for which the check is right.
 - **`warn`:** the code works but is a bad idea, not idiomatic, or a style choice. The upgrade skill's Medium ("code will work but is not idiomatic SS2.1") and Low ("style improvements").
 
 No rule is `info`: it could never fail a consumer's CI.
