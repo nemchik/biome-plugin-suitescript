@@ -11,10 +11,11 @@ const ADDERS =
 // page, to minimize the occurrence of field/object name conflicts, the internal ID
 // that references the object must be prefixed with custpage." Only a string
 // literal `id` is checked.
-// ADR 0013: `error`, verified for addField, addButton and addTab: on a record form
-// in beforeLoad an unprefixed id throws SSS_INVALID_FORM_ELEMENT_NAME, while
-// createForm accepts it (docs/verification/results/custpage-prefix.md). The other
-// adders are unverified.
+// ADR 0013: `error`, verified for every adder here: on a record form in beforeLoad
+// an unprefixed id throws SSS_INVALID_FORM_ELEMENT_NAME (addSecretKeyField throws a
+// generic NLUserError instead), while createForm accepts it
+// (docs/verification/results/custpage-prefix.md; addSublist, addSubtab,
+// addCredentialField and addSecretKeyField in create mode only).
 export const requireCustpagePrefix = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

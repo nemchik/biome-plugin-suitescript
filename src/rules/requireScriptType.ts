@@ -24,11 +24,14 @@ import {
 // type, so untagged libraries and SPA client scripts (Oracle's page shows them with no
 // tags) are left alone. The valid values and the source of each are in
 // `src/lib/script-types.ts`. `SpaClientScript` is not one: no Oracle page shows it
-// as a value, and the SAFE guide contradicts itself on it (C-022). Nor are four values
+// as a value, the SAFE guide contradicts itself on it, and File Cabinet upload rejects
+// it as an unsupported script type, though SDF and the SPA runtime ignore it (C-022,
+// verified: docs/verification/results/spa-client-script-type.md). Nor are four values
 // the JSDoc tags page lists (`EmailCapturePlugin`, `ConsolidatedRateAdjustorPlugin`,
 // `PromotionsPlugin`, `ShippingPartnersPlugin`): NetSuite rejects them as unsupported
 // 2.1 script types (C-033, verified). `CustomGLPlugin` is valid: SDF creates a 2.1
-// Custom GL plug-in (C-033, verified).
+// Custom GL plug-in, and it runs and adds lines (C-033, verified:
+// docs/verification/results/custom-gl-plugin-21.md).
 //
 // SDF reads the first `@NScriptType` in a block, even one inside the description
 // (verified: nscripttype-value-case.md), so a second one in the same block is

@@ -5,7 +5,8 @@
 // `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin` and `ShippingPartnersPlugin`
 // as unsupported 2.1 script types at File Cabinet upload, and `EmailCapturePlugin` at
 // SDF deploy too (verified, 2026.2: docs/verification/results/nscripttype-value-case.md,
-// C-033).
+// C-033). `CustomGLPlugin` stays: a 2.1 Custom GL Lines plug-in runs
+// (docs/verification/results/custom-gl-plugin-21.md).
 export interface ScriptType {
   name: string;
   entryPoints: string[];

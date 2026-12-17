@@ -28,5 +28,7 @@ Reported as error: Missing @NApiVersion 2.1 tag: this project requires it on eve
 - Tier 3: [Oracle help: JSDoc tags](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/bridgehead_4387808822.html)
 - Verified: [engine-untagged](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/engine-untagged.md)
 - Verified: [engine-tagged-2-0](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/engine-tagged-2-0.md)
+- Verified: [engine-module-under-2-0-entry](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/engine-module-under-2-0-entry.md)
+- Verified: [engine-20-to-21-switch](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/engine-20-to-21-switch.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireApiVersion21"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

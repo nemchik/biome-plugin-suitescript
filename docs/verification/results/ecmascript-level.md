@@ -226,7 +226,7 @@ What this does not show:
 - **The engine's name.** There is no `Graal` global, so `Graal.versionECMAScript` cannot be read. The engine is told apart as 2.1 by `Promise` existing and `Object.prototype.toSource` not existing (as in [engine-untagged](engine-untagged.md)).
 - **Completeness.** The probe tests a sample of each edition, not every feature. A feature not listed here is unverified.
 - **Client scripts.** A client script runs in the user's browser, so its level is the browser's, not this one.
-- **Upload validation.** The syntax is compiled from strings at run time. Whether SDF validation of a 2.1 file accepts the newest syntax (for example the regex `v` flag or a static block written in the file) is not tested here.
+- **Upload validation.** The syntax is compiled from strings at run time. A later hand check wrote ES2024 and ES2025 regex syntax in 2.1 files: SDF validated, deployed and ran them, and it found ES2026's `Error.isError` and `Math.sumPrecise` absent ([ecmascript-2025-sdf](ecmascript-2025-sdf.md)). A static block written in a file was not tried.
 
 ## Decision
 

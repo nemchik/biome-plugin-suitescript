@@ -32,5 +32,7 @@ Reported as error: Missing @NScriptType tag; the returned entry points imply Use
 - Tier 4: [btonasse `script-type`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/script-type.js)
 - Verified: [sdf-validate-tags](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/sdf-validate-tags.md)
 - Verified: [nscripttype-value-case](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/nscripttype-value-case.md)
+- Verified: [spa-client-script-type](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/spa-client-script-type.md)
+- Verified: [custom-gl-plugin-21](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/custom-gl-plugin-21.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireScriptType"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

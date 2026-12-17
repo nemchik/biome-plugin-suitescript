@@ -142,6 +142,8 @@ Oracle's [Set Decimal Number with Trailing Zeros](https://docs.oracle.com/en/clo
 
 In 2.1, on the scratch record's text field `name` (created in memory, never saved), `getValue` returns what JavaScript passed: `616.00` comes back as the number `616`, `616.10` as `616.1`, `616.01` as `616.01`, and the string `'616.00'` as the string `'616.00'`. `616.00` and `616` are the same JavaScript number, so the trailing zeros never reach NetSuite; only a string keeps them. `getText` after `setValue` on a standard-mode record throws `SSS_INVALID_API_USAGE` ("You must use getValue to return the value set with setValue"), so the text NetSuite would store was not read, and the 2.0 side (a 2.0 entry point and a saved record) was not observed.
 
+A later hand check saved the record and read it back in 2.0 and 2.1: on a text field 2.0 stores `"616.0"` and 2.1 `"616"`, so Oracle's claim holds after a save ([record-decimal-trailing-zeros-saved](record-decimal-trailing-zeros-saved.md)).
+
 ## Decision
 
 `noTrailingZeroDecimalValue` is dropped (#239). The ticket builds a D-10 rule only if the result shows the difference is real, and it does not: in 2.1 a literal's trailing zeros are lost before the call, so `616.00` and `616` behave the same, and the 2.0 behaviour is Oracle's claim only. A source rule could see only the literal text, never a computed value (ADR 0005).

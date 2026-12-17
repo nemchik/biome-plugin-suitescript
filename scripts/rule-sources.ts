@@ -920,10 +920,21 @@ export const VERIFICATIONS: Record<string, string[]> = {
   preferUtilExtend: ["util-extend"],
   preferUtilTypeChecks: ["util-type-checks", "util-isobject"],
   requireApiVersion: ["sdf-validate-tags"],
-  requireApiVersion21: ["engine-untagged", "engine-tagged-2-0"],
+  requireApiVersion21: [
+    "engine-untagged",
+    "engine-tagged-2-0",
+    "engine-module-under-2-0-entry",
+    "engine-20-to-21-switch",
+  ],
   requireArrayOption: ["email-send-scalar-cc", "recordview-scalar-fields"],
   requireClientValidateReturn: ["client-validate-async"],
-  requireScriptType: ["sdf-validate-tags", "nscripttype-value-case"],
+  requireCustpagePrefix: ["custpage-prefix"],
+  requireScriptType: [
+    "sdf-validate-tags",
+    "nscripttype-value-case",
+    "spa-client-script-type",
+    "custom-gl-plugin-21",
+  ],
   requireServerWidgetOptions: ["serverwidget-options"],
 };
 
