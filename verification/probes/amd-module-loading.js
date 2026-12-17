@@ -3,7 +3,9 @@
  * - noAmdName: a named `define` (eslint-plugin-amd's `no-name`).
  * - noModuleExtensions: `.js` in a dependency name (`no-module-extensions`).
  * - noNativeIterators: the SAFE guide says generators and `Symbol.iterator`
- *   "fail in GraalJS".
+ *   "fail in GraalJS". This probe disproved that and the rule was dropped
+ *   (docs/verification/results/amd-module-loading.md); the cases stay as the
+ *   evidence.
  * A probe that broke at load time would take its host down, so the probe
  * writes each case as a small module into the scratch folder and loads it with
  * `require` (synchronous on the server, Oracle's require Function page), in a
@@ -22,7 +24,6 @@
  * @timeout 45
  * @rule noAmdName
  * @rule noModuleExtensions
- * @rule noNativeIterators
  */
 define(["N/file", "require"], (file, require) => ({
   run(_params, { scratch }) {

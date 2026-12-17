@@ -32,7 +32,6 @@
         "noSuiteScript1Api",
         "noSubrecordCommit",
         "noModuleScopeApiCalls",
-        "noNativeIterators",
         "noWrongScriptTypeModules",
         "noBrowserGlobals",
         "noServerConsole",
@@ -124,7 +123,6 @@
         "noSuiteScript1Api",
         "noSubrecordCommit",
         "noModuleScopeApiCalls",
-        "noNativeIterators",
         "noWrongScriptTypeModules",
         "noBrowserGlobals",
         "noServerConsole",
@@ -315,9 +313,6 @@
       },
       {
         "noMultipleDefine": "./dist/rules/noMultipleDefine.js"
-      },
-      {
-        "noNativeIterators": "./dist/rules/noNativeIterators.js"
       },
       {
         "noOldApiVersion": "./dist/rules/noOldApiVersion.js"

@@ -421,11 +421,6 @@ export const RULES: Record<string, RuleInfo> = {
       help("validation errors", "section_4503568059"),
     ],
   },
-  noNativeIterators: {
-    description:
-      "No generator functions or `Symbol.iterator` (the SAFE guide advises array methods; both work on the server)",
-    sources: [safe()],
-  },
   noOldApiVersion: {
     description:
       "No `@NApiVersion` 1.0, 2.0 or 2.x: NetSuite removes them in 2028.2; upgrade to 2.1 with Oracle's upgrade skill",

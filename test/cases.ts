@@ -48,7 +48,6 @@ export const CASES: [string, string, number][] = [
   ["noUnknownOptions", "r-factories.js", 0],
   ["noRecordInLoop", "r-loops.js", 3],
   ["noDynamicSuiteQL", "r-suiteql.js", 2],
-  ["noNativeIterators", "r-generators.js", 1],
   ["requireCustpagePrefix", "r-form.js", 1],
   ["noMultipleDefine", "r-defines.js", 1],
   ["noRequireInsteadOfDefine", "require-only.js", 1],
