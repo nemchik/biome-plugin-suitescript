@@ -34,8 +34,10 @@ const AMD = "https://github.com/acdvs/eslint-plugin-amd/blob/main/lib/rules/";
 const SKILLS =
   "https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/";
 const HELP = "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/";
-const TYPINGS =
-  "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/master/N/";
+/** The type definitions repository at the commit #224 compared against (its master then), so every link is a permalink. */
+const TYPINGS_COMMIT =
+  "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/";
+const TYPINGS = `${TYPINGS_COMMIT}N/`;
 export const BIOME = "https://biomejs.dev/linter/rules/";
 /** Where the generated page for each rule lives (absolute: the README is published to npm, docs/ is not). */
 export const RULE_PAGES =
@@ -86,8 +88,7 @@ const skill = (label: string, name: string, path = "SKILL.md"): Source => ({
   url: `${SKILLS}${name}/${path}`,
 });
 /** The type definitions repository's verifications, at the commit they were compared at (#224). */
-const TYPINGS_RESULTS =
-  "https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/";
+const TYPINGS_RESULTS = `${TYPINGS_COMMIT}verification/results/`;
 /** A results page in the type definitions repository: runtime evidence behind a typing. */
 const typingsResult = (page: string): Source => ({
   label: `headintheclouddev verification \`${page}\``,
@@ -98,7 +99,7 @@ const typingsResult = (page: string): Source => ({
 const typingsDirectory = (): Source => ({
   label: "headintheclouddev `N/*`",
   tier: 2,
-  url: "https://github.com/headintheclouddev/typings-suitescript-2.1/tree/master/N",
+  url: "https://github.com/headintheclouddev/typings-suitescript-2.1/tree/47f906986ddf44e251ca91c10fdddeb88bb54a57/N",
 });
 const owasp = (label = "OWASP skill", path = "SKILL.md") =>
   skill(label, "netsuite-owasp-secure-coding", path);

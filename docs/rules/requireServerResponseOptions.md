@@ -24,7 +24,7 @@ Reported as error: setHeader() needs the 'value' option. (`r-server.js`, line 10
 
 ## Rule source
 
-- Tier 2: [headintheclouddev `N/http`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/master/N/http.d.ts)
+- Tier 2: [headintheclouddev `N/http`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/http.d.ts)
 - Tier 3: [Oracle help: ServerResponse](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4567652689.html)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireServerResponseOptions"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
