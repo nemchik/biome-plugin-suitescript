@@ -35,13 +35,15 @@
  * A writing probe only because the package classes `N/action`,
  * `N/documentCapture` and `N/machineTranslation` as writing modules (package
  * guide, Modules); it writes nothing. `TRAN_SALESORD` is for the action lookups
- * on sales orders and `REPO_ANALYTICS` for the datasets. It returns plain
+ * on sales orders. No permission is declared for the datasets: SDF refused
+ * `REPO_ANALYTICS` (SuiteAnalytics Workbook) at VIEW ("Invalid permlevel
+ * reference key VIEW for permkey REPO_ANALYTICS"), so a dataset call may fail
+ * on permission; both forms then still meet the same call. It returns plain
  * values only: never a record, a dataset id or a document.
  *
  * @NApiVersion 2.1
  * @scriptType Restlet
  * @writes
- * @permission REPO_ANALYTICS VIEW
  * @permission TRAN_SALESORD VIEW
  * @rule noServerPromiseUnsupported
  * @contradiction C-043
