@@ -948,6 +948,7 @@ export const VERIFICATIONS: Record<string, string[]> = {
   ],
   noOneBasedSublistLoop: ["record-sublist-line-index"],
   noPositionalOptions: ["search-createcolumn-string"],
+  noRequestDrivenAccess: ["file-create-name-traversal"],
   noRestletStringReturn: ["restlet-string-return"],
   noSecretKeyGuidAndSecret: ["crypto-api-secret"],
   noServerLocaleDateString: [

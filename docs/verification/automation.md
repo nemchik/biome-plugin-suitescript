@@ -118,6 +118,8 @@ This repository uses the package defaults: the runner is the RESTlet `customscri
 
 23. **Finding hand-check deployments for cleanup (#192, batch 7).** A SuiteQL `UNION` over `scriptdeployment` returned `id` 1 for both deployments of a hand check, not their real keys, so deleting by those ids would have hit the wrong record. Find deployments to delete with `N/search` in a record page's console instead. A 2.1 file that fails to parse (a variable declared twice) also fails a deploy only at object creation, after its files were uploaded, the same as lesson 22's 2.0 case: delete the uploaded files afterwards.
 
+24. **A file whose name contains `/` cannot be loaded by path.** `file.create` keeps `/` in a name literally ([file-create-name-traversal](results/file-create-name-traversal.md)), but `file.load({ id: path })` reads it as a folder separator and throws `RCRD_DSNT_EXIST` for the file's own `path`; a name with `\` loads by path. A probe that saves such a name loads and deletes it by the id `save` returns.
+
 When you hit a problem that is not specific to this repository, open an issue or pull request in the [suitescript-verify](https://github.com/nemchik/suitescript-verify) repository so it ships in the package guide (where "Adding a lesson" in `guide/troubleshooting.md` says); add one that is, here, in the same pull request, and correct an entry that proves wrong. Never put an account number, id, token or real record id in it.
 
 ## Not automated yet
