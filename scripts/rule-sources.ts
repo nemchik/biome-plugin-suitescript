@@ -330,6 +330,10 @@ export const RULES: Record<string, RuleInfo> = {
       "it guesses intent from names and string use, and `Math.random()` has legitimate uses (the SAFE guide samples with it)",
     sources: [
       owasp(),
+      owasp(
+        "OWASP skill: cryptography",
+        "references/06-cryptography-data-protection.md",
+      ),
       safe("SAFE guide: security", "references/05-security-privacy.md"),
     ],
   },
@@ -479,12 +483,21 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noRequestDrivenAccess: {
     description:
-      "No record, saved search, query or file picked by a `type` or `id` straight from a Suitelet or RESTlet request (`record.load`, `submitFields`, `delete`, `search.load`, `file.load` and others)",
+      "No record, saved search, query or file picked by a `type` or `id` straight from a Suitelet or RESTlet request, or a string built around it (`record.load`, `submitFields`, `delete`, `search.load`, `file.load` and others)",
     optIn:
       "it cannot see a check made elsewhere (an ownership test, the caller's role, the deployment's audience)",
     sources: [
       owasp(),
       owasp("OWASP skill: access control", "references/04-access-control.md"),
+      owasp(
+        "OWASP skill: file handling",
+        "references/07-file-upload-download.md",
+      ),
+      owasp(
+        "OWASP skill: API security",
+        "references/08-api-restlet-security.md",
+      ),
+      owasp("OWASP skill: quick reference", "quick-reference.md"),
     ],
   },
   noRequireInsteadOfDefine: {
@@ -518,10 +531,14 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noSensitiveLog: {
     description:
-      "No entry point request headers or whole `https` response in a `log.*` call",
+      "No entry point request headers, whole `https` response or whole response headers in a `log.*` call",
     sources: [
       owasp(),
       owasp("OWASP skill: logging", "references/10-logging-monitoring.md"),
+      owasp(
+        "OWASP skill: misconfiguration",
+        "references/05-security-misconfiguration.md",
+      ),
     ],
   },
   noServerConsole: {
@@ -635,7 +652,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noUnsafeCsp: {
     description:
-      "No Content-Security-Policy that lets any script run (`'unsafe-inline'`, `'unsafe-eval'`, `*` or a bare scheme in `script-src`, or in `default-src` without one)",
+      "No Content-Security-Policy that lets any script run (`'unsafe-inline'`, `'unsafe-eval'`, `*` or a bare scheme in `script-src`, or in `default-src` without one; with `'strict-dynamic'` and a nonce or hash, only `'unsafe-eval'`)",
     optIn:
       "the skill's own SuiteCommerce Advanced template needs `'unsafe-eval'`",
     sources: [
@@ -644,6 +661,11 @@ export const RULES: Record<string, RuleInfo> = {
         "OWASP skill: CSP templates",
         "references/appendices/appendix-csp-header-templates.md",
       ),
+      owasp(
+        "OWASP skill: client-side security",
+        "references/09-client-side-security.md",
+      ),
+      owasp("OWASP skill: XSS", "references/03-xss-output-encoding.md"),
     ],
   },
   noUnsupportedServerWidgetFieldType: {

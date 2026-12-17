@@ -53,7 +53,11 @@ function looksLikeToken(call: AnyJsAstNode): boolean {
 // Tier 1: Oracle's OWASP skill, OSCP-025 (SKILL.md, High, so `error`: ADR 0013):
 // "`Math.random()` uses a PRNG that is not cryptographically secure. Tokens
 // generated with it can be predicted by an attacker who observes a few outputs";
-// its fix is `N/crypto/random` (`random.generateUUID()`). The SAFE guide
+// its fix is `N/crypto/random` (`random.generateUUID()`). Its
+// references/06-cryptography-data-protection.md: "Never use `Math.random()` for
+// security-sensitive values such as tokens, nonces, or session identifiers". The same
+// file's BAD "Timestamp-based tokens" (`Date.now().toString(36)`) are not reported:
+// the skill's GOOD samples build error references the same way. The SAFE guide
 // (references/05-security-privacy.md) agrees: "Don't use `Math.random()` for
 // cryptographic purposes. Use `N/crypto/random`". The skill's quick-reference rates
 // the same pitfall (P29) Medium; SKILL.md outranks it (C-035, not testable). The type

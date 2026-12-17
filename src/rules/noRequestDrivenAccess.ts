@@ -10,6 +10,7 @@ import {
 import { moduleCall } from "../lib/module-calls.ts";
 import { objectMembers, optionsObject, unquote } from "../lib/options.ts";
 import {
+  descendants,
   scriptTypes as fileScriptTypes,
   functionName,
   isFunction,
@@ -70,11 +71,55 @@ function scriptTypes(fn: AnyJsAstNode): string[] {
   return fileScriptTypes(fn)?.map((t) => t.name.toLowerCase()) ?? [];
 }
 
-/** Whether a read is the value of an option {@link targetOptions} checks. */
-function isTargetOption(reference: AnyJsAstNode, model: SemanticModel) {
-  const call = reference
-    .ancestors()
-    .find((a) => a.kind === "JS_CALL_EXPRESSION");
+/** Kinds a value passes through unchanged in meaning: a string built around it. */
+const PASSTHROUGH = new Set([
+  "JS_PARENTHESIZED_EXPRESSION",
+  "JS_TEMPLATE_ELEMENT",
+  "JS_TEMPLATE_ELEMENT_LIST",
+  "JS_TEMPLATE_EXPRESSION",
+]);
+
+/** Whether `node` is a `+` (string concatenation) expression. */
+const isConcatenation = (node: AnyJsAstNode): boolean =>
+  node.kind === "JS_BINARY_EXPRESSION" &&
+  (node as { operatorToken?: string }).operatorToken === "+";
+
+/**
+ * Whether a read is the value of an option {@link targetOptions} checks: directly,
+ * inside a `+` or template literal there, or in such an expression that initialises
+ * a variable whose every read is one too (`const path = dir + name; file.load({ id: path })`).
+ */
+function isTargetOption(
+  reference: AnyJsAstNode,
+  model: SemanticModel,
+  depth = 0,
+): boolean {
+  let node = reference;
+  for (const ancestor of reference.ancestors()) {
+    if (
+      ancestor.kind === "JS_IDENTIFIER_EXPRESSION" ||
+      PASSTHROUGH.has(ancestor.kind) ||
+      isConcatenation(ancestor)
+    ) {
+      node = ancestor;
+      continue;
+    }
+    if (ancestor.kind === "JS_INITIALIZER_CLAUSE" && depth < 3) {
+      const declarator = ancestor.parent;
+      const id = declarator?.children()[0];
+      if (declarator?.kind !== "JS_VARIABLE_DECLARATOR") return false;
+      if (id?.kind !== "JS_IDENTIFIER_BINDING" || node === reference)
+        return false;
+      const binding = model.asBinding(id);
+      const reads = binding?.allReads() ?? [];
+      return (
+        reads.length > 0 &&
+        reads.every((r) => isTargetOption(r.syntax(), model, depth + 1))
+      );
+    }
+    break;
+  }
+  const call = node.ancestors().find((a) => a.kind === "JS_CALL_EXPRESSION");
   return !!call && !!targetOptions(call, model);
 }
 
@@ -151,6 +196,20 @@ function expressionLevel(
       ? step(expressionLevel(object, model), member.text)
       : undefined;
   }
+  if (isConcatenation(node) || node.kind === "JS_TEMPLATE_EXPRESSION") {
+    // A string built around a request value still carries it (OSCP-029's path).
+    const parts =
+      node.kind === "JS_TEMPLATE_EXPRESSION"
+        ? [...descendants(node)].filter(
+            (d) =>
+              d.parent?.kind === "JS_TEMPLATE_ELEMENT" &&
+              d.kind !== "JS_TEMPLATE_CHUNK_ELEMENT",
+          )
+        : node.children();
+    return parts.some((part) => expressionLevel(part, model) === "value")
+      ? "value"
+      : undefined;
+  }
   if (node.kind === "JS_COMPUTED_MEMBER_EXPRESSION") {
     const object = node.children()[0];
     return object ? step(expressionLevel(object, model), "*") : undefined;
@@ -177,17 +236,26 @@ function expressionLevel(
 // `record.load({ type: 'salesorder', id: requestParams.orderId })`. OSCP-029
 // (Critical): "If a file path or name accepted from the request contains `../`
 // sequences, an attacker can escape the intended directory and access arbitrary
-// files." OSCP-020 (High) covers searches that return data the caller should not
-// see. Critical and High are `error` (ADR 0013). The skill's own OSCP-021 example
-// loads `id: context.request.parameters.id` without a check: a code sample, not
-// advice (C-039). Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md. It
+// files." Its BAD sample builds `'/SuiteScripts/uploads/' + fileName` from the
+// request and loads it, so a `+` or template literal around a request value still
+// carries it; its GOOD sample sanitises the name through a call first. The quick
+// reference rates the same pitfalls High (P02 "Unvalidated input passed to record
+// operations", P15 path traversal, P36 IDOR; C-035), and references/04, 07
+// (`file.load({ id: fileId }) // No access check`) and 08 repeat them. Critical and
+// High are `error` (ADR 0013). (OSCP-020, a search with no entity filter, is not what
+// this rule detects.) The skill's own OSCP-021 example, references/04's Example 8
+// and references/05's GOOD example load `id: context.request.parameters.id` without
+// a check: code samples, not advice (C-039). Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md. It
 // can't see a check made elsewhere (a role, an ownership test after the load, the
 // deployment's audience), so no preset includes it. It reports the `type` or `id`
 // of `record.load`, `copy`, `transform`, `submitFields` and `delete`, of
 // `search.load`, `lookupFields` and `delete`, of `query.load` and of `file.load`,
 // when it is read straight from a Suitelet's `context.request.parameters` or a
-// RESTlet entry point's argument, directly, through destructuring or through a
-// variable that is not read anywhere else. The script type is the declared
+// RESTlet entry point's argument, directly, through destructuring, inside a `+` or
+// template literal, or through a variable that is not read anywhere else. Any other
+// read of that variable (an `if`, a validator, even a `log` call) counts as a check,
+// since the order of reads can't be seen: references/04's GOOD samples escape only
+// that way. The script type is the declared
 // `@NScriptType`, or inferred from the returned entry points when there is no tag
 // (RESTlet entry points are generic, so an untagged RESTlet is skipped). A
 // recommendation, not a platform claim, so nothing to verify.

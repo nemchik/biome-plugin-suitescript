@@ -14,6 +14,8 @@ define(["N/https", "N/log"], (https, log) => {
     log.debug("Destructured", request.headers);
     const req = context.request;
     log.debug("Alias", req.headers);
+    // Reported: an https response's headers, whole (OWASP skill references/05).
+    log.debug("Response headers", JSON.stringify(response.headers));
 
     // Left alone: one header, the header names, the status code, the body and
     // string conversion.

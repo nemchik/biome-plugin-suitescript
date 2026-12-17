@@ -7,7 +7,7 @@
 
 # `noSensitiveLog`
 
-No entry point request headers or whole `https` response in a `log.*` call.
+No entry point request headers, whole `https` response or whole response headers in a `log.*` call.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -26,5 +26,6 @@ Reported as error: Do not log the request headers: they carry Authorization and 
 
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
 - Tier 1: [OWASP skill: logging](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/10-logging-monitoring.md)
+- Tier 1: [OWASP skill: misconfiguration](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/05-security-misconfiguration.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noSensitiveLog"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
