@@ -160,7 +160,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noBlockedHttpsHeader: {
     description:
-      "No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; verified for `https.requestSuitelet`, other methods unverified; `JSESSIONID`, which Oracle lists, passed through)",
+      "No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; verified for `https.requestSuitelet`, `https.get` and `https.request`, `post`, `put`, `delete` and the other methods unverified; `JSESSIONID`, which Oracle lists, passed through)",
     sources: [help("N/https", "section_4418229131")],
   },
   noBlockedResponseHeader: {
@@ -923,7 +923,11 @@ export const TIER_ZERO: Record<string, string[]> = {
 /** Rules whose behavior claims rest on a verification (a page in docs/verification/results), by rule name. */
 export const VERIFICATIONS: Record<string, string[]> = {
   entryPoints: ["client-recalc-entry-point"],
-  noBlockedHttpsHeader: ["https-blocked-headers"],
+  noBlockedHttpsHeader: [
+    "https-blocked-headers",
+    "https-get-headers-harmless",
+    "https-request-headers-harmless",
+  ],
   noBlockedResponseHeader: [
     "suitelet-hsts-header",
     "suitelet-blocked-header-control",
