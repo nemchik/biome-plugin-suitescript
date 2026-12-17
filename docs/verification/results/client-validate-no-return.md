@@ -3,7 +3,7 @@
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
 - **Date:** 2026-12-17
-- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: custom record types, each with a record-level client script, deployed with SuiteCloud `project:deploy` in a throwaway SDF project and driven through the browser UI. Everything was deleted afterwards (the record types with the record the control saved)
+- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: custom record types, each with a record-level client script, deployed with SuiteCloud `project:deploy` in a throwaway SDF project and driven through the browser UI. Everything was deleted afterwards (see Cleanup) (the record types with the record the control saved)
 - **Script type:** ClientScript
 - **Contradictions settled:** none
 - **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
@@ -107,3 +107,9 @@ A `validateField` or `saveRecord` that returns no value rejects, exactly as one 
 ## Decision
 
 `requireClientValidateReturn` stays `error` in `recommended`. Its source comment now cites this page for the no-return case (`saveRecord` and `validateField`), and the README drops the "unverified" mark.
+
+## Cleanup
+
+Created: the custom record types `customrecord_bps8_vtrue`, `customrecord_bps8_vnoret` and `customrecord_bps8_vfalse`; the client scripts `customscript_bps8_vtrue`, `customscript_bps8_vnoret` and `customscript_bps8_vfalse`, each with a record-level deployment (`customdeploy_bps8_vtrue`, `customdeploy_bps8_vnoret`, `customdeploy_bps8_vfalse`); the files `bps8_vtrue.js`, `bps8_vnoret.js` and `bps8_vfalse.js` in `/SuiteScripts/probe192h/`; and the one `bps8 vtrue` record the control saved.
+
+Removed: the deployments were deleted with `N/record`, then the script records, then the custom record types (the saved record first), then the files and the `probe192h` folder. SuiteQL then counted what was left with the batch's names: scripts `customscript_bps8%`, deployments `customdeploy_bps8%`, custom record types `customrecord_bps8%`, files `bps8%` and folders `probe192h%`. Each count was 0 (re-run 2026-12-17). The account preference "Execute SuiteScript 2.0 Server Scripts as 2.1" was confirmed unchecked.

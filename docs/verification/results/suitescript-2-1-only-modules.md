@@ -170,3 +170,9 @@ Details: Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","
 ### Explanation and decision
 
 Each of the four modules loads in a 2.1 script in this account, so the 2.0 failure is the version and not a missing feature: under 2.0 the module does not exist, and NetSuite refuses to create the script record. Oracle's table holds for all six modules (`N/crypto/random` in server scripts only; it was not tried in a 2.0 client script). `noSuiteScript21OnlyModule` stays `error` in `recommended`; its comment and the README now say all six are verified.
+
+### Cleanup
+
+Created: the Suitelets `customscript_bps8_m_none_20`, `customscript_bps8_m_ds_21`, `customscript_bps8_m_dc_21`, `customscript_bps8_m_llm_21` and `customscript_bps8_m_mt_21`, with their deployments (`customdeploy_bps8_m_<name>`, status Testing). The four 2.0 module objects (`customscript_bps8_m_*_20`) were refused, so they have no record, but their files were uploaded. Files: `bps8_m_*.js` in `/SuiteScripts/probe192h/`.
+
+Removed: the deployments were deleted with `N/record`, then the script records, then the files and the `probe192h` folder. SuiteQL then counted what was left with the batch's names: scripts `customscript_bps8%`, deployments `customdeploy_bps8%`, custom record types `customrecord_bps8%`, files `bps8%` and folders `probe192h%`. Each count was 0 (re-run 2026-12-17). The account preference "Execute SuiteScript 2.0 Server Scripts as 2.1" was confirmed unchecked.

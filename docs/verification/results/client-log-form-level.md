@@ -3,7 +3,7 @@
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
 - **Date:** 2026-12-17
-- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: a custom record type and a record-level client script deployed with SuiteCloud `project:deploy` in a throwaway SDF project, a second copy of the script attached to a custom entry form's Custom Code in the UI, new records opened in the browser (not saved), and the script execution log read with SuiteQL on `scriptnote`. Everything was deleted afterwards
+- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: a custom record type and a record-level client script deployed with SuiteCloud `project:deploy` in a throwaway SDF project, a second copy of the script attached to a custom entry form's Custom Code in the UI, new records opened in the browser (not saved), and the script execution log read with SuiteQL on `scriptnote`. Everything was deleted afterwards (see Cleanup)
 - **Script type:** ClientScript
 - **Contradictions settled:** none
 - **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
@@ -115,3 +115,9 @@ Oracle's claim holds. A 2.1 client script attached to a form as Custom Code runs
 ## Decision
 
 `noClientLog` stays `error` and in no preset (ADR 0005: it cannot tell the deployments apart). Its source comment now cites this page, and the README drops the "unverified" mark.
+
+## Cleanup
+
+Created: the custom record type `customrecord_bps8_log`; the client script `customscript_bps8_log_record` with its record-level deployment `customdeploy_bps8_log_record`; the custom entry form "bps8 log form" on `customrecord_bps8_log`; and the files `bps8_log_form.js` and `bps8_log_record.js` in `/SuiteScripts/probe192h/`. The new records were opened but not saved.
+
+Removed: the custom form was deleted from its form page first, before its record type. The deployment was deleted with `N/record`, then the script record, then the custom record type, then the two files and the `probe192h` folder. SuiteQL then counted what was left with the batch's names: scripts `customscript_bps8%`, deployments `customdeploy_bps8%`, custom record types `customrecord_bps8%`, files `bps8%` and folders `probe192h%`. Each count was 0 (re-run 2026-12-17). The account preference "Execute SuiteScript 2.0 Server Scripts as 2.1" was confirmed unchecked.

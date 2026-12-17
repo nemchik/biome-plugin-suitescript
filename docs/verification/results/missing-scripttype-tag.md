@@ -3,7 +3,7 @@
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
 - **Date:** 2026-12-17
-- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: SuiteCloud `project:deploy` of a throwaway SDF project with one Suitelet object (status Testing); the same file uploaded through the File Cabinet's New File page into a separate folder, then Create Script Record. The same run as [missing-apiversion-tag](missing-apiversion-tag.md); everything was deleted afterwards
+- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: SuiteCloud `project:deploy` of a throwaway SDF project with one Suitelet object (status Testing); the same file uploaded through the File Cabinet's New File page into a separate folder, then Create Script Record. The same run as [missing-apiversion-tag](missing-apiversion-tag.md); everything was deleted afterwards (see Cleanup)
 - **Script type:** Suitelet
 - **Contradictions settled:** none
 - **Issue:** [#210](https://github.com/nemchik/biome-plugin-suitescript/issues/210)
@@ -66,3 +66,9 @@ Oracle's claim holds in substance: NetSuite will not create a script record for 
 ## Decision
 
 `requireScriptType` stays `error` in `recommended`, its message unchanged. Its source comment now cites this page for the missing tag, and the README drops the "unverified" mark.
+
+## Cleanup
+
+Created: `customscript_bps8_t_notype` was refused, so it has no record; its file `bps8_t_notype.js` was uploaded to `/SuiteScripts/probe192h/` by SDF and a copy to `/SuiteScripts/probe192h-ui/` in the UI, where Create Script Record stopped at the error. The rest of the run is listed in [missing-apiversion-tag](missing-apiversion-tag.md#cleanup).
+
+Removed: the files and both folders were deleted, with the rest of that run. SuiteQL then counted what was left with the batch's names: scripts `customscript_bps8%`, deployments `customdeploy_bps8%`, custom record types `customrecord_bps8%`, files `bps8%` and folders `probe192h%`. Each count was 0 (re-run 2026-12-17). The account preference "Execute SuiteScript 2.0 Server Scripts as 2.1" was confirmed unchecked.
