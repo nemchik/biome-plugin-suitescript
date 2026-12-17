@@ -147,7 +147,11 @@ test("rules from the script type and module pages report what they should", () =
   const client = lint(ALL, "client-validate.js");
   assert.match(client, /'saveRecord' must return true or false/);
   assert.doesNotMatch(client, /'validateField' must return/);
-  assert.match(client, /log\.debug\(\) is ignored in client scripts/);
+  assert.doesNotMatch(client, /is ignored in client scripts/, "no preset");
+  assert.match(
+    lint(rule("noClientLog"), "client-validate.js"),
+    /log\.debug\(\) is ignored in client scripts/,
+  );
   assert.match(
     lint(ALL, "bundle.js"),
     /Custom modules are not supported in bundle installation scripts/,
