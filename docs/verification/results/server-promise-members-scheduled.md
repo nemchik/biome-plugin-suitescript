@@ -5,7 +5,7 @@
 - **Date:** 2026-12-17
 - **Method:** hand check by an agent with the maintainer's authorization (ADR 0015), not a runner probe: SuiteCloud `project:deploy` of a throwaway SDF project with one Scheduled script (deployment status Not Scheduled), run once with Save and Execute on its deployment page, and the result read back from the execution log with SuiteQL. Everything but the log entries was deleted afterwards (see Cleanup)
 - **Script type:** Scheduled script
-- **Contradictions settled:** none (adds the Scheduled script to C-043 and C-049)
+- **Contradictions settled:** C-043, C-049 (the RESTlet run settled both; this adds the Scheduled script)
 - **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
 
 [server-promise-members](server-promise-members.md) (a RESTlet) and [server-promise-members-suitelet](server-promise-members-suitelet.md) (a Suitelet) list which module-level functions of each `N/` module carry a `.promise` member. The verification runner hosts only RESTlets and Suitelets, so this runs the same check in a third server script type by hand. [server-promise-members-mapreduce](server-promise-members-mapreduce.md) ran it in a fourth, a Map/Reduce script.
@@ -272,7 +272,7 @@ A Scheduled script sees the same modules as a RESTlet and a Suitelet: the same 2
 
 ## Decision
 
-The list in `src/lib/server-promise-members.ts` holds for Scheduled scripts unchanged; no rule changes. `noServerPromiseUnsupported` cites this page with the RESTlet, Suitelet and Map/Reduce pages: its list is verified for module-level functions in those four script types; the other server script types are the maintainer's accepted extrapolation (C-043), and object methods are unverified.
+The list in `src/lib/server-promise-members.ts` holds for Scheduled scripts unchanged; no rule changes. `noServerPromiseUnsupported` cites this page with the RESTlet, Suitelet and Map/Reduce pages: its list is verified for module-level functions in those four script types; the other server script types are the maintainer's accepted extrapolation (unverified, C-043), and object methods are unverified.
 
 ## Cleanup
 

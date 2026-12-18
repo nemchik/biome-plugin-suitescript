@@ -132,6 +132,8 @@ This repository uses the package defaults: the runner is the RESTlet `customscri
 
 30. **A role SDF refused stays behind and fails the next deploy (#192, batch 6).** The refused role's object stays in the generated `verification/sdf/src/Objects`, so the next deploy, from which the permission was dropped, wrote it as a retired role and failed at step 2 on the same error. Delete that file (it never reached the account) and deploy again. The generic part is [suitescript-verify#140](https://github.com/nemchik/suitescript-verify/issues/140).
 
+31. **Non-keyboard characters in captured output (#192).** `test/keyboard-characters.test.ts` fails on any non-ASCII character in a tracked file, and runs capture some: locale-formatted output (`N/format/i18n`, `toLocaleString`) puts U+202F or U+00A0 between digits or before a unit, SDF prints check marks next to its steps, and Biome prints its `x` symbol and box-drawing frames. Keep the output raw otherwise and transcribe only those characters: write a space character that is itself the evidence as an escape in code formatting (`\u202f`, `\u00a0`), an SDF check mark as `[ok]` and a cross as `[x]`, and Biome's symbols as an escape or a keyboard stand-in. Say on the page which characters were transcribed and how.
+
 When you hit a problem that is not specific to this repository, open an issue or pull request in the [suitescript-verify](https://github.com/nemchik/suitescript-verify) repository so it ships in the package guide (where "Adding a lesson" in `guide/troubleshooting.md` says); add one that is, here, in the same pull request, and correct an entry that proves wrong. Never put an account number, id, token or real record id in it.
 
 ## Not automated yet

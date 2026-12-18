@@ -1,43 +1,54 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-// The maintainer's rule: docs, code and tests hold only characters typed on a
+// The maintainer's rule: every tracked file holds only characters typed on a
 // keyboard (printable ASCII, newline and tab). A character that is itself the
 // evidence is written as an escape (`\u202f`), and pasted tool output has its
-// symbols transcribed (`[ok]` for a check mark), each said on the page.
-const PATHS = [
-  "README.md",
-  "CONTRIBUTING.md",
-  "GLOSSARY.md",
-  "AGENTS.md",
-  "docs",
-  "scripts",
-  "src",
-  "test",
-  "verification",
-];
+// symbols transcribed (`[ok]` for a check mark), each said on the page
+// (docs/verification/automation.md, lesson 31).
+//
+// Not checked: `.agents/` holds vendored Oracle and third-party skills, managed by
+// `npm run skills:*`, not edited here; `package-lock.json` is written by npm; and
+// binary files (a binary extension, or bytes that are not UTF-8 text).
+const SKIPPED = [/^\.agents\//, /^package-lock\.json$/];
+const BINARY = /\.(?:png|jpe?g|gif|ico|webp|pdf|zip|gz|tgz|woff2?|ttf|eot)$/i;
 
 // A file that must keep a non-keyboard character, with the reason. Keep it empty
 // if you can.
 const ALLOWED: Record<string, string> = {};
 
-test("tracked docs, code and tests hold keyboard characters only", () => {
-  const listed = spawnSync("git", ["ls-files", "-z", "--", ...PATHS], {
+const utf8 = new TextDecoder("utf-8", { fatal: true });
+
+const text = (file: string): string | undefined => {
+  try {
+    return utf8.decode(readFileSync(`${root}/${file}`));
+  } catch {
+    return undefined;
+  }
+};
+
+test("tracked files hold keyboard characters only", () => {
+  const listed = spawnSync("git", ["ls-files", "-z"], {
     cwd: root,
     encoding: "utf8",
   });
   assert.equal(listed.status, 0, listed.stderr);
-  const files = listed.stdout.split("\0").filter(Boolean);
+  const files = listed.stdout
+    .split("\0")
+    .filter(Boolean)
+    .filter((file) => !SKIPPED.some((skip) => skip.test(file)))
+    .filter((file) => !BINARY.test(file));
   assert.ok(files.length > 0);
   for (const file of files) {
     if (Object.hasOwn(ALLOWED, file)) continue;
-    const lines = readFileSync(`${root}/${file}`, "utf8").split("\n");
-    lines.forEach((line, index) => {
+    const content = text(file);
+    if (content === undefined) continue;
+    content.split("\n").forEach((line, index) => {
       const bad = /[^\t\r\x20-\x7e]/.exec(line);
       assert.equal(
         bad,
@@ -51,6 +62,9 @@ test("tracked docs, code and tests hold keyboard characters only", () => {
 test("the keyboard-character allowlist names files that exist and gives a reason", () => {
   for (const [file, reason] of Object.entries(ALLOWED)) {
     assert.ok(reason.trim(), `${file} needs a reason`);
-    assert.ok(readFileSync(`${root}/${file}`), file);
+    assert.ok(
+      existsSync(`${root}/${file}`),
+      `${file} is in the keyboard-character allowlist but does not exist`,
+    );
   }
 });

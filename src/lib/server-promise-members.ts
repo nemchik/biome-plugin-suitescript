@@ -3,7 +3,7 @@
 // sandbox: docs/verification/results/server-promise-members.md). The list is complete
 // for module-level functions and identical in a RESTlet, a Suitelet, a Scheduled
 // script and a Map/Reduce script; other server script types are the maintainer's
-// accepted extrapolation (C-043). Methods of the objects these
+// accepted extrapolation (unverified, C-043). Methods of the objects these
 // functions return (`Record.save`, a `dataStore` collection's) are not in it and are
 // unverified. A module with an empty list loaded and has no module-level promise
 // member at all. A module missing from the list was not seen

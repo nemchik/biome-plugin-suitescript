@@ -1004,4 +1004,4 @@ The output is identical to the RESTlet run's ([server-promise-members](server-pr
 
 ## Decision
 
-The list in `src/lib/server-promise-members.ts` holds for Suitelets unchanged; no rule changes. `noServerPromiseUnsupported` cites this page as evidence that the list is the same in a second server script type, with the Scheduled and Map/Reduce hand checks ([server-promise-members-scheduled](server-promise-members-scheduled.md), [server-promise-members-mapreduce](server-promise-members-mapreduce.md)). The other server script types are covered by extrapolation (C-043).
+The list in `src/lib/server-promise-members.ts` holds for Suitelets unchanged; no rule changes. `noServerPromiseUnsupported` cites this page as evidence that the list is the same in a second server script type, with the Scheduled and Map/Reduce hand checks ([server-promise-members-scheduled](server-promise-members-scheduled.md), [server-promise-members-mapreduce](server-promise-members-mapreduce.md)). The other server script types are covered by extrapolation (unverified, C-043).
