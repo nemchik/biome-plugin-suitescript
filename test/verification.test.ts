@@ -30,19 +30,19 @@ function parseProbe(slug: string, source: string) {
 }
 
 const contradictions = read(join(verification, "contradictions.md"));
-const rows = contradictions
+const sections = contradictions
   .split(/^(?=### C-\d{3}$)/m)
   .filter((section) => section.startsWith("### C-"))
   .map((section) => {
     const field = (name: string) =>
       new RegExp(`^- \\*\\*${name}:\\*\\* (.*)$`, "m").exec(section)?.[1] ?? "";
     return {
-      id: section.slice(4, 9),
+      id: /^### (C-\d{3})/.exec(section)?.[1] ?? "",
       link: field("Results or issue"),
       status: field("Status"),
     };
   });
-const ids = new Set(rows.map((row) => row.id));
+const ids = new Set(sections.map((entry) => entry.id));
 
 /** Files whose text may cite a results page or a contradiction id. */
 function citing(): string[] {
@@ -62,15 +62,15 @@ function citing(): string[] {
 }
 
 test("contradictions.md lists unique ids with a known status", () => {
-  assert.ok(rows.length > 0, "no contradiction rows found");
-  assert.equal(ids.size, rows.length, "a contradiction id is repeated");
-  for (const { id, status } of rows) {
+  assert.ok(sections.length > 0, "no contradiction sections found");
+  assert.equal(ids.size, sections.length, "a contradiction id is repeated");
+  for (const { id, status } of sections) {
     assert.match(status, /^(unverified|verified|not testable)$/, id);
   }
 });
 
 test("a verified contradiction links its results page, an unverified one has an issue", () => {
-  for (const { id, link, status } of rows) {
+  for (const { id, link, status } of sections) {
     if (status === "verified") {
       assert.match(
         link,
