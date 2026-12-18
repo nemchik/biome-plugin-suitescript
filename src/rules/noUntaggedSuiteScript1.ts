@@ -5,6 +5,7 @@ import {
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import { descendants } from "../lib/script-side.ts";
+import { V1_NAME } from "../lib/suitescript.ts";
 import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/SKILL.md`), "Detection
@@ -25,7 +26,6 @@ import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 // Tier 0, ADR 0013: `warn`, in `recommended`, as `noOldApiVersion` is for
 // `@NApiVersion 1.0`, although the skill rates SS1.0 Critical: the code still runs until
 // 2028.2, and a legacy project sees every file left to upgrade without failing CI.
-const V1_NAME = /^(nlapi|nlobj)[A-Z]/;
 const WRAPPERS = new Set(["define", "require"]);
 
 function hasWrapperOrModuleSyntax(root: AnyJsAstNode): boolean {

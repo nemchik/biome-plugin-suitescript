@@ -74,7 +74,7 @@ function targetOptions(
  * `@NScriptType` when it is valid, else the types its entry points imply (RESTlet
  * entry points are generic, so an untagged RESTlet is not recognised).
  */
-function scriptTypes(fn: AnyJsAstNode): string[] {
+function scriptTypeNames(fn: AnyJsAstNode): string[] {
   return fileScriptTypes(fn)?.map((t) => t.name.toLowerCase()) ?? [];
 }
 
@@ -186,7 +186,7 @@ function bindingLevel(
       fn &&
       first &&
       entry &&
-      scriptTypes(fn).includes(entry.type.toLowerCase())
+      scriptTypeNames(fn).includes(entry.type.toLowerCase())
     )
       level = entry.level;
   }

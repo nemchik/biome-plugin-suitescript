@@ -1,11 +1,10 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isConstString } from "../lib/bindings.ts";
 import { optionsObject, propertyValue } from "../lib/options.ts";
+import { SUITEQL } from "../lib/suiteql.ts";
 import { isStaticString } from "../lib/suitescript.ts";
 
 // Matches query.runSuiteQL, runSuiteQLPaged and their .promise forms.
-const SUITEQL = /(^|\.)runSuiteQL(Paged)?(\.promise)?$/;
-
 // Building SuiteQL from variables invites injection and defeats query plan
 // caching; pass values through `params` placeholders instead. A bare variable
 // is not flagged because its contents are unknown. A call that passes `params`

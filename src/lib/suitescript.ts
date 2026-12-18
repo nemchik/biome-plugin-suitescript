@@ -23,3 +23,9 @@ export function isStaticString(node: AnyJsAstNode | undefined): boolean {
     return node.children().every(isStaticString);
   return false;
 }
+
+/** A SuiteScript 1.0 API name: `nlapiLoadRecord`, `nlobjSearchResult`. */
+export const V1_NAME = /^(nlapi|nlobj)[A-Z]/;
+
+/** The equality and inequality operators, loose and strict. */
+export const EQUALITY = new Set(["===", "!==", "==", "!="]);

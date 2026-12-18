@@ -8,6 +8,7 @@ import {
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import { sameKindAndText } from "../lib/bindings.ts";
+import { V1_NAME } from "../lib/suitescript.ts";
 
 // SuiteScript 2.1 only: nlapiXxx functions and nlobjXxx objects are 1.0 leftovers.
 // Oracle's upgrade skill lists "Any `nlapi[A-Z]` function call" and "Any
@@ -140,8 +141,6 @@ const V1_ERROR_METHODS = new Set([
   "getInternalId",
   "getUserEvent",
 ]);
-const V1_NAME = /^(nlapi|nlobj)[A-Z]/;
-
 export const noSuiteScript1Api = defineRule({
   query: ast(
     "JS_REFERENCE_IDENTIFIER",

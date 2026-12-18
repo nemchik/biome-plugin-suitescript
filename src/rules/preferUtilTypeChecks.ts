@@ -5,7 +5,7 @@ import {
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import { callArguments } from "../lib/options.ts";
-import { inSuiteScriptModule } from "../lib/suitescript.ts";
+import { EQUALITY, inSuiteScriptModule } from "../lib/suitescript.ts";
 
 // Tier 4 (SuiteScript-specific, opinionated): prefer the `util` type checks to the
 // native patterns that do the same job. N/util offers isArray, isString, isNumber,
@@ -49,9 +49,8 @@ const INSTANCEOF: Record<string, string> = {
   RegExp: "isRegExp",
 };
 const TO_STRING = /^(Object\.prototype\.|\{\}\.)?toString\.(call|apply)$/;
-const EQUALITY = new Set(["===", "==", "!==", "!="]);
-
-const unquote = (text: string): string => text.replace(/^['"`]|['"`]$/g, "");
+const unquoteLiteral = (text: string): string =>
+  text.replace(/^['"`]|['"`]$/g, "");
 
 /** An own entry of a table, so a key such as `constructor` finds nothing. */
 const own = (
@@ -62,7 +61,7 @@ const own = (
 
 function stringLiteral(node: AnyJsAstNode | undefined): string | undefined {
   return node?.kind === "JS_STRING_LITERAL_EXPRESSION"
-    ? unquote(node.text)
+    ? unquoteLiteral(node.text)
     : undefined;
 }
 
