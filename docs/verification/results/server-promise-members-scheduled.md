@@ -8,7 +8,7 @@
 - **Contradictions settled:** none (adds the Scheduled script to C-043 and C-049)
 - **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
 
-[server-promise-members](server-promise-members.md) (a RESTlet) and [server-promise-members-suitelet](server-promise-members-suitelet.md) (a Suitelet) list which module-level functions of each `N/` module carry a `.promise` member. The verification runner hosts only RESTlets and Suitelets, so this runs the same check in a third server script type by hand.
+[server-promise-members](server-promise-members.md) (a RESTlet) and [server-promise-members-suitelet](server-promise-members-suitelet.md) (a Suitelet) list which module-level functions of each `N/` module carry a `.promise` member. The verification runner hosts only RESTlets and Suitelets, so this runs the same check in a third server script type by hand. [server-promise-members-mapreduce](server-promise-members-mapreduce.md) ran it in a fourth, a Map/Reduce script.
 
 ## Test
 
@@ -268,11 +268,11 @@ The full output is on [server-promise-members](server-promise-members.md) under 
 
 ## Explanation
 
-A Scheduled script sees the same modules as a RESTlet and a Suitelet: the same 21 modules with module-level promise members, the same 37 without any (`N/dataStore` among them), the same three modules that do not load, and the same two type definition members missing on the server, `https.createSecretKey.promise` and `https.createSecureString.promise` (C-049). Three server script types, run three ways (the runner's RESTlet, the runner's Suitelet host, a deployed Scheduled script), gave one list. The other server script types were not run.
+A Scheduled script sees the same modules as a RESTlet and a Suitelet: the same 21 modules with module-level promise members, the same 37 without any (`N/dataStore` among them), the same three modules that do not load, and the same two type definition members missing on the server, `https.createSecretKey.promise` and `https.createSecureString.promise` (C-049). Three server script types, run three ways (the runner's RESTlet, the runner's Suitelet host, a deployed Scheduled script), gave one list; the Map/Reduce hand check ([server-promise-members-mapreduce](server-promise-members-mapreduce.md)) gave it a fourth time.
 
 ## Decision
 
-The list in `src/lib/server-promise-members.ts` holds for Scheduled scripts unchanged; no rule changes. `noServerPromiseUnsupported` cites this page with the RESTlet and Suitelet pages: its list is verified for module-level functions in RESTlets, Suitelets and Scheduled scripts; Map/Reduce, User Event, Workflow Action, Mass Update, plug-in and the other server script types are unverified, and object methods are unverified.
+The list in `src/lib/server-promise-members.ts` holds for Scheduled scripts unchanged; no rule changes. `noServerPromiseUnsupported` cites this page with the RESTlet, Suitelet and Map/Reduce pages: its list is verified for module-level functions in those four script types; the other server script types are the maintainer's accepted extrapolation (C-043), and object methods are unverified.
 
 ## Cleanup
 

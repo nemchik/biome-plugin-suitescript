@@ -14,13 +14,14 @@ import { SERVER_PROMISE_MEMBERS } from "../lib/server-promise-members.ts";
 // functions that carry `.promise` (docs/verification/results/server-promise-members.md,
 // kept in src/lib/server-promise-members.ts) is complete for module-level functions
 // (prototype chain walked, every member the type definitions declare read directly)
-// and identical in a RESTlet, a Suitelet (server-promise-members-suitelet.md) and a
-// Scheduled script (server-promise-members-scheduled.md). Map/Reduce, User Event,
-// Workflow Action, Mass Update, plug-in and other server script types were not run:
-// unverified (same engine), and the rule still reports there. The list has 21 modules
-// with promise members, 15 of them not on Oracle's list, and none on the module-level
-// functions of `N/dataStore` (`getCollection`, `getDatastore`), which is; methods of
-// the objects those return were not read. The type definitions declare
+// and identical in a RESTlet, a Suitelet (server-promise-members-suitelet.md), a
+// Scheduled script (server-promise-members-scheduled.md) and a Map/Reduce script
+// (server-promise-members-mapreduce.md). The other server script types (User Event,
+// Workflow Action, Mass Update, plug-ins and the rest) were not run: C-043 records the
+// maintainer's accepted extrapolation to them, and the rule still reports there. The
+// list has 21 modules with promise members, 15 of them not on Oracle's list, and none
+// on the module-level functions of `N/dataStore` (`getCollection`, `getDatastore`),
+// which is; methods of the objects those return were not read. The type definitions declare
 // `https.createSecretKey.promise` and `https.createSecureString.promise`, which the
 // server lacks (C-049), so they are reported like any missing member. Every unlisted
 // promise form that was called reached the real implementation, resolving or rejecting

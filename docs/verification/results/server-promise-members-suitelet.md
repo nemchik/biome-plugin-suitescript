@@ -9,7 +9,7 @@
 - **Contradictions settled:** C-043, C-049 (the RESTlet run settled both; this adds the Suitelet)
 - **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
 
-[server-promise-members](server-promise-members.md) read, in a RESTlet, which module-level functions of each `N/` module carry a `.promise` member, and `noServerPromiseUnsupported` applies that list to every server script type. This probe runs the same check (the code between `// check start` and `// check end` is identical) in a Suitelet, so a script type whose modules differ would show up as a different output. [server-promise-members-scheduled](server-promise-members-scheduled.md) ran it in a Scheduled script. See the RESTlet page for what each output key means.
+[server-promise-members](server-promise-members.md) read, in a RESTlet, which module-level functions of each `N/` module carry a `.promise` member, and `noServerPromiseUnsupported` applies that list to every server script type. This probe runs the same check (the code between `// check start` and `// check end` is identical) in a Suitelet, so a script type whose modules differ would show up as a different output. [server-promise-members-scheduled](server-promise-members-scheduled.md) and [server-promise-members-mapreduce](server-promise-members-mapreduce.md) ran it by hand in a Scheduled and a Map/Reduce script. See the RESTlet page for what each output key means.
 
 ## Test
 
@@ -1004,4 +1004,4 @@ The output is identical to the RESTlet run's ([server-promise-members](server-pr
 
 ## Decision
 
-The list in `src/lib/server-promise-members.ts` holds for Suitelets unchanged; no rule changes. `noServerPromiseUnsupported` cites this page as evidence that the list is the same in a second server script type, with the Scheduled script hand check ([server-promise-members-scheduled](server-promise-members-scheduled.md)). The other server script types stay unverified.
+The list in `src/lib/server-promise-members.ts` holds for Suitelets unchanged; no rule changes. `noServerPromiseUnsupported` cites this page as evidence that the list is the same in a second server script type, with the Scheduled and Map/Reduce hand checks ([server-promise-members-scheduled](server-promise-members-scheduled.md), [server-promise-members-mapreduce](server-promise-members-mapreduce.md)). The other server script types are covered by extrapolation (C-043).
