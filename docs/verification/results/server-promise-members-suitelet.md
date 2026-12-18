@@ -24,8 +24,9 @@
  *
  * The check is the same code as server-promise-members (see its header for
  * what each output key means and how `TYPINGS` was listed from the type
- * definitions) and as the Scheduled script hand check of #192 batch 7; keep
- * the copies identical between the `check start` and `check end` comments.
+ * definitions) and as the Scheduled and Map/Reduce script hand checks of
+ * #192; keep the copies identical between the `check start` and `check end`
+ * comments.
  * The output has the same shape. It calls nothing.
  *
  * A writing probe only because several of these modules are classified as
@@ -36,6 +37,7 @@
  * @writes
  * @rule noServerPromiseUnsupported
  * @contradiction C-043
+ * @contradiction C-049
  */
 define([], () => {
     // check start

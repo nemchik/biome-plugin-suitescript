@@ -57,8 +57,8 @@ It reads only module-level functions (`record.load`), not methods of the objects
  * is reported rather than stopping the host from loading.
  *
  * The check is the same code in server-promise-members-suitelet (a Suitelet)
- * and in the Scheduled script hand check of #192 batch 7; keep the copies
- * identical between the `check start` and `check end` comments.
+ * and in the Scheduled and Map/Reduce script hand checks of #192; keep the
+ * copies identical between the `check start` and `check end` comments.
  *
  * A writing probe only because several of these modules are classified as
  * writing (package guide, Modules); it reads property names only.
@@ -68,6 +68,7 @@ It reads only module-level functions (`record.load`), not methods of the objects
  * @writes
  * @rule noServerPromiseUnsupported
  * @contradiction C-043
+ * @contradiction C-049
  */
 define([], () => {
     // check start
@@ -1054,6 +1055,6 @@ The output is the expected output (`server-promise-members.expect.json`), so a l
 ## Decision
 
 - C-043 is verified: Oracle's list is wrong for most modules; the platform decides by whether the member exists, and this page is the list, for module-level functions. Object methods are unverified.
-- C-049 is verified: the type definitions declare `https.createSecretKey.promise` and `https.createSecureString.promise`, which the server lacks. `noServerPromiseUnsupported` already reports both in a server script (the list has neither).
+- C-049 is verified: the type definitions declare `https.createSecretKey.promise` and `https.createSecureString.promise`, which the server lacks. `noServerPromiseUnsupported` already reports both in a server script (the list has neither). Reported upstream as [typings-suitescript-2.1#495](https://github.com/headintheclouddev/typings-suitescript-2.1/issues/495).
 - `noServerPromiseUnsupported` is inverted (maintainer decision): it reports `<module>.<function>.promise(...)` in a server script only when this list has no `.promise` member for that function, a certain `TypeError` in the three script types run. A module that loaded with no promise member (`N/file`, `N/render`, `N/dataStore`, ...) has every module-level `.promise` call reported; a module not in this run (it failed to load, or was not probed) is not reported, since nothing is known about it. It also reports in the server script types not run here, whose lists are unverified. It stays `error` in `recommended`. The list data is unchanged by this run: `withPromise`, `none` and `failed` equal the earlier run's.
 - The expected output is rewritten from this run's `result`, with the new keys.
