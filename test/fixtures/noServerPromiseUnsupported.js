@@ -9,6 +9,7 @@ define(['N/record', 'N/email', 'N/file', 'N/render', 'N/search', 'N/query', 'N/h
 		await query.runSuiteQL.promise({ query: 'SELECT id FROM customer' });
 		await https.get.promise({ url: 'https://example.com' });
 		await https.createSecretKey.promise({ secret: 'custsecret_x' });
+		await https.createSecureString.promise({ input: 'x' });
 		await http.get.promise({ url: 'https://example.com' });
 		await transaction.void.promise({ type: 'salesorder', id: 1 });
 		await llm.generateText.promise({ prompt: 'hi' });
@@ -20,6 +21,8 @@ define(['N/record', 'N/email', 'N/file', 'N/render', 'N/search', 'N/query', 'N/h
 		await dataStore.getCollection.promise('customcollection_x');
 		await dataStore.getDatastore.promise('default');
 		await dataStore.toString();
+		const rec = record.load({ type: 'customer', id: 1 });
+		await rec.save.promise();
 		const local = { load: { promise: () => 1 } };
 		local.load.promise();
 		context.response.write('ok');

@@ -59,8 +59,8 @@ export const noServerPromiseUnsupported = defineRule({
     if (members.includes(fn.text)) return;
     if (scriptSide(node) !== "server") return;
     const membersText = members.length
-      ? `${module} has .promise only on ${members.join(", ")}`
-      : `${module} has no promise members`;
+      ? `${module} has module-level .promise only on ${members.join(", ")}`
+      : `${module} has no module-level promise members`;
     registerDiagnostic(
       node,
       "error",

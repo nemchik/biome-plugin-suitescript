@@ -71,21 +71,26 @@ test("noServerPromiseUnsupported reports only a .promise the server does not hav
     "dataset.load",
     "currency.exchangeRate",
     "portlet.resize",
+    "rec.save",
   ]) {
     assert.doesNotMatch(out, new RegExp(`${callee}\\.promise\\(\\) throws`));
   }
   assert.match(
     out,
-    /file\.load\.promise\(\) throws a TypeError in server scripts: N\/file has no promise members there\. Call file\.load\(\) instead\./,
+    /file\.load\.promise\(\) throws a TypeError in server scripts: N\/file has no module-level promise members there\. Call file\.load\(\) instead\./,
   );
   assert.match(out, /render\.xmlToPdf\.promise\(\) throws a TypeError/);
   assert.match(
     out,
-    /runtime\.getCurrentUser\.promise\(\) throws a TypeError in server scripts: N\/runtime has no promise members/,
+    /runtime\.getCurrentUser\.promise\(\) throws a TypeError in server scripts: N\/runtime has no module-level promise members/,
   );
   assert.match(
     out,
-    /https\.createSecretKey\.promise\(\) throws a TypeError in server scripts: N\/https has \.promise only on delete, get, post, put, request, requestRestlet, requestSuiteTalkRest, requestSuitelet there/,
+    /https\.createSecureString\.promise\(\) throws a TypeError/,
+  );
+  assert.match(
+    out,
+    /https\.createSecretKey\.promise\(\) throws a TypeError in server scripts: N\/https has module-level \.promise only on delete, get, post, put, request, requestRestlet, requestSuiteTalkRest, requestSuitelet there/,
   );
 });
 
