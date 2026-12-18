@@ -28,5 +28,9 @@ Reported as error: NetSuite discards the Host header set in an N/https request. 
 - Verified: [https-blocked-headers](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-blocked-headers.md)
 - Verified: [https-get-headers-harmless](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-get-headers-harmless.md)
 - Verified: [https-request-headers-harmless](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-request-headers-harmless.md)
+- Verified: [https-get-headers-host-length](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-get-headers-host-length.md)
+- Verified: [https-request-headers-host-length](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-request-headers-host-length.md)
+- Verified: [https-get-headers-chunked](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-get-headers-chunked.md)
+- Verified: [https-request-headers-chunked](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-request-headers-chunked.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noBlockedHttpsHeader"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

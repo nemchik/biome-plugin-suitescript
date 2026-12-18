@@ -927,6 +927,10 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "https-blocked-headers",
     "https-get-headers-harmless",
     "https-request-headers-harmless",
+    "https-get-headers-host-length",
+    "https-request-headers-host-length",
+    "https-get-headers-chunked",
+    "https-request-headers-chunked",
   ],
   noBlockedResponseHeader: [
     "suitelet-hsts-header",
