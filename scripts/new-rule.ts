@@ -34,7 +34,7 @@ const DEFAULTS: Record<number, string> = {
 };
 
 const COMMON =
-  "a violation that fails at runtime or on upload is `error` and goes in `recommended`; a rule that guesses stays out of `recommended` (and out of every preset when a false positive would be costly). The rule's data file names the smallest preset it is in (`recommended` or `all`; `minimal` is the maintainer's call), or gives an opt-in reason";
+  "a violation that fails at runtime or on upload is `error` and goes in `recommended`; a rule that guesses stays out of `recommended` (and out of every preset when a false positive would be costly). The rule's data file names the smallest preset it is in, or gives an opt-in reason";
 
 function guidance(tier: number): string[] {
   return [
@@ -89,8 +89,8 @@ export default {
   cases: [["${name}.js", 1]],
   description: "${MARKER}: describe the rule in one line",
   // ${MARKER}: Tier ${tier} default: ${DEFAULTS[tier]}.
-  // Set "recommended" or "all" (the smallest preset the rule is in), or keep \`optIn\` with the
-  // reason it is in no preset.
+  // Set the smallest preset the rule is in (docs/rule-priority.md, "Severity and presets"), or
+  // keep \`optIn\` with the reason it is in no preset.
   preset: { optIn: "${MARKER}: choose the preset" },
   sources: [
     {

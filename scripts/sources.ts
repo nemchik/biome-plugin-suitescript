@@ -1,5 +1,6 @@
 // The types and helpers a rule's data file (scripts/rules/<name>.ts) uses to name its sources.
 // `scripts/rule-registry.ts` collects the data files; `scripts/rule-sources.ts` exports the result.
+// Shared helpers belong here: every file in scripts/rules/ is read as one rule's data.
 
 /** 1 Oracle agent skills, 2 type definitions, 3 Oracle documentation, 4 SuiteScript-specific rules, 5 generic JavaScript rules. */
 export type Tier = 1 | 2 | 3 | 4 | 5;

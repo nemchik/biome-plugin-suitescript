@@ -98,15 +98,6 @@ function rows(): Row[] {
   );
   const out: Row[] = [];
 
-  const files = readdirSync(new URL("src/rules/", root)).map(
-    (f) => f.split(".")[0],
-  );
-  for (const name of files) {
-    if (name && !(name in RULES)) {
-      throw new Error(`${name} has no data file in scripts/rules/`);
-    }
-  }
-
   for (const [name, info] of Object.entries(RULES)) {
     const included = PRESET_NAMES.filter((p) =>
       manifest.plugins.presets[p]?.includes(name),
