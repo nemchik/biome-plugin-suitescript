@@ -27,7 +27,6 @@ for (const file of readdirSync(sourceRules).sort()) {
 // Each rule's data file (scripts/rules/<name>.ts) names the smallest preset it is in, and the
 // presets nest: `minimal` is in `recommended`, which is in `all`. docs/rule-priority.md
 // ("Severity and presets") says which preset a rule belongs in.
-const presets = PRESETS;
 
 const manifest = {
   $schema: "./node_modules/@biomejs/biome/manifest_schema.json",
@@ -37,7 +36,7 @@ const manifest = {
     { recommended: "./configs/recommended.json" },
     { all: "./configs/all.json" },
   ],
-  plugins: { presets, rules },
+  plugins: { presets: PRESETS, rules },
   version: 1,
 };
 
@@ -50,7 +49,7 @@ formatWithBiome(manifestPath);
 // parameter per dependency (noExtraParams), so Biome's unused-parameter check
 // would fight it.
 mkdirSync(new URL("configs/", root), { recursive: true });
-for (const name of Object.keys(presets) as (keyof typeof presets)[]) {
+for (const name of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
   const linter: Record<string, Record<string, string> | string> = {
     correctness: { noUnusedFunctionParameters: "off" },
     preset: "recommended",

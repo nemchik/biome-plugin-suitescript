@@ -83,8 +83,23 @@ test("a rule without a data file, or a data file without a rule, fails by name",
 });
 
 test("an opt-in rule needs a reason", async () => {
+  for (const reason of ['""', '"   "']) {
+    await assert.rejects(
+      collect(folders(["noA.ts"], { noA: entry(`{ optIn: ${reason} }`) })),
+      /noA is opt-in without a reason/,
+    );
+  }
+});
+
+test("an unknown preset or a data file with no default export fails by name", async () => {
   await assert.rejects(
-    collect(folders(["noA.ts"], { noA: entry('{ optIn: "" }') })),
-    /noA is opt-in without a reason/,
+    collect(folders(["noA.ts"], { noA: entry('"recomended"') })),
+    /noA has an unknown preset "recomended"/,
   );
+  const dirs = folders(["noA.ts"], {});
+  writeFileSync(
+    join(dirs.dataDir, "noA.ts"),
+    'export const data = { description: "d" };\n',
+  );
+  await assert.rejects(collect(dirs), /noA's data file has no default export/);
 });

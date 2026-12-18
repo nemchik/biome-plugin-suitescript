@@ -14,6 +14,7 @@ import {
   VERIFICATION,
   VERIFICATIONS,
 } from "./rule-sources.ts";
+import { PRESET_NAMES } from "./sources.ts";
 
 const root = new URL("../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
@@ -21,7 +22,6 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
 export const START = "<!-- rules-table:start -->";
 export const END = "<!-- rules-table:end -->";
 
-const PRESETS = ["minimal", "recommended", "all"] as const;
 const EMOJI = {
   all: ":large_blue_circle:",
   minimal: ":white_circle:",
@@ -77,12 +77,12 @@ function presetCell(included: readonly string[]): {
   cell: string;
   rank: number;
 } {
-  const ranks = PRESETS.filter((p) => included.includes(p));
+  const ranks = PRESET_NAMES.filter((p) => included.includes(p));
   return {
     cell: ranks.map((p) => EMOJI[p]).join("") || OPT_IN,
     rank:
       ranks.length > 0
-        ? PRESETS.indexOf(ranks[0] as (typeof PRESETS)[number])
+        ? PRESET_NAMES.indexOf(ranks[0] as (typeof PRESET_NAMES)[number])
         : 3,
   };
 }
@@ -92,7 +92,7 @@ function rows(): Row[] {
     plugins: { presets: Record<string, string[]> };
   };
   const configs = Object.fromEntries(
-    PRESETS.map((p) => [
+    PRESET_NAMES.map((p) => [
       p,
       JSON.parse(read(`configs/${p}.json`)) as {
         linter: { rules: Record<string, Record<string, string>> };
@@ -111,7 +111,7 @@ function rows(): Row[] {
   }
 
   for (const [name, info] of Object.entries(RULES)) {
-    const included = PRESETS.filter((p) =>
+    const included = PRESET_NAMES.filter((p) =>
       manifest.plugins.presets[p]?.includes(name),
     );
     const { cell, rank } = presetCell(included);
@@ -137,7 +137,7 @@ function rows(): Row[] {
   for (const rule of NATIVE_RULES) {
     const info = NATIVE_INFO[rule.name];
     if (!info) throw new Error(`${rule.name} is missing from NATIVE_INFO`);
-    const included = PRESETS.filter(
+    const included = PRESET_NAMES.filter(
       (p) => (rule.presets as readonly string[]).includes(p) && configs[p],
     );
     const { cell, rank } = presetCell(included);
