@@ -6,7 +6,7 @@ import { pages } from "../scripts/rule-docs.ts";
 import { UNCONFIRMED, VERIFICATIONS } from "../scripts/rule-sources.ts";
 
 const dir = fileURLToPath(new URL("../docs/rules/", import.meta.url));
-// Linting every rule fixture takes ~40s, so render the pages once for the file.
+// Rendering the pages lints every rule fixture, so do it once and share it.
 const all = pages();
 
 test("every plugin rule has a generated page and no page is left over (run npm run docs)", () => {
