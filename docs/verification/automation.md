@@ -22,7 +22,7 @@ The installed package's guide is the command reference and the setup and pitfall
 | `npm run verify -- run <slug> --param name=value` | Passes a validated data parameter to a probe that declares `@param <name> <pattern>`.                                                                                                                                       |
 | `npm run verify -- cleanup`                       | Dry-runs turning the runner off. Add `--approved` to do it and type `CLEANUP`.                                                                                                                                              |
 
-A command you hand to the maintainer to run in PowerShell uses `npm run verify -- -- <command>`, because PowerShell's npm shim swallows the first bare `--`. Your own Bash calls keep the single `--`. Keep the `npm run verify` form for `deploy` and `cleanup` rather than `npx suitescript-verify`: the maintainer's agent permission rules match `npm run verify -- deploy ... --approved` and `cleanup ... --approved`, and an `npx` form would not match them.
+A command you hand to the maintainer to run in PowerShell uses `npm run verify -- -- <command>`, because PowerShell's npm shim swallows the first bare `--`; your own Bash calls keep the single `--`. Keep the `npm run verify` form for `deploy` and `cleanup`, not `npx suitescript-verify`, so agent permission rules that match `npm run verify -- ... --approved` still apply.
 
 ## Configuration
 
