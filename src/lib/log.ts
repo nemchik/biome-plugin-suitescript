@@ -1,10 +1,14 @@
-import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
+import type {
+  AnyJsAstNode,
+  JsCallExpression,
+  SemanticModel,
+} from "@biomejs/runtime/plugin";
 import { dependencies } from "./biome-modules.ts";
 
 const LOG_MEMBERS = ["debug", "audit", "error", "emergency"];
 
-/** Name the N/log module is bound to (define() or import), else `log`. */
-function logIdentifier(call: JsCallExpression): string {
+/** Name the N/log module is bound to (define() or import), else undefined. */
+function logIdentifier(call: JsCallExpression): string | undefined {
   for (const ancestor of call.ancestors()) {
     const scopes =
       ancestor.kind === "JS_MODULE"
@@ -20,7 +24,7 @@ function logIdentifier(call: JsCallExpression): string {
       if (found?.param) return found.param.text;
     }
   }
-  return "log";
+  return undefined;
 }
 
 export interface LogCall {
@@ -29,14 +33,32 @@ export interface LogCall {
   firstArg: AnyJsAstNode;
 }
 
-/** Matches `log.<debug|audit|error|emergency>(...)` calls that pass arguments. */
-export function logCall(call: JsCallExpression): LogCall | undefined {
+/**
+ * Matches `log.<debug|audit|error|emergency>(...)` calls that pass arguments, on
+ * the N/log binding or, when N/log is not loaded, on the global `log`. A local
+ * binding named `log` (a library logger) is not the global, so it is skipped.
+ */
+export function logCall(
+  call: JsCallExpression,
+  model: SemanticModel,
+): LogCall | undefined {
   const callee = call.callee;
   if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return undefined;
   const [object, member] = callee.children();
   if (!object || !member || !LOG_MEMBERS.includes(member.text))
     return undefined;
-  if (object.text !== logIdentifier(call)) return undefined;
+  const bound = logIdentifier(call);
+  if (bound) {
+    if (object.text !== bound) return undefined;
+  } else {
+    if (object.text !== "log") return undefined;
+    const reference = object.children()[0];
+    if (
+      reference?.kind === "JS_REFERENCE_IDENTIFIER" &&
+      model.binding(reference)
+    )
+      return undefined;
+  }
   const args = call.arguments?.children()[0]?.children() ?? [];
   const firstArg = args[0];
   if (!firstArg) return undefined;

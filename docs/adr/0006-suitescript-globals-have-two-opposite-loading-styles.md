@@ -21,4 +21,4 @@ A SuiteScript global that Oracle documents as loaded by default gets the same pa
 
 ## Consequences
 
-A consumer who enables a `require…Module` rule and its `no…Module` opposite gets a warning on every module. The README table says to enable only one of each pair.
+A consumer who enables a `require...Module` rule and its `no...Module` opposite gets a warning on every module. The README table says to enable only one of each pair.

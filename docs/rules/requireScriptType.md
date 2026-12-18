@@ -1,0 +1,39 @@
+<!--
+  This page is generated. Do not edit it by hand: manual edits will be rejected.
+  To change it, edit the rule's entry in scripts/rule-sources.ts (description, sources,
+  opt-in reason) or the fixture and cases in test/cases.ts, then run `npm run build`
+  and `npm run docs` and commit the result. See docs/rule-priority.md.
+-->
+
+# `requireScriptType`
+
+`@NScriptType` has a valid value (any case; NetSuite rejects four of the values Oracle lists for 2.1), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (NetSuite refuses the script record without one, verified).
+
+- **Severity:** error
+- **Presets:** recommended, all
+
+## Example
+
+Flagged when this rule alone is enabled:
+
+```js
+define(["N/record"], (record) => ({
+```
+
+Reported as error: Missing @NScriptType tag; the returned entry points imply UserEventScript. (`requireScriptType.js`, line 5).
+
+## Rule source
+
+- Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/SKILL.md)
+- Tier 3: [Oracle help: JSDoc tags](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/bridgehead_4387808822.html)
+- Tier 3: [Oracle help: Anatomy of a Script](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510274310.html)
+- Tier 3: [Oracle help: validation errors](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4503568059.html)
+- Tier 4: [acdvs `script-type`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/script-type.ts)
+- Tier 4: [btonasse `script-type`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/script-type.js)
+- Verified: [sdf-validate-tags](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/sdf-validate-tags.md)
+- Verified: [nscripttype-value-case](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/nscripttype-value-case.md)
+- Verified: [spa-client-script-type](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/spa-client-script-type.md)
+- Verified: [custom-gl-plugin-21](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/custom-gl-plugin-21.md)
+- Verified: [missing-scripttype-tag](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/missing-scripttype-tag.md)
+
+Enable it with `"plugins": ["biome-plugin-suitescript/requireScriptType"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

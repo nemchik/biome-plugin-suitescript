@@ -3,13 +3,19 @@ import { definedOptions } from "../lib/required-options.ts";
 
 // Oracle (https.createSecretKey): "You cannot use both the options.guid parameter
 // and secret parameter in combination." The type definitions (N/https.d.ts) carry
-// the same comment and make both options optional. The documentation's sample
-// uses an option its method page does not list: docs/verification/contradictions.md, C-006
-// (unverified).
+// the same comment and make both options optional. C-006 is verified (2026.2, sandbox):
+// `guid` and `secret` together throw MUTUALLY_EXCLUSIVE_ARGUMENTS
+// (docs/verification/results/crypto-api-secret.md), so the call cannot run: `error`
+// under ADR 0013. `crypto.createSecretKey` throws the same for both together (same
+// page), so it is reported too.
 export const noSecretKeyGuidAndSecret = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!/^https\.createSecretKey(\.promise)?$/.test(node.callee?.text ?? ""))
+    if (
+      !/^(https|crypto)\.createSecretKey(\.promise)?$/.test(
+        node.callee?.text ?? "",
+      )
+    )
       return;
     const defined = definedOptions(node);
     if (defined?.has("guid") && defined.has("secret")) {

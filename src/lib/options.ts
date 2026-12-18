@@ -1,7 +1,15 @@
 // Helpers for reading the arguments of a call, most often an options object literal.
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 
-const unquote = (text: string): string => text.replace(/^['"]|['"]$/g, "");
+/** A property key or string literal's text without its quotes. */
+export const unquote = (text: string): string =>
+  text.replace(/^['"]|['"]$/g, "");
+
+/** The key of an object member (`a`, `'a'` or `"a"`), without quotes. */
+export function propertyKeyName(member: AnyJsAstNode): string | undefined {
+  const key = member.children()[0]?.text;
+  return key === undefined ? undefined : unquote(key);
+}
 
 /** The arguments of a call. */
 export function callArguments(call: JsCallExpression): readonly AnyJsAstNode[] {

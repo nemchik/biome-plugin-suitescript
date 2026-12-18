@@ -67,4 +67,4 @@ define(["N/runtime", "N/search"], (runtime, search) => {
 
 ## Decision
 
-Recorded only. The SAFE guide's example is refuted for `runtime.getCurrentScript()` in a RESTlet, and `noModuleScopeApiCalls` flags it. Re-grading or narrowing that rule is a follow-up, not done here (see [module-scope-search-call](module-scope-search-call.md) for the governed calls that do fail).
+Recorded only. The SAFE guide's example is refuted for `runtime.getCurrentScript()` in a RESTlet, and `noModuleScopeApiCalls` flags it. #214 narrowed that rule to governed calls and moved the rest to `preferEntryPointInit` (`warn`, `all`) (see [module-scope-search-call](module-scope-search-call.md) for the governed calls that do fail).

@@ -17,6 +17,9 @@ const REQUIRED: Record<string, string[]> = {
 // throws SSS_MISSING_REQD_ARGUMENT without them. The type definitions
 // (N/http.d.ts) require the same options. Only calls on a receiver named
 // like a response, with an options object literal and no spread, are checked.
+// `sendRedirect` `parameters` are not checked for a `custparam` prefix: the page says
+// they must have one, but an unprefixed parameter reaches the target Suitelet
+// (verified, docs/verification/results/redirect-parameter-prefix.md, C-007).
 export const requireServerResponseOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

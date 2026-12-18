@@ -16,12 +16,18 @@ const COLUMN_UNSUPPORTED = new Set([
 
 // Oracle (serverWidget.FieldType): "The DATETIME field type is not supported with
 // addField methods, you must specify DATETIMETZ." The type definitions
-// (N/ui/serverWidget.d.ts) have no DATETIME member in FieldType at all
-// (unverified: docs/verification/contradictions.md, C-004). Oracle also
-// says "The CHECKBOX, DATETIME,
-// DATETIMETZ, FILE, HELP, INLINEHTML, LABEL, MULTISELECT, SELECT, and RADIO field
-// types are not supported with List.addColumn(options)." Sublist.addField has its
-// own list but needs the receiver's type, so it is not checked.
+// (N/ui/serverWidget.d.ts) have no DATETIME member in FieldType at all (C-004).
+// A Suitelet probe (2026.2) shows FieldType.DATETIME exists (value "DATETIME"),
+// addField rejects it and a 'datetime' type with SSS_INVALID_TYPE_ARG and accepts
+// DATETIMETZ
+// (docs/verification/results/serverwidget-options.md); an enum-member gap in
+// scripts/typings-gaps.ts keeps noInvalidEnumMember quiet about it. Oracle also
+// says "The CHECKBOX, DATETIME, DATETIMETZ, FILE, HELP, INLINEHTML, LABEL,
+// MULTISELECT, SELECT, and RADIO field types are not supported with
+// List.addColumn(options)"; the probe shows CHECKBOX, DATETIMETZ, SELECT,
+// FieldType.DATETIME and 'datetime' throw SSS_INVALID_TYPE_ARG there. Sublist.addField has its own list
+// but needs the receiver's type, so it is not checked.
+// ADR 0013: `error`, the call throws.
 export const noUnsupportedServerWidgetFieldType = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

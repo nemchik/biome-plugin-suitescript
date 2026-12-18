@@ -86,7 +86,9 @@ test("every cited results page and contradiction id exists", () => {
   for (const file of citing()) {
     const text = read(file);
     const name = relative(root, file).replace(/\\/g, "/");
-    for (const match of text.matchAll(/results\/([a-z0-9-]+)\.md/g)) {
+    // A results page in another repository is a URL, not a citation of ours.
+    const local = text.replace(/https?:\/\/[^\s)]+/g, "");
+    for (const match of local.matchAll(/results\/([a-z0-9-]+)\.md/g)) {
       assert.ok(
         existsSync(join(results, `${match[1]}.md`)),
         `${name} cites docs/verification/results/${match[1]}.md, which does not exist`,
@@ -96,6 +98,21 @@ test("every cited results page and contradiction id exists", () => {
       assert.ok(
         ids.has(match[0]),
         `${name} cites ${match[0]}, which is not in docs/verification/contradictions.md`,
+      );
+    }
+  }
+});
+
+test("a link to the type definitions repository is pinned to a commit", () => {
+  const link =
+    /https:\/\/github\.com\/headintheclouddev\/typings-suitescript-2\.1\/(?:blob|tree)\/([^/\s)]+)/g;
+  for (const file of citing()) {
+    const name = relative(root, file).replace(/\\/g, "/");
+    for (const match of read(file).matchAll(link)) {
+      assert.match(
+        match[1] ?? "",
+        /^[a-f0-9]{40}$/,
+        `${name} links the type definitions repository at ${match[1]}: use a commit permalink (press y on GitHub)`,
       );
     }
   }
@@ -149,10 +166,9 @@ test("every probe declares its script type and what it verifies", () => {
   assert.ok(probeFiles.length > 0, "no probes found");
   for (const file of probeFiles) {
     const probe = parseProbe(slugOf(file), read(join(probesDir, file)));
-    assert.equal(
-      probe.scriptType,
-      "Restlet",
-      `${file}: @scriptType must be Restlet (the runner's only supported type so far)`,
+    assert.ok(
+      ["Restlet", "Suitelet"].includes(probe.scriptType),
+      `${file}: @scriptType must be Restlet or Suitelet (the script types the runner hosts)`,
     );
     assert.ok(
       probe.contradictions.length + probe.rules.length > 0 || probe.tooling,
@@ -174,9 +190,38 @@ test("every probe declares its script type and what it verifies", () => {
   }
 });
 
+// Probes written for a deploy that has not run yet: their results page comes
+// with their first run. Each results ticket deletes its slugs from the list.
+const awaitingFile = join(root, "verification", "awaiting-first-run.txt");
+const awaiting = existsSync(awaitingFile)
+  ? read(awaitingFile)
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith("#"))
+  : [];
+
+test("a probe awaiting its first run exists and has no results page yet", () => {
+  assert.deepEqual(
+    awaiting,
+    [...new Set(awaiting)].sort(),
+    "verification/awaiting-first-run.txt lists each slug once, sorted",
+  );
+  for (const slug of awaiting) {
+    assert.ok(
+      probeFiles.includes(`${slug}.js`),
+      `verification/awaiting-first-run.txt lists ${slug}, which has no probe`,
+    );
+    assert.ok(
+      !existsSync(join(results, `${slug}.md`)),
+      `${slug} has a results page now: delete it from verification/awaiting-first-run.txt`,
+    );
+  }
+});
+
 test("every probe has a results page that links back to it", () => {
   for (const file of probeFiles) {
     const slug = slugOf(file);
+    if (awaiting.includes(slug)) continue;
     const page = join(results, `${slug}.md`);
     assert.ok(
       existsSync(page),
@@ -232,9 +277,14 @@ const identifierPatterns: Array<[string, RegExp]> = [
   ["an email address", /[\w.+-]+@[\w-]+\.[\w.-]+/],
 ];
 
+/** A commit SHA in a GitHub permalink is public, not a token. */
+const commitPermalink =
+  /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:blob|tree|commit)\/[a-f0-9]{40}\b/gi;
+
 function identifiers(text: string): string[] {
+  const scrubbed = text.replace(commitPermalink, "");
   return identifierPatterns
-    .filter(([, pattern]) => pattern.test(text))
+    .filter(([, pattern]) => pattern.test(scrubbed))
     .map(([label]) => label);
 }
 
@@ -251,6 +301,18 @@ test("the identifier check flags account numbers, hosts, tokens and emails", () 
     assert.ok(identifiers(sample).length > 0, sample);
   }
   assert.deepEqual(identifiers("N/search returns a result set"), []);
+});
+
+test("the identifier check lets a commit permalink to a public repository through", () => {
+  assert.deepEqual(
+    identifiers(
+      `https://github.com/headintheclouddev/typings-suitescript-2.1/blob/${"a".repeat(40)}/verification/results/crypto-hashalg.md`,
+    ),
+    [],
+  );
+  assert.deepEqual(identifiers(`token ${"a".repeat(40)}`), [
+    "a long hex token",
+  ]);
 });
 
 test("probes and results pages contain no account number, host, token or email", () => {

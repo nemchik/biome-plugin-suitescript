@@ -23,32 +23,32 @@ for (const file of readdirSync(sourceRules).sort()) {
   }
 }
 
-// Rules go in `recommended` when breaking them fails at runtime or on upload, or
-// when an Oracle source states them as a requirement (see docs/rule-priority.md).
-// They never fire on libraries. `all` adds the recommendations and house styles.
-// Rules in neither list are opt-in: they guess, so a consumer enables them
-// knowingly (noLogModule, noUtilModule, noHardcodedSecrets and the low-confidence rules).
+// Rules go in `recommended` when breaking them fails at runtime or on upload
+// (`error`), or when an Oracle source states them as a requirement (see
+// docs/rule-priority.md and ADR 0013). They never fire on libraries. `all` adds
+// the recommendations and the style rules (a consumer cannot drop one rule from a
+// preset). Rules in neither list are opt-in: they guess, so a consumer enables
+// them knowingly (ADR 0005: noClientLog, noLogModule, noUtilModule,
+// noHardcodedSecrets and the low-confidence rules).
 const recommended = [
   "noAmdName",
   "noExtraDeps",
   "noExtraParams",
   "noInvalidDefine",
   "noInvalidModules",
-  "noModuleExtensions",
   "noMultipleDefine",
   "noRequireInsteadOfDefine",
   "noDynamicRequire",
-  "moduleVars",
-  "logRequireTitle",
   "entryPoints",
   "noMissingModules",
   "noGlobalShadowing",
   "noDynamicSuiteQL",
   "noSuiteScript1Api",
+  "noSubrecordCommit",
   "noModuleScopeApiCalls",
-  "noNativeIterators",
   "noWrongScriptTypeModules",
   "noBrowserGlobals",
+  "noServerConsole",
   "noInsecureHttpsUrl",
   "noBeforeSubmitRecordReload",
   "noEmptyEntryPoints",
@@ -57,9 +57,15 @@ const recommended = [
   "noQueryColumnFieldAndFormula",
   "requireClientValidateReturn",
   "noPostMessageWildcard",
+  "noWeakOriginCheck",
+  "noSensitiveLog",
+  "noStringCryptoKey",
+  "noWeakHash",
   "noInnerHtml",
+  "noStackInResponse",
   "noWildcardCors",
   "noSuiteQLTypeInSearch",
+  "noSuiteQLLimit",
   "requireEachReturn",
   "noAuthorizationHeaderInInternalRequest",
   "noBlockedResponseHeader",
@@ -75,13 +81,36 @@ const recommended = [
   "noHardcodedAuthPasswords",
   "noSecretKeyGuidAndSecret",
   "requireOrderByForPagedSuiteQL",
+  "noOneBasedSublistLoop",
+  "noEntryPointPositionalParams",
+  "noMixedRecordMode",
+  "noFindLineGreaterThanZero",
+  "requireApiVersion",
+  "noOldApiVersion",
+  "noUntaggedSuiteScript1",
+  "noErrorInstanceof",
+  "requireScriptType",
+  "noErrorStringify",
+  "noInvalidJsonLiteral",
+  "noToSource",
+  "noServerPromiseUnsupported",
+  "noSuiteScript21OnlyModule",
+  "noModernSyntaxInSuiteScript20",
+  "noRestletStringReturn",
+  "noDeprecatedMember",
+  "requireArrayOption",
+  "noServerLocaleDateString",
 ];
 
 const all = [
   ...recommended,
+  "noModuleExtensions",
+  "moduleVars",
+  "logRequireTitle",
   "logRequireDetails",
   "noUnknownOptions",
   "noInvalidEnumMember",
+  "preferCreateColumnOptions",
   "requireLogModule",
   "requireUtilModule",
   "preferUtilTypeChecks",
@@ -89,8 +118,12 @@ const all = [
   "preferUtilEach",
   "noRecordInLoop",
   "noMapReduceSearchResults",
-  "noClientLog",
-  "noServerConsole",
+  "preferEntryPointInit",
+  "preferUserEventTypeEnum",
+  "noHardcodedInternalIds",
+  "noHardcodedAccountUrls",
+  "preferLookupFields",
+  "preferSubmitFields",
 ];
 
 const minimal = ["noExtraDeps", "noExtraParams", "noInvalidModules"];

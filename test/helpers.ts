@@ -41,18 +41,29 @@ export function lint(
     }),
   );
   cpSync(join(root, "test/fixtures", fixture), join(dir, fixture));
-  const r = spawnSync(
-    process.execPath,
-    [biomeBin, "lint", ...(pluginsOnly ? ["--only=plugin"] : []), fixture],
-    {
-      cwd: dir,
-      encoding: "utf8",
-    },
-  );
+  const run = () =>
+    spawnSync(
+      process.execPath,
+      [biomeBin, "lint", ...(pluginsOnly ? ["--only=plugin"] : []), fixture],
+      {
+        cwd: dir,
+        encoding: "utf8",
+      },
+    );
+  // Under load the spawn itself can fail, leaving stdout and stderr null; a count
+  // of 0 would then pass a test that expects none. Retry once, then fail clearly.
+  let r = run();
+  if (r.error || r.stdout == null || r.stderr == null) r = run();
+  if (r.error || r.stdout == null || r.stderr == null) {
+    throw new Error(
+      `Biome did not run on ${fixture}: ${r.error?.message ?? `exit status ${r.status}, signal ${r.signal}`}`,
+    );
+  }
   return r.stdout + r.stderr;
 }
 
 export const ALL = ["biome-plugin-suitescript/presets/all"];
 export const rule = (...names: string[]) =>
   names.map((name) => `biome-plugin-suitescript/${name}`);
-export const count = (out: string) => (out.match(/plugin ━/g) ?? []).length;
+export const count = (out: string) =>
+  (out.match(/plugin \u2501/g) ?? []).length;

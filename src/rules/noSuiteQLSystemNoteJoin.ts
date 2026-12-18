@@ -6,12 +6,12 @@ import { SUITEQL, staticSuiteql } from "../lib/suiteql.ts";
 // it in SuiteQL queries causes severe performance degradation and frequent query
 // timeouts", "never as a JOIN against a large result set". LOW CONFIDENCE, so no
 // preset includes it: a tightly filtered join is fine, and the rule only sees a
-// query built from literals.
+// query built from literals, inline or in a same-file `const` (#42).
 export const noSuiteQLSystemNoteJoin = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
+  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  run(node, { model }) {
     if (!SUITEQL.test(node.callee?.text ?? "")) return;
-    const sql = staticSuiteql(node);
+    const sql = staticSuiteql(node, model);
     if (sql && /\b(JOIN\s+|,\s*)SystemNote\b/i.test(sql)) {
       registerDiagnostic(
         node,

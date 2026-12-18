@@ -24,13 +24,17 @@ _Avoid_: Handler, hook
 The kind of NetSuite script a module implements, which fixes its valid and required entry points.
 _Avoid_: Script kind
 
+**Declared script type**:
+The script type a file names in a valid `@NScriptType` tag. Rules that depend on the script type use it when there is one.
+_Avoid_: Tagged type
+
 **Inferred script type**:
-The script type deduced from which entry points a module returns, because tags and folders are not available to rules.
+The script type deduced from which entry points a module returns, used only when a file declares no valid `@NScriptType`.
 _Avoid_: Detected type
 
 **Tag check**:
-The CLI validation of `@NApiVersion` and `@NScriptType` comment tags, which no Biome rule can read.
-_Avoid_: Tag rule
+The validation of the `@NApiVersion` and `@NScriptType` comment tags, done by rules (`requireApiVersion`, `noOldApiVersion`, `requireScriptType`) since the CLI was retired.
+_Avoid_: Tag checker (the retired CLI)
 
 **Script source**:
 A file a consumer authors that ends up in the NetSuite file cabinet, either as-is or after transpiling. Build outputs are not script sources.
@@ -42,7 +46,7 @@ _Avoid_: Rule level, rule weight
 
 **Verification**:
 A test run in a NetSuite account to confirm what the platform really does, documented with the script, the NetSuite version, the results and the decision it led to. It is evidence, not a source tier: it overrides a source's claim about platform behavior, but not a recommendation.
-_Avoid_: Check (a check is what a rule or the CLI does), validation
+_Avoid_: Check (a check is what a rule does), validation
 
 **Probe**:
 A version-controlled script module that exercises one platform behavior and returns what happened as data. It cites the contradictions or rules it verifies, and each has a results page. It belongs to this repository or to a downstream project.
@@ -64,6 +68,10 @@ _Avoid_: Write probe, mutating probe
 The custom record type and File Cabinet folder the verification package gives writing probes to write into. The host deletes what a run created there when the probe ends, and `cleanup` empties it. Every writing probe's execution role holds FULL on both.
 _Avoid_: Sandbox (the sandbox is the whole NetSuite account)
 
+**Hand check**:
+A verification an agent runs by hand in the sandbox, not through the runner, for a claim a probe cannot settle: an SDF deploy of a disposable project, creating and deleting records and script records, or toggling an account preference and restoring it. It needs the maintainer's authorization in that session, never touches production, and its results page records what it created or changed and how that was removed or restored (ADR 0015).
+_Avoid_: Manual test, snippet (a snippet is pasted by the user and run by hand)
+
 **Verification package**:
 The separate npm package, `suitescript-verify`, that holds the runner, its CLI and its guardrails so any project can run probes in a sandbox.
 _Avoid_: Harness, verification tool
@@ -77,7 +85,7 @@ Two sources (Oracle agent skills, type definitions, Oracle documentation) that d
 _Avoid_: Conflict (the source tiers resolve a conflict between sources; a contradiction is what needs verifying)
 
 **Typings gap**:
-Something Oracle documents that the type definitions omit, patched locally until the type definitions catch up. An **option gap** is a missing function option; a **member gap** is a missing module member. Each cites Oracle's page and is removed once the type definitions have it.
+Something Oracle documents that the type definitions omit, patched locally until the type definitions catch up. An **option gap** is a missing function option; a **member gap** is a missing module member; an **enum-member gap** is a missing member of a module enum. Each cites Oracle's page, or for a member that only a verification shows exists, its results page, and is removed once the type definitions have it.
 _Avoid_: Workaround, override
 
 **Generic JavaScript rule**:

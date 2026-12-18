@@ -1,66 +1,34 @@
-import {
-  type AnyJsAstNode,
-  ast,
-  defineRule,
-  registerDiagnostic,
-} from "@biomejs/runtime/plugin";
-import { pairs, parseDefine } from "../lib/define.ts";
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { isGoverned, moduleScopeCalls } from "../lib/module-scope.ts";
 
-const FUNCTIONS = [
-  "JS_FUNCTION_EXPRESSION",
-  "JS_ARROW_FUNCTION_EXPRESSION",
-  "JS_FUNCTION_DECLARATION",
-  "JS_METHOD_OBJECT_MEMBER",
-  "JS_METHOD_CLASS_MEMBER",
-];
-
-const FACTORIES = /\.(createColumn|createFilter|createSort|createSetting)$/;
-
-// Oracle's SAFE guide: "All N/ API modules are unavailable during the `define()`
-// callback execution. Calling `runtime.getCurrentScript()`, `record.load()`, or
-// any N/ API at module scope causes deployment failure." Initialize lazily from an
-// entry point instead. N/log is exempt because log is a global. The failure claim
-// comes only from this skill. A deployed RESTlet (2026.2) shows it holds for
-// record.create and record.load (the module stops loading), while a search throws a
-// catchable SSS_USAGE_LIMIT_EXCEEDED and runtime.getCurrentScript() and
-// search.createColumn() work: docs/verification/results/module-scope-record-calls.md,
-// module-scope-search-call.md and module-scope-runtime-calls.md, C-011. Narrowing the
-// rule to the calls that fail is issue #86.
-// Calls that only build an object (`search.createColumn`, `createFilter`,
-// `createSort`, `createSetting`) are skipped, because nothing says they fail; remove
-// them from FACTORIES if that turns out to be wrong.
+// Tier 1, Oracle's SAFE guide, pitfall 129 in its SKILL.md: "All N/ API modules
+// are unavailable during the `define()` callback execution. Calling
+// `runtime.getCurrentScript()`, `record.load()`, or any N/ API at module scope
+// causes deployment failure." A verification shows that blanket claim is wrong
+// (C-011, C-019): in a deployed RESTlet (2026.2) `record.create` and `record.load`
+// at module scope stop the module loading, a search's `getRange` throws a
+// catchable SSS_USAGE_LIMIT_EXCEEDED, and `runtime.getCurrentScript()`,
+// `runtime.envType` and `search.createColumn()` work
+// (docs/verification/results/module-scope-record-calls.md,
+// module-scope-search-call.md and module-scope-runtime-calls.md). Every call that
+// failed costs governance units, and every call that worked costs none: the
+// usage-limit error says the script has no units while define() runs. So this
+// rule reports a call that Oracle's governance table (Tier 3, "SuiteScript 2.1
+// API Governance") gives a cost, as `error` in `recommended` (ADR 0013). Only
+// those three calls and a RESTlet were run; the other governed calls and script
+// types follow from the same cause but are unverified. The other N/ calls at
+// module scope are preferEntryPointInit's (the SAFE guide's lazy-initialisation
+// advice).
 export const noModuleScopeApiCalls = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    const def = parseDefine(node);
-    if (!def?.body) return;
-    const aliases = new Set(
-      pairs(def)
-        .filter((d) => d.name?.startsWith("N/") && d.name !== "N/log")
-        .map((d) => d.param?.text),
-    );
-    const visit = (n: AnyJsAstNode): void => {
-      if (FUNCTIONS.includes(n.kind)) return;
-      if (n.kind === "JS_CALL_EXPRESSION") {
-        const callee = n.children()[0];
-        const object =
-          callee?.kind === "JS_STATIC_MEMBER_EXPRESSION"
-            ? callee.children()[0]?.text
-            : undefined;
-        if (
-          object &&
-          aliases.has(object) &&
-          !FACTORIES.test(callee?.text ?? "")
-        ) {
-          registerDiagnostic(
-            n,
-            "error",
-            `${callee?.text}() runs at module scope; call it from an entry point.`,
-          );
-        }
-      }
-      for (const child of n.children()) visit(child);
-    };
-    for (const child of def.body.children()) visit(child);
+    for (const call of moduleScopeCalls(node)) {
+      if (!isGoverned(call)) continue;
+      registerDiagnostic(
+        call.node,
+        "error",
+        `${call.label} costs governance units, which a script does not have at module scope; call it from an entry point.`,
+      );
+    }
   },
 });

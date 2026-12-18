@@ -7,9 +7,9 @@
 
 # `noDynamicSuiteQL`
 
-`runSuiteQL` queries use `?` placeholders, not concatenation or template literals (calls that pass `params` are skipped).
+`runSuiteQL` queries use `?` placeholders, not concatenation or template literals (calls that pass `params`, and text spliced only from same-file `const` strings, are skipped).
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 query.runSuiteQL({ query: `SELECT id FROM customer WHERE id = ${id}` });
 ```
 
-Reported as warning: Build SuiteQL with ? placeholders and params, not string concatenation. (`r-suiteql.js`, line 4).
+Reported as error: Build SuiteQL with ? placeholders and params, not string concatenation. (`r-suiteql.js`, line 4).
 
 ## Rule source
 

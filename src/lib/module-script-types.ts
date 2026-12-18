@@ -8,7 +8,7 @@
 // there too (N/ui/serverWidget.d.ts). And Oracle's Form.addPageInitMessage page
 // (Suitelets and user event beforeLoad) and FAQ sample build the message on the
 // server. Only show() and hide() need a browser.
-// Pure logic shared by the Biome rules and the CLI.
+// Pure logic shared by the Biome rules.
 
 export type ScriptSide = "client" | "server";
 

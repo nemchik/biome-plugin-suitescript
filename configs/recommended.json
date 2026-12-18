@@ -5,6 +5,7 @@
   "linter": {
     "rules": {
       "correctness": {
+        "noUndeclaredVariables": "error",
         "noUnusedFunctionParameters": "off"
       },
       "nursery": {
@@ -13,6 +14,9 @@
       "preset": "recommended",
       "security": {
         "noGlobalEval": "error"
+      },
+      "suspicious": {
+        "noAlert": "warn"
       }
     }
   },

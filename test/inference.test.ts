@@ -6,6 +6,7 @@ import {
   inferScriptType,
   typeByName,
 } from "../src/lib/inference.ts";
+import { SCRIPT_TYPES } from "../src/lib/script-types.ts";
 
 test("generic names alone never imply a script", () => {
   assert.equal(
@@ -54,4 +55,62 @@ test("a declared type is checked against what is returned", () => {
 test("script types are matched case-insensitively", () => {
   assert.equal(typeByName("suitelet")?.name, "Suitelet");
   assert.equal(typeByName("Nope"), undefined);
+});
+
+// Spec #192: Oracle's JSDoc tags page lists 20 values, of which NetSuite rejects four
+// for 2.1 (docs/verification/results/nscripttype-value-case.md, C-033); the SDF
+// templates add two; the others stay only where a full read of their Oracle page
+// shows the value (#210).
+const VALID_SCRIPT_TYPES = [
+  // Oracle, "SuiteScript 2.1 JSDoc Tags"
+  "BundleInstallationScript",
+  "CustomGLPlugin",
+  "ClientScript",
+  "CustomTool",
+  "EventSubscriber",
+  "MapReduceScript",
+  "MassUpdateScript",
+  "PaymentGatewayPlugin",
+  "PluginTypeImpl",
+  "Portlet",
+  "Restlet",
+  "ScheduledScript",
+  "Suitelet",
+  "TaxCalculationPlugin",
+  "UserEventScript",
+  "WorkflowActionScript",
+  // Oracle's SDF templates
+  "SDFInstallationScript",
+  "CustomRecordActionScript",
+  // their own Oracle pages
+  "SpaServerScript",
+  "BankConnectivityPlugin",
+  "DatasetBuilderPlugin",
+  "WorkbookBuilderPlugin",
+];
+
+test("the valid @NScriptType values are the union of the sources, each with its source", () => {
+  assert.deepEqual(
+    SCRIPT_TYPES.map((t) => t.name).sort(),
+    [...VALID_SCRIPT_TYPES].sort(),
+  );
+  for (const type of SCRIPT_TYPES) assert.ok(type.sources.length, type.name);
+  assert.equal(typeByName("SpaClientScript"), undefined);
+  assert.equal(typeByName("EmailCapturePlugin"), undefined);
+});
+
+test("a custom record action script returns isQualified and executeAction", () => {
+  assert.deepEqual(
+    inferScriptType(["isQualified", "executeAction"])?.types.map((t) => t.name),
+    ["CustomRecordActionScript"],
+  );
+});
+
+test("a client script's 1.0 recalc points to sublistChanged", () => {
+  assert.match(
+    declaredProblems("ClientScript", ["recalc"])[0] ?? "",
+    /'recalc' is SuiteScript 1.0.*'sublistChanged'/,
+  );
+  assert.deepEqual(declaredProblems("Restlet", ["get", "recalc"]), []);
+  assert.deepEqual(inferredProblems(["recalc"]), []);
 });

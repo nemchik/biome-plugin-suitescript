@@ -7,10 +7,11 @@
 
 # `noClientLog`
 
-`log.*` is ignored in client scripts attached to a form; use `console`.
+`log.*` is ignored in client scripts attached to a form (verified); use `console`.
 
-- **Severity:** warn
-- **Presets:** all
+- **Severity:** error
+- **Presets:** none (opt-in)
+- **Opt-in:** it guesses: it cannot tell a form-level deployment, where `log.*` is ignored, from a record-level one, where it works
 
 ## Example
 
@@ -20,10 +21,12 @@ Flagged when this rule alone is enabled:
 log.debug('title', 'details');
 ```
 
-Reported as warning: log.debug() is ignored in client scripts attached to a form; use console. (`client-validate.js`, line 3).
+Reported as error: log.debug() is ignored in client scripts attached to a form; use console. (`client-validate.js`, line 3).
 
 ## Rule source
 
+- Tier 0: [ADR 0005](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0005-guessing-rules-are-in-no-preset.md)
 - Tier 3: [Oracle help: N/log](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4574548135.html)
+- Verified: [client-log-form-level](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/client-log-form-level.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noClientLog"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

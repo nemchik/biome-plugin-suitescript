@@ -1,5 +1,5 @@
 name: Bug report
-description: A rule reports wrongly, misses something it should catch, or the CLI misbehaves.
+description: A rule reports wrongly, misses something it should catch, or a config misbehaves.
 labels: [bug, needs-triage]
 body:
   - type: input
@@ -13,8 +13,8 @@ body:
   - type: input
     id: rule
     attributes:
-      label: Rule or command
-      description: The rule name (for example `noRecordInLoop`) or the CLI command.
+      label: Rule or config
+      description: The rule name (for example `noRecordInLoop`) or the config (for example `configs/recommended`).
     validations:
       required: true
   - type: dropdown
@@ -26,7 +26,7 @@ body:
         - all preset
         - minimal preset
         - enabled individually
-        - not a rule (CLI or configuration)
+        - not a rule (configuration)
     validations:
       required: true
   - type: textarea

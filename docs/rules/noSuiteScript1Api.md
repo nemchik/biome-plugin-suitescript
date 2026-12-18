@@ -7,7 +7,7 @@
 
 # `noSuiteScript1Api`
 
-No `nlapi*`/`nlobj*` or 1.0-only methods (`getFieldValue`, `getLineItemValue`, `e.getCode()`).
+No `nlapi*`/`nlobj*` or methods only 1.0 objects have (`getFieldValue`, `runSearch`, `setMandatory`, `e.getCode()`).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -25,5 +25,7 @@ Reported as error: 'nlapiLoadRecord' is SuiteScript 1.0; use the SuiteScript 2.1
 ## Rule source
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/SKILL.md)
+- Tier 1: [upgrade skill object mapping](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/object-mapping.json)
+- Verified: [suitescript-1-methods](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitescript-1-methods.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteScript1Api"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

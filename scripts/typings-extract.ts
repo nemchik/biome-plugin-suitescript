@@ -1,13 +1,14 @@
 // Reads the N/ declaration files of @hitc/netsuite-types and extracts, for every
 // loadable module, what a lint rule can check without types: the options each
-// module-level function takes, its enums and its runtime exports.
+// module-level function takes, its enums, its runtime exports, and which exports
+// and options carry a `@deprecated` tag.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSync } from "oxc-parser";
 import { MODULES } from "../src/lib/modules.ts";
 import type { Alternative, Typings } from "../src/lib/typings.ts";
-import { EXPORT_GAPS, GAPS } from "./typings-gaps.ts";
+import { ENUM_GAPS, EXPORT_GAPS, GAPS } from "./typings-gaps.ts";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const typesDir = join(root, "node_modules/@hitc/netsuite-types/N");
@@ -19,7 +20,16 @@ interface Shape {
   required: Set<string>;
   known: Set<string>;
   open: boolean;
+  /** Options tagged `@deprecated`, with the tag's text. */
+  deprecated: Map<string, string>;
 }
+
+const emptyShape = (): Shape => ({
+  deprecated: new Map(),
+  known: new Set(),
+  open: false,
+  required: new Set(),
+});
 
 interface FileInfo {
   interfaces: Map<string, Node>;
@@ -33,6 +43,54 @@ interface FileInfo {
   exportedValues: string[];
   reexports: boolean;
   reexportSpecs: { source: string; local: string; exported: string }[];
+  /** For each declared name, the `@deprecated` text of each declaration (undefined when untagged). */
+  deprecations: Map<string, (string | undefined)[]>;
+  /** The `@deprecated` text of the doc comment right before a source offset. */
+  deprecationAt: (start: number) => string | undefined;
+}
+
+/** The text of a doc comment's `@deprecated` tag, up to the next tag. */
+function deprecatedText(comment: string): string | undefined {
+  const lines = comment
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*\*?\s?/, "").trim());
+  const start = lines.findIndex((line) => line.startsWith("@deprecated"));
+  if (start < 0) return undefined;
+  const text = [lines[start]?.slice("@deprecated".length) ?? ""];
+  for (const line of lines.slice(start + 1)) {
+    if (line.startsWith("@")) break;
+    text.push(line);
+  }
+  return text.join(" ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * The `@deprecated` text of every property signature in the files read so far.
+ * Kept by node, not by offset, because an interface copied into another module by a
+ * re-export is resolved there.
+ */
+const deprecatedProperties = new WeakMap<Node, string>();
+
+/** Every TSPropertySignature under a node. */
+function* propertySignatures(node: Node): Generator<Node> {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const child of node) yield* propertySignatures(child);
+    return;
+  }
+  if (node.type === "TSPropertySignature") yield node;
+  for (const [key, value] of Object.entries(node)) {
+    if (key !== "parent") yield* propertySignatures(value);
+  }
+}
+
+/** Whether every declaration of a name is tagged `@deprecated`; its first text if so. */
+function deprecationOf(file: FileInfo, name: string): string | undefined {
+  const texts = file.deprecations.get(name);
+  if (!texts || texts.length === 0 || texts.some((t) => t === undefined)) {
+    return undefined;
+  }
+  return texts[0];
 }
 
 const keyName = (key: Node): string | undefined =>
@@ -52,12 +110,25 @@ function walk(dir: string): string[] {
 
 function readFile(path: string): FileInfo {
   const source = readFileSync(path, "utf8");
-  const { program } = parseSync(path, source, {
+  const { program, comments } = parseSync(path, source, {
     lang: "ts",
     sourceType: "module",
   });
+  const docs = comments.filter(
+    (c) => c.type === "Block" && c.value.startsWith("*"),
+  );
   const info: FileInfo = {
     aliases: new Map(),
+    deprecationAt: (start) => {
+      let doc: (typeof docs)[number] | undefined;
+      for (const c of docs) {
+        if (c.end > start) break;
+        doc = c;
+      }
+      if (!doc || source.slice(doc.end, start).trim() !== "") return undefined;
+      return deprecatedText(doc.value);
+    },
+    deprecations: new Map(),
     enums: new Map(),
     exportedNames: [],
     exportedValues: [],
@@ -68,7 +139,12 @@ function readFile(path: string): FileInfo {
     reexports: false,
     values: new Map(),
   };
-  const declare = (node: Node, exported: boolean) => {
+  const declare = (node: Node, exported: boolean, start: number) => {
+    const deprecated = (name: string) =>
+      info.deprecations.set(name, [
+        ...(info.deprecations.get(name) ?? []),
+        info.deprecationAt(start),
+      ]);
     switch (node?.type) {
       case "TSInterfaceDeclaration":
         info.interfaces.set(node.id.name, node);
@@ -84,6 +160,7 @@ function readFile(path: string): FileInfo {
         );
         info.enums.set(node.id.name, members.filter(Boolean));
         info.kinds.set(node.id.name, "value");
+        deprecated(node.id.name);
         if (exported) info.exportedValues.push(node.id.name);
         break;
       }
@@ -92,6 +169,7 @@ function readFile(path: string): FileInfo {
           if (d.id?.type !== "Identifier") continue;
           info.values.set(d.id.name, d.id.typeAnnotation?.typeAnnotation);
           info.kinds.set(d.id.name, "value");
+          deprecated(d.id.name);
           if (exported) info.exportedValues.push(d.id.name);
         }
         break;
@@ -104,6 +182,7 @@ function readFile(path: string): FileInfo {
           ]);
           info.values.set(node.id.name, node);
           info.kinds.set(node.id.name, "value");
+          deprecated(node.id.name);
           if (exported) info.exportedValues.push(node.id.name);
         }
         break;
@@ -111,17 +190,22 @@ function readFile(path: string): FileInfo {
       case "TSModuleDeclaration":
         if (node.id?.name) {
           info.kinds.set(node.id.name, "value");
+          deprecated(node.id.name);
           if (exported) info.exportedValues.push(node.id.name);
         }
         break;
       default:
     }
   };
+  for (const property of propertySignatures(program.body)) {
+    const text = info.deprecationAt(property.start);
+    if (text !== undefined) deprecatedProperties.set(property, text);
+  }
   const specifiers: { local: string; exported: string }[] = [];
   for (const item of program.body as Node[]) {
     if (item.type === "ExportNamedDeclaration") {
       if (item.declaration) {
-        declare(item.declaration, true);
+        declare(item.declaration, true, item.start);
         const name = item.declaration.id?.name;
         if (name) info.exportedNames.push(name);
       }
@@ -143,6 +227,7 @@ function readFile(path: string): FileInfo {
       declare(
         item.type === "ExportDefaultDeclaration" ? undefined : item,
         false,
+        item.start,
       );
     }
   }
@@ -154,10 +239,16 @@ function readFile(path: string): FileInfo {
     ) {
       info.exportedValues.push(s.exported);
       if (s.local !== s.exported) {
+        // Another module can re-export the alias (`export { delete } from './http'`).
+        info.kinds.set(s.exported, "value");
+        const overloads = info.functionDecls.get(s.local);
+        if (overloads) info.functionDecls.set(s.exported, overloads);
         const value = info.values.get(s.local);
         if (value) info.values.set(s.exported, value);
         const members = info.enums.get(s.local);
         if (members) info.enums.set(s.exported, members);
+        const texts = info.deprecations.get(s.local);
+        if (texts) info.deprecations.set(s.exported, texts);
       }
     }
   }
@@ -196,14 +287,13 @@ function shapesOf(
       return out;
     }
     case "TSIntersectionType": {
-      let combined: Shape[] = [
-        { known: new Set(), open: false, required: new Set() },
-      ];
+      let combined: Shape[] = [emptyShape()];
       for (const member of type.types) {
         const shapes = shapesOf(member, file, all, seen);
         if (!shapes) return undefined;
         combined = combined.flatMap((a) =>
           shapes.map((b) => ({
+            deprecated: new Map([...a.deprecated, ...b.deprecated]),
             known: new Set([...a.known, ...b.known]),
             open: a.open || b.open,
             required: new Set([...a.required, ...b.required]),
@@ -238,6 +328,9 @@ function shapesOf(
         };
         if (!collect(args[1])) return undefined;
         return inner.map((s) => ({
+          deprecated: new Map(
+            [...s.deprecated].filter(([k]) => !dropped.has(k)),
+          ),
           known: new Set([...s.known].filter((k) => !dropped.has(k))),
           open: s.open,
           required: new Set([...s.required].filter((k) => !dropped.has(k))),
@@ -270,6 +363,7 @@ function shapesOf(
           if (!parents) return undefined;
           result = result.flatMap((a) =>
             parents.map((b) => ({
+              deprecated: new Map([...b.deprecated, ...a.deprecated]),
               known: new Set([...a.known, ...b.known]),
               open: a.open || b.open,
               required: new Set([...a.required, ...b.required]),
@@ -291,7 +385,7 @@ function shapeOfMembers(
   all: Map<string, FileInfo>,
   seen: Set<string>,
 ): Shape | undefined {
-  const shape: Shape = { known: new Set(), open: false, required: new Set() };
+  const shape = emptyShape();
   for (const member of members) {
     if (member.type === "TSIndexSignature") {
       shape.open = true;
@@ -303,6 +397,8 @@ function shapeOfMembers(
       }
       shape.known.add(name);
       if (!member.optional) shape.required.add(name);
+      const deprecated = deprecatedProperties.get(member);
+      if (deprecated !== undefined) shape.deprecated.set(name, deprecated);
     }
   }
   void file;
@@ -332,15 +428,20 @@ function signaturesOf(name: string, file: FileInfo): Node[][] | undefined {
   return undefined;
 }
 
-function alternativesOf(
+/** The shapes of a call's options (its first parameter), or undefined when unknown. */
+function optionShapes(
   params: Node[],
   file: FileInfo,
   all: Map<string, FileInfo>,
-): Alternative[] | 0 {
+): Shape[] | undefined {
   const first = params[0];
-  if (first?.type !== "Identifier") return 0;
+  if (first?.type !== "Identifier") return undefined;
   const shapes = shapesOf(first.typeAnnotation, file, all);
-  if (!shapes || shapes.length === 0) return 0;
+  return shapes && shapes.length > 0 ? shapes : undefined;
+}
+
+function alternativesOf(shapes: Shape[] | undefined): Alternative[] | 0 {
+  if (!shapes) return 0;
   return shapes.map((s) => {
     const alt: Alternative = [[...s.required].sort(), [...s.known].sort()];
     if (s.open) alt.push(1);
@@ -375,6 +476,8 @@ export function extractTypings(applyGaps = true): Typings {
       }
       const members = target.enums.get(spec.local);
       if (members) file.enums.set(spec.exported, members);
+      const texts = target.deprecations.get(spec.local);
+      if (texts) file.deprecations.set(spec.exported, texts);
     }
   }
   const out: Typings = {};
@@ -382,16 +485,35 @@ export function extractTypings(applyGaps = true): Typings {
     const file = files.get(module);
     if (!file) continue;
     const functions: Record<string, Alternative[] | 0> = {};
+    const deprecatedOptions: Record<string, Record<string, string>> = {};
     for (const name of file.exportedValues) {
       if (file.enums.has(name)) continue;
       const signatures = signaturesOf(name, file);
       if (!signatures) continue;
-      const alternatives = signatures.map((params) =>
-        alternativesOf(params, file, files),
+      const shapes = signatures.map((params) =>
+        optionShapes(params, file, files),
       );
+      const alternatives = shapes.map(alternativesOf);
       functions[name] = alternatives.includes(0)
         ? 0
         : (alternatives.flat() as Alternative[]);
+      // An option is deprecated when every call shape that knows it tags it.
+      const known = shapes.flatMap((list) => list ?? []);
+      const options: Record<string, string> = {};
+      for (const option of new Set(
+        known.flatMap((s) => [...s.deprecated.keys()]),
+      )) {
+        const knowing = known.filter((s) => s.known.has(option));
+        if (knowing.every((s) => s.deprecated.has(option))) {
+          options[option] = knowing[0]?.deprecated.get(option) ?? "";
+        }
+      }
+      if (Object.keys(options).length > 0) deprecatedOptions[name] = options;
+    }
+    const deprecated: Record<string, string> = {};
+    for (const name of new Set(file.exportedValues)) {
+      const text = deprecationOf(file, name);
+      if (text !== undefined) deprecated[name] = text;
     }
     const enums: Record<string, string[]> = {};
     for (const name of file.exportedValues) {
@@ -399,6 +521,10 @@ export function extractTypings(applyGaps = true): Typings {
       if (members) enums[name] = [...members].sort();
     }
     out[module] = {
+      ...(Object.keys(deprecated).length > 0 ? { deprecated } : {}),
+      ...(Object.keys(deprecatedOptions).length > 0
+        ? { deprecatedOptions }
+        : {}),
       enums,
       ...(file.reexports
         ? {}
@@ -425,6 +551,15 @@ export function extractTypings(applyGaps = true): Typings {
         );
       }
       entry.exports = [...new Set([...exports, gap.name])].sort();
+    }
+    for (const gap of ENUM_GAPS) {
+      const enums = out[gap.module]?.enums;
+      const members =
+        enums && Object.hasOwn(enums, gap.enum) ? enums[gap.enum] : undefined;
+      if (!enums || !members) {
+        throw new Error(`${gap.module} has no enum ${gap.enum} to add to`);
+      }
+      enums[gap.enum] = [...new Set([...members, ...gap.members])].sort();
     }
   }
   return out;

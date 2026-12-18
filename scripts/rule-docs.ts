@@ -16,6 +16,7 @@ import {
   type RuleInfo,
   type Source,
   TIER_ZERO,
+  UNCONFIRMED,
   VERIFICATION,
   VERIFICATIONS,
 } from "./rule-sources.ts";
@@ -45,13 +46,13 @@ function example(name: string): string {
   if (!head) throw new Error(`${name} reports nothing on ${fixture}`);
   const line = Number(head[1]);
   const after = out.slice(head.index);
-  const message = /^\s+([!×]) (.+)$/m.exec(after);
+  const message = /^\s+([!\u00d7]) (.+)$/m.exec(after);
   const source = readFileSync(new URL(`test/fixtures/${fixture}`, root), "utf8")
     .split(/\r?\n/)
     [line - 1]?.replace(/\t/g, "  ")
     .trim();
   const lang = fixture.endsWith(".ts") ? "ts" : "js";
-  const level = message?.[1] === "×" ? "error" : "warning";
+  const level = message?.[1] === "\u00d7" ? "error" : "warning";
   return [
     `\`\`\`${lang}`,
     source ?? "",
@@ -73,6 +74,9 @@ function page(
     ...info.sources.map((s) => `- Tier ${s.tier}: ${link(s)}`),
     ...(VERIFICATIONS[name] ?? []).map(
       (v) => `- Verified: [${v}](${VERIFICATION}${v}.md)`,
+    ),
+    ...(UNCONFIRMED[name] ?? []).map(
+      (v) => `- Tested, not confirmed: [${v}](${VERIFICATION}${v}.md)`,
     ),
   ];
   const where = presets.length > 0 ? presets.join(", ") : "none (opt-in)";

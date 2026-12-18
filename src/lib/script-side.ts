@@ -1,11 +1,74 @@
-// Biome-side helpers that classify the module around a node by its inferred script type.
-import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+// Biome-side helpers that classify the module around a node by its script type:
+// the declared `@NScriptType` when there is a valid one, else the inferred type.
+import type {
+  AnyJsAstNode,
+  JsAstElement,
+  JsAstToken,
+} from "@biomejs/runtime/plugin";
 import { esExportNames } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
-import { inferScriptType } from "./inference.ts";
+import { inferScriptType, typeByName } from "./inference.ts";
 import { type ScriptSide, sideOf } from "./module-script-types.ts";
+import { unquote } from "./options.ts";
 import type { ScriptType } from "./script-types.ts";
+import { fileComments, findTag } from "./tags.ts";
+
+/** The file root above `node`, or `node` itself when it is the root. */
+export function fileRoot(node: AnyJsAstNode): AnyJsAstNode {
+  return node.ancestors().at(-1) ?? node;
+}
+
+const isToken = (element: JsAstElement | undefined): element is JsAstToken =>
+  !!element &&
+  typeof (element as { children?: unknown }).children !== "function";
+
+/** The first or last token below `element`, skipping empty nodes such as an empty directive list. */
+function edgeToken(
+  element: JsAstElement,
+  last: boolean,
+): JsAstToken | undefined {
+  if (isToken(element)) return element;
+  const children = [...element.childrenWithTokens()];
+  if (last) children.reverse();
+  for (const child of children) {
+    const token = edgeToken(child, last);
+    if (token) return token;
+  }
+  return undefined;
+}
+
+/**
+ * The file's whole source, comments included: a node's text leaves out the
+ * comments before its first token and around its last (end-of-file) token.
+ */
+function fileSource(root: AnyJsAstNode): string {
+  const first = edgeToken(root, false);
+  const last = edgeToken(root, true);
+  const text = (pieces: readonly { text: string }[] | undefined) =>
+    pieces?.map((p) => p.text).join("") ?? "";
+  return `${text(first?.leadingComments())}${root.text}${text(last?.leadingComments())}${text(last?.trailingComments())}`;
+}
+
+// Nodes have no stable identity, so the last file's answer is kept by its source:
+// the rules ask once per node, and reading the comments walks every token.
+let lastFile: { source: string; type: ScriptType | undefined } | undefined;
+
+/**
+ * The script type the file declares with a valid `@NScriptType` (matched without
+ * regard to case). Undefined when the tag is missing, empty or invalid:
+ * requireScriptType reports those, and the rules fall back to inference.
+ */
+export function declaredType(node: AnyJsAstNode): ScriptType | undefined {
+  const root = fileRoot(node);
+  const source = fileSource(root);
+  if (!/@NScriptType/i.test(source)) return undefined;
+  if (lastFile?.source !== source) {
+    const value = findTag(fileComments(root), "NScriptType")?.value;
+    lastFile = { source, type: value ? typeByName(value) : undefined };
+  }
+  return lastFile.type;
+}
 
 /**
  * Script types the module containing `node` (a define() call or an ES module)
@@ -13,25 +76,49 @@ import type { ScriptType } from "./script-types.ts";
  * and for entry points that cannot be analysed.
  */
 export function inferredTypes(node: AnyJsAstNode): ScriptType[] | undefined {
+  const names = returnedNames(node);
+  return (names && inferScriptType(names))?.types;
+}
+
+/**
+ * Names the module containing `node` returns (a define() callback) or exports
+ * (an ES module). Undefined when there is no module or the names cannot be
+ * determined statically.
+ */
+export function returnedNames(node: AnyJsAstNode): string[] | undefined {
   for (const candidate of [node, ...node.ancestors()]) {
-    let names: string[] | undefined;
     if (candidate.kind === "JS_CALL_EXPRESSION") {
       const def = parseDefine(candidate);
       if (!def) continue;
-      names = amdReturnedNames(def);
-    } else if (candidate.kind === "JS_MODULE") {
-      names = esExportNames(candidate);
-    } else {
-      continue;
+      return amdReturnedNames(def);
     }
-    return (names && inferScriptType(names))?.types;
+    if (candidate.kind === "JS_MODULE") return esExportNames(candidate);
   }
   return undefined;
 }
 
+/**
+ * Whether a function named like an entry point may be one: false only when the
+ * module's returned names are known and leave `name` out (a template's unused
+ * stub, a commented-out entry in the returned object).
+ */
+export function mayBeEntryPoint(node: AnyJsAstNode, name: string): boolean {
+  const names = returnedNames(node);
+  return !names || names.includes(name);
+}
+
+/**
+ * The script types the file around `node` could be: the declared type when there
+ * is one, else `inferredTypes`. Undefined when neither says.
+ */
+export function scriptTypes(node: AnyJsAstNode): ScriptType[] | undefined {
+  const declared = declaredType(node);
+  return declared ? [declared] : inferredTypes(node);
+}
+
 /** Whether that module is a client or server script. Undefined when unknown or mixed. */
 export function scriptSide(node: AnyJsAstNode): ScriptSide | undefined {
-  const types = inferredTypes(node);
+  const types = scriptTypes(node);
   return types && sideOf(types);
 }
 
@@ -41,8 +128,6 @@ const FUNCTION_KINDS = [
   "JS_ARROW_FUNCTION_EXPRESSION",
   "JS_METHOD_OBJECT_MEMBER",
 ];
-
-const unquote = (text: string): string => text.replace(/^['"]|['"]$/g, "");
 
 /** The name a function is bound to: its declaration, variable, object key or `o.name =` target. */
 export function functionName(fn: AnyJsAstNode): string | undefined {

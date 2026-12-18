@@ -9,7 +9,7 @@
 
 No string literal passed as a password to `auth.changePassword`/`changeEmail`.
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, all
 
 ## Example
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 auth.changePassword({ currentPassword: 'a', newPassword: 'b' });
 ```
 
-Reported as warning: Do not hard-code the currentPassword in a script. (`r-server.js`, line 47).
+Reported as error: Do not hard-code the currentPassword in a script. (`r-server.js`, line 47).
 
 ## Rule source
 

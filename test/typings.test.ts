@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { extractTypings } from "../scripts/typings-extract.ts";
-import { EXPORT_GAPS, GAPS } from "../scripts/typings-gaps.ts";
+import { ENUM_GAPS, EXPORT_GAPS, GAPS } from "../scripts/typings-gaps.ts";
 import { TYPINGS } from "../src/lib/typings-data.ts";
 
 test("the generated typings data matches the installed type definitions (run npm run sync-typings)", () => {
@@ -21,6 +21,15 @@ test("the generated data describes the functions the rules depend on", () => {
     TYPINGS["N/file"]?.functions.load,
     0,
     "a function that also takes a plain id has no options shape",
+  );
+});
+
+test("a member re-exported under a name its source module aliases is listed (https.delete)", () => {
+  const https = extractTypings(false)["N/https"];
+  assert.ok(https?.exports?.includes("delete"));
+  assert.deepEqual(
+    https?.functions.delete,
+    TYPINGS["N/http"]?.functions.delete,
   );
 });
 
@@ -50,6 +59,25 @@ test("each known member gap is still a gap (remove it from scripts/typings-gaps.
       `${gap.module} now exports ${gap.name}; remove the gap`,
     );
   }
+});
+
+test("each known enum-member gap is still a gap (remove it from scripts/typings-gaps.ts once fixed)", () => {
+  const raw = extractTypings(false);
+  for (const gap of ENUM_GAPS) {
+    const members = raw[gap.module]?.enums[gap.enum];
+    assert.ok(Array.isArray(members), `${gap.module} ${gap.enum} exists`);
+    for (const member of gap.members) {
+      assert.ok(
+        !members.includes(member),
+        `${gap.enum} now lists ${member}; remove the gap`,
+      );
+    }
+  }
+});
+
+test("an enum-member gap adds the member to the module's enum", () => {
+  assert.ok(extractTypings(true)["N/crypto"]?.enums.HashAlg?.includes("MD5"));
+  assert.ok(!extractTypings(false)["N/crypto"]?.enums.HashAlg?.includes("MD5"));
 });
 
 test("a member gap adds the member to the module's exports", () => {

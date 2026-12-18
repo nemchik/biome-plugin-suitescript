@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { isConstString } from "../lib/bindings.ts";
 import { optionsObject, propertyValue } from "../lib/options.ts";
 import { isStaticString } from "../lib/suitescript.ts";
 
@@ -10,10 +11,13 @@ const SUITEQL = /(^|\.)runSuiteQL(Paged)?(\.promise)?$/;
 // is not flagged because its contents are unknown. A call that passes `params`
 // is skipped: the OWASP skill's own examples build `IN (${placeholders})` and an
 // allowlisted `ORDER BY ${column}` into the text and bind the values through
-// `params`.
+// `params`. A query spliced together only from same-file `const` strings (a table
+// name, which cannot be a `?` parameter) is fixed in the source, so it is skipped.
+// ADR 0013: `error`, at the OWASP skill's level for string-built SuiteQL (OSCP-001,
+// Critical).
 export const noDynamicSuiteQL = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
+  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  run(node, { model }) {
     if (!SUITEQL.test(node.callee?.text ?? "")) return;
     const options = optionsObject(node);
     if (options && propertyValue(options, "params")) return;
@@ -23,11 +27,12 @@ export const noDynamicSuiteQL = defineRule({
     if (
       sql &&
       !isStaticString(sql) &&
+      !isConstString(sql, model) &&
       sql.kind !== "JS_IDENTIFIER_EXPRESSION"
     ) {
       registerDiagnostic(
         sql,
-        "warning",
+        "error",
         "Build SuiteQL with ? placeholders and params, not string concatenation.",
       );
     }

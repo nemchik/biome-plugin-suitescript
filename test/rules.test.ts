@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALL, count, lint } from "./helpers.ts";
+import { ALL, count, lint, rule } from "./helpers.ts";
 
 const WITH_LOG_MODULE = [...ALL, "biome-plugin-suitescript/noLogModule"];
 
@@ -37,13 +37,11 @@ test("rules drawn from Oracle's agent skills report what they should", () => {
   const out = lint(ALL, "skills-bad.js");
   for (const msg of [
     "'email' is used but N/email is not loaded",
-    "'log' shadows the global log",
+    "'log' hides the global log",
     "Build SuiteQL with \\? placeholders",
     "'nlapiGetContext' is SuiteScript 1.0",
-    "record.load\\(\\) runs at module scope",
+    "record.load\\(\\) costs governance units",
     "record.load\\(\\) inside a loop",
-    "Avoid generator functions",
-    "Avoid Symbol.iterator",
   ]) {
     assert.match(out, new RegExp(msg), msg);
   }
@@ -85,6 +83,23 @@ test("modules are checked against the inferred script side", () => {
   assert.match(server, /N\/currentRecord is only available in client scripts/);
   assert.match(server, /N\/ui\/dialog is only available in client scripts/);
   assert.doesNotMatch(server, /N\/record is only/);
+});
+
+test("a declared @NScriptType decides the modules and entry points (moved from the CLI test)", () => {
+  const side = lint(rule("noWrongScriptTypeModules"), "tags-side.js");
+  assert.match(side, /N\/file is only available in server scripts/);
+  assert.doesNotMatch(side, /N\/currentRecord is only/);
+  const tool = lint(rule("noWrongScriptTypeModules"), "tags-tool.js");
+  assert.match(tool, /N\/https is not supported in custom tool scripts/);
+  assert.doesNotMatch(tool, /N\/record is not supported/);
+  assert.match(
+    lint(rule("entryPoints"), "tags-bad.js"),
+    /@NScriptType UserEventScript does not support returned entry point execute/,
+  );
+  assert.match(
+    lint(rule("entryPoints"), "declared-mr-missing.js"),
+    /MapReduceScript requires entry point getInputData/,
+  );
 });
 
 test("browser globals are flagged in server scripts only when unbound", () => {
@@ -132,11 +147,25 @@ test("rules from the script type and module pages report what they should", () =
   const client = lint(ALL, "client-validate.js");
   assert.match(client, /'saveRecord' must return true or false/);
   assert.doesNotMatch(client, /'validateField' must return/);
-  assert.match(client, /log\.debug\(\) is ignored in client scripts/);
+  assert.doesNotMatch(client, /is ignored in client scripts/, "no preset");
+  assert.match(
+    lint(rule("noClientLog"), "client-validate.js"),
+    /log\.debug\(\) is ignored in client scripts/,
+  );
   assert.match(
     lint(ALL, "bundle.js"),
     /Custom modules are not supported in bundle installation scripts/,
   );
+});
+
+test("an async saveRecord or validate entry point is reported", () => {
+  // docs/verification/results/client-validate-async.md: a promise from any of them
+  // is not awaited and counts as true, as with saveRecord.
+  const out = lint(rule("requireClientValidateReturn"), "client-async-save.js");
+  assert.match(out, /'saveRecord' cannot be async/);
+  assert.match(out, /'validateField' cannot be async/);
+  assert.match(out, /'validateLine' cannot be async/);
+  assert.equal(count(out), 3);
 });
 
 test("script type is inferred and required entry points are checked", () => {
@@ -155,8 +184,10 @@ test("libraries are never flagged", () => {
   assert.equal(count(lint(ALL, "lib.ts")), 0);
 });
 
-test("N/types is a valid module", () => {
-  assert.doesNotMatch(lint(ALL, "types-module.js"), /Invalid NetSuite module/);
+test("N/types is a known module that NetSuite cannot load", () => {
+  const out = lint(ALL, "types-module.js");
+  assert.doesNotMatch(out, /Invalid NetSuite module/);
+  assert.match(out, /N\/types exists only in the type definitions/);
 });
 
 test("minimal preset is quiet on good.js", () => {

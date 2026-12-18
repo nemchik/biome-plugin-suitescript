@@ -1,27 +1,128 @@
+import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { descendants } from "../lib/script-side.ts";
+import { isCaughtValue } from "../lib/bindings.ts";
+import { callArguments } from "../lib/options.ts";
+import { declaredType, functionName, isFunction } from "../lib/script-side.ts";
+
+const WRITE = /response\.(write|writeLine)$/i;
+
+/** Whether `node` is inside the arguments of a `response.write`/`writeLine` call. */
+const isWritten = (node: AnyJsAstNode) =>
+  node
+    .ancestors()
+    .some(
+      (a) =>
+        a.kind === "JS_CALL_EXPRESSION" && WRITE.test(a.callee?.text ?? ""),
+    );
+
+/**
+ * Whether `node` is returned from a RESTlet entry point: inside a `return` (or a
+ * concise arrow body) of a function named after one of `entryPoints` (`get`, `post`,
+ * `put`, `delete`), not of a function nested in it.
+ */
+function isReturnedFrom(node: AnyJsAstNode, entryPoints: string[]): boolean {
+  let returned = false;
+  for (const ancestor of node.ancestors()) {
+    if (ancestor.kind === "JS_RETURN_STATEMENT") returned = true;
+    if (!isFunction(ancestor)) continue;
+    const concise =
+      ancestor.kind === "JS_ARROW_FUNCTION_EXPRESSION" &&
+      ancestor.children().at(-1)?.kind !== "JS_FUNCTION_BODY";
+    const name = functionName(ancestor);
+    return (returned || concise) && !!name && entryPoints.includes(name);
+  }
+  return false;
+}
+
+/** Whether `node` is `JSON.stringify(e)` of a caught value `e`. */
+function isSerialisedError(node: AnyJsAstNode): boolean {
+  if (node.kind !== "JS_CALL_EXPRESSION") return false;
+  if (node.callee?.text !== "JSON.stringify") return false;
+  const first = callArguments(node)[0];
+  return (
+    first?.kind === "JS_IDENTIFIER_EXPRESSION" &&
+    isCaughtValue(node, first.text.trim())
+  );
+}
+
+/** Whether `node` is the identifier of a caught value. */
+const isCaughtIdentifier = (node: AnyJsAstNode | undefined) =>
+  node?.kind === "JS_IDENTIFIER_EXPRESSION" &&
+  isCaughtValue(node, node.text.trim());
+
+/**
+ * Whether `node` turns a caught value `e` into a string: `String(e)`, a template
+ * element `${e}`, or a `+` with `e` on either side.
+ */
+function isStringifiedError(node: AnyJsAstNode): boolean {
+  if (node.kind === "JS_CALL_EXPRESSION") {
+    return (
+      node.callee?.text === "String" &&
+      isCaughtIdentifier(callArguments(node)[0])
+    );
+  }
+  if (node.kind === "JS_TEMPLATE_ELEMENT") {
+    return node.children().some(isCaughtIdentifier);
+  }
+  if (node.kind === "JS_BINARY_EXPRESSION" && node.operatorToken === "+") {
+    return isCaughtIdentifier(node.left) || isCaughtIdentifier(node.right);
+  }
+  return false;
+}
 
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.
 // Oracle's OWASP skill: "Returning stack traces, internal IDs, script file paths,
 // or record structure details in error responses gives attackers a map of the
-// system." LOW CONFIDENCE, so no preset includes it: only a `.stack` read inside
-// the arguments of `response.write`/`writeLine` is detected, not one returned from
-// a RESTlet.
+// system." Reported only in a file that declares `@NScriptType Suitelet` or `Restlet`:
+// a `.stack` read inside the arguments of `response.write`/`writeLine`, or, in a
+// RESTlet, returned from an entry point (`get`, `post`, `put`, `delete`, matched by
+// name) (#40). An untagged file gets nothing: inferring its type, or reading
+// `response` by name in an unknown script, is a guess (ADR 0005). With the declared
+// type the rule no longer guesses, so it is in `recommended`.
+// A serialised error counts too: `JSON.stringify(e)` of a caught value, written or
+// returned the same way. A SuiteScriptError serialises with its `stack` (an array,
+// also inside `cause` for a platform error), while a native Error serialises to `{}`
+// (docs/verification/results/error-serialisation.md); a catch can see either, and
+// NetSuite's own calls throw SuiteScriptErrors. A caught error turned into a string
+// (`String(e)`, `${e}`, `"..." + e`) and written counts as well: a SuiteScriptError's
+// string form is the same JSON, stack included
+// (docs/verification/results/suitelet-write-error.md). A bare error passed to `write`
+// (as `options` or as `output`) is not reported: `write` throws WRONG_PARAMETER_TYPE,
+// so nothing reaches the client (same page). The string forms are reported only when
+// written, not when returned from a RESTlet (unverified there).
+// Logging `e.stack` is allowed (C-024, not testable), so a logged stack is not reported.
+// ADR 0013: `warn`, at the OWASP skill's level for verbose errors (OSCP-021,
+// Medium). Its quick reference rates stack traces High (P32); `SKILL.md` outranks it:
+// docs/verification/contradictions.md, C-035 (not testable).
 export const noStackInResponse = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
+  query: ast(
+    "JS_STATIC_MEMBER_EXPRESSION",
+    "JS_CALL_EXPRESSION",
+    "JS_TEMPLATE_ELEMENT",
+    "JS_BINARY_EXPRESSION",
+  ),
   run(node) {
-    if (!/response\.(write|writeLine)$/i.test(node.callee?.text ?? "")) return;
-    for (const child of descendants(node)) {
-      if (
-        child.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
-        child.children()[1]?.text === "stack"
-      ) {
-        registerDiagnostic(
-          child,
-          "warning",
-          "Do not send a stack trace to the client.",
-        );
-      }
-    }
+    const serialised = isSerialisedError(node);
+    const stringified = !serialised && isStringifiedError(node);
+    const stack =
+      node.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
+      node.children()[1]?.text === "stack";
+    if (!serialised && !stringified && !stack) return;
+    const type = declaredType(node);
+    if (type?.name !== "Suitelet" && type?.name !== "Restlet") return;
+    const restletReturn =
+      !stringified &&
+      type.name === "Restlet" &&
+      isReturnedFrom(node, type.entryPoints);
+    if (!isWritten(node) && !restletReturn) return;
+    registerDiagnostic(
+      node,
+      "warning",
+      serialised
+        ? "A serialised NetSuite error carries its stack trace: send only the message (e.message)."
+        : stringified
+          ? "A NetSuite error turned into a string is its JSON, stack included: send only the message (e.message)."
+          : "Do not send a stack trace to the client.",
+    );
   },
 });

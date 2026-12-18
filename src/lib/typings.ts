@@ -9,6 +9,10 @@ export interface ModuleTypings {
   enums: Record<string, string[]>;
   /** Runtime exports, or undefined when the module re-exports everything (so it cannot be listed). */
   exports?: string[];
+  /** Runtime exports the type definitions tag `@deprecated`, with the tag's text. */
+  deprecated?: Record<string, string>;
+  /** Function name to the options its type tags `@deprecated`, with the tag's text. */
+  deprecatedOptions?: Record<string, Record<string, string>>;
 }
 
 export type Typings = Record<string, ModuleTypings>;

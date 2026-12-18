@@ -1,9 +1,8 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { unquote } from "../lib/options.ts";
 
 const SECRET_NAMES =
   /^(password|passwd|pwd|secret|api_?key|client_?secret|token_?secret|consumer_?secret)$/i;
-
-const unquote = (text: string): string => text.replace(/^['"]|['"]$/g, "");
 
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.
 // Oracle: "Don't hard-code any passwords in scripts." The OWASP skill agrees, but

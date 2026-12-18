@@ -1,3 +1,7 @@
+/**
+ * @NApiVersion 2.1
+ * @NScriptType ScheduledScript
+ */
 define(['N/log', 'N/record', 'N/query', 'N/util'], (log, record, query, util) => {
 	let cached = null;
 	const run = (id) => {

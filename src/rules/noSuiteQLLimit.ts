@@ -1,0 +1,29 @@
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { SUITEQL, staticSuiteql } from "../lib/suiteql.ts";
+
+// Tier 1, Oracle's SAFE guide. references/appendices/appendix-perf-queries.md,
+// "SuiteQL Syntax Reminders": "Row limiting: Use `FETCH FIRST N ROWS ONLY` or `WHERE
+// ROWNUM <= N` (not `LIMIT`)."
+// Verified (docs/verification/results/suiteql-syntax.md): `LIMIT 2` throws
+// `SSS_SEARCH_ERROR_OCCURRED` ("Failed to parse SQL ... syntax error"), while `TOP`,
+// `FETCH FIRST`, `OFFSET ... FETCH NEXT` and `ROWNUM` run. The query cannot run, so the
+// rule is `error`, in `recommended` (ADR 0013). The same probe showed `WITH` and
+// mixed-case `AS` aliases run, so neither has a rule (spec #192, user story 82).
+// Only a query built from literals is seen, inline or in a same-file `const` (#42):
+// that misses queries but never guesses. `LIMIT` inside a quoted SQL string is ignored.
+export const noSuiteQLLimit = defineRule({
+  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  run(node, { model }) {
+    if (!SUITEQL.test(node.callee?.text ?? "")) return;
+    const sql = staticSuiteql(node, model);
+    if (!sql) return;
+    const unquoted = sql.slice(1, -1).replace(/'(?:[^']|'')*'/g, "''");
+    if (/\bLIMIT\s+(\d|\?)/i.test(unquoted)) {
+      registerDiagnostic(
+        node,
+        "error",
+        "SuiteQL has no LIMIT, so this query fails to parse: use FETCH FIRST n ROWS ONLY or ROWNUM <= n.",
+      );
+    }
+  },
+});

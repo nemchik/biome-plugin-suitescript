@@ -25,6 +25,8 @@ Biome (`biome.json`):
 
 `configs/recommended` enables the recommended plugin rules, Biome's own recommended rules and the native Biome rules that Oracle's sources ask for, and it declares the SuiteScript globals (`define`, `require`, `log`, `util`). `configs/minimal` and `configs/all` are the smaller and larger presets. See the README for what each enables. Install with `npm i -D @biomejs/biome biome-plugin-suitescript`.
 
+To turn the rules on gradually in a large existing project, one folder, file or feature at a time, see [Adopting the plugin in an existing SDF project](adopting-in-an-existing-project.md).
+
 ## Rule mapping
 
 Every ESLint rule that a rule here was ported from. Rules here are broader than the ESLint rules they came from in places; each page names its sources.
@@ -39,11 +41,14 @@ Every ESLint rule that a rule here was ported from. Rules here are broader than 
 | eslint-plugin-amd | `no-invalid-define` | [`noInvalidDefine`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noInvalidDefine.md) |
 | eslint-plugin-amd | `no-module-extensions` | [`noModuleExtensions`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noModuleExtensions.md) |
 | eslint-plugin-amd | `no-name` | [`noAmdName`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noAmdName.md) |
+| eslint-plugin-suitescript (acdvs) | `api-version` | [`noOldApiVersion`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noOldApiVersion.md), [`requireApiVersion`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/requireApiVersion.md) |
 | eslint-plugin-suitescript (acdvs) | `entry-points` | [`entryPoints`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/entryPoints.md) |
 | eslint-plugin-suitescript (acdvs) | `log-args` | [`logRequireDetails`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/logRequireDetails.md), [`logRequireTitle`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/logRequireTitle.md) |
 | eslint-plugin-suitescript (acdvs) | `module-vars` | [`moduleVars`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/moduleVars.md) |
 | eslint-plugin-suitescript (acdvs) | `no-invalid-modules` | [`noInvalidModules`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noInvalidModules.md) |
 | eslint-plugin-suitescript (acdvs) | `no-log-module` | [`noLogModule`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noLogModule.md) |
+| eslint-plugin-suitescript (acdvs) | `script-type` | [`requireScriptType`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/requireScriptType.md) |
+| eslint-plugin-suitescript (btonasse) | `api-version` | [`noOldApiVersion`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noOldApiVersion.md), [`requireApiVersion`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/requireApiVersion.md) |
 | eslint-plugin-suitescript (btonasse) | `entry-points` | [`entryPoints`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/entryPoints.md) |
 | eslint-plugin-suitescript (btonasse) | `log-args` | [`logRequireDetails`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/logRequireDetails.md), [`logRequireTitle`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/logRequireTitle.md) |
 | eslint-plugin-suitescript (btonasse) | `module-vars` | [`moduleVars`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/moduleVars.md) |
@@ -52,6 +57,7 @@ Every ESLint rule that a rule here was ported from. Rules here are broader than 
 | eslint-plugin-suitescript (btonasse) | `no-invalid-modules` | [`noInvalidModules`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noInvalidModules.md) |
 | eslint-plugin-suitescript (btonasse) | `no-log-module` | [`noLogModule`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noLogModule.md) |
 | eslint-plugin-suitescript (btonasse) | `no-module-extensions` | [`noModuleExtensions`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noModuleExtensions.md) |
+| eslint-plugin-suitescript (btonasse) | `script-type` | [`requireScriptType`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/requireScriptType.md) |
 
 <!-- END GENERATED TABLE -->
 
@@ -61,15 +67,13 @@ The table above is generated from `scripts/rule-sources.ts` by `npm run docs`; c
 
 | ESLint rule                                              | What replaces it                                                                                                                                                                                                                                                                    |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `eslint-plugin-suitescript` `api-version` (both plugins) | The tag checker, `npx biome-plugin-suitescript check`. Biome plugins cannot read comments, so `@NApiVersion` is checked by a small CLI that must run beside `biome check` ([ADR 0001](adr/0001-infer-script-type-and-check-tags-in-cli.md)). It reports any value other than `2.1`. |
-| `eslint-plugin-suitescript` `script-type` (both plugins) | The same tag checker, which validates `@NScriptType`. The Biome rules infer the script type from the entry points a module returns instead of reading the tag.                                                                                                                      |
 | `eslint-plugin-amd` `define-indicator`, `sorted-deps`    | Not ported. Both are generic JavaScript style rules, and a generic rule is added only with a SuiteScript-specific justification (see [docs/rule-priority.md](rule-priority.md)).                                                                                                    |
 
 ## What changed
 
 - **Options became separate rules.** Biome plugins take no runtime options ([ADR 0002](adr/0002-options-are-separate-rules.md)). The `log-args` options `requireTitle` and `requireDetails` are the rules `logRequireTitle` and `logRequireDetails`, enabled independently.
-- **Custom module identifiers.** The `module-vars` option that adds your own identifiers is replaced by a generated rule: `npx biome-plugin-suitescript generate module-vars --set N/record=nRecord --out plugins/module-vars.js`, used instead of `moduleVars`. The README explains it.
-- **The tag checker needs its own run.** It reads the files listed in `biome-plugin-suitescript.json` (or glob arguments) and refuses to run without a list ([ADR 0003](adr/0003-cli-checks-only-explicitly-listed-script-sources.md)). Add it to the same CI step or npm script as `biome check`.
-- **Severities and presets are set per rule.** Rules that fail at runtime or on upload are errors and are in `recommended`; conventions are warnings; rules that guess are in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)). Turn individual rules off or change their severity in `biome.json` the usual Biome way.
+- **Custom module identifiers are not supported.** The `module-vars` option that adds your own identifiers has no replacement: `moduleVars` checks one fixed identifier per `N/` module, and no rule is generated per project ([ADR 0013](adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)). Leave `moduleVars` off if your identifiers differ.
+- **Tags are checked by rules, in `biome check`.** `api-version` is split into `requireApiVersion` (a script with a missing, empty or invalid `@NApiVersion`, an `error`) and `noOldApiVersion` (1.0, 2.0 or 2.x, a `warn` pointing to Oracle's upgrade skill); `script-type` is `requireScriptType`. Rules that depend on the script type use the declared `@NScriptType`, and infer it from the returned entry points only when there is none ([ADR 0014](adr/0014-tag-checks-are-rules-and-the-cli-is-retired.md)). To check only your script sources, scope the plugin with Biome's `includes`.
+- **Severities and presets are fixed per rule.** A rule is an `error` when the code breaks and a `warn` when it works but should not be done ([ADR 0013](adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)); rules that guess are in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)). Unlike ESLint, Biome does not let you change a plugin rule's severity or drop one rule from a preset. To enforce only some rules, skip the presets and list them one by one, as the [README](../README.md#choosing-what-to-enforce) shows.
 - **`N/log` and `N/util` are globals, each with two opposite styles.** `noLogModule` and `requireLogModule` (and `noUtilModule` and `requireUtilModule`) are separate rules because Oracle's sources disagree ([ADR 0006](adr/0006-suitescript-globals-have-two-opposite-loading-styles.md)). Enable the one that matches your code.
 - **More rules.** Most rules here have no ESLint ancestor. They come from Oracle's agent skills, the type definitions and Oracle's documentation; see the [rules table](../README.md#rules).

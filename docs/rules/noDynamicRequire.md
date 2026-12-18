@@ -9,7 +9,7 @@
 
 `require()` takes string literal module names, not expressions.
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, all
 
 ## Example
@@ -20,11 +20,11 @@ Flagged when this rule alone is enabled:
 require(['N/' + id], () => {});
 ```
 
-Reported as warning: Pass require() a string literal module name, not an expression. (`dynamic-require.js`, line 4).
+Reported as error: Pass require() a string literal module name, not an expression. (`dynamic-require.js`, line 4).
 
 ## Rule source
 
-- Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
+- Tier 1: [OWASP skill: quick reference](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/quick-reference.md)
 - Tier 4: [amd `no-dynamic-require`](https://github.com/acdvs/eslint-plugin-amd/blob/main/lib/rules/no-dynamic-require.ts)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noDynamicRequire"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
