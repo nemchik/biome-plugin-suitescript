@@ -1,16 +1,46 @@
 /**
  * Which `N/` modules' functions carry a `.promise` member in a 2.1 server
- * script? `noServerPromiseUnsupported` reports `<module>.<function>.promise()`
- * for every module outside its supported list, and the type definitions declare
- * `.promise` members on only a few of them (C-043). This loads every module the
- * type definitions and the suitescript-verify package know (apart from
- * `N/types` and the plug-in and script type interfaces, which are not run-time
- * modules) and lists, for each, the functions that carry a `.promise` function,
- * so a promise member the type definitions miss is found. It calls nothing.
+ * script? `noServerPromiseUnsupported` reports `<module>.<function>.promise(...)`
+ * in a server script only where the server has no such member: its list
+ * (`src/lib/server-promise-members.ts`) is this probe's expected output, so a
+ * member this probe misses is a false report.
+ *
+ * This loads every module the type definitions and the suitescript-verify
+ * package know (apart from `N/types` and the plug-in and script type
+ * interfaces, which are not run-time modules) and, for each, lists every
+ * property name with `Object.getOwnPropertyNames`, walked up the prototype
+ * chain to `Object.prototype` or `Function.prototype`, so a member that is not
+ * enumerable or is inherited is seen. For every function it reads whether
+ * `.promise` is a function. It reports per module:
+ *
+ * - `withPromise`: the functions whose `.promise` is a function, and `none`,
+ *   the modules where no function has one (the shape the rule's list is
+ *   copied from);
+ * - `without`: the functions with no `.promise` function;
+ * - `nonFunctions`: the other property names (enums, constants);
+ * - `notEnumerable`: the names the walk found that `Object.keys` misses;
+ * - `readErrors`: any property whose read threw.
+ *
+ * Separately, `typings` checks every `<module>.<function>.promise` that the
+ * installed type definitions (`@hitc/netsuite-types` 2026.2.11) declare on a
+ * module-level function, listed in `TYPINGS` below from the `.d.ts` files
+ * (an interface, type literal or namespace member named `promise` on an
+ * exported value, re-exports followed; 60 entries). Each is read directly
+ * (`typeof mod[fn]`, then `typeof mod[fn].promise`), whatever enumeration
+ * shows, and reported as `function`, `undefined` (another `typeof` as itself),
+ * `no such function`, or `module not loaded`.
+ *
+ * It reads only a module's own functions (`record.load`), not methods of the
+ * objects they return (`Record.save`); the rule reports only the module-level
+ * form. It calls nothing.
  *
  * Each module is loaded with its own `require` inside `run()`, never as a
  * `define` dependency, so a module the account lacks or a client-only module
  * is reported rather than stopping the host from loading.
+ *
+ * The check is the same code in server-promise-members-suitelet (a Suitelet)
+ * and in the Scheduled script hand check of #192 batch 7; keep the copies
+ * identical between the `check start` and `check end` comments.
  *
  * A writing probe only because several of these modules are classified as
  * writing (package guide, Modules); it reads property names only.
@@ -21,9 +51,80 @@
  * @rule noServerPromiseUnsupported
  * @contradiction C-043
  */
-define([], () => ({
-  run() {
-    const result = { failed: {}, none: [], withPromise: {} };
+define([], () => {
+  // check start
+  const TYPINGS = {
+    "N/action": ["execute", "find", "get"],
+    "N/currentRecord": ["get"],
+    "N/dataset": ["describe", "load"],
+    "N/documentCapture": [
+      "documentToStructure",
+      "documentToText",
+      "getRemainingConcurrency",
+      "getRemainingFreeUsage",
+    ],
+    "N/email": ["send", "sendBulk", "sendCampaignEvent"],
+    "N/http": ["delete", "get", "post", "put", "request"],
+    "N/https": [
+      "createSecretKey",
+      "createSecureString",
+      "delete",
+      "get",
+      "post",
+      "put",
+      "request",
+      "requestRestlet",
+      "requestSuitelet",
+    ],
+    "N/llm": [
+      "chat",
+      "chatStreamed",
+      "embed",
+      "evaluatePrompt",
+      "evaluatePromptStreamed",
+      "executePrompt",
+      "executePromptStreamed",
+      "generateText",
+      "generateTextStreamed",
+      "getRemainingFreeEmbedUsage",
+      "getRemainingFreeUsage",
+      "getRemainingUsage",
+      "reRank",
+    ],
+    "N/machineTranslation": ["translate"],
+    "N/query": ["delete", "load", "runSuiteQL", "runSuiteQLPaged"],
+    "N/record": [
+      "attach",
+      "copy",
+      "create",
+      "delete",
+      "detach",
+      "load",
+      "submitFields",
+      "transform",
+    ],
+    "N/search": [
+      "create",
+      "delete",
+      "duplicates",
+      "global",
+      "load",
+      "lookupFields",
+    ],
+    "N/transaction": ["void"],
+  };
+
+  const check = () => {
+    const result = {
+      failed: {},
+      none: [],
+      nonFunctions: {},
+      notEnumerable: {},
+      readErrors: {},
+      typings: {},
+      without: {},
+      withPromise: {},
+    };
     try {
       result.engine = {
         graal: typeof Graal,
@@ -39,6 +140,21 @@ define([], () => ({
     } catch (e) {
       result.engine = `THROWS: ${e.name}: ${e.message}`;
     }
+    const loaded = {};
+    const namesOf = (obj) => {
+      const names = new Set();
+      let level = obj;
+      while (
+        level !== null &&
+        level !== undefined &&
+        level !== Object.prototype &&
+        level !== Function.prototype
+      ) {
+        for (const name of Object.getOwnPropertyNames(level)) names.add(name);
+        level = Object.getPrototypeOf(level);
+      }
+      return [...names].sort();
+    };
     const scan = (name, requireIt) => {
       let module;
       let outcome = "neither callback ran before require returned";
@@ -59,12 +175,32 @@ define([], () => ({
         result.failed[name] = outcome;
         return;
       }
+      loaded[name] = module;
       try {
-        const keys = Object.keys(module ?? {})
-          .filter((key) => typeof module[key]?.promise === "function")
-          .sort();
-        if (keys.length) result.withPromise[name] = keys;
+        const names = namesOf(module);
+        const keys = new Set(Object.keys(module ?? {}));
+        const withPromise = [];
+        const without = [];
+        const nonFunctions = [];
+        const readErrors = {};
+        for (const key of names) {
+          try {
+            const value = module[key];
+            if (typeof value !== "function") nonFunctions.push(key);
+            else if (typeof value.promise === "function") withPromise.push(key);
+            else without.push(key);
+          } catch (e) {
+            readErrors[key] = `THROWS: ${e.name}: ${e.message}`;
+          }
+        }
+        const hidden = names.filter((key) => !keys.has(key));
+        if (withPromise.length) result.withPromise[name] = withPromise;
         else result.none.push(name);
+        if (without.length) result.without[name] = without;
+        if (nonFunctions.length) result.nonFunctions[name] = nonFunctions;
+        if (hidden.length) result.notEnumerable[name] = hidden;
+        if (Object.keys(readErrors).length)
+          result.readErrors[name] = readErrors;
       } catch (e) {
         result.failed[name] = `THROWS while listing: ${e.name}: ${e.message}`;
       }
@@ -165,6 +301,28 @@ define([], () => ({
     scan("N/workbook", (ok, fail) => require(["N/workbook"], ok, fail));
     scan("N/workflow", (ok, fail) => require(["N/workflow"], ok, fail));
     scan("N/xml", (ok, fail) => require(["N/xml"], ok, fail));
+
+    for (const name of Object.keys(TYPINGS).sort()) {
+      const states = {};
+      for (const fn of TYPINGS[name]) {
+        if (!Object.hasOwn(loaded, name)) {
+          states[fn] = "module not loaded";
+          continue;
+        }
+        try {
+          const kind = typeof loaded[name]?.[fn];
+          if (kind === "undefined") states[fn] = "no such function";
+          else if (kind !== "function") states[fn] = `not a function: ${kind}`;
+          else states[fn] = typeof loaded[name][fn].promise;
+        } catch (e) {
+          states[fn] = `THROWS: ${e.name}: ${e.message}`;
+        }
+      }
+      result.typings[name] = states;
+    }
     return result;
-  },
-}));
+  };
+  // check end
+
+  return { run: () => check() };
+});
