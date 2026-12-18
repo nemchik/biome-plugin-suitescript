@@ -9,8 +9,12 @@ A single lint check, written in GritQL or JavaScript, that a consumer enables by
 _Avoid_: Check, plugin (a plugin is the package or one `plugins` entry, not one check)
 
 **Preset**:
-A named group of rules a consumer enables together (`recommended`, `minimal`, `all`).
+A named group of rules a consumer enables together (`minimal`, `recommended`, `all`). Presets nest: every `minimal` rule is in `recommended`, and every `recommended` rule is in `all`.
 _Avoid_: Config, ruleset
+
+**Opt-in rule**:
+A rule in no preset, which a consumer enables by name. It carries a recorded reason it is opt-in, usually that it guesses.
+_Avoid_: Optional rule, extra rule
 
 **Module** (SuiteScript):
 A SuiteScript file declaring its dependencies and returning its public functions, as AMD `define()` or as ES `import`/`export` syntax.

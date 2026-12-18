@@ -61,7 +61,7 @@ Every ESLint rule that a rule here was ported from. Rules here are broader than 
 
 <!-- END GENERATED TABLE -->
 
-The table above is generated from `scripts/rule-sources.ts` by `npm run docs`; change that file, not the table.
+The table above is generated from the rule data files in `scripts/rules/` by `npm run docs`; change those files, not the table.
 
 ## Rules with no direct replacement
 

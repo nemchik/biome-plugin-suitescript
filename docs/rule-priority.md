@@ -112,4 +112,4 @@ When reading Oracle documentation or agent skills, never truncate: read each pag
 
 Every rule's source comment names its tier and source, and the README "Rule source" column links to it, prefixed with its tier. A rule shaped by a Tier 0 decision also names the ADR in its comment, and the README cell starts with `Tier 0: [ADR NNNN](...)`. Tier 0 does not change where the rule sorts in the table, which uses its lowest source tier.
 
-The README table is generated: add the rule's description, sources and any opt-in reason to `scripts/rule-sources.ts`, run `npm run build` and then `npm run readme`, and commit the result. `test/readme.test.ts` fails when the table is stale.
+The README table is generated: give the rule's description, sources and preset (or opt-in reason) in its data file, `scripts/rules/<name>.ts`, run `npm run build` and then `npm run readme`, and commit the result. `test/readme.test.ts` fails when the table is stale.

@@ -3,11 +3,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { withTable } from "../scripts/rules-table.ts";
+import { PRESET_NAMES, type Preset } from "../scripts/sources.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (file: string) => readFileSync(root + file, "utf8");
 
-const PRESETS = ["minimal", "recommended", "all"] as const;
 const SHORTCODES = {
   all: ":large_blue_circle:",
   minimal: ":white_circle:",
@@ -18,7 +18,7 @@ const OPT_IN = ":key:";
 type Config = { linter: { rules: Record<string, Record<string, string>> } };
 
 /** Native Biome rules a config turns on (set to anything but `off`). */
-function nativeRules(preset: (typeof PRESETS)[number]): Set<string> {
+function nativeRules(preset: Preset): Set<string> {
   const config = JSON.parse(read(`configs/${preset}.json`)) as Config;
   const names = new Set<string>();
   for (const group of Object.values(config.linter.rules)) {
@@ -50,7 +50,7 @@ test("the README rules table lists the presets each rule belongs to", () => {
   for (const cells of rows) {
     const rule = ruleName(cells[1]);
     const native = / \(Biome\)$/.test(cells[1] ?? "");
-    const names = PRESETS.filter((preset) =>
+    const names = PRESET_NAMES.filter((preset) =>
       native ? nativeRules(preset).has(rule) : presets[preset]?.includes(rule),
     ).map((preset) => SHORTCODES[preset]);
     const expected = names.length > 0 ? names.join("") : OPT_IN;

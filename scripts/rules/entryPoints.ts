@@ -1,0 +1,27 @@
+import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
+
+export default {
+  cases: [
+    ["entry-recalc.js", 1],
+    ["entry-recalc-library.js", 0],
+    ["tags-bad.js", 1],
+    ["tags-ok.js", 0],
+    ["factory-callback.js", 0],
+    ["declared-mismatch.js", 1],
+    ["declared-mr-missing.js", 1],
+    ["declared-invalid.js", 0],
+    ["declared-es.ts", 1],
+  ],
+  description:
+    "Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`, never called: verified)",
+  example: "mr-missing.js",
+  preset: "recommended",
+  sources: [
+    upgrade("upgrade skill", "references/script-type-changes.md"),
+    help("entry point validation", "chapter_4527904430"),
+    help("validation errors", "section_4503568059"),
+    acdvs("entry-points"),
+    btonasse("entry-points"),
+  ],
+  verifications: ["client-recalc-entry-point", "client-recalc-not-called"],
+} satisfies RuleData;
