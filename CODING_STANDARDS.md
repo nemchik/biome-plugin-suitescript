@@ -1,0 +1,31 @@
+# Coding standards
+
+For the Standards axis of a code review. It points to where this repository's standards live and lists what tests and CI already enforce. It restates no rule: read the source before you judge a change against it.
+
+## Standards sources
+
+- [AGENTS.md](AGENTS.md), "Code": a generated file is never edited by hand; its generator and header say which. Applies to any change that touches a generated file.
+- [AGENTS.md](AGENTS.md), "GitHub Actions": action pins, tool versions and the SuiteCloud license. Applies to a change under `.github/` or to `devEngines`.
+- [docs/rule-priority.md](docs/rule-priority.md): source tiers, severity, preset placement and the contradiction policy. Applies to a rule added or changed.
+- [docs/verification/README.md](docs/verification/README.md): when a platform claim needs a verification and what a results page holds. Applies to a rule or doc that says what NetSuite does.
+- [docs/verification/automation.md](docs/verification/automation.md): how probes run and the lessons learned. Applies to a probe or runner change.
+- [ADR 0005](docs/adr/0005-guessing-rules-are-in-no-preset.md): a rule that guesses is in no preset. Applies to a rule's preset.
+- [ADR 0012](docs/adr/0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md): what counts as a breaking change. Applies to a rule, config or preset removed or renamed, and to the commit type.
+- [ADR 0013](docs/adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md): what a severity means. Applies to a rule's level.
+- [ADR 0014](docs/adr/0014-tag-checks-are-rules-and-the-cli-is-retired.md): tag checks are rules. Applies to a change that checks JSDoc tags.
+- [ADR 0015](docs/adr/0015-agents-run-hand-checks-only-when-the-maintainer-authorizes-them.md): hand checks need the maintainer's authorization. Applies to a verification run outside a probe.
+- [CONTRIBUTING.md](CONTRIBUTING.md): adding or changing a rule, commits and pull request titles, and the evidence map. Applies to every pull request.
+- [GLOSSARY.md](GLOSSARY.md): the terms used across the code. Applies to a new or renamed term.
+
+## Already enforced, skip these
+
+Do not re-run these by hand; a failing one fails `npm test` or CI.
+
+- Account numbers, hosts, tokens and emails in probes and results pages: `test/verification.test.ts`.
+- Characters that are not typed on a keyboard in any tracked file: `test/keyboard-characters.test.ts`.
+- The README rules table in sync with the rules: `test/readme.test.ts`.
+- The rule pages in sync with the rules: `test/docs.test.ts`.
+- Generated files in sync (`biome-manifest.json`, `configs/`): `npm run build && git diff --exit-code` in `.github/workflows/ci.yml`. The module and typings data: `npm run sync-modules -- --check` and `npm run sync-typings -- --check` in the same workflow.
+- Actions pinned to a SHA with a semver comment, and the SuiteCloud license variable set only where ADR 0008 allows: `test/actions.test.ts`.
+- Pull request title in Conventional Commits form: `.github/workflows/pr-title.yml`.
+- Formatting, lint and types: `biome ci --error-on-warnings` in `.github/workflows/code-quality.yml`, and `tsc` through `npm run typecheck`.

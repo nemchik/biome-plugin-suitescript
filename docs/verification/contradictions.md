@@ -8,7 +8,7 @@ Status is one of:
 - **verified**: a test ran. The results page explains it and records the decision.
 - **not testable**: a disagreement about a recommendation, not about platform behavior, so no test can settle it. The decision is recorded here.
 
-No rule ships with a platform claim that rests on an unverified contradiction, and 1.0 waits until every such contradiction is verified. A recommendation conflict, where two sources state opposite advice, is decided by source tier, recorded as not testable, and can back only a rule in no preset. A code sample that breaks another source's advice is evidence about behavior, not advice: it is recorded here, but it is not a recommendation conflict. See [Contradictions](../rule-priority.md#contradictions).
+What a contradiction may block, and how a recommendation conflict or a code sample is handled, is stated once in [Contradictions](../rule-priority.md#contradictions).
 
 An open verification has a tracking issue; the umbrella is #72.
 

@@ -55,7 +55,7 @@ Document every verification: the test performed, the NetSuite version, the resul
 
 ## Contradictions
 
-No rule ships with a platform claim that rests on an unverified contradiction, and 1.0 waits until every such contradiction is verified.
+No rule ships with a platform claim that rests on an unverified contradiction. This is a standing release gate: a rule whose claim is still unverified waits, or is left out, until a test settles it.
 
 - A **recommendation conflict**, where two sources state opposite advice, can't be tested. It is decided by source tier, recorded as "not testable" in [`contradictions.md`](verification/contradictions.md), and can back only a rule in no preset.
 - A **code sample** that breaks another source's advice is evidence about behavior, not advice. It is recorded in `contradictions.md`, but it is not a recommendation conflict, so it does not move the rule that follows the advice. Its section also has the status "not testable" (only three statuses are allowed), but, not being a recommendation conflict, it does not limit which preset a rule is in (C-020, C-038).

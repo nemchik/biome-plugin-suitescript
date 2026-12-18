@@ -28,6 +28,14 @@ Base it on another branch (an integration branch, say) by naming that branch ins
 
 `npm ci` in several worktrees at once can fail on a file rename in the shared SuiteCloud SDK folder (`~/.suitecloud-sdk`), when two installs fetch the SDK jar together. Run `npm ci` again in the worktree that failed; it succeeds once the other install is done.
 
+## Merging parallel branches
+
+Branches that add rules in parallel conflict on the same files on nearly every merge. Resolve each kind the same way:
+
+- **Generated files** (the README rules table, `biome-manifest.json`, `configs/`, `docs/rules/`, `src/lib/typings-data.ts`): take either side, then regenerate with `npm run build`, `npm run readme` and `npm run docs`, and with `npm run sync-typings` when both sides changed the extractor. Then run `npm run format`.
+- **Append-only registration files** (the preset lists in `scripts/build-manifest.ts`, `test/cases.ts`, `scripts/rule-sources.ts`): keep both sides' entries, then check that the result builds and the tests pass.
+- **Contradiction ids**: when two branches add the same next id in `docs/verification/contradictions.md`, renumber the later branch's id and every place that cites it.
+
 ## Remove
 
 When the branch is pushed or merged, remove its worktree from the main checkout:

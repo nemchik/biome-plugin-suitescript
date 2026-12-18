@@ -22,6 +22,8 @@ The installed package's guide is the command reference and the setup and pitfall
 | `npm run verify -- run <slug> --param name=value` | Passes a validated data parameter to a probe that declares `@param <name> <pattern>`.                                                                                                                                       |
 | `npm run verify -- cleanup`                       | Dry-runs turning the runner off. Add `--approved` to do it and type `CLEANUP`.                                                                                                                                              |
 
+A command you hand to the maintainer to run in PowerShell uses `npm run verify -- -- <command>`, because PowerShell's npm shim swallows the first bare `--`. Your own Bash calls keep the single `--`. Keep the `npm run verify` form for `deploy` and `cleanup` rather than `npx suitescript-verify`: the maintainer's agent permission rules match `npm run verify -- deploy ... --approved` and `cleanup ... --approved`, and an `npx` form would not match them.
+
 ## Configuration
 
 The committed `verification/.env` holds layout keys only (probes in `verification/probes`, results in `docs/verification/results`, the generated SDF project in `verification/sdf`, which is gitignored) and registers this repository's own probe tags with `SUITESCRIPT_VERIFY_EXTRA_TAGS=contradiction,rule,tooling`. Credentials, ids, key paths and the passkey go in the gitignored `verification/.env.local`, never in a committed file. The accepting of Oracle's SuiteCloud license is the maintainer's (AGENTS.md, ADR 0008).
