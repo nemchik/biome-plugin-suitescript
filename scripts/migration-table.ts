@@ -1,5 +1,5 @@
 // Regenerates the rule mapping table in docs/migrating-from-eslint.md from the ESLint plugin
-// sources recorded in scripts/rules/<name>.ts. The rest of that page is hand-written; only the
+// sources recorded in scripts/rule-sources.ts. The rest of that page is hand-written; only the
 // text between the markers below is generated. Run `npm run build` first, then `npm run docs`.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

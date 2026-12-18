@@ -1,4 +1,4 @@
-// Writes one page per plugin rule to docs/rules/ from the rule data in scripts/rules/<name>.ts, the
+// Writes one page per plugin rule to docs/rules/ from the rule data in scripts/rule-sources.ts, the
 // manifest and a real run of the rule on a test fixture. Run `npm run build` first, then `npm run docs`.
 import {
   mkdirSync,
@@ -8,10 +8,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { EXAMPLES } from "../test/cases.ts";
 import { lint, rule } from "../test/helpers.ts";
 import {
   ADR,
-  EXAMPLES,
   RULES,
   type RuleInfo,
   type Source,
@@ -21,14 +21,14 @@ import {
   VERIFICATIONS,
 } from "./rule-sources.ts";
 import { severityOf } from "./rules-table.ts";
-import { PRESET_NAMES } from "./sources.ts";
 
 const root = new URL("../", import.meta.url);
+const PRESETS = ["minimal", "recommended", "all"] as const;
 
 const NOTICE = `<!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run \`npm run build\`
+  To change it, edit the rule's entry in scripts/rule-sources.ts (description, sources,
+  opt-in reason) or the fixture and cases in test/cases.ts, then run \`npm run build\`
   and \`npm run docs\` and commit the result. See docs/rule-priority.md.
 -->`;
 
@@ -37,10 +37,7 @@ const link = (source: Source) => `[${source.label}](${source.url})`;
 /** The first diagnostic the rule reports on its example fixture, as the flagged line and message. */
 function example(name: string): string {
   const fixture = EXAMPLES[name];
-  if (!fixture)
-    throw new Error(
-      `${name} has no example: give scripts/rules/${name}.ts a case that reports it, or an \`example\``,
-    );
+  if (!fixture) throw new Error(`${name} has no example in test/cases.ts`);
   const out = lint(rule(name), fixture);
   const head = new RegExp(
     `^${fixture.replace(".", "\\.")}:(\\d+):\\d+ plugin`,
@@ -116,7 +113,7 @@ export function pages(): Record<string, string> {
   ) as { plugins: { presets: Record<string, string[]> } };
   const out: Record<string, string> = {};
   for (const [name, info] of Object.entries(RULES)) {
-    const presets = PRESET_NAMES.filter((p) =>
+    const presets = PRESETS.filter((p) =>
       manifest.plugins.presets[p]?.includes(name),
     );
     out[`${name}.md`] = page(name, info, presets);
