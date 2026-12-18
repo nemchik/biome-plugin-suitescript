@@ -13,36 +13,75 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { MARKER, scaffold } from "../scripts/new-rule.ts";
+import { collect } from "../scripts/rule-registry.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const temporary: string[] = [];
 
-/** A throwaway copy of the files the scaffold edits, so the repository is never touched. */
+/** A throwaway repository with one existing rule, so the real one is never touched. */
 function sandbox(): string {
   const dir = mkdtempSync(join(tmpdir(), "bps-new-rule-"));
   temporary.push(dir);
-  for (const file of ["scripts/rule-sources.ts", "test/cases.ts"]) {
-    mkdirSync(join(dir, file, ".."), { recursive: true });
-    cpSync(join(root, file), join(dir, file));
-  }
+  mkdirSync(join(dir, "scripts/rules"), { recursive: true });
+  cpSync(join(root, "scripts/sources.ts"), join(dir, "scripts/sources.ts"));
   mkdirSync(join(dir, "src/rules"), { recursive: true });
   mkdirSync(join(dir, "test/fixtures"), { recursive: true });
   writeFileSync(join(dir, "src/rules/noExistingRule.ts"), "");
+  writeFileSync(
+    join(dir, "scripts/rules/noExistingRule.ts"),
+    'export default { description: "d", sources: [], preset: "all" };\n',
+  );
   return dir;
+}
+
+/** Every file under `dir` with its contents, to show what a scaffold changed. */
+function snapshot(dir: string): Record<string, string> {
+  const files: Record<string, string> = {};
+  for (const entry of readdirSync(dir, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name);
+    files[path.slice(dir.length + 1).replace(/\\/g, "/")] = readFileSync(
+      path,
+      "utf8",
+    );
+  }
+  return files;
 }
 
 after(() => {
   for (const dir of temporary) rmSync(dir, { force: true, recursive: true });
 });
 
-test("a TypeScript rule gets a rule file, a fixture, a case and a sources entry, all marked", async () => {
+test("a TypeScript rule gets a rule file, a fixture and a data file, all marked, and no other file changes", async () => {
   const dir = sandbox();
+  const before = snapshot(dir);
   const result = scaffold({ name: "noScaffoldSample", root: dir, tier: 3 });
   assert.deepEqual(
     result.created.map((f) => f.replace(/\\/g, "/")),
-    ["src/rules/noScaffoldSample.ts", "test/fixtures/noScaffoldSample.js"],
+    [
+      "src/rules/noScaffoldSample.ts",
+      "test/fixtures/noScaffoldSample.js",
+      "scripts/rules/noScaffoldSample.ts",
+    ],
+  );
+  const later = snapshot(dir);
+  for (const [path, text] of Object.entries(before)) {
+    assert.equal(later[path], text, `${path} is unchanged`);
+  }
+  assert.deepEqual(
+    Object.keys(later)
+      .filter((path) => !(path in before))
+      .sort(),
+    [
+      "scripts/rules/noScaffoldSample.ts",
+      "src/rules/noScaffoldSample.ts",
+      "test/fixtures/noScaffoldSample.js",
+    ],
   );
 
   const rule = readFileSync(join(dir, "src/rules/noScaffoldSample.ts"), "utf8");
@@ -57,21 +96,22 @@ test("a TypeScript rule gets a rule file, a fixture, a case and a sources entry,
     ).includes(MARKER),
   );
 
-  const sources = await import(
-    `${pathToFileURL(join(dir, "scripts/rule-sources.ts")).href}?ts=${Date.now()}`
+  const data = readFileSync(
+    join(dir, "scripts/rules/noScaffoldSample.ts"),
+    "utf8",
   );
-  const names = Object.keys(sources.RULES);
-  assert.ok(names.includes("noScaffoldSample"));
-  assert.deepEqual(names, [...names].sort(), "entries stay alphabetical");
-  assert.equal(sources.RULES.noScaffoldSample.sources[0].tier, 3);
-  assert.ok(sources.RULES.noScaffoldSample.description.includes(MARKER));
-
-  const cases = await import(
-    `${pathToFileURL(join(dir, "test/cases.ts")).href}?ts=${Date.now()}`
-  );
+  assert.match(data, /Tier 3 default: a convention is `warn`/);
+  const registry = await collect({
+    dataDir: join(dir, "scripts/rules"),
+    rulesDir: join(dir, "src/rules"),
+  });
+  const info = registry.RULES.noScaffoldSample;
+  assert.equal(info?.sources[0]?.tier, 3);
+  assert.ok(info?.description.includes(MARKER));
+  assert.ok(info?.optIn?.includes(MARKER), "the preset is a marked decision");
   assert.deepEqual(
-    cases.CASES.find(([name]: string[]) => name === "noScaffoldSample"),
-    ["noScaffoldSample", "noScaffoldSample.js", 1],
+    registry.CASES.filter(([name]) => name === "noScaffoldSample"),
+    [["noScaffoldSample", "noScaffoldSample.js", 1]],
   );
 });
 
@@ -100,22 +140,20 @@ test("--grit starts a GritQL rule and a tier 5 rule is told it is opt-in by defa
   assert.ok(!existsSync(join(dir, "src/rules/noScaffoldGritSample.ts")));
 });
 
-test("it refuses a rule that already exists, as a file or in the sources, and changes nothing", () => {
+test("it refuses a rule that already exists, as a rule or a data file, and changes nothing", () => {
   const dir = sandbox();
-  const before = readFileSync(join(dir, "scripts/rule-sources.ts"), "utf8");
+  const before = snapshot(dir);
   assert.throws(
     () => scaffold({ name: "noExistingRule", root: dir, tier: 3 }),
     /already exists/,
   );
+  writeFileSync(join(dir, "scripts/rules/noOrphanData.ts"), "");
   assert.throws(
-    () => scaffold({ name: "noWildcardCors", root: dir, tier: 1 }),
-    /already in scripts\/rule-sources\.ts/,
+    () => scaffold({ name: "noOrphanData", root: dir, tier: 1 }),
+    /scripts\/rules\/noOrphanData\.ts already exists/,
   );
-  assert.equal(
-    readFileSync(join(dir, "scripts/rule-sources.ts"), "utf8"),
-    before,
-  );
-  assert.deepEqual(readdirSync(join(dir, "test/fixtures")), []);
+  rmSync(join(dir, "scripts/rules/noOrphanData.ts"));
+  assert.deepEqual(snapshot(dir), before);
 });
 
 test("it refuses a bad tier or a name that is not camelCase of two words", () => {
@@ -156,10 +194,6 @@ test("no scaffold placeholder is left in the repository (decide each TODO(new-ru
         left.push(path);
     }
   };
-  for (const dir of ["src/rules", "test/fixtures"]) scan(dir);
-  for (const file of ["scripts/rule-sources.ts", "test/cases.ts"]) {
-    if (readFileSync(join(root, file), "utf8").includes(MARKER))
-      left.push(file);
-  }
+  for (const dir of ["src/rules", "test/fixtures", "scripts/rules"]) scan(dir);
   assert.deepEqual(left, []);
 });

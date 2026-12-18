@@ -1,4 +1,4 @@
-// Writes the README rules table from the rule data in scripts/rule-sources.ts, the
+// Writes the README rules table from the rule data in scripts/rules/<name>.ts, the
 // manifest and the preset configs. Run `npm run build` first, then `npm run readme`.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -106,7 +106,7 @@ function rows(): Row[] {
   );
   for (const name of files) {
     if (name && !(name in RULES)) {
-      throw new Error(`${name} is missing from scripts/rule-sources.ts`);
+      throw new Error(`${name} has no data file in scripts/rules/`);
     }
   }
 
