@@ -99,7 +99,7 @@ define(["N/ui/message"], (message) => {
 
 SDF object `customscript_bps9_recalc`, deployment `customdeploy_bps9_recalc` on `ESTIMATE`, status Testing.
 
-Run: a new Quote on the standard quote form. A customer was set, then an item line added (quantity 1, rate 5) and committed, then removed, all through the page's own `N/currentRecord` API in the console (`selectNewLine`, `setCurrentSublistText`, `setCurrentSublistValue`, `commitLine`, `removeLine`), which fires the same client events as typing.
+Run: a new Quote on the standard quote form. A customer was set, then an item line added (quantity 1, rate 5) and committed, then removed, all through the page's own `N/currentRecord` API in the console (`selectNewLine`, `setCurrentSublistText`, `setCurrentSublistValue`, `commitLine`, `removeLine`). These edits fired `sublistChanged` every time (the control), so the client event path ran; typing into the page was not tested.
 
 ## Results
 
