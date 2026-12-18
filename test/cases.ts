@@ -195,7 +195,7 @@ export const CASES: [string, string, number][] = [
   ["noToSource", "noToSource.js", 2],
   ["noToSource", "noToSource-client.js", 0],
   ["noToSource", "noToSource-library.js", 1],
-  ["noServerPromiseUnsupported", "noServerPromiseUnsupported.js", 4],
+  ["noServerPromiseUnsupported", "noServerPromiseUnsupported.js", 6],
   ["noServerPromiseUnsupported", "noServerPromiseUnsupported-client.js", 0],
   ["noServerPromiseUnsupported", "noServerPromiseUnsupported-library.js", 0],
   ["noSuiteScript21OnlyModule", "noSuiteScript21OnlyModule.js", 6],

@@ -17,6 +17,8 @@ define(['N/record', 'N/email', 'N/file', 'N/render', 'N/search', 'N/query', 'N/h
 		await currency.exchangeRate.promise({ source: 'USD', target: 'EUR' });
 		await runtime.getCurrentUser.promise();
 		await portlet.resize.promise();
+		await dataStore.getCollection.promise('customcollection_x');
+		await dataStore.getDatastore.promise('default');
 		await dataStore.toString();
 		const local = { load: { promise: () => 1 } };
 		local.load.promise();
