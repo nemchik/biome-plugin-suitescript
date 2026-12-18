@@ -57,28 +57,7 @@ function declared(source: string, file: string): string[] {
   return names;
 }
 
-/** Names a module exports: `export const`, `export function`, `export { a, b as c }`. */
-function exported(source: string, file: string): string[] {
-  const { program } = parseSync(file, source);
-  const names: string[] = [];
-  for (const statement of program.body as unknown as Node[]) {
-    if (statement.type !== "ExportNamedDeclaration") continue;
-    const decl = statement.declaration as Node | null;
-    if (decl?.type === "VariableDeclaration") {
-      for (const d of decl.declarations as Node[])
-        names.push(...bound(d.id as Node));
-    } else if (decl) {
-      names.push(...bound(decl.id as Node));
-    }
-    for (const specifier of statement.specifiers as Node[]) {
-      const name = specifier.exported as Node;
-      names.push((name.name ?? name.value) as string);
-    }
-  }
-  return names;
-}
-
-type Kind = "lib" | "libs" | "rules";
+type Kind = "rule-vs-lib" | "lib-vs-lib" | "rule-vs-rule";
 type Duplicate = { kind: Kind; name: string; files: string[]; message: string };
 
 /**
@@ -91,32 +70,32 @@ const ALLOWED: { name: string; kind: Kind; files: string[]; reason: string }[] =
   [
     {
       files: ["define.ts", "script-side.ts"],
-      kind: "libs",
+      kind: "lib-vs-lib",
       name: "FUNCTION_KINDS",
       reason: "a different set of function node kinds in each module",
     },
     {
       files: ["script-types.ts", "typings-data.ts"],
-      kind: "libs",
+      kind: "lib-vs-lib",
       name: "TYPINGS",
       reason:
         "a source-label function in one module, the generated typings data in the other",
     },
     {
       files: ["noBlockedHttpsHeader.ts", "noBlockedResponseHeader.ts"],
-      kind: "rules",
+      kind: "rule-vs-rule",
       name: "BLOCKED",
       reason: "a different header list in each rule",
     },
     {
       files: ["noRequestDrivenAccess.ts", "preferUserEventTypeEnum.ts"],
-      kind: "rules",
+      kind: "rule-vs-rule",
       name: "ENTRY_POINTS",
       reason: "a table in one rule and a set of names in the other",
     },
     {
       files: ["noGlobalShadowing.ts", "noMissingModules.ts"],
-      kind: "rules",
+      kind: "rule-vs-rule",
       name: "GLOBALS",
       reason:
         "a name-to-module record in one rule and a name list in the other",
@@ -126,7 +105,7 @@ const ALLOWED: { name: string; kind: Kind; files: string[]; reason: string }[] =
         "requireServerResponseOptions.ts",
         "requireServerWidgetOptions.ts",
       ],
-      kind: "rules",
+      kind: "rule-vs-rule",
       name: "REQUIRED",
       reason: "a different required-option table in each rule",
     },
@@ -134,14 +113,11 @@ const ALLOWED: { name: string; kind: Kind; files: string[]; reason: string }[] =
 
 const unique = (names: string[]) => [...new Set(names)];
 
-/** Every top-level name declared in two modules, or in a rule and exported by a lib module. */
+/** Every top-level name declared in two modules: two rules, two lib modules, or a rule and a lib module. */
 function duplicates(): Duplicate[] {
-  const libExports = new Map<string, string[]>();
   const libDeclared = new Map<string, string[]>();
   for (const file of readdirSync(libDir).filter((f) => f.endsWith(".ts"))) {
     const source = readFileSync(join(libDir, file), "utf8");
-    for (const name of unique(exported(source, file)))
-      libExports.set(name, [...(libExports.get(name) ?? []), file]);
     for (const name of unique(declared(source, file)))
       libDeclared.set(name, [...(libDeclared.get(name) ?? []), file]);
   }
@@ -153,18 +129,18 @@ function duplicates(): Duplicate[] {
   }
   const found: Duplicate[] = [];
   for (const [name, files] of rules) {
-    const shared = libExports.get(name);
+    const shared = libDeclared.get(name);
     if (shared)
       found.push({
         files,
-        kind: "lib",
-        message: `${files.join(", ")} declares ${name}, which ${shared.map((f) => `src/lib/${f}`).join(" and ")} already exports: import it`,
+        kind: "rule-vs-lib",
+        message: `${files.join(", ")} declares ${name}, which is also declared in ${shared.map((f) => `src/lib/${f}`).join(" and ")}: import it (export it there first if it is private)`,
         name,
       });
     if (files.length > 1)
       found.push({
         files,
-        kind: "rules",
+        kind: "rule-vs-rule",
         message: `${name} is declared in ${files.join(", ")}: move it into src/lib/ (or allow-list it with a reason if each holds different data)`,
         name,
       });
@@ -173,7 +149,7 @@ function duplicates(): Duplicate[] {
     if (files.length > 1)
       found.push({
         files,
-        kind: "libs",
+        kind: "lib-vs-lib",
         message: `${name} is declared in ${files.map((f) => `src/lib/${f}`).join(" and ")}: export one and import it in the other (or allow-list it with a reason)`,
         name,
       });
@@ -189,7 +165,7 @@ const allows = (d: Duplicate) =>
       a.name === d.name && a.kind === d.kind && sameFiles(a.files, d.files),
   );
 
-test("a rule does not redeclare a src/lib export or another rule's top-level name, and lib modules do not repeat each other", () => {
+test("a rule does not redeclare a src/lib name or another rule's top-level name, and lib modules do not repeat each other", () => {
   assert.deepEqual(
     duplicates()
       .filter((d) => !allows(d))

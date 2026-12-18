@@ -1,13 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { declaredType, functionName } from "../lib/script-side.ts";
-
-const FUNCTION_KINDS = [
-  "JS_FUNCTION_DECLARATION",
-  "JS_FUNCTION_EXPRESSION",
-  "JS_ARROW_FUNCTION_EXPRESSION",
-  "JS_METHOD_OBJECT_MEMBER",
-];
+import { declaredType, functionName, isFunction } from "../lib/script-side.ts";
 
 /** Whether `fn` is the callback passed to `define(...)`. */
 const isDefineCallback = (fn: AnyJsAstNode) => {
@@ -17,7 +10,7 @@ const isDefineCallback = (fn: AnyJsAstNode) => {
 
 /** Whether `fn` sits at module level: in no function, or only in the define() callback. */
 function atModuleLevel(fn: AnyJsAstNode): boolean {
-  const outer = fn.ancestors().filter((a) => FUNCTION_KINDS.includes(a.kind));
+  const outer = fn.ancestors().filter(isFunction);
   return (
     outer.length === 0 ||
     (outer.length === 1 && !!outer[0] && isDefineCallback(outer[0]))

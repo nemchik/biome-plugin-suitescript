@@ -141,6 +141,7 @@ const V1_ERROR_METHODS = new Set([
   "getInternalId",
   "getUserEvent",
 ]);
+
 export const noSuiteScript1Api = defineRule({
   query: ast(
     "JS_REFERENCE_IDENTIFIER",

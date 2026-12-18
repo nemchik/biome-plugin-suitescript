@@ -12,6 +12,7 @@ import { callArguments, LITERAL_ARGUMENT_KINDS } from "../lib/options.ts";
 // (identifiers, calls) are accepted; only a literal of the wrong kind is flagged.
 const NAME = "JS_STRING_LITERAL_EXPRESSION";
 const DEPS = "JS_ARRAY_EXPRESSION";
+
 const wrongLiteral = (node: AnyJsAstNode | undefined, ...allowed: string[]) =>
   !!node &&
   LITERAL_ARGUMENT_KINDS.includes(node.kind) &&
