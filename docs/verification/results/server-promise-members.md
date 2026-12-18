@@ -1048,7 +1048,7 @@ The type definitions declare 60 module-level `.promise` members. 58 exist on the
 
 Whether a member works was not tested here: [server-promises-record](server-promises-record.md), [server-promises-modules](server-promises-modules.md) and [server-promises-other-modules](server-promises-other-modules.md) called the promise forms of `N/record`, `N/email`, `N/action`, `N/dataset`, `N/documentCapture`, `N/machineTranslation` and `N/currentRecord`, and each reached the real implementation: it resolved or rejected exactly as the synchronous call returned or threw. No member that exists has been seen to fail as "unsupported". So where a `.promise` member exists it is the platform's own; where it does not, calling it throws a `TypeError`. The run-time list, not Oracle's page, decides.
 
-The same list came from RESTlet, Suitelet, Scheduled and Map/Reduce scripts. The other server script types were not run; C-043 records the maintainer's accepted extrapolation to them.
+The same list came from RESTlet, Suitelet, Scheduled and Map/Reduce scripts. The other server script types were not run; C-043 records the maintainer's accepted extrapolation (unverified) to them.
 
 The output is the expected output (`server-promise-members.expect.json`), so a later NetSuite version that adds or drops a promise member reports drift.
 

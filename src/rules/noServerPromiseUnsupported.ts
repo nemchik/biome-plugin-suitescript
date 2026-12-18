@@ -18,7 +18,7 @@ import { SERVER_PROMISE_MEMBERS } from "../lib/server-promise-members.ts";
 // Scheduled script (server-promise-members-scheduled.md) and a Map/Reduce script
 // (server-promise-members-mapreduce.md). The other server script types (User Event,
 // Workflow Action, Mass Update, plug-ins and the rest) were not run: C-043 records the
-// maintainer's accepted extrapolation to them, and the rule still reports there. The
+// maintainer's accepted extrapolation (unverified) to them, and the rule still reports there. The
 // list has 21 modules with promise members, 15 of them not on Oracle's list, and none
 // on the module-level functions of `N/dataStore` (`getCollection`, `getDatastore`),
 // which is; methods of the objects those return were not read. The type definitions declare
