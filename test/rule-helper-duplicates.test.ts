@@ -32,7 +32,7 @@ function bound(pattern: Node | null | undefined): string[] {
   }
 }
 
-/** Top-level `const`, `let`, `var`, `function` and `class` names, exported or not. */
+/** Top-level `const`, `let`, `var`, `function`, `class`, `type`, `interface` and `enum` names, exported or not. */
 function declared(source: string, file: string): string[] {
   const { program } = parseSync(file, source);
   const names: string[] = [];
@@ -46,7 +46,10 @@ function declared(source: string, file: string): string[] {
         names.push(...bound(d.id as Node));
     } else if (
       node.type === "FunctionDeclaration" ||
-      node.type === "ClassDeclaration"
+      node.type === "ClassDeclaration" ||
+      node.type === "TSTypeAliasDeclaration" ||
+      node.type === "TSInterfaceDeclaration" ||
+      node.type === "TSEnumDeclaration"
     ) {
       names.push(...bound(node.id as Node));
     }
@@ -77,40 +80,58 @@ function exported(source: string, file: string): string[] {
 
 /**
  * Names that several rules declare on purpose, because each holds different data
- * (a different header list, a different table). Move shared data into `src/lib/`
- * instead of listing it here, and give each name its reason.
+ * (a different header list, a different table). An entry covers exactly the rule
+ * files it names, so a new rule declaring the same name fails the test. Move
+ * shared data into `src/lib/` instead of listing it here, and give each entry its
+ * reason.
  */
-const ALLOWED: Record<string, string> = {
-  BLOCKED: "a different header list in each rule",
-  ENTRY_POINTS: "a table in one rule and a set of names in the other",
-  GLOBALS: "a name-to-module record in one rule and a name list in the other",
-  LITERALS: "a different list of literal node kinds in each rule",
-  REQUIRED: "a different required-option table in each rule",
+const ALLOWED: Record<string, { files: string[]; reason: string }> = {
+  BLOCKED: {
+    files: ["noBlockedHttpsHeader.ts", "noBlockedResponseHeader.ts"],
+    reason: "a different header list in each rule",
+  },
+  ENTRY_POINTS: {
+    files: ["noRequestDrivenAccess.ts", "preferUserEventTypeEnum.ts"],
+    reason: "a table in one rule and a set of names in the other",
+  },
+  GLOBALS: {
+    files: ["noGlobalShadowing.ts", "noMissingModules.ts"],
+    reason: "a name-to-module record in one rule and a name list in the other",
+  },
+  REQUIRED: {
+    files: ["requireServerResponseOptions.ts", "requireServerWidgetOptions.ts"],
+    reason: "a different required-option table in each rule",
+  },
 };
 
-/** Every name declared at the top level of a rule that another module also declares. */
-function duplicates(): { name: string; message: string }[] {
-  const lib = new Map<string, string>();
+type Duplicate = { name: string; files: string[]; message: string };
+
+/** Every top-level rule name that a lib module or another rule also declares. */
+function duplicates(): Duplicate[] {
+  const lib = new Map<string, string[]>();
   for (const file of readdirSync(libDir).filter((f) => f.endsWith(".ts"))) {
     const source = readFileSync(join(libDir, file), "utf8");
-    for (const name of exported(source, file)) lib.set(name, `src/lib/${file}`);
+    for (const name of exported(source, file))
+      lib.set(name, [...(lib.get(name) ?? []), `src/lib/${file}`]);
   }
   const rules = new Map<string, string[]>();
   for (const file of readdirSync(rulesDir).filter((f) => f.endsWith(".ts"))) {
     const source = readFileSync(join(rulesDir, file), "utf8");
     for (const name of declared(source, file))
-      rules.set(name, [...(rules.get(name) ?? []), `src/rules/${file}`]);
+      rules.set(name, [...(rules.get(name) ?? []), file]);
   }
-  const found: { name: string; message: string }[] = [];
+  const found: Duplicate[] = [];
   for (const [name, files] of rules) {
     const shared = lib.get(name);
     if (shared)
       found.push({
-        message: `${files.join(", ")} declares ${name}, which ${shared} already exports: import it`,
+        files,
+        message: `${files.join(", ")} declares ${name}, which ${shared.join(" and ")} already exports: import it`,
         name,
       });
     if (files.length > 1)
       found.push({
+        files,
         message: `${name} is declared in ${files.join(", ")}: move it into src/lib/ (or allow-list it with a reason if each holds different data)`,
         name,
       });
@@ -118,19 +139,32 @@ function duplicates(): { name: string; message: string }[] {
   return found;
 }
 
+const sameFiles = (a: string[], b: string[]) =>
+  [...a].sort().join() === [...b].sort().join();
+
 test("a rule does not redeclare a src/lib export or another rule's top-level name", () => {
   assert.deepEqual(
     duplicates()
-      .filter(({ name }) => !ALLOWED[name])
+      .filter(
+        ({ name, files, message }) =>
+          !(
+            ALLOWED[name] &&
+            sameFiles(files, ALLOWED[name].files) &&
+            !message.includes("already exports")
+          ),
+      )
       .map(({ message }) => message),
     [],
   );
 });
 
-test("each allow-listed duplicate is still duplicated and has a reason", () => {
-  const still = new Set(duplicates().map(({ name }) => name));
-  for (const [name, reason] of Object.entries(ALLOWED)) {
+test("each allow-listed duplicate is still duplicated in exactly its files and has a reason", () => {
+  const found = duplicates();
+  for (const [name, { files, reason }] of Object.entries(ALLOWED)) {
     assert.ok(reason.length > 0, `${name} needs a reason`);
-    assert.ok(still.has(name), `${name} is no longer duplicated: remove it`);
+    assert.ok(
+      found.some((d) => d.name === name && sameFiles(d.files, files)),
+      `${name} is no longer duplicated in ${files.join(", ")}: remove it`,
+    );
   }
 });

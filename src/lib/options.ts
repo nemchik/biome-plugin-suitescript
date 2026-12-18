@@ -56,3 +56,12 @@ export function stringValue(
     ? unquote(node.text)
     : undefined;
 }
+
+/** The kinds of a literal an argument can be: string, number, boolean, null or array. */
+export const LITERALS = [
+  "JS_STRING_LITERAL_EXPRESSION",
+  "JS_NUMBER_LITERAL_EXPRESSION",
+  "JS_BOOLEAN_LITERAL_EXPRESSION",
+  "JS_NULL_LITERAL_EXPRESSION",
+  "JS_ARRAY_EXPRESSION",
+];

@@ -4,7 +4,7 @@ import {
   defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
-import { callArguments } from "../lib/options.ts";
+import { callArguments, stringValue } from "../lib/options.ts";
 import { EQUALITY, inSuiteScriptModule } from "../lib/suitescript.ts";
 
 // Tier 4 (SuiteScript-specific, opinionated): prefer the `util` type checks to the
@@ -49,8 +49,6 @@ const INSTANCEOF: Record<string, string> = {
   RegExp: "isRegExp",
 };
 const TO_STRING = /^(Object\.prototype\.|\{\}\.)?toString\.(call|apply)$/;
-const unquoteLiteral = (text: string): string =>
-  text.replace(/^['"`]|['"`]$/g, "");
 
 /** An own entry of a table, so a key such as `constructor` finds nothing. */
 const own = (
@@ -59,18 +57,12 @@ const own = (
 ): string | undefined =>
   key !== undefined && Object.hasOwn(table, key) ? table[key] : undefined;
 
-function stringLiteral(node: AnyJsAstNode | undefined): string | undefined {
-  return node?.kind === "JS_STRING_LITERAL_EXPRESSION"
-    ? unquoteLiteral(node.text)
-    : undefined;
-}
-
 /** The method `util` offers for a `typeof`/toString/constructor comparison, if the two sides are one. */
 function comparison(
   one: AnyJsAstNode | undefined,
   other: AnyJsAstNode | undefined,
 ): string | undefined {
-  const literal = stringLiteral(other);
+  const literal = stringValue(other);
   if (!one || literal === undefined) return undefined;
   if (one.kind === "JS_UNARY_EXPRESSION" && /^typeof\b/.test(one.text)) {
     return own(TYPEOF, literal);

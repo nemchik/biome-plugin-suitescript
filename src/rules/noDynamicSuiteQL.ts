@@ -4,7 +4,6 @@ import { optionsObject, propertyValue } from "../lib/options.ts";
 import { SUITEQL } from "../lib/suiteql.ts";
 import { isStaticString } from "../lib/suitescript.ts";
 
-// Matches query.runSuiteQL, runSuiteQLPaged and their .promise forms.
 // Building SuiteQL from variables invites injection and defeats query plan
 // caching; pass values through `params` placeholders instead. A bare variable
 // is not flagged because its contents are unknown. A call that passes `params`

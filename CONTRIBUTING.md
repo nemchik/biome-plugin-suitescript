@@ -37,7 +37,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `module-scope.ts`: find API calls made at module scope, and whether they are governed.
 - `module-script-types.ts`: which script sides each `N/` module works on.
 - `modules.ts`: valid module names and identifiers (generated; `npm run sync-modules`).
-- `options.ts`: read a call's arguments and options object, and unquote keys.
+- `options.ts`: read a call's arguments and options object, unquote keys, and the literal node kinds.
 - `parameters.ts`: find a function's first parameter and the function that owns it.
 - `record-mode.ts`: the standard or dynamic mode of a record a call returns.
 - `required-options.ts`: the options an object literal defines, and spreads.
