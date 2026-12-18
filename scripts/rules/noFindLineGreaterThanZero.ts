@@ -1,0 +1,13 @@
+import { help, type RuleData, upgrade } from "../sources.ts";
+
+export default {
+  cases: [["noFindLineGreaterThanZero.js", 6]],
+  description:
+    "No `findSublistLineWithValue()` result compared with `> 0` (it returns 0 for the first line and -1 when not found)",
+  preset: "recommended",
+  sources: [
+    upgrade("upgrade skill", "references/conversion-guide.md"),
+    help("Record.findSublistLineWithValue", "section_4273157398"),
+  ],
+  verifications: ["record-sublist-line-index"],
+} satisfies RuleData;
