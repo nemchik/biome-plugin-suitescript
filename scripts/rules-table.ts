@@ -14,7 +14,7 @@ import {
   VERIFICATION,
   VERIFICATIONS,
 } from "./rule-sources.ts";
-import { PRESET_NAMES } from "./sources.ts";
+import { PRESET_NAMES, type Preset } from "./sources.ts";
 
 const root = new URL("../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
@@ -80,10 +80,7 @@ function presetCell(included: readonly string[]): {
   const ranks = PRESET_NAMES.filter((p) => included.includes(p));
   return {
     cell: ranks.map((p) => EMOJI[p]).join("") || OPT_IN,
-    rank:
-      ranks.length > 0
-        ? PRESET_NAMES.indexOf(ranks[0] as (typeof PRESET_NAMES)[number])
-        : 3,
+    rank: ranks.length > 0 ? PRESET_NAMES.indexOf(ranks[0] as Preset) : 3,
   };
 }
 

@@ -16,10 +16,6 @@ _Avoid_: Config, ruleset
 A rule in no preset, which a consumer enables by name. It carries a recorded reason it is opt-in, usually that it guesses.
 _Avoid_: Optional rule, extra rule
 
-**Unrunnable** (file):
-A file NetSuite cannot run at all, at one of three stages: NetSuite rejects it on upload or SDF deploy; NetSuite refuses to create a script record from it; or it throws while loading (evaluating the file and running its `define()` factory or top-level code), before any entry point is called. It fails every time, whatever the input, user, record or deployment.
-_Avoid_: Loud failure, broken (a broken file may fail only on some paths)
-
 **Module** (SuiteScript):
 A SuiteScript file declaring its dependencies and returning its public functions, as AMD `define()` or as ES `import`/`export` syntax.
 _Avoid_: Script (a script is a module whose returned functions are entry points)

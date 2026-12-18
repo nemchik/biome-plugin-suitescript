@@ -91,11 +91,20 @@ test("an opt-in rule needs a reason", async () => {
   }
 });
 
-test("an unknown preset or a data file with no default export fails by name", async () => {
+test("a missing or unknown preset, or a data file with no default export, fails by name", async () => {
   await assert.rejects(
     collect(folders(["noA.ts"], { noA: entry('"recomended"') })),
     /noA has an unknown preset "recomended"/,
   );
+  for (const missing of [
+    '{ description: "d", sources: [] }',
+    '{ description: "d", sources: [], preset: null }',
+  ]) {
+    await assert.rejects(
+      collect(folders(["noA.ts"], { noA: missing })),
+      /noA has no preset/,
+    );
+  }
   const dirs = folders(["noA.ts"], {});
   writeFileSync(
     join(dirs.dataDir, "noA.ts"),

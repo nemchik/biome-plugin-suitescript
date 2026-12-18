@@ -79,6 +79,11 @@ export async function collect({
       description: rule.description,
       sources: rule.sources,
     };
+    if (!rule.preset) {
+      throw new Error(
+        `${name} has no preset: give scripts/rules/${name}.ts the smallest preset it is in, or { optIn: "<reason>" }.`,
+      );
+    }
     if (typeof rule.preset === "string") {
       const smallest = PRESET_NAMES.indexOf(rule.preset);
       if (smallest < 0) {
