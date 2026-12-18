@@ -12,16 +12,12 @@ import { inferScriptType, typeByName } from "./inference.ts";
 import { type ScriptSide, sideOf } from "./module-script-types.ts";
 import { unquote } from "./options.ts";
 import type { ScriptType } from "./script-types.ts";
-import { fileComments, findTag } from "./tags.ts";
+import { fileComments, findTag, isToken } from "./tags.ts";
 
 /** The file root above `node`, or `node` itself when it is the root. */
 export function fileRoot(node: AnyJsAstNode): AnyJsAstNode {
   return node.ancestors().at(-1) ?? node;
 }
-
-const isToken = (element: JsAstElement | undefined): element is JsAstToken =>
-  !!element &&
-  typeof (element as { children?: unknown }).children !== "function";
 
 /** The first or last token below `element`, skipping empty nodes such as an empty directive list. */
 function edgeToken(

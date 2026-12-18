@@ -1,9 +1,8 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { dependencies } from "../lib/biome-modules.ts";
-import { stringValue } from "../lib/define.ts";
 import { MODULES } from "../lib/modules.ts";
-import { callArguments } from "../lib/options.ts";
+import { callArguments, stringValue } from "../lib/options.ts";
 
 const TYPES = "N/types";
 const TYPESCRIPT = /\.[cm]?tsx?$/;

@@ -58,7 +58,7 @@ export function stringValue(
 }
 
 /** The kinds of a literal an argument can be: string, number, boolean, null or array. */
-export const LITERALS = [
+export const LITERAL_ARGUMENT_KINDS = [
   "JS_STRING_LITERAL_EXPRESSION",
   "JS_NUMBER_LITERAL_EXPRESSION",
   "JS_BOOLEAN_LITERAL_EXPRESSION",

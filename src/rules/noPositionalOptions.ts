@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { moduleCall } from "../lib/module-calls.ts";
-import { callArguments, LITERALS } from "../lib/options.ts";
+import { callArguments, LITERAL_ARGUMENT_KINDS } from "../lib/options.ts";
 
 // The type definitions (Tier 2) show that a module-level function takes one
 // options object. Passing a literal instead (`record.load('customer', 1)`) leaves
@@ -17,7 +17,7 @@ export const noPositionalOptions = defineRule({
     const call = moduleCall(node, model);
     if (!call || call.alternatives === 0) return;
     const first = callArguments(node)[0];
-    if (first && LITERALS.includes(first.kind)) {
+    if (first && LITERAL_ARGUMENT_KINDS.includes(first.kind)) {
       if (
         call.module === "N/search" &&
         call.fn === "createColumn" &&

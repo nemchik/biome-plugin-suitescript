@@ -23,7 +23,7 @@ npm test
 
 Read [docs/rule-priority.md](docs/rule-priority.md) first. It says which sources a rule may come from, which wins when they disagree, and what severity and preset the rule gets. Assume SuiteScript 2.1 only. Do not add a generic JavaScript rule unless it has a SuiteScript-specific justification and Biome does not already cover it.
 
-Before writing a rule, know where its building blocks are. The JS plugin API types are in `node_modules/@biomejs/runtime/` (`plugin.d.ts`, `js_ast.d.ts`, `semantic.d.ts`). Shared helpers live in `src/lib/`, so reuse one before writing your own (`test/rule-helper-duplicates.test.ts` fails when a rule redeclares a `src/lib` export or another rule's top-level name):
+Before writing a rule, know where its building blocks are. The JS plugin API types are in `node_modules/@biomejs/runtime/` (`plugin.d.ts`, `js_ast.d.ts`, `semantic.d.ts`). Shared helpers live in `src/lib/`, so reuse one before writing your own (`test/rule-helper-duplicates.test.ts` fails when a rule redeclares a `src/lib` export or another rule's top-level name, or two `src/lib` modules declare the same name):
 
 - `bindings.ts`: follow an identifier to its declaration, initializer or constant value.
 - `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST.
@@ -37,7 +37,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `module-scope.ts`: find API calls made at module scope, and whether they are governed.
 - `module-script-types.ts`: which script sides each `N/` module works on.
 - `modules.ts`: valid module names and identifiers (generated; `npm run sync-modules`).
-- `options.ts`: read a call's arguments and options object, unquote keys, and the literal node kinds.
+- `options.ts`: read a call's arguments and options object, unquote keys, and the node kinds a literal argument can have.
 - `parameters.ts`: find a function's first parameter and the function that owns it.
 - `record-mode.ts`: the standard or dynamic mode of a record a call returns.
 - `required-options.ts`: the options an object literal defines, and spreads.
