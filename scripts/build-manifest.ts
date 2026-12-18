@@ -4,7 +4,6 @@ import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { formatWithBiome } from "./biome.ts";
 import { NATIVE_RULES } from "./native-rules.ts";
-import { PRESETS } from "./rule-sources.ts";
 
 const root = new URL("../", import.meta.url);
 const sourceRules = new URL("src/rules/", root);
@@ -24,9 +23,112 @@ for (const file of readdirSync(sourceRules).sort()) {
   }
 }
 
-// Each rule's data file (scripts/rules/<name>.ts) names the smallest preset it is in, and the
-// presets nest: `minimal` is in `recommended`, which is in `all`. docs/rule-priority.md
-// ("Severity and presets") says which preset a rule belongs in.
+// Rules go in `recommended` when breaking them fails at runtime or on upload
+// (`error`), or when an Oracle source states them as a requirement (see
+// docs/rule-priority.md and ADR 0013). They never fire on libraries. `all` adds
+// the recommendations and the style rules (a consumer cannot drop one rule from a
+// preset). Rules in neither list are opt-in: they guess, so a consumer enables
+// them knowingly (ADR 0005: noClientLog, noLogModule, noUtilModule,
+// noHardcodedSecrets and the low-confidence rules).
+const recommended = [
+  "noAmdName",
+  "noExtraDeps",
+  "noExtraParams",
+  "noInvalidDefine",
+  "noInvalidModules",
+  "noMultipleDefine",
+  "noRequireInsteadOfDefine",
+  "noDynamicRequire",
+  "entryPoints",
+  "noMissingModules",
+  "noGlobalShadowing",
+  "noDynamicSuiteQL",
+  "noSuiteScript1Api",
+  "noSubrecordCommit",
+  "noModuleScopeApiCalls",
+  "noWrongScriptTypeModules",
+  "noBrowserGlobals",
+  "noServerConsole",
+  "noInsecureHttpsUrl",
+  "noBeforeSubmitRecordReload",
+  "noEmptyEntryPoints",
+  "requireCustpagePrefix",
+  "noHeaderUnderscores",
+  "noQueryColumnFieldAndFormula",
+  "requireClientValidateReturn",
+  "noPostMessageWildcard",
+  "noWeakOriginCheck",
+  "noSensitiveLog",
+  "noStringCryptoKey",
+  "noWeakHash",
+  "noInnerHtml",
+  "noStackInResponse",
+  "noWildcardCors",
+  "noSuiteQLTypeInSearch",
+  "noSuiteQLLimit",
+  "requireEachReturn",
+  "noAuthorizationHeaderInInternalRequest",
+  "noBlockedResponseHeader",
+  "noBlockedHttpsHeader",
+  "requireOptions",
+  "noPositionalOptions",
+  "noUnknownModuleMember",
+  "requireServerWidgetOptions",
+  "requireQueryOptions",
+  "requireServerResponseOptions",
+  "noConflictingClientScriptProps",
+  "noUnsupportedServerWidgetFieldType",
+  "noHardcodedAuthPasswords",
+  "noSecretKeyGuidAndSecret",
+  "requireOrderByForPagedSuiteQL",
+  "noOneBasedSublistLoop",
+  "noEntryPointPositionalParams",
+  "noMixedRecordMode",
+  "noFindLineGreaterThanZero",
+  "requireApiVersion",
+  "noOldApiVersion",
+  "noUntaggedSuiteScript1",
+  "noErrorInstanceof",
+  "requireScriptType",
+  "noErrorStringify",
+  "noInvalidJsonLiteral",
+  "noToSource",
+  "noServerPromiseUnsupported",
+  "noSuiteScript21OnlyModule",
+  "noModernSyntaxInSuiteScript20",
+  "noRestletStringReturn",
+  "noDeprecatedMember",
+  "requireArrayOption",
+  "noServerLocaleDateString",
+];
+
+const all = [
+  ...recommended,
+  "noModuleExtensions",
+  "moduleVars",
+  "logRequireTitle",
+  "logRequireDetails",
+  "noUnknownOptions",
+  "noInvalidEnumMember",
+  "preferCreateColumnOptions",
+  "requireLogModule",
+  "requireUtilModule",
+  "preferUtilTypeChecks",
+  "preferUtilExtend",
+  "preferUtilEach",
+  "noRecordInLoop",
+  "noMapReduceSearchResults",
+  "preferEntryPointInit",
+  "preferUserEventTypeEnum",
+  "noHardcodedInternalIds",
+  "noHardcodedAccountUrls",
+  "preferLookupFields",
+  "preferSubmitFields",
+];
+
+const minimal = ["noExtraDeps", "noExtraParams", "noInvalidModules"];
+
+const presets = { all, minimal, recommended };
 
 const manifest = {
   $schema: "./node_modules/@biomejs/biome/manifest_schema.json",
@@ -36,7 +138,7 @@ const manifest = {
     { recommended: "./configs/recommended.json" },
     { all: "./configs/all.json" },
   ],
-  plugins: { presets: PRESETS, rules },
+  plugins: { presets, rules },
   version: 1,
 };
 
@@ -49,7 +151,7 @@ formatWithBiome(manifestPath);
 // parameter per dependency (noExtraParams), so Biome's unused-parameter check
 // would fight it.
 mkdirSync(new URL("configs/", root), { recursive: true });
-for (const name of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
+for (const name of Object.keys(presets) as (keyof typeof presets)[]) {
   const linter: Record<string, Record<string, string> | string> = {
     correctness: { noUnusedFunctionParameters: "off" },
     preset: "recommended",

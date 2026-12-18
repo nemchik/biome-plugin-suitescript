@@ -57,7 +57,7 @@ function citing(): string[] {
   };
   walk(join(root, "docs"), [".md"]);
   walk(join(root, "src", "rules"), [".ts", ".grit"]);
-  walk(join(root, "scripts", "rules"), [".ts"]);
+  files.push(join(root, "scripts", "rule-sources.ts"));
   return files;
 }
 

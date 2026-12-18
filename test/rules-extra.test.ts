@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CASES } from "../scripts/rule-sources.ts";
 import { SERVER_PROMISE_MEMBERS } from "../src/lib/server-promise-members.ts";
+import { CASES } from "./cases.ts";
 import { count, lint, rule } from "./helpers.ts";
 
 for (const [name, fixture, expected] of CASES) {
