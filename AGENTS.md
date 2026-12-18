@@ -32,7 +32,7 @@ Accepting Oracle's SuiteCloud SDK license is the maintainer's act, never an agen
 
 ## Code
 
-Source is TypeScript in `src/` and compiles to `dist/` (gitignored, published). Run `npm run format` before committing; CI runs `biome ci --error-on-warnings` and `tsc`. Never edit a generated file by hand: the manifest and the presets in `configs/` come from `npm run build`, the module and typings data from `npm run sync-modules` and `npm run sync-typings`, and the README rules table, rule pages and migration table from `npm run readme` and `npm run docs` (data in `scripts/rule-sources.ts` and `test/cases.ts`). The file headers and the CI and tests name each generator, and fail on a hand edit.
+Source is TypeScript in `src/` and compiles to `dist/` (gitignored, published). Run `npm run format` before committing; CI runs `biome ci --error-on-warnings` and `tsc`. Never edit a generated file by hand: the manifest and the presets in `configs/` come from `npm run build`, the module and typings data from `npm run sync-modules` and `npm run sync-typings`, and the README rules table, rule pages and migration table from `npm run readme` and `npm run docs` (data in `scripts/rules/<name>.ts`, one file per rule). The file headers and the CI and tests name each generator, and fail on a hand edit.
 
 ## Rules
 

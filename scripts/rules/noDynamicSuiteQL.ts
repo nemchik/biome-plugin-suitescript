@@ -1,0 +1,12 @@
+import { owasp, type RuleData } from "../sources.ts";
+
+export default {
+  cases: [
+    ["r-suiteql.js", 2],
+    ["suiteql-const-interpolation.js", 1],
+  ],
+  description:
+    "`runSuiteQL` queries use `?` placeholders, not concatenation or template literals (calls that pass `params`, and text spliced only from same-file `const` strings, are skipped)",
+  preset: "recommended",
+  sources: [owasp()],
+} satisfies RuleData;

@@ -57,11 +57,11 @@ npm run new-rule -- noFooBar --tier 3          # a TypeScript rule
 npm run new-rule -- noFooBar --tier 3 --grit   # a GritQL rule
 ```
 
-In PowerShell, quote the separator (`npm run new-rule '--' noFooBar --tier 3`), because PowerShell otherwise swallows the bare `--`. The scaffold creates the rule file in `src/rules/`, a fixture in `test/fixtures/`, a case in `test/cases.ts` and an entry in `scripts/rule-sources.ts`, and it prints what is left. Each placeholder is marked `TODO(new-rule)`, and `npm test` fails until none is left, because the tier, severity and preset are decisions for you (the tier's defaults are in the rule file's comment):
+In PowerShell, quote the separator (`npm run new-rule '--' noFooBar --tier 3`), because PowerShell otherwise swallows the bare `--`. The scaffold creates the rule file in `src/rules/`, a fixture in `test/fixtures/` and the rule's data file in `scripts/rules/` (its description, sources, preset and test cases), edits no other file, and prints what is left. Each placeholder is marked `TODO(new-rule)`, and `npm test` fails until none is left, because the tier, severity and preset are decisions for you (the tier's defaults are in the rule file's and the data file's comments):
 
 1. Write the rule, and name its tier and source in its comment, quoting the source.
-2. Make the fixture report the rule, and set the expected count in `test/cases.ts`.
-3. Fill in the description, sources and any opt-in reason in `scripts/rule-sources.ts`, and add the rule to the right preset list in `scripts/build-manifest.ts` (or leave it opt-in).
+2. Make the fixture report the rule, and set the expected count in `scripts/rules/<name>.ts`.
+3. Fill in the description and sources in `scripts/rules/<name>.ts`, and set `preset` to the smallest preset the rule is in (`recommended` or `all`), or keep `optIn` with the reason it is in no preset.
 4. Verify any claim about what the platform does, or mark it unverified, as [docs/verification/README.md](docs/verification/README.md) describes, and cite the results page or the contradiction id in the rule's comment.
 5. Run `npm run build`, `npm run docs` and `npm run readme`, and commit the results.
 

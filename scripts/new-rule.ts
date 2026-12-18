@@ -1,8 +1,9 @@
 // Starts a new rule: `npm run new-rule -- noFoo --tier 3 [--grit]`.
-// Creates the rule file, a fixture and a test case, and a `scripts/rule-sources.ts` entry, each marked
-// `TODO(new-rule)`. The marker is a decision for a human (source, severity, preset), and
+// Creates the rule file, a fixture and the rule's data file (scripts/rules/<name>.ts: its
+// sources, preset and test cases), each marked `TODO(new-rule)`, and edits no existing file
+// (#251). The marker is a decision for a human (source, severity, preset), and
 // `test/new-rule.test.ts` fails while any marker is left. docs/rule-priority.md has the defaults.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -19,7 +20,6 @@ export interface Options {
 
 export interface Result {
   created: string[];
-  edited: string[];
 }
 
 const NAME = /^[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+$/;
@@ -34,7 +34,7 @@ const DEFAULTS: Record<number, string> = {
 };
 
 const COMMON =
-  "a violation that fails at runtime or on upload is `error` and goes in `recommended`; a rule that guesses stays out of `recommended` (and out of every preset when a false positive would be costly). The preset lists are in scripts/build-manifest.ts; a rule in none of them is opt-in and needs an `optIn` reason in scripts/rule-sources.ts";
+  "a violation that fails at runtime or on upload is `error` and goes in `recommended`; a rule that guesses stays out of `recommended` (and out of every preset when a false positive would be costly). The rule's data file names the smallest preset it is in (`recommended` or `all`; `minimal` is the maintainer's call), or gives an opt-in reason";
 
 function guidance(tier: number): string[] {
   return [
@@ -77,44 +77,34 @@ ${guidance(tier)
 
 function fixture(name: string): string {
   return `// ${MARKER}: write the SuiteScript that ${name} should report (and, below it, code it must leave alone),
-// then set the expected count for it in test/cases.ts.
+// then set the expected count for it in scripts/rules/${name}.ts.
 `;
 }
 
-function source(name: string, tier: number): string {
-  return `  ${name}: {
-    description: "${MARKER}: describe the rule in one line",
-    sources: [
-      {
-        label: "${MARKER}: name the source",
-        tier: ${tier},
-        url: "https://example.invalid/${MARKER}",
-      },
-    ],
-  },
+function data(name: string, tier: number): string {
+  return `import type { RuleData } from "../sources.ts";
+
+export default {
+  // ${MARKER}: make test/fixtures/${name}.js report ${name} and set the expected count.
+  cases: [["${name}.js", 1]],
+  description: "${MARKER}: describe the rule in one line",
+  // ${MARKER}: Tier ${tier} default: ${DEFAULTS[tier]}.
+  // Set "recommended" or "all" (the smallest preset the rule is in), or keep \`optIn\` with the
+  // reason it is in no preset.
+  preset: { optIn: "${MARKER}: choose the preset" },
+  sources: [
+    {
+      label: "${MARKER}: name the source",
+      tier: ${tier},
+      url: "https://example.invalid/${MARKER}",
+    },
+  ],
+} satisfies RuleData;
 `;
 }
 
-const eolOf = (text: string) => (text.includes("\r\n") ? "\r\n" : "\n");
-
-/** Inserts `block` into the first `{`/`[` list that follows `opening`, before the line `closing`. */
-function insertBeforeClose(
-  text: string,
-  opening: string,
-  closing: string,
-  block: string,
-  where?: (body: string) => number,
-): string {
-  const eol = eolOf(text);
-  const start = text.indexOf(opening);
-  if (start < 0) throw new Error(`Could not find \`${opening}\`.`);
-  const closeAt = text.indexOf(`${eol}${closing}`, start);
-  if (closeAt < 0) throw new Error(`Could not find the end of \`${opening}\`.`);
-  const body = text.slice(start, closeAt + eol.length);
-  const offset = where ? where(body) : body.length;
-  const at = start + offset;
-  return text.slice(0, at) + block.replace(/\n/g, eol) + text.slice(at);
-}
+/** A path with forward slashes, as messages show it on every platform. */
+const shown = (path: string) => path.replace(/\\/g, "/");
 
 export function scaffold(options: Options): Result {
   const { name, tier, grit = false } = options;
@@ -132,8 +122,7 @@ export function scaffold(options: Options): Result {
 
   const rulePath = join("src", "rules", `${name}.${grit ? "grit" : "ts"}`);
   const fixturePath = join("test", "fixtures", `${name}.js`);
-  const casesPath = join("test", "cases.ts");
-  const sourcesPath = join("scripts", "rule-sources.ts");
+  const dataPath = join("scripts", "rules", `${name}.ts`);
   const at = (path: string) => join(root, path);
 
   for (const other of [`${name}.ts`, `${name}.grit`]) {
@@ -141,51 +130,18 @@ export function scaffold(options: Options): Result {
       throw new Error(`src/rules/${other} already exists.`);
     }
   }
-  if (existsSync(at(fixturePath))) {
-    throw new Error(`${fixturePath.replace(/\\/g, "/")} already exists.`);
+  for (const path of [fixturePath, dataPath]) {
+    if (existsSync(at(path))) throw new Error(`${shown(path)} already exists.`);
   }
-  const sources = readFileSync(at(sourcesPath), "utf8");
-  if (new RegExp(`^  ${name}: \\{`, "m").test(sources)) {
-    throw new Error(
-      `${name} is already in ${sourcesPath.replace(/\\/g, "/")}.`,
-    );
-  }
-
-  // Edit the shared files first: a missing anchor then leaves nothing half-written.
-  const cases = readFileSync(at(casesPath), "utf8");
-  const newCases = insertBeforeClose(
-    cases,
-    "export const CASES: [string, string, number][] = [",
-    "];",
-    `  // ${MARKER}: make ${fixturePath.replace(/\\/g, "/")} report ${name} and set the expected count.\n  ["${name}", "${name}.js", 1],\n`,
-  );
-  const newSources = insertBeforeClose(
-    sources,
-    "export const RULES: Record<string, RuleInfo> = {",
-    "};",
-    source(name, tier),
-    (body) => {
-      // Keep the entries alphabetical: insert before the first key that sorts after the new one.
-      const key = /^ {2}(\w+): \{$/gm;
-      for (let match = key.exec(body); match; match = key.exec(body)) {
-        if ((match[1] ?? "") > name) return match.index;
-      }
-      return body.length;
-    },
-  );
 
   writeFileSync(
     at(rulePath),
     grit ? gritRule(tier) : typescriptRule(name, tier),
   );
   writeFileSync(at(fixturePath), fixture(name));
-  writeFileSync(at(casesPath), newCases);
-  writeFileSync(at(sourcesPath), newSources);
+  writeFileSync(at(dataPath), data(name, tier));
 
-  return {
-    created: [rulePath, fixturePath],
-    edited: [casesPath, sourcesPath],
-  };
+  return { created: [rulePath, fixturePath, dataPath] };
 }
 
 function main(): void {
@@ -212,13 +168,12 @@ function main(): void {
     process.exit(2);
   }
   const lines = [
-    ...result.created.map((file) => `created ${file.replace(/\\/g, "/")}`),
-    ...result.edited.map((file) => `edited  ${file.replace(/\\/g, "/")}`),
+    ...result.created.map((file) => `created ${shown(file)}`),
     "",
     `Every ${MARKER} is a decision for you, and npm test fails until none is left:`,
-    "1. Confirm the tier, severity and preset against docs/rule-priority.md, and add the rule to the right list in scripts/build-manifest.ts (or give it an `optIn` reason in scripts/rule-sources.ts).",
-    "2. Quote the source in the rule's comment, and fill in its entry in scripts/rule-sources.ts. Verify any claim about what the platform does, or mark it unverified (docs/verification/README.md).",
-    "3. Write the rule, make its fixture report it, and set the expected count in test/cases.ts.",
+    `1. Confirm the tier, severity and preset against docs/rule-priority.md, and set the preset in scripts/rules/${name}.ts (or keep \`optIn\` with a reason).`,
+    `2. Quote the source in the rule's comment, and fill in its description and sources in scripts/rules/${name}.ts. Verify any claim about what the platform does, or mark it unverified (docs/verification/README.md).`,
+    `3. Write the rule, make its fixture report it, and set the expected count in scripts/rules/${name}.ts.`,
     "4. Run: npm run build, npm run docs, npm run readme, npm run format, npm test.",
   ];
   console.log(lines.join("\n"));
