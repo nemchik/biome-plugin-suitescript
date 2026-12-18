@@ -102,7 +102,7 @@ Issues by file:
 [the same warning for each of the other 8 objects]
 ```
 
-Raw output of the `project:deploy` of the 2.0 arrow-function object, one of the failing ones (the others differ only in the object name and, for 2.x, the version in the message):
+Raw output of the `project:deploy` of the 2.0 arrow-function object, one of the failing ones (the others differ only in the object name and, for 2.x, the version in the message); SDF's check marks are shown as `[ok]` and its crosses as `[x]`:
 
 ```
 DEPLOY SUMMARY
@@ -116,26 +116,26 @@ Timestamp: Dec 16, 2026, 11:16:04 PM EST
 Role: Administrator
 Project Name: bps-probe192f-hand6-project
 ------------------------------------------------------------
-✔ Step 1: PROJECT_VALIDATION
-✔ Step 2: MANIFEST_VALIDATION
-✔ Step 3: DEPLOY_FILE_VALIDATION
-✔ Step 4: CONFIGURATION_VALIDATION
-✔ Step 5: CUSTOM_OBJECT_VALIDATION
-✔ Step 6: CUSTOM_OBJECT_VALIDATION --- customscript_bps6_f20_arrow (suitelet)
-✔ Step 7: FILE_VALIDATION
-✔ Step 8: FOLDER_VALIDATION
-✔ Step 9: TRANSLATION_IMPORT_VALIDATION
-✔ Step 10: TRANSLATION_REFERENCE_VALIDATION
-✔ Step 11: PREFERENCE_VALIDATION
-✔ Step 12: FLAG_VALIDATION
-✔ Step 13: ACP_SPECIFIC_VALIDATION
-✔ Step 14: PROJECT_ACCOUNT_VALIDATION
-✔ Step 15: ACCOUNT_SETTINGS_VALIDATION
-✔ Step 16: CUSTOM_OBJECT_ACCOUNT_VALIDATION
-✔ Step 17: CUSTOM_OBJECT_ACCOUNT_VALIDATION --- customscript_bps6_f20_arrow (suitelet)
-✖ Step 18: BEGIN_DEPLOYMENT --- bps-probe192f-hand6-project
-✖ Step 19: CUSTOM_OBJECT_CREATION --- customscript_bps6_f20_arrow (suitelet)
-✔ Step 20: CIRCULAR_DEPENDENCY_VALIDATION
+[ok] Step 1: PROJECT_VALIDATION
+[ok] Step 2: MANIFEST_VALIDATION
+[ok] Step 3: DEPLOY_FILE_VALIDATION
+[ok] Step 4: CONFIGURATION_VALIDATION
+[ok] Step 5: CUSTOM_OBJECT_VALIDATION
+[ok] Step 6: CUSTOM_OBJECT_VALIDATION --- customscript_bps6_f20_arrow (suitelet)
+[ok] Step 7: FILE_VALIDATION
+[ok] Step 8: FOLDER_VALIDATION
+[ok] Step 9: TRANSLATION_IMPORT_VALIDATION
+[ok] Step 10: TRANSLATION_REFERENCE_VALIDATION
+[ok] Step 11: PREFERENCE_VALIDATION
+[ok] Step 12: FLAG_VALIDATION
+[ok] Step 13: ACP_SPECIFIC_VALIDATION
+[ok] Step 14: PROJECT_ACCOUNT_VALIDATION
+[ok] Step 15: ACCOUNT_SETTINGS_VALIDATION
+[ok] Step 16: CUSTOM_OBJECT_ACCOUNT_VALIDATION
+[ok] Step 17: CUSTOM_OBJECT_ACCOUNT_VALIDATION --- customscript_bps6_f20_arrow (suitelet)
+[x] Step 18: BEGIN_DEPLOYMENT --- bps-probe192f-hand6-project
+[x] Step 19: CUSTOM_OBJECT_CREATION --- customscript_bps6_f20_arrow (suitelet)
+[ok] Step 20: CIRCULAR_DEPENDENCY_VALIDATION
 
 Issues by file:
 1. ~/Objects/customscript_bps6_f20_arrow.xml (0 error(s), 1 warning(s))
