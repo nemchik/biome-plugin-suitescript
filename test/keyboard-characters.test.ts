@@ -13,9 +13,11 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 // (docs/verification/automation.md, lesson 31).
 //
 // Not checked: `.agents/` holds vendored Oracle and third-party skills, managed by
-// `npm run skills:*`, not edited here; `package-lock.json` is written by npm; and
-// binary files (a binary extension, or bytes that are not UTF-8 text).
-const SKIPPED = [/^\.agents\//, /^package-lock\.json$/];
+// `npm run skills:*`, not edited here; `package-lock.json` is written by npm;
+// `CHANGELOG.md` is written by release-please, whose breaking-change heading
+// carries a warning sign; and binary files (a binary extension, or bytes that
+// are not UTF-8 text).
+const SKIPPED = [/^\.agents\//, /^package-lock\.json$/, /^CHANGELOG\.md$/];
 const BINARY = /\.(?:png|jpe?g|gif|ico|webp|pdf|zip|gz|tgz|woff2?|ttf|eot)$/i;
 
 // A file that must keep a non-keyboard character, with the reason. Keep it empty
