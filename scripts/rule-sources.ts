@@ -564,7 +564,7 @@ export const RULES: Record<string, RuleInfo> = {
   },
   noServerPromiseUnsupported: {
     description:
-      "No `<module>.<function>.promise()` in a server script where the server has no such member (`file.load.promise`, `render.xmlToPdf.promise`): it throws a TypeError. Which functions have one is the server's own list (verified), not Oracle's: `N/record`, `N/email`, `N/action`, `N/dataset` and others work, `N/dataStore` has none; modules the list does not cover are not reported",
+      "No `<module>.<function>.promise()` in a server script where the server has no such member (`file.load.promise`, `render.xmlToPdf.promise`, `https.createSecretKey.promise`): it throws a TypeError. Which functions have one is the server's own list, not Oracle's, verified for module-level functions in RESTlets, Suitelets and Scheduled scripts (other server script types unverified, still reported): `N/record`, `N/email`, `N/action`, `N/dataset` and others work, `N/dataStore`'s module-level functions have none; methods of returned objects (a `dataStore` collection's, `Record.save`) are unverified and not reported, nor are modules the list does not cover",
     sources: [
       help("Promises in SuiteScript 2.1 Server Scripts", "subsect_24165317531"),
     ],
@@ -927,6 +927,10 @@ export const VERIFICATIONS: Record<string, string[]> = {
     "https-blocked-headers",
     "https-get-headers-harmless",
     "https-request-headers-harmless",
+    "https-get-headers-host-length",
+    "https-request-headers-host-length",
+    "https-get-headers-chunked",
+    "https-request-headers-chunked",
   ],
   noBlockedResponseHeader: [
     "suitelet-hsts-header",
@@ -973,6 +977,8 @@ export const VERIFICATIONS: Record<string, string[]> = {
   ],
   noServerPromiseUnsupported: [
     "server-promise-members",
+    "server-promise-members-suitelet",
+    "server-promise-members-scheduled",
     "server-promises-other-modules",
     "server-promises",
     "server-promises-record",

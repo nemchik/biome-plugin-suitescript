@@ -88,7 +88,7 @@ When Biome already ships a rule for what an Oracle source asks, do not reimpleme
 
 ## Low-confidence rules
 
-A rule whose source is clear but whose detection guesses (its reported claim may be false for the code it flags, because it reads names, sees only literals, or cannot tell what the code does) may still be written. A rule whose claim is always true but whose consequence depends on intent, such as `noErrorInstanceof`, does not guess. Put it in no preset, mark it opt-in in the README rules table, and give the reason there. Do not write a rule when its sources contradict themselves or when it needs information a static AST cannot provide.
+A rule whose source is clear but whose detection guesses (its reported claim may be false for the code it flags, because it reads names, sees only literals, or cannot tell what the code does) may still be written: put such a guessing rule in no preset, mark it opt-in in the README rules table, and give the reason there. This does not apply to a rule whose claim is always true but whose consequence depends on intent, such as `noErrorInstanceof`: it does not guess. Do not write a rule when its sources contradict themselves or when it needs information a static AST cannot provide.
 
 ## Generic JavaScript rules
 
