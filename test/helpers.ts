@@ -65,4 +65,5 @@ export function lint(
 export const ALL = ["biome-plugin-suitescript/presets/all"];
 export const rule = (...names: string[]) =>
   names.map((name) => `biome-plugin-suitescript/${name}`);
-export const count = (out: string) => (out.match(/plugin ━/g) ?? []).length;
+export const count = (out: string) =>
+  (out.match(/plugin \u2501/g) ?? []).length;

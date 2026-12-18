@@ -118,11 +118,11 @@ test("noSubrecordCommit names the standard-mode record whose subrecord lacks the
   const out = lint(rule("noSubrecordCommit"), "noSubrecordCommit.js");
   assert.match(
     out,
-    /× A subrecord of a standard-mode record has no 'commit\(\)' \(it throws a TypeError\)/,
+    /\u00d7 A subrecord of a standard-mode record has no 'commit\(\)' \(it throws a TypeError\)/,
   );
   assert.match(
     out,
-    /× A subrecord of a standard-mode record has no 'cancel\(\)' \(it throws a TypeError\)/,
+    /\u00d7 A subrecord of a standard-mode record has no 'cancel\(\)' \(it throws a TypeError\)/,
   );
 });
 
@@ -132,7 +132,7 @@ test("noMissingModules no longer asks for N/log", () => {
 
 test("Oracle runtime-failure rules fail the build", () => {
   const error = lint(rule("noSuiteQLTypeInSearch"), "r-server.js");
-  assert.match(error, /×/);
+  assert.match(error, /\u00d7/);
 });
 
 test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1, and a SHA-1 certificate signer", () => {
@@ -140,16 +140,16 @@ test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1, 
     (line) => !line.includes("Some errors were emitted"),
   );
   assert.deepEqual(found, [
-    "× crypto.createHash() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
-    "× crypto.createHash() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
-    "× crypto.createHash() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
-    "× crypto.createHmac() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
-    "× crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
-    "× crypto.createHmac() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
-    "× crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
-    "× certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
-    "× certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
-    "× certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "\u00d7 crypto.createHash() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "\u00d7 crypto.createHash() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "\u00d7 crypto.createHash() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "\u00d7 crypto.createHmac() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "\u00d7 crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "\u00d7 crypto.createHmac() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "\u00d7 crypto.createHmac() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "\u00d7 certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "\u00d7 certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
+    "\u00d7 certificate.createSigner() accepts SHA-1, but sign() rejects it at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
   ]);
 });
 
@@ -168,26 +168,26 @@ test("noServerLocaleDateString warns that the server's time zone is used, not th
 test("noGlobalShadowing warns that the binding hides the global, without claiming a failure", () => {
   const out = lint(rule("noGlobalShadowing"), "r-amd.js");
   assert.match(out, /'log' hides the global log/);
-  assert.doesNotMatch(out, /×/);
+  assert.doesNotMatch(out, /\u00d7/);
 });
 
-/** The diagnostic lines (`×` error, `!` warning) without the code frames around them. */
+/** The diagnostic lines (`\u00d7` error, `!` warning) without the code frames around them. */
 const messages = (out: string) =>
-  (out.match(/^ {2}[×!] .*$/gm) ?? []).map((line) => line.trim());
+  (out.match(/^ {2}[\u00d7!] .*$/gm) ?? []).map((line) => line.trim());
 
 test("noModuleScopeApiCalls fails the build on governed calls and leaves the ones verified to work", () => {
   const found = messages(
     lint(rule("noModuleScopeApiCalls"), "r-module-scope.js"),
   );
-  assert.ok(found.every((line) => line.startsWith("×")));
+  assert.ok(found.every((line) => line.startsWith("\u00d7")));
   assert.ok(
     found.includes(
-      "× record.load() costs governance units, which a script does not have at module scope; call it from an entry point.",
+      "\u00d7 record.load() costs governance units, which a script does not have at module scope; call it from an entry point.",
     ),
   );
   assert.ok(
     found.some((line) =>
-      line.startsWith("× getRange() on an N/search object costs"),
+      line.startsWith("\u00d7 getRange() on an N/search object costs"),
     ),
   );
   assert.ok(!found.some((line) => /getCurrentScript|createColumn/.test(line)));
@@ -207,7 +207,7 @@ test("preferEntryPointInit warns on the other N/ calls at module scope", () => {
 
 test("requireApiVersion fails the build and says what is wrong with the tag", () => {
   const missing = lint(rule("requireApiVersion"), "tags-missing.ts");
-  assert.match(missing, /×/);
+  assert.match(missing, /\u00d7/);
   assert.match(missing, /Missing @NApiVersion 2\.1 tag/);
   assert.match(
     lint(rule("requireApiVersion"), "requireApiVersion-empty.js"),
@@ -221,7 +221,7 @@ test("requireApiVersion fails the build and says what is wrong with the tag", ()
 
 test("noOldApiVersion only warns and points to Oracle's upgrade skill", () => {
   const out = lint(rule("noOldApiVersion"), "tags-bad.js");
-  assert.doesNotMatch(out, /×/);
+  assert.doesNotMatch(out, /\u00d7/);
   assert.match(out, /@NApiVersion 2\.x/);
   assert.match(out, /netsuite-suitescript-upgrade/);
 });
@@ -230,10 +230,10 @@ test("requireApiVersion21 warns on any file not tagged @NApiVersion 2.1", () => 
   // warn, not error: an untagged or 2.0-tagged custom module does not break under
   // a 2.1 entry script (ADR 0013 keeps error for what breaks).
   const untagged = lint(rule("requireApiVersion21"), "requireApiVersion21.js");
-  assert.doesNotMatch(untagged, /×/);
+  assert.doesNotMatch(untagged, /\u00d7/);
   assert.match(untagged, /^\s*! Missing @NApiVersion 2\.1 tag/m);
   const old = lint(rule("requireApiVersion21"), "tags-bad.js");
-  assert.doesNotMatch(old, /×/);
+  assert.doesNotMatch(old, /\u00d7/);
   assert.match(old, /^\s*! @NApiVersion 2\.x is not 2\.1/m);
 });
 
@@ -253,7 +253,7 @@ test("noRequestDrivenAccess tells a request-driven file name from a folder, and 
 
 test("requireScriptType fails the build and says what is wrong with the tag", () => {
   const missing = lint(rule("requireScriptType"), "tags-missing.ts");
-  assert.match(missing, /×/);
+  assert.match(missing, /\u00d7/);
   assert.match(
     missing,
     /Missing @NScriptType tag; the returned entry points imply UserEventScript/,
@@ -279,20 +279,20 @@ test("requireScriptType reports a second @NScriptType in a block, since SDF read
   );
   assert.match(
     differ,
-    /× This JSDoc block has 2 @NScriptType tags; SDF uses the first one \('value'\)/,
+    /\u00d7 This JSDoc block has 2 @NScriptType tags; SDF uses the first one \('value'\)/,
   );
   const same = lint(rule("requireScriptType"), "requireScriptType-same-tag.js");
   assert.match(
     same,
     /! This JSDoc block has 2 @NScriptType tags; SDF uses the first one \('Suitelet'\)/,
   );
-  assert.doesNotMatch(same, /×/);
+  assert.doesNotMatch(same, /\u00d7/);
 });
 
 test("noDeprecatedMember fails the build only on the verified failure, requestSuitelet's external", () => {
   const out = lint(rule("noDeprecatedMember"), "noDeprecatedMember.js");
   const errors = out
-    .match(/^\s*× .*$/gm)
+    .match(/^\s*\u00d7 .*$/gm)
     ?.filter((l) => !/Some errors/.test(l));
   assert.equal(errors?.length, 2);
   for (const line of errors ?? []) assert.match(line, /'external'/);
@@ -302,25 +302,25 @@ test("noDeprecatedMember fails the build only on the verified failure, requestSu
 test("requireArrayOption fails the build", () => {
   assert.match(
     lint(rule("requireArrayOption"), "requireArrayOption.js"),
-    /× email\.send\(\) throws unless 'cc' is an array/,
+    /\u00d7 email\.send\(\) throws unless 'cc' is an array/,
   );
 });
 
 test("the opt-in security rules fail the build for Critical and High pitfalls and only warn for the rest", () => {
   assert.match(
     lint(rule("noRequestDrivenAccess"), "noRequestDrivenAccess.js"),
-    /×.*comes straight from the request/,
+    /\u00d7.*comes straight from the request/,
   );
   assert.match(
     lint(rule("noInsecureRandom"), "noInsecureRandom.js"),
-    /×.*N\/crypto\/random/,
+    /\u00d7.*N\/crypto\/random/,
   );
   const csp = lint(rule("noUnsafeCsp"), "noUnsafeCsp.js");
   assert.match(csp, /'unsafe-inline'/);
-  assert.doesNotMatch(csp, /×/);
+  assert.doesNotMatch(csp, /\u00d7/);
   assert.doesNotMatch(
     lint(rule("noPublicSavedSearch"), "noPublicSavedSearch.js"),
-    /×/,
+    /\u00d7/,
   );
 });
 
@@ -338,7 +338,7 @@ test("noBrowserGlobals points each missing server global to its N/ replacement",
 
 test("noServerConsole fails the build: console is not defined in a server script", () => {
   const out = lint(rule("noServerConsole"), "noServerConsole.js");
-  assert.match(out, /×/);
+  assert.match(out, /\u00d7/);
   assert.match(
     out,
     /console is not defined in server scripts, so console\.log\(\) throws; use log\.debug\(\) instead/,
@@ -349,10 +349,10 @@ test("requireServerWidgetOptions fails the build on the options verified as requ
   const found = messages(
     lint(rule("requireServerWidgetOptions"), "r-server.js"),
   );
-  assert.ok(found.includes("× addButton() needs the 'id' option."));
+  assert.ok(found.includes("\u00d7 addButton() needs the 'id' option."));
   assert.ok(
     found.includes(
-      "× addSecretKeyField() needs the 'restrictToScriptIds' option.",
+      "\u00d7 addSecretKeyField() needs the 'restrictToScriptIds' option.",
     ),
   );
 });
@@ -361,7 +361,7 @@ test("noInsecureCookie fails the build on a literal cookie without its security 
   const found = messages(lint(rule("noInsecureCookie"), "r-server.js"));
   assert.ok(
     found.includes(
-      "× Set-Cookie needs the HttpOnly, Secure and SameSite attributes.",
+      "\u00d7 Set-Cookie needs the HttpOnly, Secure and SameSite attributes.",
     ),
   );
 });
@@ -403,7 +403,7 @@ test("a 2.0 or 2.x library is told that the entry script, not its tag, picks the
     lint(rule("noModernSyntaxInSuiteScript20"), "noOldApiVersion-library.js"),
   ).filter((line) => !line.includes("Some errors were emitted"));
   assert.deepEqual(modern, [
-    "× An arrow function is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion 2.x: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.",
+    "\u00d7 An arrow function is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion 2.x: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.",
   ]);
 });
 
@@ -428,14 +428,14 @@ test("requireApiVersion reports a second @NApiVersion in a block, since SDF read
   );
   assert.match(
     differ,
-    /× This JSDoc block has 2 @NApiVersion tags; SDF and NetSuite use the first one \('2\.0'\)/,
+    /\u00d7 This JSDoc block has 2 @NApiVersion tags; SDF and NetSuite use the first one \('2\.0'\)/,
   );
   const same = lint(rule("requireApiVersion"), "requireApiVersion-same-tag.js");
   assert.match(
     same,
     /! This JSDoc block has 2 @NApiVersion tags; SDF and NetSuite use the first one \('2\.1'\)/,
   );
-  assert.doesNotMatch(same, /×/);
+  assert.doesNotMatch(same, /\u00d7/);
 });
 
 test("noStringCryptoKey tells a built key from a literal one", () => {
