@@ -22,8 +22,10 @@ Oracle's "Promises in SuiteScript 2.1 Server Scripts" says server-side promises 
  * says other modules' promise APIs result in an error; the list proved
  * incomplete (C-043: `N/record` and `N/email` work, `N/file` and `N/render` have
  * no `.promise`). These five are the modules left whose functions carry a
- * `.promise` member in the type definitions, so `noServerPromiseUnsupported`
- * reports them on Oracle's page alone.
+ * `.promise` member in the type definitions. When this probe was written,
+ * `noServerPromiseUnsupported` reported them on Oracle's page alone; it now
+ * reports a `<module>.<function>.promise(...)` in a server script only where
+ * the server has no such member (the list server-promise-members reads).
  *
  * For each function with a `.promise` member it reports whether the member
  * exists, then calls the promise form and the synchronous form with the same
