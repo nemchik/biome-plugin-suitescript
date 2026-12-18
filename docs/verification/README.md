@@ -104,7 +104,7 @@ The script, verbatim, so anyone can run it again.
 
 ## Results
 
-The raw output, including error messages.
+The raw output, including error messages. Transcribe any non-keyboard character as [lesson 31](automation.md#lessons-specific-to-this-repository) says, and say so on the page.
 
 ## Explanation
 
