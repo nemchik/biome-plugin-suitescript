@@ -1,5 +1,77 @@
 # Changelog
 
+## [1.0.0](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v0.6.0...biome-plugin-suitescript-v1.0.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* release 1.0 changes rule levels and presets. Rules raised in severity:
+    - noBlockedHttpsHeader: warn -> error
+    - noClientLog: warn -> error (and out of all: now opt-in)
+    - noDynamicRequire: warn -> error
+    - noDynamicSuiteQL: warn -> error
+    - noHardcodedAuthPasswords: warn -> error
+    - noInnerHtml: warn -> error
+    - noInsecureCookie (opt-in): warn -> error
+    - noLocationHeader (opt-in): warn -> error
+    - noPostMessageWildcard: warn -> error
+    - noServerConsole: warn -> error
+    - noWeakHash: warn -> error
+    - noWildcardCors: warn -> error
+    - requireClientValidateReturn: warn -> error
+    - requireCustpagePrefix: warn -> error
+    - requireEachReturn: warn -> error
+    - requireOrderByForPagedSuiteQL: warn -> error
+    Existing rules added to a preset:
+    - noServerConsole: all -> recommended, all
+    - noStackInResponse: none -> recommended, all
+    - noWeakHash: none -> recommended, all
+    - Biome noUndeclaredVariables (error): none -> configs/recommended, configs/all
+    - Biome noAlert (warn): none -> configs/recommended, configs/all
+    New rules in recommended and all (error): noDeprecatedMember, noEntryPointPositionalParams,
+    noErrorStringify, noFindLineGreaterThanZero, noInvalidJsonLiteral, noMixedRecordMode,
+    noModernSyntaxInSuiteScript20, noOneBasedSublistLoop, noRestletStringReturn, noSensitiveLog,
+    noServerPromiseUnsupported, noStringCryptoKey, noSubrecordCommit, noSuiteQLLimit,
+    noSuiteScript21OnlyModule, noToSource, noWeakOriginCheck, requireApiVersion,
+    requireArrayOption, requireScriptType
+    New rules in recommended and all (warn): noErrorInstanceof, noOldApiVersion,
+    noServerLocaleDateString, noUntaggedSuiteScript1
+    New rules in all (warn): noHardcodedAccountUrls, noHardcodedInternalIds,
+    preferCreateColumnOptions, preferEntryPointInit, preferLookupFields, preferSubmitFields,
+    preferUserEventTypeEnum
+    New opt-in rules: noInsecureRandom (error), noRequestDrivenAccess (error),
+    noPublicSavedSearch (warn), noUnsafeCsp (warn), requireApiVersion21 (warn)
+    Lowered or removed:
+    - noGlobalShadowing: error -> warn
+    - noModuleExtensions: error -> warn, recommended -> all
+    - moduleVars, logRequireTitle: recommended -> all
+    - noClientLog: all -> opt-in (it guesses)
+    - noBlockedHttpsHeader: no longer reports JSESSIONID
+    - noNativeIterators: removed
+    - The tag-checker CLI (bin, check, generate, config file and schema) is removed;
+      the tag checks are the rules requireApiVersion, noOldApiVersion and requireScriptType.
+    - Peer dependency: @biomejs/biome ^2.6.9
+
+### Features
+
+* oracle-doc, verify permission rules, AGENTS.md trim, switch prompts ([#102](https://github.com/nemchik/biome-plugin-suitescript/issues/102)) ([aa27d94](https://github.com/nemchik/biome-plugin-suitescript/commit/aa27d945219c701d1b4094004970e0011a3f1fab))
+* release 1.0 ([#238](https://github.com/nemchik/biome-plugin-suitescript/issues/238)) ([7931746](https://github.com/nemchik/biome-plugin-suitescript/commit/7931746d096f2a617ec7968f6bcf12109e4cb663))
+* run verification through the suitescript-verify package ([#134](https://github.com/nemchik/biome-plugin-suitescript/issues/134)) ([02f713c](https://github.com/nemchik/biome-plugin-suitescript/commit/02f713c98c4ec20deac438ce584ea3f826e57e09))
+
+
+### Bug Fixes
+
+* accept the SuiteCloud SDK license in ci and code-quality, skip scripts elsewhere ([#113](https://github.com/nemchik/biome-plugin-suitescript/issues/113)) ([e303549](https://github.com/nemchik/biome-plugin-suitescript/commit/e303549346fa66949a9eb111dac3b73460d92a32))
+* add member gaps so noUnknownModuleMember accepts util.isAsyncFunction ([#75](https://github.com/nemchik/biome-plugin-suitescript/issues/75)) ([#108](https://github.com/nemchik/biome-plugin-suitescript/issues/108)) ([01d9d6a](https://github.com/nemchik/biome-plugin-suitescript/commit/01d9d6a98629e11b8d75eb6ace1d65d9c49589f1))
+* **deps:** update dependency oxc-parser to ^0.158.0 ([#121](https://github.com/nemchik/biome-plugin-suitescript/issues/121)) ([b38142a](https://github.com/nemchik/biome-plugin-suitescript/commit/b38142a2077e3d4f905ba576aa6d668cbf33fddd))
+* **deps:** update dependency oxc-parser to ^0.159.0 ([#149](https://github.com/nemchik/biome-plugin-suitescript/issues/149)) ([9fcea78](https://github.com/nemchik/biome-plugin-suitescript/commit/9fcea78ee8d0b76430df0b6e47106300cd7b18fc))
+* **deps:** update dependency oxc-parser to ^0.160.0 ([#158](https://github.com/nemchik/biome-plugin-suitescript/issues/158)) ([762dfca](https://github.com/nemchik/biome-plugin-suitescript/commit/762dfca6a1c5ff88742972fb0bc1035259a360f0))
+* **deps:** update dependency oxc-parser to ^0.161.0 ([#171](https://github.com/nemchik/biome-plugin-suitescript/issues/171)) ([61a87e3](https://github.com/nemchik/biome-plugin-suitescript/commit/61a87e3f02c390b406d4350782e55cd44bc214e8))
+* **deps:** update dependency oxc-parser to ^0.162.0 ([#183](https://github.com/nemchik/biome-plugin-suitescript/issues/183)) ([0d41058](https://github.com/nemchik/biome-plugin-suitescript/commit/0d410580fb8162f7fb39de668dbb852608e77283))
+* hash the skills with LF endings on every platform ([#117](https://github.com/nemchik/biome-plugin-suitescript/issues/117)) ([02591c6](https://github.com/nemchik/biome-plugin-suitescript/commit/02591c6487a941c50abc2f688b95315caacf5446))
+* stop the skills sync writing agent/skills on CI ([#115](https://github.com/nemchik/biome-plugin-suitescript/issues/115)) ([9574498](https://github.com/nemchik/biome-plugin-suitescript/commit/9574498c1ee98445447f059e40fbbb8beaf5f4c6))
+* use ast(..., { semantic: true }) for Biome 2.6.7 ([#132](https://github.com/nemchik/biome-plugin-suitescript/issues/132)) ([d38083d](https://github.com/nemchik/biome-plugin-suitescript/commit/d38083d534b33ffec1bfc4a8b0d865bf45e79d7f))
+
 ## [0.6.0](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v0.5.0...biome-plugin-suitescript-v0.6.0) (2026-11-08)
 
 
