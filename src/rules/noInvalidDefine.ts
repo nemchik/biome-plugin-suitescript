@@ -4,7 +4,7 @@ import {
   defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
-import { callArguments } from "../lib/options.ts";
+import { callArguments, LITERAL_ARGUMENT_KINDS } from "../lib/options.ts";
 
 // A define() call has one of four shapes, and its last argument is the factory:
 // define(factory), define(deps, factory), define(name, factory) or
@@ -12,16 +12,11 @@ import { callArguments } from "../lib/options.ts";
 // (identifiers, calls) are accepted; only a literal of the wrong kind is flagged.
 const NAME = "JS_STRING_LITERAL_EXPRESSION";
 const DEPS = "JS_ARRAY_EXPRESSION";
-const LITERALS = [
-  NAME,
-  DEPS,
-  "JS_NUMBER_LITERAL_EXPRESSION",
-  "JS_BOOLEAN_LITERAL_EXPRESSION",
-  "JS_NULL_LITERAL_EXPRESSION",
-];
 
 const wrongLiteral = (node: AnyJsAstNode | undefined, ...allowed: string[]) =>
-  !!node && LITERALS.includes(node.kind) && !allowed.includes(node.kind);
+  !!node &&
+  LITERAL_ARGUMENT_KINDS.includes(node.kind) &&
+  !allowed.includes(node.kind);
 
 export const noInvalidDefine = defineRule({
   query: ast("JS_CALL_EXPRESSION"),

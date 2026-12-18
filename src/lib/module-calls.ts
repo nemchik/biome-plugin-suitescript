@@ -7,7 +7,8 @@ import type {
   SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { dependencies } from "./biome-modules.ts";
-import { parseDefine, stringValue } from "./define.ts";
+import { parseDefine } from "./define.ts";
+import { stringValue } from "./options.ts";
 import { isFunction } from "./script-side.ts";
 import type { Alternative, ModuleTypings } from "./typings.ts";
 import { TYPINGS } from "./typings-data.ts";

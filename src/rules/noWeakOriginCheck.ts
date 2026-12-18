@@ -16,6 +16,7 @@ import {
 import { callArguments, stringValue } from "../lib/options.ts";
 import { firstParameter, firstParameterOwner } from "../lib/parameters.ts";
 import { descendants, functionName, isFunction } from "../lib/script-side.ts";
+import { EQUALITY } from "../lib/suitescript.ts";
 
 // Oracle's OWASP skill (SKILL.md, OSCP-038 "Wildcard postMessage Origins", High):
 // "Sending or receiving `postMessage` without checking the origin allows any website
@@ -269,8 +270,6 @@ function handlerFunction(
   const init = constInitializer(binding);
   return init && isFunction(init) ? init : undefined;
 }
-
-const EQUALITY = new Set(["===", "!==", "==", "!="]);
 
 /**
  * Whether a `message` handler reads its event but never its origin. Only plain reads

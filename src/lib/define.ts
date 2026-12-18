@@ -1,4 +1,5 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
+import { stringValue } from "./options.ts";
 
 const FUNCTION_KINDS = [
   "JS_FUNCTION_EXPRESSION",
@@ -21,14 +22,6 @@ export interface ParsedDefine {
   callback: AnyJsAstNode;
   params: (AnyJsAstNode | undefined)[];
   body: AnyJsAstNode | undefined;
-}
-
-/** Strips the quotes from a string literal expression node. */
-export function stringValue(
-  node: AnyJsAstNode | undefined,
-): string | undefined {
-  if (node?.kind !== "JS_STRING_LITERAL_EXPRESSION") return undefined;
-  return node.text.slice(1, -1);
 }
 
 /**

@@ -24,7 +24,11 @@ export interface Tag {
   comment: TriviaPiece;
 }
 
-const isToken = (element: JsAstElement): element is JsAstToken =>
+/** Whether an element is a token (a leaf), not a node. */
+export const isToken = (
+  element: JsAstElement | undefined,
+): element is JsAstToken =>
+  !!element &&
   typeof (element as { children?: unknown }).children !== "function";
 
 /** Every comment in the file below `root`, in source order, end-of-file comments included. */

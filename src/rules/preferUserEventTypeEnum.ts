@@ -3,9 +3,9 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { unwrap } from "../lib/bindings.ts";
 import { stringValue, unquote } from "../lib/options.ts";
 import { functionName, isFunction, scriptTypes } from "../lib/script-side.ts";
+import { EQUALITY } from "../lib/suitescript.ts";
 
 const ENTRY_POINTS = new Set(["afterSubmit", "beforeLoad", "beforeSubmit"]);
-const EQUALITY = new Set(["==", "===", "!=", "!=="]);
 
 /** context.UserEventType members, from Oracle's enum page and the type definitions (SAVESUBMIT). */
 const MEMBERS = new Set([

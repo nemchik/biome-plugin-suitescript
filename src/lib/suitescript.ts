@@ -1,4 +1,5 @@
-// Helpers shared by rules that need to know a node sits in a SuiteScript module.
+// Helpers shared by rules that need to know a node sits in a SuiteScript module,
+// plus SuiteScript-wide constants (1.0 API names, equality operators).
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { importsNetSuite } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
@@ -23,3 +24,9 @@ export function isStaticString(node: AnyJsAstNode | undefined): boolean {
     return node.children().every(isStaticString);
   return false;
 }
+
+/** A SuiteScript 1.0 API name: `nlapiLoadRecord`, `nlobjSearchResult`. */
+export const V1_NAME = /^(nlapi|nlobj)[A-Z]/;
+
+/** The equality and inequality operators, loose and strict. */
+export const EQUALITY = new Set(["===", "!==", "==", "!="]);
