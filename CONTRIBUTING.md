@@ -38,6 +38,8 @@ In PowerShell, quote the separator (`npm run new-rule '--' noFooBar --tier 3`), 
 4. Verify any claim about what the platform does, or mark it unverified, as [docs/verification/README.md](docs/verification/README.md) describes, and cite the results page or the contradiction id in the rule's comment.
 5. Run `npm run build`, `npm run docs` and `npm run readme`, and commit the results.
 
+While you work, run a subset of the tests with `node --test --test-name-pattern=<text> test/rules-extra.test.ts`. The pattern matches test titles. The case-table tests in `rules-extra.test.ts` start with the rule name, so `<text>` can be the rule. The tests in `test/rules.test.ts` have descriptive titles, so pick a word from the title. The full `npm test` takes a few minutes, so run it once at the end.
+
 Generated files (`biome-manifest.json`, `configs/`, `src/lib/modules.ts`, `src/lib/typings-data.ts`, the README rules table) come from scripts. Change the source and regenerate; do not edit them by hand. [GLOSSARY.md](GLOSSARY.md) defines the terms used across the code, and [docs/adr/](docs/adr/) records the decisions that override a source.
 
 ## Pull requests

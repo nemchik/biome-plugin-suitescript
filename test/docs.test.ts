@@ -6,14 +6,15 @@ import { pages } from "../scripts/rule-docs.ts";
 import { UNCONFIRMED, VERIFICATIONS } from "../scripts/rule-sources.ts";
 
 const dir = fileURLToPath(new URL("../docs/rules/", import.meta.url));
+// Rendering the pages lints every rule fixture, so do it once and share it.
+const all = pages();
 
 test("every plugin rule has a generated page and no page is left over (run npm run docs)", () => {
-  const expected = pages();
-  assert.deepEqual(readdirSync(dir).sort(), Object.keys(expected).sort());
+  assert.deepEqual(readdirSync(dir).sort(), Object.keys(all).sort());
 });
 
 test("the rule pages are up to date (run npm run docs)", () => {
-  for (const [file, content] of Object.entries(pages())) {
+  for (const [file, content] of Object.entries(all)) {
     assert.equal(
       readFileSync(dir + file, "utf8").replace(/\r\n/g, "\n"),
       content,
@@ -33,7 +34,6 @@ test("each rule page says it is generated", () => {
 });
 
 test("a verification that did not confirm a rule is linked from its page, not marked verified", () => {
-  const all = pages();
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
   for (const [name, slugs] of Object.entries(UNCONFIRMED)) {
     const row = readme.split("\n").find((l) => l.startsWith(`| [\`${name}\`]`));
