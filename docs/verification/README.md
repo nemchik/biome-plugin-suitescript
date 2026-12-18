@@ -17,7 +17,7 @@ Verify, or mark the claim unverified, whenever you:
 
 An unverified claim stays marked "unverified" in the rule's source comment and in the README until a results page settles it. A contradiction goes in `contradictions.md` with its status, and the rule cites its id (`C-001`).
 
-No rule ships with a platform claim that rests on an unverified contradiction, and 1.0 waits until every such contradiction is verified. A recommendation conflict, where two sources state opposite advice, can't be tested: it is decided by source tier, recorded as "not testable", and can back only a rule in no preset. A code sample that breaks another source's advice is evidence about behavior, not advice, so it is recorded but is not a recommendation conflict (see [Contradictions](../rule-priority.md#contradictions)). Its row also has the status "not testable" (the table allows only three statuses), but, not being a recommendation conflict, it does not limit which preset a rule is in (C-020, C-038).
+No rule ships with a platform claim that rests on an unverified contradiction, and 1.0 waits until every such contradiction is verified. A recommendation conflict, where two sources state opposite advice, can't be tested: it is decided by source tier, recorded as "not testable", and can back only a rule in no preset. A code sample that breaks another source's advice is evidence about behavior, not advice, so it is recorded but is not a recommendation conflict (see [Contradictions](../rule-priority.md#contradictions)). Its section also has the status "not testable" (only three statuses are allowed), but, not being a recommendation conflict, it does not limit which preset a rule is in (C-020, C-038).
 
 ## For agents
 
@@ -119,4 +119,4 @@ What we decided because of the results, and which rules, comments or docs change
 
 Before you write a probe, read the [type definitions repository's](https://github.com/headintheclouddev/typings-suitescript-2.1) `verification/results/`. When it verified the same thing, link its page from ours by commit permalink (press `y` on GitHub; `npm test` fails on a branch link, which drifts). When its results disagree with ours on runtime behaviour, rerun, adjust or extend our probe until the behaviour we rely on is proven, and draft an issue for that repository that explains the contradiction and proposes a new or updated verification; the maintainer approves it before it is posted.
 
-Then update the contradiction's row in `contradictions.md` (status, results page, decision), and cite the results page in the rule's source comment as `docs/verification/results/<slug>.md`. `npm test` fails when a cited results page or contradiction id does not exist.
+Then update the contradiction's section in `contradictions.md` (status, results page, decision), and cite the results page in the rule's source comment as `docs/verification/results/<slug>.md`. `npm test` fails when a cited results page or contradiction id does not exist.
