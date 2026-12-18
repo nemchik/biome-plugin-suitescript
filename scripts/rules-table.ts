@@ -70,7 +70,7 @@ function sourceCell(name: string, sources: Source[]): string {
     const links = verified.map((v) => `[${v}](${VERIFICATION}${v}.md)`);
     parts.push(`Verified: ${links.join(", ")}`);
   }
-  return parts.join(" · ");
+  return parts.join("; ");
 }
 
 function presetCell(included: readonly string[]): {

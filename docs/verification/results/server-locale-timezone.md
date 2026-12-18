@@ -90,6 +90,8 @@ define(["N/config", "N/format", "N/runtime"], (config, format, runtime) => ({
 
 ## Results
 
+The time strings below have a narrow no-break space (U+202F) before `AM` and `PM`, as the server returned them; the JSON writes it as its escape, `\u202f`, so this page holds keyboard characters only.
+
 ```json
 {
     "Intl.DateTimeFormat().resolvedOptions().timeZone": "America/Los_Angeles",
@@ -104,7 +106,7 @@ define(["N/config", "N/format", "N/runtime"], (config, format, runtime) => ({
     "format.format DATETIME": "12/21/2012 7:00:00 am",
     "getTimezoneOffset()": 480,
     "runtime user preference TIMEZONE": "America/New_York",
-    "toLocaleString()": "12/21/2012, 4:00:00 AM",
+    "toLocaleString()": "12/21/2012, 4:00:00\u202fAM",
     "toString()": "Fri Dec 21 2012 04:00:00 GMT-0800 (PST)"
 }
 ```

@@ -125,6 +125,8 @@ define(["N/format", "N/runtime"], (format, runtime) => ({
 
 ## Results
 
+The time strings below have a narrow no-break space (U+202F) before `AM` and `PM`, as the server returned them; the JSON writes it as its escape, `\u202f`, so this page holds keyboard characters only.
+
 ```json
 {
     "Intl.DateTimeFormat().resolvedOptions().timeZone": "America/Los_Angeles",
@@ -133,31 +135,31 @@ define(["N/format", "N/runtime"], (format, runtime) => ({
         "format.format, same timezone": "12/21/2012 7:00:00 am",
         "hours after 12:00 UTC": 0,
         "toISOString": "2012-12-21T12:00:00.000Z",
-        "toLocaleString()": "12/21/2012, 4:00:00 AM"
+        "toLocaleString()": "12/21/2012, 4:00:00\u202fAM"
     },
     "parse DATETIME, timezone AMERICA_LOS_ANGELES": {
         "format.format, same timezone": "12/21/2012 7:00:00 am",
         "hours after 12:00 UTC": 3,
         "toISOString": "2012-12-21T15:00:00.000Z",
-        "toLocaleString()": "12/21/2012, 7:00:00 AM"
+        "toLocaleString()": "12/21/2012, 7:00:00\u202fAM"
     },
     "parse DATETIME, timezone AMERICA_NEW_YORK": {
         "format.format, same timezone": "12/21/2012 7:00:00 am",
         "hours after 12:00 UTC": 0,
         "toISOString": "2012-12-21T12:00:00.000Z",
-        "toLocaleString()": "12/21/2012, 4:00:00 AM"
+        "toLocaleString()": "12/21/2012, 4:00:00\u202fAM"
     },
     "parse DATETIMETZ, no timezone": {
         "format.format, same timezone": "12/21/2012 7:00:00 am",
         "hours after 12:00 UTC": 0,
         "toISOString": "2012-12-21T12:00:00.000Z",
-        "toLocaleString()": "12/21/2012, 4:00:00 AM"
+        "toLocaleString()": "12/21/2012, 4:00:00\u202fAM"
     },
     "parse DATETIMETZ, timezone AMERICA_NEW_YORK": {
         "format.format, same timezone": "12/21/2012 7:00:00 am",
         "hours after 12:00 UTC": 0,
         "toISOString": "2012-12-21T12:00:00.000Z",
-        "toLocaleString()": "12/21/2012, 4:00:00 AM"
+        "toLocaleString()": "12/21/2012, 4:00:00\u202fAM"
     },
     "runtime user preference TIMEZONE": "America/New_York"
 }

@@ -39,8 +39,8 @@
  * is reported rather than stopping the host from loading.
  *
  * The check is the same code in server-promise-members-suitelet (a Suitelet)
- * and in the Scheduled script hand check of #192 batch 7; keep the copies
- * identical between the `check start` and `check end` comments.
+ * and in the Scheduled and Map/Reduce script hand checks of #192; keep the
+ * copies identical between the `check start` and `check end` comments.
  *
  * A writing probe only because several of these modules are classified as
  * writing (package guide, Modules); it reads property names only.
@@ -50,6 +50,7 @@
  * @writes
  * @rule noServerPromiseUnsupported
  * @contradiction C-043
+ * @contradiction C-049
  */
 define([], () => {
   // check start

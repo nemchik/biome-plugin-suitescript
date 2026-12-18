@@ -7,7 +7,7 @@
 
 # `noServerPromiseUnsupported`
 
-No `<module>.<function>.promise()` in a server script where the server has no such member (`file.load.promise`, `render.xmlToPdf.promise`, `https.createSecretKey.promise`): it throws a TypeError. Which functions have one is the server's own list, not Oracle's, verified for module-level functions in RESTlets, Suitelets and Scheduled scripts (other server script types unverified, still reported): `N/record`, `N/email`, `N/action`, `N/dataset` and others work, `N/dataStore`'s module-level functions have none; methods of returned objects (a `dataStore` collection's, `Record.save`) are unverified and not reported, nor are modules the list does not cover.
+No `<module>.<function>.promise()` in a server script where the server has no such member (`file.load.promise`, `render.xmlToPdf.promise`, `https.createSecretKey.promise`): it throws a TypeError. Which functions have one is the server's own list, not Oracle's, verified for module-level functions in RESTlet, Suitelet, Scheduled and Map/Reduce scripts, identical in all four (other server script types extrapolated, C-043, and still reported): `N/record`, `N/email`, `N/action`, `N/dataset` and others work, `N/dataStore`'s module-level functions have none; methods of returned objects (a `dataStore` collection's, `Record.save`) are unverified and not reported, nor are modules the list does not cover.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 await file.load.promise({ id: 1 });
 ```
 
-Reported as error: file.load.promise() throws a TypeError in server scripts: N/file has no promise members there. Call file.load() instead. (`noServerPromiseUnsupported.js`, line 6).
+Reported as error: file.load.promise() throws a TypeError in server scripts: N/file has no module-level promise members there. Call file.load() instead. (`noServerPromiseUnsupported.js`, line 6).
 
 ## Rule source
 
@@ -28,6 +28,7 @@ Reported as error: file.load.promise() throws a TypeError in server scripts: N/f
 - Verified: [server-promise-members](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members.md)
 - Verified: [server-promise-members-suitelet](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members-suitelet.md)
 - Verified: [server-promise-members-scheduled](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members-scheduled.md)
+- Verified: [server-promise-members-mapreduce](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members-mapreduce.md)
 - Verified: [server-promises-other-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promises-other-modules.md)
 - Verified: [server-promises](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promises.md)
 - Verified: [server-promises-record](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promises-record.md)

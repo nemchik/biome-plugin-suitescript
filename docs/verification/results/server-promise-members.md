@@ -11,7 +11,7 @@
 
 Oracle's "Promises in SuiteScript 2.1 Server Scripts" says server-side promises work only in `N/dataStore`, `N/http`, `N/https`, `N/llm`, `N/query`, `N/search` and `N/transaction`, and that other modules' promise APIs "result in an error" (C-043). [server-promises-record](server-promises-record.md) and [server-promises-modules](server-promises-modules.md) showed the list is incomplete (`N/record` and `N/email` work) and that `N/file` and `N/render` have no `.promise` member, so calling one throws a `TypeError`. This probe asks the server for the whole picture. It loads every `N/` module the type definitions and the suitescript-verify package know (each with its own `require`, so a missing module is reported) and lists every property name of each, walked up the prototype chain so a member that is not enumerable or is inherited is seen; for each function it reads whether `.promise` is a function. Separately, it reads directly each of the 60 `<module>.<function>.promise` members the type definitions declare on a module-level function. It calls nothing.
 
-It reads only module-level functions (`record.load`), not methods of the objects they return (`Record.save`, the methods of an `N/dataStore` collection): those are unverified. The same check, byte for byte, ran in a Suitelet ([server-promise-members-suitelet](server-promise-members-suitelet.md)) and by hand in a Scheduled script ([server-promise-members-scheduled](server-promise-members-scheduled.md)); the three outputs are identical. An earlier run of this probe the same day listed members with `Object.keys` only; its `withPromise`, `none` and `failed` were the same as this run's.
+It reads only module-level functions (`record.load`), not methods of the objects they return (`Record.save`, the methods of an `N/dataStore` collection): those are unverified. The same check, byte for byte, ran in a Suitelet ([server-promise-members-suitelet](server-promise-members-suitelet.md)) and by hand in a Scheduled script ([server-promise-members-scheduled](server-promise-members-scheduled.md)) and a Map/Reduce script ([server-promise-members-mapreduce](server-promise-members-mapreduce.md)); the four outputs are identical. An earlier run of this probe the same day listed members with `Object.keys` only; its `withPromise`, `none` and `failed` were the same as this run's.
 
 ## Test
 
@@ -57,8 +57,8 @@ It reads only module-level functions (`record.load`), not methods of the objects
  * is reported rather than stopping the host from loading.
  *
  * The check is the same code in server-promise-members-suitelet (a Suitelet)
- * and in the Scheduled script hand check of #192 batch 7; keep the copies
- * identical between the `check start` and `check end` comments.
+ * and in the Scheduled and Map/Reduce script hand checks of #192; keep the
+ * copies identical between the `check start` and `check end` comments.
  *
  * A writing probe only because several of these modules are classified as
  * writing (package guide, Modules); it reads property names only.
@@ -68,6 +68,7 @@ It reads only module-level functions (`record.load`), not methods of the objects
  * @writes
  * @rule noServerPromiseUnsupported
  * @contradiction C-043
+ * @contradiction C-049
  */
 define([], () => {
     // check start
@@ -1047,13 +1048,13 @@ The type definitions declare 60 module-level `.promise` members. 58 exist on the
 
 Whether a member works was not tested here: [server-promises-record](server-promises-record.md), [server-promises-modules](server-promises-modules.md) and [server-promises-other-modules](server-promises-other-modules.md) called the promise forms of `N/record`, `N/email`, `N/action`, `N/dataset`, `N/documentCapture`, `N/machineTranslation` and `N/currentRecord`, and each reached the real implementation: it resolved or rejected exactly as the synchronous call returned or threw. No member that exists has been seen to fail as "unsupported". So where a `.promise` member exists it is the platform's own; where it does not, calling it throws a `TypeError`. The run-time list, not Oracle's page, decides.
 
-The same list came from a RESTlet, a Suitelet and a Scheduled script. Map/Reduce, User Event, Workflow Action, Mass Update, plug-in and the other server script types were not run: they run on the same engine, but their lists are unverified.
+The same list came from RESTlet, Suitelet, Scheduled and Map/Reduce scripts. The other server script types were not run; C-043 records the maintainer's accepted extrapolation to them.
 
 The output is the expected output (`server-promise-members.expect.json`), so a later NetSuite version that adds or drops a promise member reports drift.
 
 ## Decision
 
 - C-043 is verified: Oracle's list is wrong for most modules; the platform decides by whether the member exists, and this page is the list, for module-level functions. Object methods are unverified.
-- C-049 is verified: the type definitions declare `https.createSecretKey.promise` and `https.createSecureString.promise`, which the server lacks. `noServerPromiseUnsupported` already reports both in a server script (the list has neither).
-- `noServerPromiseUnsupported` is inverted (maintainer decision): it reports `<module>.<function>.promise(...)` in a server script only when this list has no `.promise` member for that function, a certain `TypeError` in the three script types run. A module that loaded with no promise member (`N/file`, `N/render`, `N/dataStore`, ...) has every module-level `.promise` call reported; a module not in this run (it failed to load, or was not probed) is not reported, since nothing is known about it. It also reports in the server script types not run here, whose lists are unverified. It stays `error` in `recommended`. The list data is unchanged by this run: `withPromise`, `none` and `failed` equal the earlier run's.
+- C-049 is verified: the type definitions declare `https.createSecretKey.promise` and `https.createSecureString.promise`, which the server lacks. `noServerPromiseUnsupported` already reports both in a server script (the list has neither). Reported upstream as [typings-suitescript-2.1#495](https://github.com/headintheclouddev/typings-suitescript-2.1/issues/495).
+- `noServerPromiseUnsupported` is inverted (maintainer decision): it reports `<module>.<function>.promise(...)` in a server script only when this list has no `.promise` member for that function, a certain `TypeError` in the four script types run. A module that loaded with no promise member (`N/file`, `N/render`, `N/dataStore`, ...) has every module-level `.promise` call reported; a module not in this run (it failed to load, or was not probed) is not reported, since nothing is known about it. It also reports in the server script types not run here (C-043). It stays `error` in `recommended`. The list data is unchanged by this run: `withPromise`, `none` and `failed` equal the earlier run's.
 - The expected output is rewritten from this run's `result`, with the new keys.

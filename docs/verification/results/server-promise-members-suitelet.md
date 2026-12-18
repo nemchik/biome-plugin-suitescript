@@ -6,10 +6,10 @@
 - **Method:** deployed Suitelet (the suitescript-verify Suitelet host, called by the runner), a writing probe (`@writes`)
 - **Script type:** Suitelet
 - **Probe:** [verification/probes/server-promise-members-suitelet.js](../../../verification/probes/server-promise-members-suitelet.js)
-- **Contradictions settled:** none (adds the Suitelet to C-043 and C-049)
+- **Contradictions settled:** C-043, C-049 (the RESTlet run settled both; this adds the Suitelet)
 - **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
 
-[server-promise-members](server-promise-members.md) read, in a RESTlet, which module-level functions of each `N/` module carry a `.promise` member, and `noServerPromiseUnsupported` applies that list to every server script type. This probe runs the same check (the code between `// check start` and `// check end` is identical) in a Suitelet, so a script type whose modules differ would show up as a different output. [server-promise-members-scheduled](server-promise-members-scheduled.md) ran it in a Scheduled script. See the RESTlet page for what each output key means.
+[server-promise-members](server-promise-members.md) read, in a RESTlet, which module-level functions of each `N/` module carry a `.promise` member, and `noServerPromiseUnsupported` applies that list to every server script type. This probe runs the same check (the code between `// check start` and `// check end` is identical) in a Suitelet, so a script type whose modules differ would show up as a different output. [server-promise-members-scheduled](server-promise-members-scheduled.md) and [server-promise-members-mapreduce](server-promise-members-mapreduce.md) ran it by hand in a Scheduled and a Map/Reduce script. See the RESTlet page for what each output key means.
 
 ## Test
 
@@ -24,8 +24,9 @@
  *
  * The check is the same code as server-promise-members (see its header for
  * what each output key means and how `TYPINGS` was listed from the type
- * definitions) and as the Scheduled script hand check of #192 batch 7; keep
- * the copies identical between the `check start` and `check end` comments.
+ * definitions) and as the Scheduled and Map/Reduce script hand checks of
+ * #192; keep the copies identical between the `check start` and `check end`
+ * comments.
  * The output has the same shape. It calls nothing.
  *
  * A writing probe only because several of these modules are classified as
@@ -36,6 +37,7 @@
  * @writes
  * @rule noServerPromiseUnsupported
  * @contradiction C-043
+ * @contradiction C-049
  */
 define([], () => {
     // check start
@@ -998,8 +1000,8 @@ Usage (governance units remaining before and after the run; information only, ne
 
 ## Explanation
 
-The output is identical to the RESTlet run's ([server-promise-members](server-promise-members.md)) in every key: `engine`, `failed`, `none`, `nonFunctions`, `notEnumerable`, `readErrors`, `typings`, `withPromise` and `without`. A Suitelet sees the same 21 modules with promise members, the same 37 without any, the same three modules that do not load, and the same two type definition members missing on the server (`https.createSecretKey.promise` and `https.createSecureString.promise`, C-049). As in the RESTlet, `N/dataStore` has no module-level promise member; the methods of the objects its functions return were not read.
+The output is identical to the RESTlet run's ([server-promise-members](server-promise-members.md)) in every key: `engine`, `failed`, `none`, `nonFunctions`, `notEnumerable`, `readErrors`, `typings`, `withPromise` and `without`. A Suitelet sees the same 21 modules with promise members, the same 37 without any, the same three modules that do not load, and the same two type definition members missing on the server (`https.createSecretKey.promise` and `https.createSecureString.promise`, C-049). As in the RESTlet, `N/dataStore` has no module-level promise member; the methods of the objects its functions return were not read. The probe's expected output (`server-promise-members-suitelet.expect.json`) is this run's `result`, so a later NetSuite version that changes the Suitelet's list reports drift.
 
 ## Decision
 
-The list in `src/lib/server-promise-members.ts` holds for Suitelets unchanged; no rule changes. `noServerPromiseUnsupported` cites this page as evidence that the list is the same in a second server script type, with the Scheduled script hand check ([server-promise-members-scheduled](server-promise-members-scheduled.md)). The other server script types stay unverified.
+The list in `src/lib/server-promise-members.ts` holds for Suitelets unchanged; no rule changes. `noServerPromiseUnsupported` cites this page as evidence that the list is the same in a second server script type, with the Scheduled and Map/Reduce hand checks ([server-promise-members-scheduled](server-promise-members-scheduled.md), [server-promise-members-mapreduce](server-promise-members-mapreduce.md)). The other server script types are covered by extrapolation (C-043).

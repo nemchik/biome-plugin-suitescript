@@ -79,6 +79,8 @@ define([], () => ({
 
 ## Results
 
+The time strings below have a narrow no-break space (U+202F) before `AM` and `PM`, as the server returned them; the JSON writes it as its escape, `\u202f`, so this page holds keyboard characters only.
+
 ```json
 {
     "Intl.DateTimeFormat().resolvedOptions().locale": "en-US",
@@ -94,13 +96,13 @@ define([], () => ({
     "toLocaleDateString('en-US', { timeZone: 'UTC' })": "12/21/2012",
     "toLocaleDateString()": "12/21/2012",
     "toLocaleString('de-DE', long date options)": "21. Dezember 2012",
-    "toLocaleString('en-US')": "12/21/2012, 4:00:00 AM",
-    "toLocaleString('en-US', { timeZone: 'UTC' })": "12/21/2012, 12:00:00 PM",
-    "toLocaleString()": "12/21/2012, 4:00:00 AM",
+    "toLocaleString('en-US')": "12/21/2012, 4:00:00\u202fAM",
+    "toLocaleString('en-US', { timeZone: 'UTC' })": "12/21/2012, 12:00:00\u202fPM",
+    "toLocaleString()": "12/21/2012, 4:00:00\u202fAM",
     "toLocaleTimeString('de-DE', long date options)": "21. Dezember 2012 um 04:00:00",
-    "toLocaleTimeString('en-US')": "4:00:00 AM",
-    "toLocaleTimeString('en-US', { timeZone: 'UTC' })": "12:00:00 PM",
-    "toLocaleTimeString()": "4:00:00 AM",
+    "toLocaleTimeString('en-US')": "4:00:00\u202fAM",
+    "toLocaleTimeString('en-US', { timeZone: 'UTC' })": "12:00:00\u202fPM",
+    "toLocaleTimeString()": "4:00:00\u202fAM",
     "typeof Intl": "object"
 }
 ```
