@@ -18,12 +18,10 @@ export type EslintPlugin =
   | "eslint-plugin-suitescript (btonasse)"
   | "eslint-plugin-amd";
 
-export interface RuleInfo {
-  description: string;
-  sources: Source[];
-  /** Why the rule is in no preset (set only for opt-in rules). */
+/** A rule's description and sources, and why it is in no preset (set only for opt-in rules). */
+export type RuleInfo = Pick<RuleData, "description" | "sources"> & {
   optIn?: string;
-}
+};
 
 /** The presets, smallest first. Each holds every rule of the ones before it. */
 export const PRESET_NAMES = ["minimal", "recommended", "all"] as const;

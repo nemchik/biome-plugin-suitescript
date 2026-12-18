@@ -69,19 +69,28 @@ export async function collect({
   };
   for (const name of rules) {
     const url = pathToFileURL(join(dataDir, `${name}.ts`)).href;
-    const { default: rule } = (await import(url)) as { default: RuleData };
+    const { default: rule } = (await import(url)) as { default?: RuleData };
+    if (!rule) {
+      throw new Error(
+        `${name}'s data file has no default export: end scripts/rules/${name}.ts with \`export default { ... } satisfies RuleData\`.`,
+      );
+    }
     const info: RuleInfo = {
       description: rule.description,
       sources: rule.sources,
     };
     if (typeof rule.preset === "string") {
-      for (const preset of PRESET_NAMES.slice(
-        PRESET_NAMES.indexOf(rule.preset),
-      )) {
+      const smallest = PRESET_NAMES.indexOf(rule.preset);
+      if (smallest < 0) {
+        throw new Error(
+          `${name} has an unknown preset "${rule.preset}": use ${PRESET_NAMES.join(", ")} or { optIn: "<reason>" }.`,
+        );
+      }
+      for (const preset of PRESET_NAMES.slice(smallest)) {
         registry.PRESETS[preset].push(name);
       }
     } else {
-      if (!rule.preset.optIn) {
+      if (!rule.preset.optIn?.trim()) {
         throw new Error(
           `${name} is opt-in without a reason: give scripts/rules/${name}.ts a preset or an optIn reason.`,
         );

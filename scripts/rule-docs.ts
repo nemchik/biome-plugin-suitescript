@@ -21,9 +21,9 @@ import {
   VERIFICATIONS,
 } from "./rule-sources.ts";
 import { severityOf } from "./rules-table.ts";
+import { PRESET_NAMES } from "./sources.ts";
 
 const root = new URL("../", import.meta.url);
-const PRESETS = ["minimal", "recommended", "all"] as const;
 
 const NOTICE = `<!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
@@ -116,7 +116,7 @@ export function pages(): Record<string, string> {
   ) as { plugins: { presets: Record<string, string[]> } };
   const out: Record<string, string> = {};
   for (const [name, info] of Object.entries(RULES)) {
-    const presets = PRESETS.filter((p) =>
+    const presets = PRESET_NAMES.filter((p) =>
       manifest.plugins.presets[p]?.includes(name),
     );
     out[`${name}.md`] = page(name, info, presets);

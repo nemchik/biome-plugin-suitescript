@@ -1,6 +1,7 @@
 // Starts a new rule: `npm run new-rule -- noFoo --tier 3 [--grit]`.
-// Creates the rule file, a fixture and the rule's data file (scripts/rules/<name>.ts: its sources,
-// preset and test cases), each marked `TODO(new-rule)`, and edits no existing file (#251). The marker is a decision for a human (source, severity, preset), and
+// Creates the rule file, a fixture and the rule's data file (scripts/rules/<name>.ts: its
+// sources, preset and test cases), each marked `TODO(new-rule)`, and edits no existing file
+// (#251). The marker is a decision for a human (source, severity, preset), and
 // `test/new-rule.test.ts` fails while any marker is left. docs/rule-priority.md has the defaults.
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -102,6 +103,9 @@ export default {
 `;
 }
 
+/** A path with forward slashes, as messages show it on every platform. */
+const shown = (path: string) => path.replace(/\\/g, "/");
+
 export function scaffold(options: Options): Result {
   const { name, tier, grit = false } = options;
   const root = options.root ?? fileURLToPath(new URL("../", import.meta.url));
@@ -120,7 +124,6 @@ export function scaffold(options: Options): Result {
   const fixturePath = join("test", "fixtures", `${name}.js`);
   const dataPath = join("scripts", "rules", `${name}.ts`);
   const at = (path: string) => join(root, path);
-  const shown = (path: string) => path.replace(/\\/g, "/");
 
   for (const other of [`${name}.ts`, `${name}.grit`]) {
     if (existsSync(join(root, "src", "rules", other))) {
@@ -165,7 +168,7 @@ function main(): void {
     process.exit(2);
   }
   const lines = [
-    ...result.created.map((file) => `created ${file.replace(/\\/g, "/")}`),
+    ...result.created.map((file) => `created ${shown(file)}`),
     "",
     `Every ${MARKER} is a decision for you, and npm test fails until none is left:`,
     `1. Confirm the tier, severity and preset against docs/rule-priority.md, and set the preset in scripts/rules/${name}.ts (or keep \`optIn\` with a reason).`,
