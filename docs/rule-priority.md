@@ -58,9 +58,8 @@ Document every verification: the test performed, the NetSuite version, the resul
 
 No rule ships with a platform claim that rests on an unverified contradiction. This is a standing release gate: a rule whose contradicted claim is still unverified waits, or is left out, until a test settles it.
 
-What a rule's platform claims need, by where the rule is:
+What a rule's platform claims need beyond that, by where the rule is:
 
-- **Every rule that ships:** no platform claim rests on an unverified contradiction.
 - **`recommended` and `all`:** a claim no source contradicts may ship unverified, marked "unverified" in the rule's source comment.
 - **`minimal`:** the failure the rule reports is verified: a page in `docs/verification/results/` shows the code is unrunnable ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)).
 
@@ -82,7 +81,7 @@ A verification settles which level a rule has, and overrides every source's clai
 
 Presets, which a rule's author may override with a recorded reason:
 
-- An `error` rule goes in `minimal` only when it never guesses and reports only code that makes a file [unrunnable](../GLOSSARY.md), verified ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). A part that depends on the file being an entry script reports only a file that declares `@NScriptType`. A failure verified for one server script type at upload, at script record creation or while loading counts for every server script type; a client script needs its own. Its data names the results pages in `verifications`. This bullet has no override, and `npm run new-rule` never puts a rule in `minimal`.
+- An `error` rule goes in `minimal` only when it never guesses and reports only code that makes a file [unrunnable](../GLOSSARY.md), verified ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). A part that depends on the file being an entry script reports only a file that declares `@NScriptType`. A failure verified for one server script type at upload, at script record creation or while loading counts for every server script type; a client script needs its own verification at that step, after which a server script's failure there counts for client scripts too (ADR 0016). Its data names the results pages in `verifications`. This bullet has no override, and `npm run new-rule` never puts a rule in `minimal`.
 - An `error` rule from any tier goes in `recommended`.
 - Tier 1, 2 and 3 conventions (`warn`) go in `recommended` when the source states them as a requirement ("must", "do not") and in `all` when it only recommends them.
 - A rule that enforces only a style (a naming or logging convention) goes in `all`, whatever its tier, because a consumer of `recommended` cannot drop it.
@@ -96,7 +95,7 @@ When parts of one rule belong in different presets, for example when one part ma
 
 ## Native Biome rules
 
-When Biome already ships a rule for what an Oracle source asks, do not reimplement it. Turn the rule on in the preset configs (`NATIVE_RULES` in `scripts/native-rules.ts`, which `scripts/build-manifest.ts` turns into `configs/minimal.json`, `recommended.json` and `all.json`), even when Biome enables it by default or in its recommended set, and list it in the README rules table as Tier 5 with a link to Biome's documentation. List only the native rules enabled because a Tier 1, 2 or 3 source asks for them; the configs enable Biome's own recommended rules too, but those are not listed. Include nursery rules when they solve an Oracle concern, and note that they may change. Turn off any Biome rule that conflicts with one of ours (as `noUnusedFunctionParameters` is, because `noExtraParams` wants one callback parameter per dependency). A plugin cannot extend or scope a native rule, so a check that needs script-type awareness stays a plugin rule: Biome's `noAlert` is on in the presets, and `noBrowserGlobals` still reports `alert` in server scripts as an `error`.
+When Biome already ships a rule for what an Oracle source asks, do not reimplement it. Turn the rule on in the preset configs (`NATIVE_RULES` in `scripts/native-rules.ts`, which `scripts/build-manifest.ts` turns into `configs/minimal.json`, `recommended.json` and `all.json`), even when Biome enables it by default or in its recommended set, and list it in the README rules table as Tier 5 with a link to Biome's documentation. List only the native rules enabled because a Tier 1, 2 or 3 source asks for them; the `recommended` and `all` configs enable Biome's own recommended rules too, but those are not listed, and `configs/minimal` turns them off ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). Include nursery rules when they solve an Oracle concern, and note that they may change. Turn off any Biome rule that conflicts with one of ours (as `noUnusedFunctionParameters` is, because `noExtraParams` wants one callback parameter per dependency). A plugin cannot extend or scope a native rule, so a check that needs script-type awareness stays a plugin rule: Biome's `noAlert` is on in the presets, and `noBrowserGlobals` still reports `alert` in server scripts as an `error`.
 
 ## Low-confidence rules
 

@@ -5,7 +5,7 @@ Version 1.0 is cut when two things are true together. First, the public surface 
 After 1.0, versions follow Biome's practice for its own recommended rules, not ESLint's:
 
 - **Major:** removing or renaming a rule, config or preset.
-- **Minor:** adding a rule, adding a rule to a preset, removing a rule from a preset, or changing a rule's severity.
+- **Minor:** adding a rule, adding a rule to a preset, or raising a rule's severity.
 - **Patch:** fewer false positives, and changes to a message.
 
 Consumers who pin an exact version take each change when they upgrade. ESLint changes its recommended set only in a major release; we do not, so new checks reach `recommended` without waiting for a major release.
@@ -13,8 +13,8 @@ Consumers who pin an exact version take each change when they upgrade. ESLint ch
 ## Consequences
 
 - 1.0.0 is cut with a `Release-As: 1.0.0` footer on the last pull request in the 1.0 scope. release-please and trusted publishing are otherwise unchanged.
-- A consumer's CI can start failing after a minor upgrade. The CHANGELOG names each rule that was added to or removed from a preset, or whose severity changed.
+- A consumer's CI can start failing after a minor upgrade. The CHANGELOG names each rule that was added to a preset or raised in severity.
 
 ## Amendment (2026-12-18, #257)
 
-Removing a rule from a preset is minor too: a consumer of that preset gets fewer findings, and one who still wants the rule enables it by name. Biome moves its own rules between groups in minor releases. The CHANGELOG names each rule that left a preset. Lowering a rule's severity follows the same reasoning and is minor.
+Removing a rule from a preset is minor too: a consumer of that preset gets fewer findings, and one who still wants the rule enables it by name. Biome moves its own rules between groups in minor releases. The CHANGELOG names each rule that left a preset. Lowering a rule's severity follows the same reasoning: it is minor, and the CHANGELOG names the rule.

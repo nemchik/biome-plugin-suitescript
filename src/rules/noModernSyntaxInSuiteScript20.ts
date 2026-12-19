@@ -12,6 +12,7 @@ import {
   isLibraryModule,
   suiteScript20Tag,
 } from "../lib/tags.ts";
+import { isTypeScriptSource } from "../lib/typescript-source.ts";
 
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/conversion-guide.md`,
 // step 2c, "Target 2.1 Only"): "Use `@NApiVersion 2.1` (not 2.0 or 2.x) to enable modern
@@ -54,10 +55,12 @@ import {
 // seen refusing (`refused` in src/lib/modern-syntax.ts) are noSuiteScript20SyntaxError's.
 // This rule keeps libraries, scripts with an implied type, the kinds not tested (rest
 // and default values in other patterns, unverified) and `import()` and `import.meta`,
-// which fail only when their line runs.
+// which fail only when their line runs. A TypeScript source is skipped: NetSuite runs
+// the compiled file, which is linted on its own (#257 review).
 export const noModernSyntaxInSuiteScript20 = defineRule({
   query: ast(...FILE_ROOTS),
-  run(root) {
+  run(root, context) {
+    if (isTypeScriptSource(context.filePath)) return;
     const comments = fileComments(root);
     const tag = suiteScript20Tag(comments);
     if (!tag) return;

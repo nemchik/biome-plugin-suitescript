@@ -52,9 +52,12 @@ export const requireScriptType = defineRule({
     const comments = fileComments(root);
     const tag = findTag(comments, "NScriptType");
     if (tag) {
+      // A refused value in a 2.1 file is noUnsupportedScriptType's.
       if (refusedScriptTypeTag(comments)) {
-        // noUnsupportedScriptType reports it.
-      } else if (!tag.value) {
+        reportRepeatedTag(tag, "NScriptType", "SDF uses");
+        return;
+      }
+      if (!tag.value) {
         registerDiagnostic(
           tag.comment,
           "error",

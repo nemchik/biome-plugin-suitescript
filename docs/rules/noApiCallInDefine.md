@@ -7,7 +7,7 @@
 
 # `noApiCallInDefine`
 
-A script with `@NScriptType` (server or client), or a library, makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`, `record.Type` in a 2.1 script or any library), outside `try`, conditions, loops and early returns: NetSuite refuses the record of the script, or of any 2.1 script that lists the library as a dependency (verified). A library loaded only lazily (with `require` inside an entry point) or only by 2.0 and 2.x scripts runs these calls fine (ADR 0016): suppress the report with `// biome-ignore lint/plugin: loaded lazily`.
+A script with `@NScriptType` (server or client), or a library, makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`, `record.Type` in a 2.1 script or any library), outside `try`, conditions, loops and early returns: NetSuite refuses the record of the script, or of any 2.1 script that lists the library as a dependency (verified). A library loaded only lazily, with `require` inside an entry point, runs these calls fine (ADR 0016): suppress the report with `// biome-ignore lint/plugin: loaded lazily`.
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all

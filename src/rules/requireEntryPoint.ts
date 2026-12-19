@@ -11,7 +11,8 @@ import { typeWithNoEntryPoint } from "../lib/missing-entry-point.ts";
 // script type function." Verified (2026.2): NetSuite refuses the script record of a
 // client script that returns only `recalc` and of an EventSubscriber that returns only
 // `handle` (docs/verification/results/client-recalc-entry-point.md,
-// nscripttype-value-case.md); src/lib/script-types.ts still lists `handle` as the
+// nscripttype-value-case.md), and of a 2.x Suitelet that returns none of its entry
+// points (unrunnable-entry-scripts.md, seventh round); src/lib/script-types.ts still lists `handle` as the
 // EventSubscriber entry point, so that file is not reported yet (a separate issue). So a
 // `define` script with a declared `@NScriptType` that
 // returns none of that type's entry points is reported, client scripts included. A

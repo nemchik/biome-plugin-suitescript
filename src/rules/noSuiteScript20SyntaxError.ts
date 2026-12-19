@@ -7,6 +7,7 @@ import {
 import { modernSyntax } from "../lib/modern-syntax.ts";
 import { declaredType } from "../lib/script-side.ts";
 import { FILE_ROOTS, fileComments, suiteScript20Tag } from "../lib/tags.ts";
+import { isTypeScriptSource } from "../lib/typescript-source.ts";
 
 // The part of noModernSyntaxInSuiteScript20 that makes a file unrunnable, for `minimal`
 // (ADR 0016). Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/
@@ -24,12 +25,14 @@ import { FILE_ROOTS, fileComments, suiteScript20Tag } from "../lib/tags.ts";
 // all. A 2.0 client script with an arrow function was refused the same way, so client
 // scripts are reported too (maintainer decision, 2026-12-18: same parser, same refusal;
 // only the arrow function was tested in a client script). Libraries, scripts whose type
-// is only implied, and the kinds not refused stay with noModernSyntaxInSuiteScript20. Tier 0, ADR 0004 names it among the rules that flag
-// what a 2.0 or 2.x tag breaks.
+// is only implied, and the kinds not refused stay with noModernSyntaxInSuiteScript20.
+// A TypeScript source is skipped: NetSuite parses the compiled file, which is linted on
+// its own. Tier 0, ADR 0004 names it among the rules that flag what a 2.0 or 2.x tag
+// breaks.
 export const noSuiteScript20SyntaxError = defineRule({
   query: ast(...FILE_ROOTS),
-  run(root) {
-    if (!declaredType(root)) return;
+  run(root, context) {
+    if (isTypeScriptSource(context.filePath) || !declaredType(root)) return;
     const tag = suiteScript20Tag(fileComments(root));
     if (!tag) return;
     const visit = (node: AnyJsAstNode) => {

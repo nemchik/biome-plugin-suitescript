@@ -2,6 +2,7 @@ import { help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
+    ["syntax-2x-typescript.ts", 0],
     ["noSuiteScript20SyntaxError-more.js", 9],
     ["noModernSyntaxInSuiteScript20.js", 17],
     ["noSuiteScript20SyntaxError-runs.js", 0],

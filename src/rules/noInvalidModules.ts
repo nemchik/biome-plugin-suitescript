@@ -3,9 +3,8 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { dependencies } from "../lib/biome-modules.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
 import { isFirstDefine } from "../lib/script-side.ts";
+import { isTypeScriptSource } from "../lib/typescript-source.ts";
 import { TYPES, unknownModules } from "../lib/unknown-modules.ts";
-
-const TYPESCRIPT = /\.[cm]?tsx?$/;
 
 /** The module name literals a `require('x')` or `require(['x', ...], cb)` call loads. */
 function requireNames(node: AnyJsAstNode): AnyJsAstNode[] {
@@ -42,7 +41,7 @@ export const noInvalidModules = defineRule({
     const deps = isFirstDefine(node) ? [] : dependencies(node);
     for (const { nameNode, name, types } of unknownModules(deps)) {
       if (types) {
-        if (node.kind === "JS_IMPORT" && TYPESCRIPT.test(context.filePath)) {
+        if (node.kind === "JS_IMPORT" && isTypeScriptSource(context.filePath)) {
           continue;
         }
         typesNodes.push(nameNode);

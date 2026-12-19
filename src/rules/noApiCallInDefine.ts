@@ -26,10 +26,9 @@ import { declaredType, isModuleScopeChecked } from "../lib/script-side.ts";
 // verified for one server script type counts for all, and a client script was refused
 // the same way: sixth round) or of a library: the same calls in a library refuse the
 // record of a 2.1 script that lists it as a dependency, directly or through another
-// library (first, fourth and sixth rounds). Under a 2.0 or 2.x script, or loaded lazily
-// with `require` inside an entry point, a library runs them fine
-// (module-scope-calls-lazy-library.md, sixth round), but both are rare or ending, so
-// libraries are reported (ADR 0016, "Libraries, as they are normally loaded").
+// library (first, fourth and sixth rounds). Loaded lazily with `require` inside an entry
+// point, a library runs them fine (module-scope-calls-lazy-library.md), but that is
+// rare, and 2.0 or 2.x loaders are out of scope (ADR 0004), so libraries are reported (ADR 0016, "Libraries, as they are normally loaded").
 export const noApiCallInDefine = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

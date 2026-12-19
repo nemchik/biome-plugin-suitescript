@@ -6,7 +6,8 @@ import { isServerScriptDefine } from "../lib/script-side.ts";
 // Tier 4: btonasse `no-amd-name`, eslint-plugin-amd `no-name`. Verified (2026.2,
 // docs/verification/results/amd-module-loading.md): NetSuite refuses the script record
 // of a Suitelet with a named define ("SuiteScript 2.1 entry point scripts must implement
-// one script type function."). A failure verified for one server script type counts for
+// one script type function."), tagged 2.1 or 2.x, and with a name equal to the file's
+// own path (unrunnable-entry-scripts.md, seventh round). A failure verified for one server script type counts for
 // all; client scripts, libraries and a second `define` stay with noAmdName.
 export const noAmdNameInScript = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
