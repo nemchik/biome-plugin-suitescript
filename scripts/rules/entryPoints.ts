@@ -13,6 +13,7 @@ export default {
     ["declared-mr-missing.js", 1],
     ["declared-invalid.js", 0],
     ["declared-es.ts", 1],
+    ["entry-points-exports.js", 0],
   ],
   description:
     "Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`, never called: verified). A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s",

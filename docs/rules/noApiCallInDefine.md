@@ -7,7 +7,7 @@
 
 # `noApiCallInDefine`
 
-A server script with `@NScriptType` makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`), outside `try`, conditions, loops and early returns: NetSuite refuses the script record (verified).
+A server script with `@NScriptType` makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`, `record.Type` in a 2.1 file), outside `try`, conditions, loops and early returns: NetSuite refuses the script record (verified).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 log.audit('loaded', 'audit');
 ```
 
-Reported as error: log.audit() cannot run while the define callback runs, so NetSuite refuses the script record; move it into an entry point. (`noApiCallInDefine-log-methods.js`, line 8).
+Reported as error: log.audit() cannot be used while the define callback runs, so NetSuite refuses the script record; move it into an entry point. (`noApiCallInDefine-log-methods.js`, line 8).
 
 ## Rule source
 

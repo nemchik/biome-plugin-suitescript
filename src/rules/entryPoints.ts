@@ -17,7 +17,8 @@ import type { ScriptType } from "../lib/script-types.ts";
 // missing required one, are reported (spec #192, user stories 59 and 60). Without
 // one, the type is inferred from the entry points, which must belong to one type
 // and include its required ones; modules that return no distinctive entry point
-// (libraries) are ignored. Entry points that can't be read statically are skipped.
+// (libraries) are ignored. Entry points that can't be read statically are skipped,
+// and so is a module that lists `exports` (compiled ES modules set entry points there).
 // Split for `minimal` (#257): a `define` script that returns none of its declared
 // type's entry points is requireEntryPoint's (the first `define` only), since NetSuite
 // refuses its record.

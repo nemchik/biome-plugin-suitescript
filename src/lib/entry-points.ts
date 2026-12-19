@@ -2,13 +2,18 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { unwrap } from "./bindings.ts";
 import { objectNames } from "./biome-modules.ts";
 import type { ParsedDefine } from "./define.ts";
+import { stringValue } from "./options.ts";
 
 /**
  * Names returned by a define() callback, or undefined when they cannot be
- * determined statically (spreads, calls, conditionals).
+ * determined statically (spreads, calls, conditionals). Also undefined when the
+ * module lists the `exports` dependency: swc and TypeScript compile `export` to
+ * entry points set on `exports`, and NetSuite reads them there (verified 2026.2,
+ * docs/verification/results/unrunnable-entry-scripts.md, fourth round).
  */
 export function amdReturnedNames(def: ParsedDefine): string[] | undefined {
   if (!def.body) return undefined;
+  if (def.elements.some((e) => stringValue(e) === "exports")) return undefined;
   let statements: readonly AnyJsAstNode[] = [];
   let returned: AnyJsAstNode | undefined;
   if (def.body.kind === "JS_FUNCTION_BODY") {

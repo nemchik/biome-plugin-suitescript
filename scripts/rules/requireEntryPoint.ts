@@ -13,6 +13,7 @@ export default {
     ["tags-ok.js", 0],
     ["factory-callback.js", 0],
     ["lib.ts", 0],
+    ["entry-points-exports.js", 0],
   ],
   description:
     "A script with `@NScriptType` returns at least one entry point of that type from its first `define` (NetSuite refuses the script record otherwise, verified)",
@@ -22,5 +23,9 @@ export default {
     help("entry point validation", "chapter_4527904430"),
     help("validation errors", "section_4503568059"),
   ],
-  verifications: ["client-recalc-entry-point", "nscripttype-value-case"],
+  verifications: [
+    "client-recalc-entry-point",
+    "nscripttype-value-case",
+    "unrunnable-entry-scripts",
+  ],
 } satisfies RuleData;

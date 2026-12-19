@@ -12,9 +12,11 @@ export default {
     ["r-module-scope.js", 0],
     ["r-factories.js", 0],
     ["good.js", 0],
+    ["noApiCallInDefine-record-type.js", 1],
+    ["noApiCallInDefine-record-type-2x.js", 0],
   ],
   description:
-    "A server script with `@NScriptType` makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`), outside `try`, conditions, loops and early returns: NetSuite refuses the script record (verified)",
+    "A server script with `@NScriptType` makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`, `record.Type` in a 2.1 file), outside `try`, conditions, loops and early returns: NetSuite refuses the script record (verified)",
   preset: "minimal",
   sources: [
     safe(),
