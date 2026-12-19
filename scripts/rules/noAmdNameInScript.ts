@@ -2,6 +2,7 @@ import { amd, btonasse, type RuleData } from "../sources.ts";
 
 export default {
   cases: [
+    ["minimal-second-define.js", 0],
     ["noAmdNameInScript.js", 1],
     ["noAmdNameInScript-client.js", 0],
     ["define-shapes.js", 0],
@@ -9,7 +10,7 @@ export default {
     ["good.js", 0],
   ],
   description:
-    "A server script with `@NScriptType` gives `define` no module id (NetSuite refuses its script record, verified)",
+    "A server script with `@NScriptType` gives its first `define` no module id (NetSuite refuses its script record, verified)",
   preset: "minimal",
   sources: [btonasse("no-amd-name"), amd("no-name")],
   verifications: ["amd-module-loading"],

@@ -2,6 +2,7 @@ import { help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
+    ["minimal-second-define.js", 0],
     ["tags-bad.js", 1],
     ["declared-mismatch.js", 1],
     ["requireEntryPoint-client.js", 1],
@@ -14,7 +15,7 @@ export default {
     ["lib.ts", 0],
   ],
   description:
-    "A `define` script with `@NScriptType` returns at least one entry point of that type (NetSuite refuses the script record otherwise, verified)",
+    "A script with `@NScriptType` returns at least one entry point of that type from its first `define` (NetSuite refuses the script record otherwise, verified)",
   preset: "minimal",
   sources: [
     upgrade("upgrade skill", "references/script-type-changes.md"),

@@ -1,31 +1,36 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import {
-  isUnavailableInDefine,
+  isRefusedInDefine,
   moduleScopeCalls,
   refusedUsesInDefine,
 } from "../lib/module-scope.ts";
-import { declaredServerType } from "../lib/script-side.ts";
+import { isServerScriptDefine } from "../lib/script-side.ts";
 
 // The part of noModuleScopeApiCalls (and preferEntryPointInit) that makes a file
 // unrunnable, for `minimal` (ADR 0016). Tier 1, Oracle's SAFE guide, pitfall 129: "All N/
-// API modules are unavailable during the `define()` callback execution." Verified
-// (2026.2, docs/verification/results/unrunnable-entry-scripts.md): when NetSuite creates
-// a Suitelet's script record it runs the `define` callback, and refuses the record
+// API modules are unavailable during the `define()` callback execution." Tier 3, Oracle's
+// "SuiteScript 2.1 API Governance" table says which calls are governed. Verified (2026.2,
+// docs/verification/results/unrunnable-entry-scripts.md): when NetSuite creates a
+// Suitelet's script record it runs the `define` callback, and refuses the record
 // (SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE) for an uncaught `record.create`,
-// `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format` and
-// `log.debug` (through N/log or the global), while `runtime.getCurrentScript()` and
-// `search.createColumn()` work. A governed call throws on every run, since the callback
-// has no governance (module-scope-record-calls.md, module-scope-search-call.md). Only
-// those, and only outside `try`, conditions and loops: inside `try` the record is
-// created. The other `log` methods are counted with `log.debug`. A failure verified for
-// one server script type counts for all; client scripts and libraries stay with
+// `search.create`, `query.runSuiteQL`, `https.get`, `search.lookupFields`, `file.load`,
+// `config.load`, `currency.exchangeRate`, `runtime.getCurrentUser()`, `runtime.envType`,
+// `format.format`, and `log.debug`, `log.audit`, `log.error` and `log.emergency`
+// (through N/log or the global), while `runtime.getCurrentScript()` and
+// `search.createColumn()` work. Every governed call is reported (maintainer decision,
+// 2026-12-18, after the seven sampled from seven modules were all refused). Only outside
+// `try`, conditions and loops, and before any `return` or `throw`: inside `try` the
+// record is created. Only the first `define` (NetSuite runs only that one) of a server
+// script with `@NScriptType`: a failure verified for one server script type counts for
+// all; client scripts (not tested) and libraries (one loaded with `require` inside an
+// entry point runs a governed call fine, module-scope-calls-lazy-library.md) stay with
 // noModuleScopeApiCalls.
 export const noApiCallInDefine = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!declaredServerType(node)) return;
+    if (!isServerScriptDefine(node)) return;
     for (const call of moduleScopeCalls(node)) {
-      if (!call.always || !isUnavailableInDefine(call)) continue;
+      if (!isRefusedInDefine(call, true)) continue;
       registerDiagnostic(
         call.node,
         "error",

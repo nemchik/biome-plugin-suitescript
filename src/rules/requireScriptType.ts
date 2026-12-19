@@ -1,11 +1,11 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { typeByName } from "../lib/inference.ts";
-import { netSuiteRefusesScriptType } from "../lib/script-types.ts";
 import {
   FILE_ROOTS,
   fileComments,
   findTag,
   impliedScriptTypes,
+  refusedScriptTypeTag,
   reportRepeatedTag,
   rootItems,
 } from "../lib/tags.ts";
@@ -52,10 +52,7 @@ export const requireScriptType = defineRule({
     const comments = fileComments(root);
     const tag = findTag(comments, "NScriptType");
     if (tag) {
-      const refused =
-        findTag(comments, "NApiVersion")?.value === "2.1" &&
-        netSuiteRefusesScriptType(tag.value);
-      if (refused) {
+      if (refusedScriptTypeTag(comments)) {
         // noUnsupportedScriptType reports it.
       } else if (!tag.value) {
         registerDiagnostic(

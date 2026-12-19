@@ -2,6 +2,7 @@ import { acdvs, btonasse, type RuleData, typings } from "../sources.ts";
 
 export default {
   cases: [
+    ["minimal-second-define.js", 1],
     ["noInvalidModules-types.js", 3],
     ["types-module.js", 0],
     ["bad.js", 0],

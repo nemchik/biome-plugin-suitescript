@@ -32,12 +32,8 @@ import {
 // points imply a type, and in a client script (no client script record was tested).
 //
 // A script is a file with an `@NScriptType` tag, or whose entry points imply a script
-// type. Untagged libraries are left alone (the opt-in rule for them is separate). The
-// value `1.0` is not invalid here: the upgrade skill reads `@NApiVersion 1.0` as a
-// SuiteScript 1.0 script, and `noOldApiVersion` reports it. Oracle's error reference
-// lists only 2.0, 2.1, 2.x and 2.X as valid, but SDF reads 1.0 as a SuiteScript 1.0
-// script rather than INVALID_API_VERSION (C-034, verified). Tag names match without
-// regard to case, as NetSuite reads them (docs/verification/results/sdf-validate-tags.md).
+// type. Untagged libraries are left alone (the opt-in rule for them is separate). Tag
+// names match without regard to case, as NetSuite reads them (docs/verification/results/sdf-validate-tags.md).
 //
 // SDF and NetSuite read the first `@NApiVersion` in a block, even one mid-sentence in a
 // description: a description line mentioning the tag above the real one made SDF read
@@ -46,9 +42,10 @@ import {
 // script record's API version. So a second one in the same block is reported, as
 // requireScriptType reports a second `@NScriptType`: `error` when its value differs from
 // the first (the file gets the first value, or fails to deploy), `warn` when it repeats
-// it (ignored, harmless). It lives here because this rule owns the tag's validity; the
-// check runs on every tagged file, libraries included, since NetSuite validates a
-// library's tag too (docs/verification/results/apiversion-tag-in-library-body.md).
+// it (ignored, harmless). It stayed here when the tag's value moved to
+// requireValidApiVersion, since a repeated tag is not verified to make a file
+// unrunnable; it runs on every tagged file, libraries included, since NetSuite validates
+// a library's tag too (docs/verification/results/apiversion-tag-in-library-body.md).
 export const requireApiVersion = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {

@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { declaredServerType } from "../lib/script-side.ts";
+import { isServerScriptDefine } from "../lib/script-side.ts";
 import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 
 // The part of noSuiteScript21OnlyModule that makes a file unrunnable, for `minimal`
@@ -9,11 +9,13 @@ import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 // RESTlet with `N/llm` (MODULE_DOES_NOT_EXIST)
 // (docs/verification/results/suitescript-2-1-only-modules.md,
 // unrunnable-entry-scripts.md). A failure verified for one server script type counts for
-// all; client scripts, libraries and imports stay with noSuiteScript21OnlyModule.
+// all; client scripts, libraries, a second `define` and imports stay with
+// noSuiteScript21OnlyModule.
+// Tier 0, ADR 0004 names it among the rules that flag what a 2.0 or 2.x tag breaks.
 export const noSuiteScript21OnlyDependency = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!declaredServerType(node)) return;
+    if (!isServerScriptDefine(node)) return;
     for (const { nameNode, message } of suiteScript21OnlyDependencies(node)) {
       registerDiagnostic(
         nameNode,

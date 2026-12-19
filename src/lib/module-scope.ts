@@ -1,5 +1,5 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
-import { pairs, parseDefine } from "./define.ts";
+import { type ParsedDefine, pairs, parseDefine } from "./define.ts";
 
 const FUNCTIONS = [
   "JS_FUNCTION_EXPRESSION",
@@ -20,7 +20,7 @@ export interface ModuleScopeCall {
   method: string;
   /** True for `search.load()`, false for a method on what a module call returned (`search.create().run()`). */
   direct: boolean;
-  /** True when nothing around it in the callback (`try`, a condition, a loop) can keep it from running. */
+  /** True when nothing around it or before it in the callback (`try`, a condition, a loop, an earlier `return` or `throw`) can keep it from running. */
   always: boolean;
 }
 
@@ -38,6 +38,39 @@ const MAYBE = [
   "JS_CONDITIONAL_EXPRESSION",
   "JS_LOGICAL_EXPRESSION",
 ];
+
+/** True when `node` holds a `return` or `throw` outside the functions it declares. */
+function mayExit(node: AnyJsAstNode): boolean {
+  if (FUNCTIONS.includes(node.kind)) return false;
+  if (
+    node.kind === "JS_RETURN_STATEMENT" ||
+    node.kind === "JS_THROW_STATEMENT"
+  ) {
+    return true;
+  }
+  return node.children().some(mayExit);
+}
+
+/**
+ * Visits every node of a `define()` callback's body outside the functions it declares,
+ * with `always` true when nothing can keep the node from running: it is not inside
+ * `try`, a condition or a loop, and no earlier statement may `return` or `throw`.
+ */
+function walkDefineBody(
+  def: ParsedDefine,
+  visit: (node: AnyJsAstNode, always: boolean) => void,
+): void {
+  const walk = (n: AnyJsAstNode, always: boolean): void => {
+    if (FUNCTIONS.includes(n.kind)) return;
+    visit(n, always);
+    let inside = always && !MAYBE.includes(n.kind);
+    for (const child of n.children()) {
+      walk(child, inside);
+      if (inside && n.kind.endsWith("_LIST") && mayExit(child)) inside = false;
+    }
+  };
+  if (def.body) walk(def.body, true);
+}
 
 /** The identifier a member or call chain starts from (`search` in `search.create().run()`). */
 function chainRoot(node: AnyJsAstNode | undefined): AnyJsAstNode | undefined {
@@ -72,9 +105,7 @@ export function moduleScopeCalls(call: JsCallExpression): ModuleScopeCall[] {
     }
   }
   const found: ModuleScopeCall[] = [];
-  const visit = (n: AnyJsAstNode, always: boolean): void => {
-    if (FUNCTIONS.includes(n.kind)) return;
-    const inside = always && !MAYBE.includes(n.kind);
+  walkDefineBody(def, (n, always) => {
     if (n.kind === "JS_CALL_EXPRESSION") {
       let callee = n.children()[0];
       // `search.lookupFields.promise()` is `search.lookupFields()`.
@@ -103,9 +134,7 @@ export function moduleScopeCalls(call: JsCallExpression): ModuleScopeCall[] {
         }
       }
     }
-    for (const child of n.children()) visit(child, inside);
-  };
-  for (const child of def.body.children()) visit(child, true);
+  });
   return found;
 }
 
@@ -233,7 +262,7 @@ export function isGoverned(call: ModuleScopeCall): boolean {
 // Ungoverned uses NetSuite refused while it ran a Suitelet's `define` callback at script
 // record creation (SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE, verified 2026.2:
 // docs/verification/results/unrunnable-entry-scripts.md). `runtime.getCurrentScript()`
-// and `search.createColumn()` were accepted; nothing else was tested.
+// and `search.createColumn()` were accepted; no other ungoverned call was tested.
 const REFUSED_CALLS: Record<string, string[]> = {
   "N/format": ["format"],
   "N/runtime": ["getCurrentUser"],
@@ -241,16 +270,22 @@ const REFUSED_CALLS: Record<string, string[]> = {
 };
 
 /**
- * True for a call that makes an entry script unrunnable at module scope: refused at
- * script record creation (above), or governed, so that it throws on every run
- * because the `define` callback has no governance (module-scope-record-calls.md,
- * module-scope-search-call.md, and unrunnable-entry-scripts.md for a governed call
- * inside `try`).
+ * True for a call that makes a server script unrunnable while its `define` callback
+ * runs: a governed call (verified 2026.2 for seven calls, one from each of seven
+ * modules, refused at script record creation: unrunnable-entry-scripts.md) or one of
+ * the ungoverned calls above. Only when nothing keeps it from running: inside `try` it was caught and the
+ * record was created. `checked` is isServerScriptDefine for the `define()` call: a
+ * library is not checked, since one loaded with `require` inside an entry point runs
+ * a governed call fine (module-scope-calls-lazy-library.md).
  */
-export function isUnavailableInDefine(call: ModuleScopeCall): boolean {
-  if (isGoverned(call)) return true;
+export function isRefusedInDefine(
+  call: ModuleScopeCall,
+  checked: boolean,
+): boolean {
+  if (!checked || !call.always) return false;
   return (
-    call.direct && (REFUSED_CALLS[call.module] ?? []).includes(call.method)
+    isGoverned(call) ||
+    (call.direct && (REFUSED_CALLS[call.module] ?? []).includes(call.method))
   );
 }
 
@@ -262,20 +297,21 @@ export interface RefusedUse {
 
 /**
  * The `log` calls (through N/log or the global) and `runtime.envType` reads that
- * always run while a `define()` callback runs. NetSuite refused `log.debug`, both
- * ways, and `runtime.envType` at script record creation (unrunnable-entry-scripts.md).
+ * always run while a `define()` callback runs. NetSuite refused `runtime.envType`,
+ * `log.debug` both ways, and `log.audit`, `log.error` and `log.emergency` at script
+ * record creation (unrunnable-entry-scripts.md). A callback that declares its own `log`
+ * is left alone.
  */
 export function refusedUsesInDefine(call: JsCallExpression): RefusedUse[] {
   const def = parseDefine(call);
   if (!def?.body) return [];
   const params = new Map<string, string | undefined>();
   for (const d of pairs(def)) if (d.param) params.set(d.param.text, d.name);
+  const ownLog = [...bindings(def.body)].includes("log");
   const isModule = (name: string, module: string, global: boolean) =>
-    params.has(name) ? params.get(name) === module : global;
+    params.has(name) ? params.get(name) === module : global && !ownLog;
   const found: RefusedUse[] = [];
-  const visit = (n: AnyJsAstNode, always: boolean): void => {
-    if (FUNCTIONS.includes(n.kind)) return;
-    const inside = always && !MAYBE.includes(n.kind);
+  walkDefineBody(def, (n, always) => {
     if (always && n.kind === "JS_STATIC_MEMBER_EXPRESSION") {
       const [object, member] = n.children();
       if (object?.kind === "JS_IDENTIFIER_EXPRESSION" && member) {
@@ -293,8 +329,15 @@ export function refusedUsesInDefine(call: JsCallExpression): RefusedUse[] {
         }
       }
     }
-    for (const child of n.children()) visit(child, inside);
-  };
-  for (const child of def.body.children()) visit(child, true);
+  });
   return found;
+}
+
+/** The names bound anywhere below `node` (variables, functions, parameters). */
+function* bindings(node: AnyJsAstNode | undefined): Generator<string> {
+  if (!node) return;
+  for (const child of node.children()) {
+    if (child.kind === "JS_IDENTIFIER_BINDING") yield child.text;
+    yield* bindings(child);
+  }
 }

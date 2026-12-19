@@ -1,5 +1,6 @@
-// An arrow function in a 2.0 client script: no client script record was tested, so this
-// is noModernSyntaxInSuiteScript20's, not noSuiteScript20SyntaxError's.
+// An arrow function in a 2.0 client script: NetSuite refused the script record
+// (docs/verification/results/unrunnable-entry-scripts.md), so this is
+// noSuiteScript20SyntaxError's.
 /**
  * @NApiVersion 2.0
  * @NScriptType ClientScript

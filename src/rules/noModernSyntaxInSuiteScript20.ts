@@ -5,7 +5,7 @@ import {
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import { modernSyntax } from "../lib/modern-syntax.ts";
-import { declaredServerType } from "../lib/script-side.ts";
+import { declaredType } from "../lib/script-side.ts";
 import {
   FILE_ROOTS,
   fileComments,
@@ -45,13 +45,16 @@ import {
 // docs/verification/results/apiversion-tag-in-library-body.md). An entry script keeps
 // the message about its own tag, which sets its script record's API version
 // (docs/verification/results/script-record-api-version.md).
-// Array destructuring and destructuring assignment are not reported: Rhino parses and
-// runs them (verified 2026.2, docs/verification/results/unrunnable-entry-scripts.md).
-// Split for `minimal` (#257): in a server script with `@NScriptType`, the kinds NetSuite
-// was seen refusing (`refused` in src/lib/modern-syntax.ts) are
-// noSuiteScript20SyntaxError's. This rule keeps libraries, client scripts (not tested),
-// scripts with an implied type, and the kinds Rhino parses or that were not tested on
-// their own (`import()` and `import.meta`, which fail only when their line runs).
+// Destructuring itself is not reported: Rhino parses and runs array patterns and object
+// patterns written in full (`var { a: a } = o`, `({ a: a } = o)`); it refuses the
+// shorthand `{ a }` and, in a declaration's array pattern, a rest element or a default
+// value (verified 2026.2, docs/verification/results/unrunnable-entry-scripts.md, which
+// corrects es2015-syntax-in-2-0-entry.md: its destructuring case was the shorthand).
+// Split for `minimal` (#257): in a script with `@NScriptType`, the kinds NetSuite was
+// seen refusing (`refused` in src/lib/modern-syntax.ts) are noSuiteScript20SyntaxError's.
+// This rule keeps libraries, scripts with an implied type, the kinds not tested (rest
+// and default values in other patterns, unverified) and `import()` and `import.meta`,
+// which fail only when their line runs.
 export const noModernSyntaxInSuiteScript20 = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
@@ -59,11 +62,11 @@ export const noModernSyntaxInSuiteScript20 = defineRule({
     const tag = suiteScript20Tag(comments);
     if (!tag) return;
     const library = isLibraryModule(root, comments);
-    const server = !!declaredServerType(root);
+    const declared = !!declaredType(root);
     const visit = (node: AnyJsAstNode) => {
       const found = modernSyntax(node);
       const syntax =
-        found && !(server && found.refused) ? found.label : undefined;
+        found && !(declared && found.refused) ? found.label : undefined;
       if (syntax) {
         registerDiagnostic(
           node,

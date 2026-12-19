@@ -434,7 +434,7 @@ test("a 2.0 entry script keeps the messages about its own tag", () => {
   assert.match(
     lint(
       rule("noModernSyntaxInSuiteScript20"),
-      "noSuiteScript20SyntaxError-client.js",
+      "noSuiteScript20SyntaxError-runs.js",
     ),
     /this file is tagged @NApiVersion 2\.0, so it fails under SuiteScript 2\.0/,
   );

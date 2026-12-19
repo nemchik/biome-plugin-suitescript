@@ -5,11 +5,14 @@ import {
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import { modernSyntax } from "../lib/modern-syntax.ts";
-import { declaredServerType } from "../lib/script-side.ts";
+import { declaredType } from "../lib/script-side.ts";
 import { FILE_ROOTS, fileComments, suiteScript20Tag } from "../lib/tags.ts";
 
 // The part of noModernSyntaxInSuiteScript20 that makes a file unrunnable, for `minimal`
-// (ADR 0016). Tier 3, Oracle help, "Enabling SuiteScript 2.1 at the Account Level"
+// (ADR 0016). Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/
+// conversion-guide.md`, step 2c, "Target 2.1 Only"): "Use `@NApiVersion 2.1` (not 2.0 or
+// 2.x) to enable modern JavaScript features". Tier 3, Oracle help, "Enabling
+// SuiteScript 2.1 at the Account Level"
 // (section_157960966997): "scripts annotated with @NApiVersion 2.x or 2.0 still use
 // SuiteScript 2.0 syntax rules when uploaded. Consequently, a script that contains syntax
 // supported only in SuiteScript 2.1 returns a syntax error." Verified (2026.2): NetSuite
@@ -18,12 +21,15 @@ import { FILE_ROOTS, fileComments, suiteScript20Tag } from "../lib/tags.ts";
 // scripts must implement one script type function.", even with "Execute SuiteScript 2.0
 // Server Scripts as 2.1" checked (docs/verification/results/es2015-syntax-in-2-0-entry.md,
 // unrunnable-entry-scripts.md). A failure verified for one server script type counts for
-// all; client scripts, libraries and the other kinds stay with
-// noModernSyntaxInSuiteScript20.
+// all. A 2.0 client script with an arrow function was refused the same way, so client
+// scripts are reported too (maintainer decision, 2026-12-18: same parser, same refusal;
+// only the arrow function was tested in a client script). Libraries, scripts whose type
+// is only implied, and the kinds not refused stay with noModernSyntaxInSuiteScript20. Tier 0, ADR 0004 names it among the rules that flag
+// what a 2.0 or 2.x tag breaks.
 export const noSuiteScript20SyntaxError = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
-    if (!declaredServerType(root)) return;
+    if (!declaredType(root)) return;
     const tag = suiteScript20Tag(fileComments(root));
     if (!tag) return;
     const visit = (node: AnyJsAstNode) => {

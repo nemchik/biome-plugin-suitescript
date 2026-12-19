@@ -2,6 +2,10 @@ import { help, type RuleData, safe } from "../sources.ts";
 
 export default {
   cases: [
+    ["minimal-second-define.js", 0],
+    ["noApiCallInDefine-local-log.js", 0],
+    ["noApiCallInDefine-log-methods.js", 3],
+    ["noApiCallInDefine-early-return.js", 0],
     ["noApiCallInDefine.js", 8],
     ["noApiCallInDefine-global-log.js", 1],
     ["noApiCallInDefine-client.js", 0],
@@ -10,7 +14,7 @@ export default {
     ["good.js", 0],
   ],
   description:
-    "A server script with `@NScriptType` makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`), outside `try` and conditions: NetSuite refuses the script record, or the call throws on every run (verified)",
+    "A server script with `@NScriptType` makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`), outside `try`, conditions, loops and early returns: NetSuite refuses the script record (verified)",
   preset: "minimal",
   sources: [
     safe(),

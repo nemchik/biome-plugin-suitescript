@@ -2,6 +2,7 @@ import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
+    ["minimal-second-define.js", 1],
     ["entry-recalc.js", 1],
     ["entry-recalc-library.js", 0],
     ["tags-bad.js", 0],

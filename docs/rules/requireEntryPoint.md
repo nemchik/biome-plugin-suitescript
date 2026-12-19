@@ -7,7 +7,7 @@
 
 # `requireEntryPoint`
 
-A `define` script with `@NScriptType` returns at least one entry point of that type (NetSuite refuses the script record otherwise, verified).
+A script with `@NScriptType` returns at least one entry point of that type from its first `define` (NetSuite refuses the script record otherwise, verified).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all

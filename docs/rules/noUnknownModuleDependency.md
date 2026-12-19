@@ -7,7 +7,7 @@
 
 # `noUnknownModuleDependency`
 
-A `define` dependency is not `N/types` or an `N/` module that does not exist (NetSuite refuses the script record, and a library throws MODULE_DOES_NOT_EXIST as it loads, verified).
+A file's first `define` has no `N/types` or `N/` module that does not exist as a dependency (NetSuite refuses the script record, client scripts included, and a library throws MODULE_DOES_NOT_EXIST as it loads, verified).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all

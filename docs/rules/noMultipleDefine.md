@@ -17,10 +17,10 @@ A script calls `define()` only once (Oracle requires it; NetSuite runs the first
 Flagged when this rule alone is enabled:
 
 ```js
-define(['N/search'], (search) => search);
+define('named', ['N/record', 'N/bogus'], (record) => {
 ```
 
-Reported as warning: A script should call define() only once; NetSuite uses the first and ignores the rest. (`r-defines.js`, line 4).
+Reported as warning: A script should call define() only once; NetSuite uses the first and ignores the rest. (`minimal-second-define.js`, line 11).
 
 ## Rule source
 

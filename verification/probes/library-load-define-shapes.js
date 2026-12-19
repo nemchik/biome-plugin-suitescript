@@ -18,6 +18,7 @@
  * @rule noInvalidDefine
  * @rule noMultipleDefine
  * @rule noRequireInsteadOfDefine
+ * @rule requireDefineInScript
  */
 define(["N/file", "require"], (file, require) => ({
   run(_params, { scratch }) {

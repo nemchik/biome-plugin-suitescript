@@ -1,11 +1,12 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { netSuiteRefusesScriptType } from "../lib/script-types.ts";
-import { FILE_ROOTS, fileComments, findTag } from "../lib/tags.ts";
+import { FILE_ROOTS, fileComments, refusedScriptTypeTag } from "../lib/tags.ts";
 
 // The part of requireScriptType that makes a file unrunnable, for `minimal` (ADR 0016).
-// Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/SKILL.md`), validation
-// check #4: "Missing @NScriptType | No `@NScriptType` in JSDoc header | Critical".
-// Tier 3, Oracle's "SuiteScript 2.1 JSDoc Tags" page lists the values.
+// No Tier 1 source speaks to the values. Tier 3, Oracle's "SuiteScript 2.1 JSDoc Tags"
+// page lists them in a table (no sentence to quote), and its "Entry Point Script
+// Validation Error Reference" names the validation errors. The list this rule uses is
+// NetSuite's own, from its FAILED_TO_VALIDATE_SCRIPT_FILE message for a 2.1 file
+// (quoted in docs/verification/results/library-load-tags-and-modules.md).
 // Verified (2026.2): in a 2.1 file, an empty value or one NetSuite does not list is refused
 // on File Cabinet upload, by `N/file` save and at script record creation, and an entry
 // script that depends on such a library is refused too
@@ -18,11 +19,8 @@ import { FILE_ROOTS, fileComments, findTag } from "../lib/tags.ts";
 export const noUnsupportedScriptType = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
-    const comments = fileComments(root);
-    const version = findTag(comments, "NApiVersion")?.value;
-    if (version !== "2.1") return;
-    const tag = findTag(comments, "NScriptType");
-    if (!tag || !netSuiteRefusesScriptType(tag.value)) return;
+    const tag = refusedScriptTypeTag(fileComments(root));
+    if (!tag) return;
     registerDiagnostic(
       tag.comment,
       "error",

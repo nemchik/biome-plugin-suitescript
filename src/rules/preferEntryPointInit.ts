@@ -1,10 +1,10 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import {
   isGoverned,
-  isUnavailableInDefine,
+  isRefusedInDefine,
   moduleScopeCalls,
 } from "../lib/module-scope.ts";
-import { declaredServerType } from "../lib/script-side.ts";
+import { isServerScriptDefine } from "../lib/script-side.ts";
 
 // Tier 1, Oracle's SAFE guide, pitfall 129 in its SKILL.md: "Use lazy
 // initialization. Declare as `null` at module scope, initialize on first access
@@ -22,10 +22,10 @@ import { declaredServerType } from "../lib/script-side.ts";
 export const preferEntryPointInit = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    const server = !!declaredServerType(node);
+    const checked = isServerScriptDefine(node);
     for (const call of moduleScopeCalls(node)) {
       if (!call.direct || isGoverned(call)) continue;
-      if (server && call.always && isUnavailableInDefine(call)) continue;
+      if (isRefusedInDefine(call, checked)) continue;
       registerDiagnostic(
         call.node,
         "warning",

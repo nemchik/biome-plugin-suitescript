@@ -23,6 +23,7 @@
  * @param case ^(control|create|load|search)$
  * @timeout 45
  * @rule noModuleScopeApiCalls
+ * @rule noApiCallInDefine
  * @contradiction C-011
  */
 define(["N/file", "N/record", "require"], (file, record, require) => ({

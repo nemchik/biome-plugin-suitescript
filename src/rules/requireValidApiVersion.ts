@@ -18,6 +18,7 @@ import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 //   (missing-apiversion-tag.md).
 // A script whose type is only implied by its entry points, a client script (not tested)
 // and a second tag in the block stay with requireApiVersion. `1.0` is a valid value here:
+// SDF reads it as SuiteScript 1.0, not INVALID_API_VERSION (C-034, verified), and
 // noOldApiVersion reports it.
 const VALID = new Set(["1.0", "2.0", "2.x", "2.1"]);
 

@@ -17,10 +17,10 @@ No `N/` API call that costs governance units while the `define` callback runs (i
 Flagged when this rule alone is enabled:
 
 ```js
-const loaded = record.load({ type: 'x', id: 1 });
+const created = record.create({ type: 'customer' });
 ```
 
-Reported as error: record.load() costs governance units, which a script does not have at module scope; call it from an entry point. (`r-factories.js`, line 3).
+Reported as error: record.create() costs governance units, which a script does not have at module scope; call it from an entry point. (`minimal-second-define.js`, line 12).
 
 ## Rule source
 

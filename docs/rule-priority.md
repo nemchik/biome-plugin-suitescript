@@ -11,6 +11,7 @@ Tier 0 holds decisions made in this repository that override every source: Oracl
 - [ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md): rules that guess are in no preset.
 - [ADR 0006](adr/0006-suitescript-globals-have-two-opposite-loading-styles.md): `log` and `util` are SuiteScript globals, each with two opposite loading styles.
 - [ADR 0013](adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md): a rule's severity says whether the code breaks (`error`) or only should not be done (`warn`), whatever level its source gives it.
+- [ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md): `minimal` reports only files a verification shows NetSuite cannot run, whatever a source says about where a rule belongs.
 
 Process rules for agents (read sources in full, never truncate) are in `AGENTS.md`, not here, and the architecture ADRs 0001 and 0003 have no outside source to override. Add a Tier 0 ADR only when a decision departs from a source or from Biome's behavior and is hard to reverse, surprising without context and a real trade-off.
 
@@ -113,7 +114,7 @@ If Biome later ships an equivalent, remove or deprecate our rule.
 
 ## SuiteScript version
 
-Always assume SuiteScript 2.1 explicitly. Do not consider SuiteScript 1.0, 2.0 or 2.x in current or future rules, configs, tests or documentation, because Oracle is deprecating them. Never document how to override or disable a rule to keep backwards compatibility with those versions. The exceptions ([ADR 0004](adr/0004-assume-suitescript-2-1-only.md)) are a rule whose purpose is to flag 1.0 leftovers (`noSuiteScript1Api`, `noUntaggedSuiteScript1`), a `@NApiVersion` that is not 2.1 (`noOldApiVersion`, `requireApiVersion21`), or what a 2.0 or 2.x tag breaks in a file (`noModernSyntaxInSuiteScript20`, `noSuiteScript21OnlyModule`, `noRestletStringReturn`). Such a rule reports only those: 1.0 code, a missing or older `@NApiVersion` tag (`requireApiVersion21` and `noUntaggedSuiteScript1` report a file with no tag), or what a 2.0 or 2.x tag breaks; it never reports 2.1 code for being 2.1, and its message tells the user to move to 2.1.
+Always assume SuiteScript 2.1 explicitly. Do not consider SuiteScript 1.0, 2.0 or 2.x in current or future rules, configs, tests or documentation, because Oracle is deprecating them. Never document how to override or disable a rule to keep backwards compatibility with those versions. The exceptions ([ADR 0004](adr/0004-assume-suitescript-2-1-only.md)) are a rule whose purpose is to flag 1.0 leftovers (`noSuiteScript1Api`, `noUntaggedSuiteScript1`), a `@NApiVersion` that is not 2.1 (`noOldApiVersion`, `requireApiVersion21`), or what a 2.0 or 2.x tag breaks in a file (`noModernSyntaxInSuiteScript20`, `noSuiteScript20SyntaxError`, `noSuiteScript21OnlyModule`, `noSuiteScript21OnlyDependency`, `noRestletStringReturn`). Such a rule reports only those: 1.0 code, a missing or older `@NApiVersion` tag (`requireApiVersion21` and `noUntaggedSuiteScript1` report a file with no tag), or what a 2.0 or 2.x tag breaks; it never reports 2.1 code for being 2.1, and its message tells the user to move to 2.1.
 
 ## Reading Oracle sources
 

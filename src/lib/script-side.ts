@@ -181,3 +181,35 @@ export function* descendants(node: AnyJsAstNode): Generator<AnyJsAstNode> {
     yield* descendants(child);
   }
 }
+
+/**
+ * True when `call` is the file's first `define()` call. NetSuite runs only the first
+ * (verified 2026.2: docs/verification/results/unrunnable-entry-scripts.md,
+ * library-load-define-shapes.md), and nothing was verified about a later one, so the
+ * `minimal` rules look only at the first. Nodes have no stable identity, so the
+ * first is matched by its text and depth: a later `define` identical to the first
+ * also matches, and has the same problems, so the file is unrunnable either way.
+ */
+export function isFirstDefine(call: AnyJsAstNode): boolean {
+  if (call.kind !== "JS_CALL_EXPRESSION" || call.callee?.text !== "define") {
+    return false;
+  }
+  for (const n of descendants(fileRoot(call))) {
+    if (n.kind === "JS_CALL_EXPRESSION" && n.callee?.text === "define") {
+      return (
+        n.text === call.text && n.ancestors().length === call.ancestors().length
+      );
+    }
+  }
+  return false;
+}
+
+/**
+ * True for the `define()` call the `minimal` entry-script rules check: the file's first,
+ * in a script that declares a server `@NScriptType`. A failure verified for one server
+ * script type counts for all; client scripts need their own verification, and NetSuite
+ * runs only the first `define` (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md).
+ */
+export function isServerScriptDefine(call: AnyJsAstNode): boolean {
+  return isFirstDefine(call) && !!declaredServerType(call);
+}

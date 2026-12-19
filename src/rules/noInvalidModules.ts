@@ -1,10 +1,10 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { dependencies } from "../lib/biome-modules.ts";
-import { MODULES } from "../lib/modules.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
+import { isFirstDefine } from "../lib/script-side.ts";
+import { TYPES, unknownModules } from "../lib/unknown-modules.ts";
 
-const TYPES = "N/types";
 const TYPESCRIPT = /\.[cm]?tsx?$/;
 
 /** The module name literals a `require('x')` or `require(['x', ...], cb)` call loads. */
@@ -32,21 +32,21 @@ function requireNames(node: AnyJsAstNode): AnyJsAstNode[] {
 // to load N/types: `require` throws `MODULE_DOES_NOT_EXIST`
 // (docs/verification/results/n-types-load.md).
 // Split for `minimal` (#257): a `define` dependency that is `N/types` or an unknown
-// `N/` module is noUnknownModuleDependency's. This rule keeps imports and `require`.
+// `N/` module in the file's first `define` is noUnknownModuleDependency's. This rule keeps
+// imports, `require` and a second `define` (not tested).
 export const noInvalidModules = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
   run(node, context) {
     const typesNodes: AnyJsAstNode[] = [];
-    // A define() call's dependencies are noUnknownModuleDependency's.
-    const imported = node.kind === "JS_IMPORT" ? dependencies(node) : [];
-    for (const { nameNode, name } of imported) {
-      if (!nameNode || !name?.startsWith("N/")) continue;
-      if (name === TYPES) {
+    // The first define() call's dependencies are noUnknownModuleDependency's.
+    const deps = isFirstDefine(node) ? [] : dependencies(node);
+    for (const { nameNode, name, types } of unknownModules(deps)) {
+      if (types) {
         if (node.kind === "JS_IMPORT" && TYPESCRIPT.test(context.filePath)) {
           continue;
         }
         typesNodes.push(nameNode);
-      } else if (!Object.hasOwn(MODULES, name)) {
+      } else {
         registerDiagnostic(
           nameNode,
           "error",

@@ -24,6 +24,9 @@
  * @rule requireApiVersion
  * @rule requireScriptType
  * @rule noInvalidModules
+ * @rule requireValidApiVersion
+ * @rule noUnsupportedScriptType
+ * @rule noUnknownModuleDependency
  */
 define(["N/file", "require"], (file, require) => ({
   run(_params, { scratch }) {

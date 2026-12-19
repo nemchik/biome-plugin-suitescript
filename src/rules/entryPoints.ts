@@ -19,7 +19,8 @@ import type { ScriptType } from "../lib/script-types.ts";
 // and include its required ones; modules that return no distinctive entry point
 // (libraries) are ignored. Entry points that can't be read statically are skipped.
 // Split for `minimal` (#257): a `define` script that returns none of its declared
-// type's entry points is requireEntryPoint's, since NetSuite refuses its record.
+// type's entry points is requireEntryPoint's (the first `define` only), since NetSuite
+// refuses its record.
 export const entryPoints = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_MODULE"),
   run(node) {

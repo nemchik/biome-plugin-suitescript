@@ -2,6 +2,7 @@ import { help, type RuleData } from "../sources.ts";
 
 export default {
   cases: [
+    ["minimal-second-define.js", 0],
     ["noSuiteScript21OnlyModule.js", 6],
     ["noSuiteScript21OnlyModule-2x.js", 0],
     ["noSuiteScript21OnlyModule-client.js", 0],

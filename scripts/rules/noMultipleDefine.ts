@@ -1,7 +1,10 @@
 import { help, type RuleData } from "../sources.ts";
 
 export default {
-  cases: [["r-defines.js", 1]],
+  cases: [
+    ["minimal-second-define.js", 1],
+    ["r-defines.js", 1],
+  ],
   description:
     "A script calls `define()` only once (Oracle requires it; NetSuite runs the first and ignores the rest, verified)",
   preset: "recommended",

@@ -2,6 +2,7 @@ import { amd, btonasse, type RuleData } from "../sources.ts";
 
 export default {
   cases: [
+    ["minimal-second-define.js", 1],
     ["define-shapes.js", 2],
     ["bad.js", 1],
     ["noAmdNameInScript-client.js", 1],
