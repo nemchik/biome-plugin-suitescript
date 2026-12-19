@@ -2,6 +2,7 @@ import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
+    ["exports-untagged-script.js", 1],
     ["requireScriptType.js", 1],
     ["requireScriptType-empty.js", 0],
     ["requireScriptType-invalid.js", 0],

@@ -17,10 +17,10 @@ A server script with `@NScriptType`, or a library, makes no call NetSuite refuse
 Flagged when this rule alone is enabled:
 
 ```js
-log.audit('loaded', 'audit');
+const draft = _record.create({ type: "customer" });
 ```
 
-Reported as error: log.audit() cannot be used while the define callback runs, so NetSuite refuses the script record; move it into an entry point. (`noApiCallInDefine-log-methods.js`, line 8).
+Reported as error: _record.create() cannot be used while the define callback runs, so NetSuite refuses the record of a script that lists this library as a dependency; call it from a function. (`noApiCallInDefine-library-swc.js`, line 14).
 
 ## Rule source
 

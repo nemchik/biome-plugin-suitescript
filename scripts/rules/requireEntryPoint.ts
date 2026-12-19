@@ -2,6 +2,7 @@ import { help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
+    ["entry-points-module-exports.js", 0],
     ["minimal-second-define.js", 0],
     ["tags-bad.js", 1],
     ["declared-mismatch.js", 1],

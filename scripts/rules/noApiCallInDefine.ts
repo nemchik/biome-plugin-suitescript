@@ -2,6 +2,9 @@ import { help, type RuleData, safe } from "../sources.ts";
 
 export default {
   cases: [
+    ["exports-untagged-script.js", 0],
+    ["noApiCallInDefine-library-swc.js", 1],
+    ["noApiCallInDefine-library-guarded.js", 0],
     ["minimal-second-define.js", 0],
     ["noApiCallInDefine-local-log.js", 0],
     ["noApiCallInDefine-log-methods.js", 3],

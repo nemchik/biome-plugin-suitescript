@@ -5,15 +5,25 @@ import type { ParsedDefine } from "./define.ts";
 import { stringValue } from "./options.ts";
 
 /**
+ * True when a define() module lists the `exports` or `module` dependency, so it can set
+ * its entry points there instead of returning them: swc and TypeScript compile `export`
+ * to `exports`, and NetSuite reads entry points from `exports` and `module.exports`
+ * (verified 2026.2, docs/verification/results/unrunnable-entry-scripts.md, fourth and
+ * sixth rounds). The rules that check returned entry points skip such a module.
+ */
+export function mayExportEntryPoints(def: ParsedDefine): boolean {
+  return def.elements.some((e) => {
+    const name = stringValue(e);
+    return name === "exports" || name === "module";
+  });
+}
+
+/**
  * Names returned by a define() callback, or undefined when they cannot be
- * determined statically (spreads, calls, conditionals). Also undefined when the
- * module lists the `exports` dependency: swc and TypeScript compile `export` to
- * entry points set on `exports`, and NetSuite reads them there (verified 2026.2,
- * docs/verification/results/unrunnable-entry-scripts.md, fourth round).
+ * determined statically (spreads, calls, conditionals).
  */
 export function amdReturnedNames(def: ParsedDefine): string[] | undefined {
   if (!def.body) return undefined;
-  if (def.elements.some((e) => stringValue(e) === "exports")) return undefined;
   let statements: readonly AnyJsAstNode[] = [];
   let returned: AnyJsAstNode | undefined;
   if (def.body.kind === "JS_FUNCTION_BODY") {

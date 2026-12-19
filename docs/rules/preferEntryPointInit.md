@@ -17,10 +17,10 @@ Initialize lazily from an entry point instead of calling an ungoverned `N/` API 
 Flagged when this rule alone is enabled:
 
 ```js
-const script = runtime.getCurrentScript();
+const script = runtime.getCurrentScript(); // works
 ```
 
-Reported as warning: runtime.getCurrentScript() runs at module scope; initialize it lazily from an entry point. (`r-module-scope.js`, line 3).
+Reported as warning: runtime.getCurrentScript() runs at module scope; initialize it lazily from an entry point. (`noApiCallInDefine-library.js`, line 8).
 
 ## Rule source
 

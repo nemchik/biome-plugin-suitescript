@@ -17,10 +17,10 @@
 Flagged when this rule alone is enabled:
 
 ```js
-define(["N/record"], (record) => ({
+define(["exports", "N/record"], (exports, record) => {
 ```
 
-Reported as error: Missing @NScriptType tag; the returned entry points imply UserEventScript. (`requireScriptType.js`, line 5).
+Reported as error: Missing @NScriptType tag; the returned entry points imply Suitelet. (`exports-untagged-script.js`, line 4).
 
 ## Rule source
 

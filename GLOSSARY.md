@@ -24,8 +24,12 @@ _Avoid_: Optional rule, extra rule
 A SuiteScript file declaring its dependencies and returning its public functions, as AMD `define()` or as ES `import`/`export` syntax.
 _Avoid_: Script (a script is a module whose returned functions are entry points)
 
+**Library**:
+A module that is not a script: it declares no `@NScriptType` and returns no entry points. NetSuite runs it when a script lists it as a dependency, directly or through another library, or when a script loads it with `require` while running (lazy loading, which is rare).
+_Avoid_: Custom module (Oracle's term, which also covers scripts), utility
+
 **Entry point**:
-A function NetSuite calls by name on a module's returned object (for example `beforeLoad`, `onRequest`).
+A function NetSuite calls by name on a module's returned object, or on its `exports` or `module.exports` (for example `beforeLoad`, `onRequest`).
 _Avoid_: Handler, hook
 
 **Script type**:

@@ -2,6 +2,7 @@ import { type RuleData, safe } from "../sources.ts";
 
 export default {
   cases: [
+    ["noApiCallInDefine-library.js", 1],
     ["r-module-scope.js", 4],
     ["r-factories.js", 2],
     ["noApiCallInDefine.js", 2],

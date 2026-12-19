@@ -4,7 +4,7 @@ import {
   moduleScopeCalls,
   refusedUsesInDefine,
 } from "../lib/module-scope.ts";
-import { isModuleScopeChecked } from "../lib/script-side.ts";
+import { declaredType, isModuleScopeChecked } from "../lib/script-side.ts";
 
 // The part of noModuleScopeApiCalls (and preferEntryPointInit) that makes a file
 // unrunnable, for `minimal` (ADR 0016). Tier 1, Oracle's SAFE guide, pitfall 129: "All N/
@@ -34,20 +34,17 @@ export const noApiCallInDefine = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
     if (!isModuleScopeChecked(node)) return;
+    const message = (label: string) =>
+      declaredType(node)
+        ? `${label} cannot be used while the define callback runs, so NetSuite refuses the script record; call it from an entry point.`
+        : `${label} cannot be used while the define callback runs, so NetSuite refuses the record of a script that lists this library as a dependency; call it from a function.`;
     for (const call of moduleScopeCalls(node)) {
-      if (!isRefusedInDefine(call, true)) continue;
-      registerDiagnostic(
-        call.node,
-        "error",
-        `${call.label} cannot run while the define callback runs, so NetSuite refuses the script record or the script fails as it loads; call it from an entry point.`,
-      );
+      if (isRefusedInDefine(call, true)) {
+        registerDiagnostic(call.node, "error", message(call.label));
+      }
     }
     for (const use of refusedUsesInDefine(node)) {
-      registerDiagnostic(
-        use.node,
-        "error",
-        `${use.label} cannot be used while the define callback runs, so NetSuite refuses the script record; move it into an entry point.`,
-      );
+      registerDiagnostic(use.node, "error", message(use.label));
     }
   },
 });

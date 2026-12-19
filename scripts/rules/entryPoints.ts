@@ -2,6 +2,7 @@ import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
+    ["entry-points-module-exports.js", 0],
     ["minimal-second-define.js", 1],
     ["entry-recalc.js", 1],
     ["entry-recalc-library.js", 0],
@@ -26,5 +27,9 @@ export default {
     acdvs("entry-points"),
     btonasse("entry-points"),
   ],
-  verifications: ["client-recalc-entry-point", "client-recalc-not-called"],
+  verifications: [
+    "client-recalc-entry-point",
+    "client-recalc-not-called",
+    "unrunnable-entry-scripts",
+  ],
 } satisfies RuleData;
