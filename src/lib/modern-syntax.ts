@@ -84,9 +84,6 @@ export function modernSyntax(node: AnyJsAstNode): ModernSyntax | undefined {
   if (byKind) return byKind;
   switch (node.kind) {
     case "JS_VARIABLE_DECLARATION":
-      return node.kindToken === "let"
-        ? { label: "A let declaration", refused: true }
-        : undefined;
     case "JS_FOR_VARIABLE_DECLARATION":
       return node.kindToken === "let"
         ? { label: "A let declaration", refused: true }

@@ -7,7 +7,7 @@
 
 # `noRequireInsteadOfDefine`
 
-A file uses `define()`, not a top-level `require([...], cb)` (a library with one loads as `undefined`, verified; a server script with `@NScriptType` is `requireDefineInScript`'s).
+A file uses `define()`, not a top-level `require([...], cb)` (a library with one loads as `undefined`, verified; a script with `@NScriptType` is `requireDefineInScript`'s).
 
 - **Severity:** error
 - **Presets:** recommended, all

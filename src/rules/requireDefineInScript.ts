@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { requiresInsteadOfDefine } from "../lib/require-instead-of-define.ts";
-import { declaredServerType } from "../lib/script-side.ts";
+import { declaredType } from "../lib/script-side.ts";
 
 // The part of noRequireInsteadOfDefine that makes a file unrunnable, for `minimal`
 // (ADR 0016). Tier 3, Oracle (entry point script validation): a script that uses a
@@ -8,13 +8,14 @@ import { declaredServerType } from "../lib/script-side.ts";
 // scripts must implement one script type function." Verified (2026.2,
 // docs/verification/results/unrunnable-entry-scripts.md): NetSuite refuses the script
 // record of a 2.1 Suitelet, and of a 2.x one (seventh round), whose only top-level call
-// is `require`. A failure verified
-// for one server script type counts for all; client scripts and libraries stay with
-// noRequireInsteadOfDefine.
+// is `require`. The refusal is NetSuite finding no script type function at record
+// creation, verified for a client script too (client-recalc-entry-point.md), so client
+// scripts are reported as well (ADR 0016). Libraries and scripts with an implied type
+// stay with noRequireInsteadOfDefine.
 export const requireDefineInScript = defineRule({
   query: ast("JS_MODULE", "JS_SCRIPT"),
   run(node) {
-    if (!declaredServerType(node)) return;
+    if (!declaredType(node)) return;
     for (const call of requiresInsteadOfDefine(node)) {
       registerDiagnostic(
         call,

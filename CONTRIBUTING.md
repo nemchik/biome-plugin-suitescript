@@ -32,9 +32,9 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `entry-points.ts`: the names a module returns from its `define()`.
 - `headers.ts`: recognise a header-setting call on a request or response.
 - `inference.ts`: infer a script type from returned entry-point names, and report mismatches.
-- `missing-entry-point.ts`: the declared script type of a first `define` that returns none of its entry points.
 - `loaded-record.ts`: what a script calls on a record it loaded.
 - `log.ts`: recognise `log.*` calls and read their arguments.
+- `missing-entry-point.ts`: the declared script type of a first `define` that returns none of its entry points.
 - `modern-syntax.ts`: recognise ECMAScript 2015+ syntax, and whether NetSuite was seen refusing it under 2.0.
 - `module-calls.ts`: resolve `module.method(...)` and `module.Enum.X` to an `N/` module and its typings.
 - `module-scope.ts`: find API calls made at module scope, whether they are governed, and the uses NetSuite refuses while a `define` callback runs.

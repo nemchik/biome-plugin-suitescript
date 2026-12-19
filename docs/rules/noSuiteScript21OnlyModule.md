@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 define(['N/llm'], function (llm) {
 ```
 
-Reported as error: N/llm is SuiteScript 2.1 only, but this file is tagged @NApiVersion 2.x; change the tag to 2.1. (`noSuiteScript21OnlyDependency-client.js`, line 7).
+Reported as error: N/llm is SuiteScript 2.1 only, but this file is tagged @NApiVersion 2.x; change the tag to 2.1. (`noSuiteScript21OnlyDependency-client.js`, line 8).
 
 ## Rule source
 

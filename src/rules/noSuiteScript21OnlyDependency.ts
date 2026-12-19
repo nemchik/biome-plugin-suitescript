@@ -9,8 +9,11 @@ import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 // RESTlet with `N/llm` (MODULE_DOES_NOT_EXIST)
 // (docs/verification/results/suitescript-2-1-only-modules.md,
 // unrunnable-entry-scripts.md). A failure verified for one server script type counts for
-// all; client scripts, libraries, a second `define` and imports stay with
-// noSuiteScript21OnlyModule.
+// all. Client scripts stay with noSuiteScript21OnlyModule: four of the modules are
+// server-only (noWrongScriptTypeModules reports them in a client script),
+// `N/crypto/random` supports 2.0 in a client script, and whether a 2.x client script is
+// refused for `N/dataStore` was not tested. Libraries, a second `define` and imports
+// stay there too.
 // Tier 0, ADR 0004 names it among the rules that flag what a 2.0 or 2.x tag breaks.
 export const noSuiteScript21OnlyDependency = defineRule({
   query: ast("JS_CALL_EXPRESSION"),

@@ -67,10 +67,10 @@ export function declaredType(node: AnyJsAstNode): ScriptType | undefined {
 }
 
 /**
- * The script type the file declares, when it is a server script type: the files
- * the `minimal` rules check for what NetSuite refuses in an entry script. A
- * failure verified for one server script type counts for all of them; client
- * scripts were not tested (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md).
+ * The script type the file declares, when it is a server script type: the files the
+ * `minimal` rules check when a failure was verified only for server scripts. A failure
+ * verified for one server script type counts for all of them
+ * (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md).
  */
 export function declaredServerType(node: AnyJsAstNode): ScriptType | undefined {
   const declared = declaredType(node);
@@ -205,13 +205,24 @@ export function isFirstDefine(call: AnyJsAstNode): boolean {
 }
 
 /**
- * True for the `define()` call the `minimal` entry-script rules check: the file's first,
- * in a script that declares a server `@NScriptType`. A failure verified for one server
- * script type counts for all; client scripts need their own verification, and NetSuite
- * runs only the first `define` (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md).
+ * True for the file's first `define()` call (NetSuite runs only that one) in a script
+ * that declares a server `@NScriptType`: what the `minimal` rules check when a failure
+ * was verified only for server scripts. A failure verified for one server script type
+ * counts for all (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md).
  */
 export function isServerScriptDefine(call: AnyJsAstNode): boolean {
   return isFirstDefine(call) && !!declaredServerType(call);
+}
+
+/**
+ * True for the file's first `define()` call in a script that declares any valid
+ * `@NScriptType`, client included: what the `minimal` rules check for a failure at
+ * script record creation, where a client script was refused the same way as a server
+ * script (docs/verification/results/client-recalc-entry-point.md,
+ * unrunnable-entry-scripts.md; ADR 0016).
+ */
+export function isScriptDefine(call: AnyJsAstNode): boolean {
+  return isFirstDefine(call) && !!declaredType(call);
 }
 
 /**

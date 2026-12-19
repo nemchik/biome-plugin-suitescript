@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { requiresInsteadOfDefine } from "../lib/require-instead-of-define.ts";
-import { declaredServerType } from "../lib/script-side.ts";
+import { declaredType } from "../lib/script-side.ts";
 
 // Oracle (entry point script validation): "The following script is invalid
 // because it uses a require statement instead of a define statement. If you try
@@ -10,13 +10,13 @@ import { declaredServerType } from "../lib/script-side.ts";
 // define() is flagged; require inside a define() callback is legitimate.
 // Verified (2026.2, docs/verification/results/library-load-define-shapes.md): a library
 // with only a top-level require loads as `undefined`, so a caller gets nothing.
-// Split for `minimal` (#257): a server script with `@NScriptType` is
-// requireDefineInScript's, since NetSuite refuses its record. This rule keeps libraries,
-// client scripts and scripts with an implied type.
+// Split for `minimal` (#257): a script with `@NScriptType` is requireDefineInScript's,
+// since NetSuite refuses its record. This rule keeps libraries and scripts with an
+// implied type.
 export const noRequireInsteadOfDefine = defineRule({
   query: ast("JS_MODULE", "JS_SCRIPT"),
   run(node) {
-    if (declaredServerType(node)) return;
+    if (declaredType(node)) return;
     for (const call of requiresInsteadOfDefine(node)) {
       registerDiagnostic(
         call,

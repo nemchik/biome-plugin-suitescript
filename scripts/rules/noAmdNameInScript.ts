@@ -4,13 +4,13 @@ export default {
   cases: [
     ["minimal-second-define.js", 0],
     ["noAmdNameInScript.js", 1],
-    ["noAmdNameInScript-client.js", 0],
+    ["noAmdNameInScript-client.js", 1],
     ["define-shapes.js", 0],
     ["bad.js", 0],
     ["good.js", 0],
   ],
   description:
-    "A server script with `@NScriptType` gives its first `define` no module id (NetSuite refuses its script record, verified)",
+    "A script with `@NScriptType` (server or client) gives its first `define` no module id (NetSuite refuses its script record, verified)",
   preset: "minimal",
   sources: [btonasse("no-amd-name"), amd("no-name")],
   verifications: ["amd-module-loading", "unrunnable-entry-scripts"],
