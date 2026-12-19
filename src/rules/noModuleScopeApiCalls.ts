@@ -4,7 +4,7 @@ import {
   isRefusedInDefine,
   moduleScopeCalls,
 } from "../lib/module-scope.ts";
-import { isServerScriptDefine } from "../lib/script-side.ts";
+import { isModuleScopeChecked } from "../lib/script-side.ts";
 
 // Tier 1, Oracle's SAFE guide, pitfall 129 in its SKILL.md: "All N/ API modules
 // are unavailable during the `define()` callback execution. Calling
@@ -25,15 +25,14 @@ import { isServerScriptDefine } from "../lib/script-side.ts";
 // module scope are preferEntryPointInit's (the SAFE guide's lazy-initialisation
 // advice).
 // Split for `minimal` (#257): a governed call that always runs in the first `define` of a
-// server script with `@NScriptType` is noApiCallInDefine's. This rule keeps calls inside
-// `try`, a condition or after an early `return` there (they still fail when they run),
-// a second `define` (not tested), libraries (a library loaded with `require` inside an
-// entry point runs them fine: docs/verification/results/module-scope-calls-lazy-library.md,
-// but one listed as a dependency fails with the script) and client scripts (not tested).
+// server script with `@NScriptType` or of a library is noApiCallInDefine's. This rule
+// keeps calls inside `try`, a condition or after an early `return` (they still fail when
+// they run), a second `define` (not tested), and client scripts and client-side
+// libraries (not tested).
 export const noModuleScopeApiCalls = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    const checked = isServerScriptDefine(node);
+    const checked = isModuleScopeChecked(node);
     for (const call of moduleScopeCalls(node)) {
       if (!isGoverned(call) || isRefusedInDefine(call, checked)) continue;
       registerDiagnostic(

@@ -177,4 +177,4 @@ The probe has no expected output: one file cannot hold the expectation of four r
 
 ## Decision
 
-`noApiCallInDefine` (`minimal`) reports a governed call at module scope only in a server script that declares `@NScriptType`, where it is unrunnable ([unrunnable-entry-scripts](unrunnable-entry-scripts.md)). `noModuleScopeApiCalls` keeps the rest, libraries included, in `recommended`: a library may be listed as a `define` dependency, and there the call fails too.
+`noApiCallInDefine` (`minimal`) first reported a governed call at module scope only in a server script that declares `@NScriptType`. It now reports libraries too: lazy loading of a custom library is rare, and a library listed as a `define` dependency makes the call fail with the script ([unrunnable-entry-scripts](unrunnable-entry-scripts.md); maintainer decision, [ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md)). A project that loads a library lazily suppresses the report in that file.

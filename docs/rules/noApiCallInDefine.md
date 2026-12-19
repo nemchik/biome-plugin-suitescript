@@ -7,7 +7,7 @@
 
 # `noApiCallInDefine`
 
-A server script with `@NScriptType` makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`, `record.Type` in a 2.1 file), outside `try`, conditions, loops and early returns: NetSuite refuses the script record (verified).
+A server script with `@NScriptType`, or a library, makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`, `record.Type` in a 2.1 file), outside `try`, conditions, loops and early returns: NetSuite refuses the record of the script, or of any script that lists the library as a dependency (verified). A library loaded only lazily, with `require` inside an entry point, runs these calls fine (ADR 0016): suppress the report with `// biome-ignore lint/plugin: loaded lazily`.
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all
@@ -24,10 +24,12 @@ Reported as error: log.audit() cannot be used while the define callback runs, so
 
 ## Rule source
 
+- Tier 0: [ADR 0016](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md)
 - Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
 - Tier 3: [Oracle help: SuiteScript 2.1 API Governance](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157072844224.html)
 - Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 - Verified: [module-scope-record-calls](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-record-calls.md)
 - Verified: [module-scope-search-call](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-search-call.md)
+- Verified: [module-scope-calls-lazy-library](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-calls-lazy-library.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noApiCallInDefine"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

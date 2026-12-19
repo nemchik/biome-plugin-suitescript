@@ -4,7 +4,7 @@ import {
   isRefusedInDefine,
   moduleScopeCalls,
 } from "../lib/module-scope.ts";
-import { isServerScriptDefine } from "../lib/script-side.ts";
+import { isModuleScopeChecked } from "../lib/script-side.ts";
 
 // Tier 1, Oracle's SAFE guide, pitfall 129 in its SKILL.md: "Use lazy
 // initialization. Declare as `null` at module scope, initialize on first access
@@ -18,11 +18,11 @@ import { isServerScriptDefine } from "../lib/script-side.ts";
 // call on the module itself is reported (`search.create()`, not the `.run()`
 // chained on it). A call NetSuite refuses at a server script's script record creation
 // (`search.create`, `runtime.getCurrentUser()`, `format.format`) is noApiCallInDefine's
-// when it always runs (#257).
+// when it always runs in a server script or a library (#257).
 export const preferEntryPointInit = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    const checked = isServerScriptDefine(node);
+    const checked = isModuleScopeChecked(node);
     for (const call of moduleScopeCalls(node)) {
       if (!call.direct || isGoverned(call)) continue;
       if (isRefusedInDefine(call, checked)) continue;
