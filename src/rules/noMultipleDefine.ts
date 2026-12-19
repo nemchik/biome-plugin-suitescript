@@ -7,8 +7,9 @@ import { descendants } from "../lib/script-side.ts";
 // MULTIPLE_DEFINE_CALLS, but it does not (verified 2026.2: the File Cabinet, `N/file` and
 // SDF accept a file with two `define` calls, NetSuite creates its script record, and it
 // runs the first one: docs/verification/results/unrunnable-entry-scripts.md,
-// library-load-define-shapes.md). The code runs, so this is `warn` (ADR 0013), and in
-// `recommended` because Oracle states it as a requirement ("must").
+// library-load-define-shapes.md). The file runs, so this is not in `minimal` (ADR 0016),
+// but the second `define`'s code never does, which ADR 0013 counts as silently doing
+// nothing, so it is `error` in `recommended` (maintainer decision, #257 review).
 export const noMultipleDefine = defineRule({
   query: ast("JS_MODULE", "JS_SCRIPT"),
   run(node) {
@@ -18,8 +19,8 @@ export const noMultipleDefine = defineRule({
     for (const extra of defines.slice(1)) {
       registerDiagnostic(
         extra,
-        "warning",
-        "A script should call define() only once; NetSuite uses the first and ignores the rest.",
+        "error",
+        "A script can call define() only once: NetSuite runs the first and silently ignores the rest, so this code never runs.",
       );
     }
   },

@@ -20,11 +20,13 @@ import { isTypeScriptSource } from "../lib/typescript-source.ts";
 // refuses the script record of a 2.0 or 2.x Suitelet with each kind marked `refused` in
 // src/lib/modern-syntax.ts, tested one at a time, with "SuiteScript 2.0 entry point
 // scripts must implement one script type function.", even with "Execute SuiteScript 2.0
-// Server Scripts as 2.1" checked (docs/verification/results/es2015-syntax-in-2-0-entry.md,
-// unrunnable-entry-scripts.md). A failure verified for one server script type counts for
-// all. A 2.0 client script with an arrow function was refused the same way, so client
-// scripts are reported too (maintainer decision, 2026-12-18: same parser, same refusal;
-// only the arrow function was tested in a client script). Libraries, scripts whose type
+// Server Scripts as 2.1" checked or "Execute SuiteScript 2.x Server Scripts as" set to
+// 2.1: NetSuite reads the file with Rhino to create the record, whatever engine runs it
+// (docs/verification/results/es2015-syntax-in-2-0-entry.md, unrunnable-entry-scripts.md,
+// first and eighth rounds). A failure verified for one server script type counts for
+// all. A 2.0 and a 2.x client script with an arrow function were refused the same way,
+// so client scripts are reported too (maintainer decision, 2026-12-18: same parser, same
+// refusal; only the arrow function was tested in a client script). Libraries, scripts whose type
 // is only implied, and the kinds not refused stay with noModernSyntaxInSuiteScript20.
 // A TypeScript source is skipped: NetSuite parses the compiled file, which is linted on
 // its own. Tier 0, ADR 0004 names it among the rules that flag what a 2.0 or 2.x tag

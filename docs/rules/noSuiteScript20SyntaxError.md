@@ -7,7 +7,7 @@
 
 # `noSuiteScript20SyntaxError`
 
-A script with `@NScriptType`, tagged `@NApiVersion` 2.0 or 2.x, has none of the ECMAScript 2015+ syntax NetSuite cannot parse under 2.0 (arrow functions, `let`, classes, spread, `??`, shorthand `{ a }`, ...): NetSuite refuses its script record (verified for each kind in a server script, and for an arrow function in a client script).
+A script with `@NScriptType`, tagged `@NApiVersion` 2.0 or 2.x, has none of the ECMAScript 2015+ syntax NetSuite cannot parse under 2.0 (arrow functions, `let`, classes, spread, `??`, shorthand `{ a }`, ...): NetSuite refuses its script record (verified for each kind in a server script, and for an arrow function in a client script, whatever the account's 2.x preference).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all

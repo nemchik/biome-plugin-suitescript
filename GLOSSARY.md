@@ -45,7 +45,7 @@ The script type deduced from which entry points a module returns, used only when
 _Avoid_: Detected type
 
 **Tag check**:
-The validation of the `@NApiVersion` and `@NScriptType` comment tags, done by rules (`requireApiVersion`, `noOldApiVersion`, `requireScriptType`) since the CLI was retired.
+The validation of the `@NApiVersion` and `@NScriptType` comment tags, done by rules (`requireApiVersion`, `requireValidApiVersion`, `noOldApiVersion`, `requireScriptType`, `noUnsupportedScriptType`) since the CLI was retired.
 _Avoid_: Tag checker (the retired CLI)
 
 **Script source**:

@@ -170,7 +170,7 @@ Files left in File Cabinet by the FAILED deploys: bps6_c20, c2x, r20, f20_arrow/
 - **C-026: Rhino accepts `const`, with non-standard meaning.** A 2.0 or 2.x file whose only ES2015+ syntax is `const` passes every step (upload, Create Script Record, SDF deploy, run). Its `const` is function-scoped (a `const` declared in a block is visible after it) and a reassignment is silently ignored (no error, the value is unchanged), which matches Oracle's const page. The upgrade skill's "not available in 2.0" is wrong for `const`. `let` is rejected wherever the file is parsed.
 - A 2.x tag gives a record API version of 2.0 under this account's preference.
 
-Not tested: script types other than Suitelets and one RESTlet (whose run was not reached), other ES2015+ syntax one by one (spread, default parameters, `for...of`, generators and so on), a UI file replace on a file no record uses, and the "2.x as 2.1" and "2.0 as 2.1" preferences.
+Not tested: script types other than Suitelets and one RESTlet (whose run was not reached), other ES2015+ syntax one by one (spread, default parameters, `for...of`, generators and so on), a UI file replace on a file no record uses, and the "2.x as 2.1" and "2.0 as 2.1" preferences (both since tested for record creation, which neither changes: [unrunnable-entry-scripts](unrunnable-entry-scripts.md), first and eighth rounds).
 
 ## Decision
 

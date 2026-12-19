@@ -3,6 +3,7 @@ import { amdName } from "../lib/amd-name.ts";
 import { isScriptDefine } from "../lib/script-side.ts";
 
 // Anonymous AMD modules only: NetSuite/bundlers assign the module ID.
+// Tier 4: btonasse `no-amd-name`, eslint-plugin-amd `no-name`.
 // ADR 0013: `error`, verified (docs/verification/results/amd-module-loading.md): a named
 // define in an entry script cannot become a script record ("must implement one script
 // type function"), and a library whose name differs from its path loads as `undefined`.

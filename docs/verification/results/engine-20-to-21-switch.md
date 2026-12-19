@@ -34,7 +34,7 @@ Oracle is right: with "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, a
 
 So the 2.0 side of every hand check in spec #192 depends on this preference being unchecked; in an account that checks it, or after NetSuite runs 2.0 as 2.1 for everyone, a 2.0-tagged server script behaves like 2.1.
 
-Not tested: a 2.0 client script (the preference is for server scripts), the "Execute SuiteScript 2.x Server Scripts as 2.1" preference, and upload validation of a 2.0 file with the preference on (Oracle says it still follows the tag).
+Not tested: a 2.0 client script (the preference is for server scripts), the "Execute SuiteScript 2.x Server Scripts as 2.1" preference (since tested: it runs a 2.x script on Graal but leaves record creation on Rhino, [unrunnable-entry-scripts](unrunnable-entry-scripts.md), eighth round), and upload validation of a 2.0 file with the preference on (Oracle says it still follows the tag).
 
 ## Decision
 

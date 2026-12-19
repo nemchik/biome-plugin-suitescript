@@ -17,7 +17,8 @@ import { declaredType, isModuleScopeChecked } from "../lib/script-side.ts";
 // `config.load`, `currency.exchangeRate`, `runtime.getCurrentUser()`, `runtime.envType`,
 // `format.format`, and `log.debug`, `log.audit`, `log.error` and `log.emergency`
 // (through N/log or the global), and a `record.Type` read in a 2.1 script (fifth round;
-// it worked in a 2.x script, on SuiteScript 2.0) or in any library, while `runtime.getCurrentScript()`,
+// it worked in a 2.x script, whatever the account's 2.x preference: eighth round) or in
+// any library, while `runtime.getCurrentScript()`,
 // `search.createColumn()`, `error.create()` and the other enums tested work. Every
 // governed call is reported (maintainer decision, 2026-12-18, after the seven sampled
 // from seven modules were all refused). Only outside `try`, conditions and loops, and

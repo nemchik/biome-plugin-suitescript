@@ -6,9 +6,9 @@ import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 // (ADR 0016). Tier 3: Oracle's "SuiteScript 2.1 Modules" marks these modules
 // "SuiteScript 2.1 only". Verified (2026.2): NetSuite refuses the script record of a 2.0
 // Suitelet with any of the six as a `define` dependency, and of a 2.x Suitelet and a 2.x
-// RESTlet with `N/llm` (MODULE_DOES_NOT_EXIST)
-// (docs/verification/results/suitescript-2-1-only-modules.md,
-// unrunnable-entry-scripts.md). A failure verified for one server script type counts for
+// RESTlet with `N/llm` (MODULE_DOES_NOT_EXIST), also with "Execute SuiteScript 2.x
+// Server Scripts as" set to 2.1 (docs/verification/results/suitescript-2-1-only-modules.md,
+// unrunnable-entry-scripts.md, eighth round). A failure verified for one server script type counts for
 // all. Client scripts stay with noSuiteScript21OnlyModule: four of the modules are
 // server-only (noWrongScriptTypeModules reports them in a client script),
 // `N/crypto/random` supports 2.0 in a client script, and whether a 2.x client script is

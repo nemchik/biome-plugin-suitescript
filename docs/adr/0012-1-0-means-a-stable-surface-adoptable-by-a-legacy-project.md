@@ -17,4 +17,4 @@ Consumers who pin an exact version take each change when they upgrade. ESLint ch
 
 ## Amendment (2026-12-18, #257)
 
-Removing a rule from a preset is minor too: a consumer of that preset gets fewer findings, and one who still wants the rule enables it by name. Biome moves its own rules between groups in minor releases. The CHANGELOG names each rule that left a preset. Lowering a rule's severity follows the same reasoning: it is minor, and the CHANGELOG names the rule.
+Removing a rule from a preset is minor too: a consumer of that preset gets fewer findings, and one who still wants the rule enables it by name. Biome moves its own rules between groups in minor releases. The CHANGELOG names each rule that left a preset.

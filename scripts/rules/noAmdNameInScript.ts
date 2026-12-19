@@ -13,5 +13,9 @@ export default {
     "A script with `@NScriptType` (server or client) gives its first `define` no module id (NetSuite refuses its script record, verified)",
   preset: "minimal",
   sources: [btonasse("no-amd-name"), amd("no-name")],
-  verifications: ["amd-module-loading", "unrunnable-entry-scripts"],
+  verifications: [
+    "amd-module-loading",
+    "client-recalc-entry-point",
+    "unrunnable-entry-scripts",
+  ],
 } satisfies RuleData;

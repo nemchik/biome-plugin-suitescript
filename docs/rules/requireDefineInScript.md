@@ -25,6 +25,7 @@ Reported as error: Use define() instead of require(): NetSuite refuses the scrip
 ## Rule source
 
 - Tier 3: [Oracle help: invalid script example](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4527901694.html)
+- Verified: [client-recalc-entry-point](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/client-recalc-entry-point.md)
 - Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireDefineInScript"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

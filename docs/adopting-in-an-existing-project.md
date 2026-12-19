@@ -17,6 +17,8 @@ Every config on this page was run on Biome 2.6.11 (the version this repo pins) i
 }
 ```
 
+This config was run on a copy of a working SDF project: it reported nothing on the 287 files in `src/FileCabinet/SuiteScripts/`, nor on the project's 48 TypeScript sources with `"includes": ["src/**"]`.
+
 A finding from `minimal` on a file you already deploy usually means a dead file, or one whose script record was created before the mistake. Then move to `recommended` with the steps below.
 
 ## 1. Decide what Biome lints

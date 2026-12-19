@@ -1,8 +1,8 @@
 # Which entry-script mistakes NetSuite refuses: upload, script record and run
 
 - **NetSuite version:** 2026.2
-- **Account type:** sandbox (account preferences: "Execute SuiteScript 2.x Server Scripts as" 2.0, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked except where a case says otherwise, so 2.0 and 2.x run on Rhino and 2.1 on Graal)
-- **Date:** 2026-12-18 (seventh round 2026-12-19)
+- **Account type:** sandbox (account preferences: "Execute SuiteScript 2.x Server Scripts as" 2.0, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked except where a case or round says otherwise, so 2.0 and 2.x run on Rhino and 2.1 on Graal)
+- **Date:** 2026-12-18 (seventh and eighth rounds 2026-12-19)
 - **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: SuiteCloud `project:deploy` of a throwaway SDF project, one Suitelet or RESTlet object at a time (status Testing), each deployed Suitelet opened with a same-origin `fetch` in the logged-in browser session; three files also uploaded through the File Cabinet's New File page; one account preference checked for one case and restored; everything deleted afterwards (see Cleanup)
 - **Script type:** Suitelet, RESTlet, scheduled script, client script, custom modules (libraries)
 - **Contradictions settled:** C-011 (extended to Suitelets and to script record creation)
@@ -111,6 +111,10 @@ The cases, by group:
 - **Seventh round** (2026-12-19, after a third code review: whether the entry-script results above hold under 2.x, and a module id equal to the file's own path; Suitelets, ECMAScript 5, `N/log` as the only dependency, each returning `{ onRequest: onRequest }` unless stated):
     - 2.x: a control with a plain `define`; `define("probe_u_2x_named", [...], ...)`; a top-level `require([...], ...)` and no `define`; a `define` that returns `{ handleRequest: onRequest }`.
     - 2.1: `define("/SuiteScripts/probe257/bps12_u_21_own_abs", ...)` and `define("SuiteScripts/probe257/bps12_u_21_own_rel", ...)`, each the file's own path without `.js`.
+- **Eighth round** (2026-12-19, after a fourth code review: whether the 2.0 results hold for 2.x files when "Execute SuiteScript 2.x Server Scripts as" is 2.1; that preference set to 2.1 and saved, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked, then the preference set back to 2.0; Suitelets opened with a same-origin `fetch` if deployed, each writing `typeof Promise`):
+    - 2.x Suitelets: an ECMAScript 5 control; `var f = (x) => x + 1;` in the `define` callback; `let n = 1;` in the `define` callback; `N/llm` as the only dependency; `var TYPES = { so: record.Type.SALES_ORDER };` in the `define` callback.
+    - A 2.0 Suitelet with `var f = (x) => x + 1;` in the `define` callback (control: the 2.0 preference was unchanged).
+    - A 2.x client script (`clientscript` object, no deployment) with `var f = (x) => x + 1;` in the `define` callback.
 
 ## Results
 
@@ -131,6 +135,8 @@ SDF deploys (`project:deploy`, one object each). "Refused" means FILE_UPLOAD suc
 - **Sixth round:** refused: both 2.0 Suitelets (`Fail to evaluate script: All SuiteScript API Modules are unavailable while executing your define callback.`, the 2.0 form of the message), and both client scripts (`SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE`, the stack ending in `bps12_v_cs_create.js` and in `bps12_v_lib21_create.js`). Deployed and ran: the 2.x Suitelet on `v_lib21_create` (`{"engine":"undefined","value":"undefined object"}`: the 2.1 library ran on SuiteScript 2.0 and its `record.create` returned a record), the 2.x Suitelet on `v_lib21_type` (`"undefined salesorder"`), and the `module.exports` Suitelet (`{"file":"v_module_exports","engine":"function"}`).
 
 - **Seventh round:** the 2.x control deployed and ran (`{"file":"u_2x_control","engine":"undefined"}`, Rhino). The other five uploaded and were refused at custom object creation: the three 2.x Suitelets with "SuiteScript 2.x entry point scripts must implement one script type function.", the two 2.1 Suitelets named after their own path with "SuiteScript 2.1 entry point scripts must implement one script type function."
+
+- **Eighth round:** the 2.x control and the 2.x `record.Type` Suitelet deployed and ran on Graal (`{"file":"k_2x_engine","engine":"function","value":"es5"}`, `{"file":"k_2x_type","engine":"function","value":"salesorder"}`). Refused at custom object creation: the 2.x arrow-function and `let` Suitelets and the 2.x client script ("SuiteScript 2.x entry point scripts must implement one script type function."), the 2.x `N/llm` Suitelet (`Fail to evaluate script`, `MODULE_DOES_NOT_EXIST`, "Module does not exist: /SS_SCRIPT_FOR_METADATA.js", in an error object whose members are Rhino `org.mozilla.javascript` functions), and the 2.0 Suitelet ("SuiteScript 2.0 entry point scripts must implement one script type function."). With the preference set back to 2.0, and the General Preferences page showing 2.0 after a reload, the 2.x control ran on Rhino (`"engine":"undefined"`).
 
 File Cabinet uploads (recorded by hand from the page):
 
@@ -188,7 +194,7 @@ Third round:
 
 ## Explanation
 
-**The syntax kinds.** NetSuite reads a 2.0 or 2.x entry script with Rhino when it creates the script record, and refuses the record when Rhino cannot parse the file. Rhino parses array destructuring and destructuring assignment, and object destructuring written in full (`{ a: a }`), and runs them. What it refuses is the shorthand `{ a }`, in a declaration or an assignment, and a rest element or a default value in a declaration's array pattern; [es2015-syntax-in-2-0-entry](es2015-syntax-in-2-0-entry.md) tested object destructuring only in its shorthand form. Rest elements and default values in other patterns were not tested. A 2.0 client script is read the same way: its record was refused for an arrow function, the only kind tried there. It also parses `import()` and `import.meta`: they fail only when their line runs, so a file with one is runnable until that line is reached. Checking "Execute SuiteScript 2.0 Server Scripts as 2.1" does not change record creation: the arrow-function file was refused with the preference checked. So for the other kinds the claim "NetSuite cannot create a script record" ([es2015-syntax-in-2-0-entry](es2015-syntax-in-2-0-entry.md)) holds, and holds whatever the preference.
+**The syntax kinds.** NetSuite reads a 2.0 or 2.x entry script with Rhino when it creates the script record, and refuses the record when Rhino cannot parse the file. Rhino parses array destructuring and destructuring assignment, and object destructuring written in full (`{ a: a }`), and runs them. What it refuses is the shorthand `{ a }`, in a declaration or an assignment, and a rest element or a default value in a declaration's array pattern; [es2015-syntax-in-2-0-entry](es2015-syntax-in-2-0-entry.md) tested object destructuring only in its shorthand form. Rest elements and default values in other patterns were not tested. A 2.0 client script is read the same way: its record was refused for an arrow function, the only kind tried there. It also parses `import()` and `import.meta`: they fail only when their line runs, so a file with one is runnable until that line is reached. Checking "Execute SuiteScript 2.0 Server Scripts as 2.1" does not change record creation: the arrow-function file was refused with the preference checked. Setting "Execute SuiteScript 2.x Server Scripts as" to 2.1 does not change it for a 2.x file either (eighth round). So for the other kinds the claim "NetSuite cannot create a script record" ([es2015-syntax-in-2-0-entry](es2015-syntax-in-2-0-entry.md)) holds, and holds whatever either preference says.
 
 **Dependencies.** NetSuite evaluates the entry script's `define` dependencies when it creates the record, so a dependency that does not exist under the file's version refuses the record. `N/llm` under 2.x is the 2.1-only case; `N/types` does not exist as a `define` dependency at all.
 
@@ -208,6 +214,8 @@ Third round:
 
 **`module.exports`.** A 2.1 Suitelet that sets its entry point on `module.exports` and returns nothing was created and ran, like one that uses `exports`.
 
+**The 2.x preference.** "Execute SuiteScript 2.x Server Scripts as" set to 2.1 changes the engine a 2.x server script runs on (Graal), but not how NetSuite creates its record: it still reads the file with Rhino, so ECMAScript 2015+ syntax and a 2.1-only module refuse a 2.x script record under either setting, and so does an arrow function in a 2.x client script. A module-scope `record.Type` read in a 2.x script works under either setting.
+
 **2.x entry scripts and module ids.** An AMD module id, a top-level `require` in place of `define`, and no entry point each make NetSuite refuse a 2.x Suitelet the same way as a 2.1 one, with the 2.x form of the message; the 2.x control shows the refusal is the shape, not the tag. A module id equal to the file's own path, with or without the leading `/`, is refused too: NetSuite finds no script type function whatever the id says.
 
 ## Decision
@@ -222,13 +230,16 @@ These parts are unrunnable in a file that declares `@NScriptType`, and move to n
 - `noApiCallInDefine`: an uncaught, unconditional use at a server script's module scope of any governed call (maintainer decision, after the seven sampled were all refused), `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, a `log` method, or in a file tagged 2.1 a `record.Type` read (fifth round). The same uses in a client script are reported (sixth round, maintainer decision), and in a library (a file with no `@NScriptType` that returns no entry point names), since a 2.1 script that lists it as a dependency, directly or not, is refused (first, fourth and sixth rounds); a library's `record.Type` read is reported whatever its own tag, since the loading script picks the engine. A library loaded with `require` inside an entry point runs a governed call fine ([module-scope-calls-lazy-library](module-scope-calls-lazy-library.md)), but that is rare, and one loaded only by 2.0 or 2.x scripts (sixth round) is out of scope ([ADR 0004](../../adr/0004-assume-suitescript-2-1-only.md)): maintainer decision, recorded in [ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md). A 2.0 or 2.x script itself is refused like a 2.1 one (sixth round), except for `record.Type`.
 - `requireEntryPoint`, and `entryPoints` in `recommended`, skip a module that lists the `exports` dependency: its entry points are set on `exports`, which NetSuite reads (fourth round).
 - `noAmdNameInScript`, `requireDefineInScript` and `requireEntryPoint` report 2.0 and 2.x scripts as well as 2.1 ones (seventh round), and `noAmdNameInScript` reports any module id, the file's own path included. `noAmdNameInScript` and `requireDefineInScript` report client scripts too: each refusal is NetSuite finding no script type function at record creation, verified for a client script in [client-recalc-entry-point](client-recalc-entry-point.md) (ADR 0016).
+- `noSuiteScript20SyntaxError` and `noSuiteScript21OnlyDependency` report files tagged 2.x as well as 2.0, under either setting of "Execute SuiteScript 2.x Server Scripts as" (eighth round).
 - A module-scope call to a local function that calls the API (fifth round) is unrunnable too, but no rule follows calls into functions yet.
 
 The `minimal` rules that check a `define` call look only at the file's first: NetSuite runs that one, and nothing was verified about a second. The originals keep the second.
 
-`noMultipleDefine` moves from `error` to `warn`, since the code runs (ADR 0013). The setup and cleanup lessons are in [automation.md](../automation.md).
+`noMultipleDefine` stays `error` in `recommended`, out of `minimal`: the file runs, but the second `define`'s code never does, which ADR 0013 counts as silently doing nothing (maintainer decision after the third code review). The setup and cleanup lessons are in [automation.md](../automation.md).
 
 ## Cleanup
+
+The eighth round left two Suitelet script records with their deployments and seven files in a recreated `probe257` folder; they were deleted the same ways as below, and the same searches returned 0. "Execute SuiteScript 2.x Server Scripts as" was set back to 2.0, and the General Preferences page showed 2.0 after a reload.
 
 The seventh round left one Suitelet script record with its deployment and six files in a recreated `probe257` folder; they were deleted the same ways as below, and the same searches returned 0.
 
