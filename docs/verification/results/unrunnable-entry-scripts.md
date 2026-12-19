@@ -3,7 +3,7 @@
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox (account preferences: "Execute SuiteScript 2.x Server Scripts as" 2.0, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked except where a case or round says otherwise, so 2.0 and 2.x run on Rhino and 2.1 on Graal)
 - **Date:** 2026-12-18 (seventh and eighth rounds 2026-12-19)
-- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: SuiteCloud `project:deploy` of a throwaway SDF project, one Suitelet or RESTlet object at a time (status Testing), each deployed Suitelet opened with a same-origin `fetch` in the logged-in browser session; three files also uploaded through the File Cabinet's New File page; one account preference checked for one case and restored; everything deleted afterwards (see Cleanup)
+- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: SuiteCloud `project:deploy` of a throwaway SDF project, one Suitelet or RESTlet object at a time (status Testing), each deployed Suitelet opened with a same-origin `fetch` in the logged-in browser session; three files also uploaded through the File Cabinet's New File page; one account preference checked for one case and restored, and the other set to 2.1 for the eighth round and set back to 2.0; everything deleted afterwards (see Cleanup)
 - **Script type:** Suitelet, RESTlet, scheduled script, client script, custom modules (libraries)
 - **Contradictions settled:** C-011 (extended to Suitelets and to script record creation)
 - **Issue:** [#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)
@@ -235,7 +235,7 @@ These parts are unrunnable in a file that declares `@NScriptType`, and move to n
 
 The `minimal` rules that check a `define` call look only at the file's first: NetSuite runs that one, and nothing was verified about a second. The originals keep the second.
 
-`noMultipleDefine` stays `error` in `recommended`, out of `minimal`: the file runs, but the second `define`'s code never does, which ADR 0013 counts as silently doing nothing (maintainer decision after the third code review). The setup and cleanup lessons are in [automation.md](../automation.md).
+`noMultipleDefine` stays `error` in `recommended`, out of `minimal`: the file runs, but NetSuite ignores what the second `define` returns, which ADR 0013 counts as silently doing nothing (maintainer decision after the fourth code review). The setup and cleanup lessons are in [automation.md](../automation.md).
 
 ## Cleanup
 

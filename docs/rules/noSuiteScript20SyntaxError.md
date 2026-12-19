@@ -7,7 +7,7 @@
 
 # `noSuiteScript20SyntaxError`
 
-A script with `@NScriptType`, tagged `@NApiVersion` 2.0 or 2.x, has none of the ECMAScript 2015+ syntax NetSuite cannot parse under 2.0 (arrow functions, `let`, classes, spread, `??`, shorthand `{ a }`, ...): NetSuite refuses its script record (verified for each kind in a server script, and for an arrow function in a client script, whatever the account's 2.x preference).
+A script with `@NScriptType`, tagged `@NApiVersion` 2.0 or 2.x, has none of the ECMAScript 2015+ syntax NetSuite cannot parse under 2.0 (arrow functions, `let`, classes, spread, `??`, shorthand `{ a }`, ...): NetSuite refuses its script record (verified for each kind in a server script, and for an arrow function in a client script).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 var K = class {};
 ```
 
-Reported as error: A class is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion 2.0: NetSuite cannot parse it, so it refuses the script record, and a record already on it fails at run time. Change the tag to 2.1. (`noSuiteScript20SyntaxError-more.js`, line 9).
+Reported as error: A class is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion 2.0: NetSuite cannot parse it, so it refuses the script record, and a record already on it fails at run time under SuiteScript 2.0. Change the tag to 2.1. (`noSuiteScript20SyntaxError-more.js`, line 9).
 
 ## Rule source
 

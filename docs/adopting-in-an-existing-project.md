@@ -76,7 +76,7 @@ The native rules above are the ones `configs/recommended` sets today; compare wi
 }
 ```
 
-The `@NApiVersion` and `@NScriptType` rules (`requireApiVersion`, `noOldApiVersion`, `requireScriptType`) are plugin rules like the rest, so the same `includes` scope them. A file with no tags and no entry points is a library module and is not reported by them.
+The `@NApiVersion` and `@NScriptType` rules (`requireApiVersion`, `requireValidApiVersion`, `noOldApiVersion`, `requireScriptType`, `noUnsupportedScriptType`) are plugin rules like the rest, so the same `includes` scope them. A file with no tags and no entry points is a library module and is not reported by them.
 
 **`.js` files that use `import`.** Biome reads `"type"` in the nearest `package.json`. With `"type": "commonjs"` (what `npm init -y` writes), Biome parses `.js` files as scripts, and a file that uses `import` fails with "Illegal use of an import declaration outside of a module". AMD `define()` files parse either way. Remove the field, or set it to `"module"`, if your `.js` sources use `import`.
 
@@ -129,7 +129,9 @@ To turn rules on in batches instead of all at once, skip the presets and list ru
         "biome-plugin-suitescript/noUntaggedSuiteScript1",
         "biome-plugin-suitescript/noOldApiVersion",
         "biome-plugin-suitescript/requireApiVersion",
-        "biome-plugin-suitescript/requireScriptType"
+        "biome-plugin-suitescript/requireValidApiVersion",
+        "biome-plugin-suitescript/requireScriptType",
+        "biome-plugin-suitescript/noUnsupportedScriptType"
     ],
     "linter": {
         "includes": ["src/FileCabinet/SuiteScripts/**"],
@@ -145,7 +147,7 @@ That first batch is an inventory of the old code:
 - `noSuiteScript1Api` reports `nlapi*`/`nlobj*` calls and methods that only exist on 1.0 objects (`error`).
 - `noUntaggedSuiteScript1` reports a file with no tag, no `define`, `require` or `import`, and 1.0 calls: an untagged 1.0 script (`warn`).
 - `noOldApiVersion` reports `@NApiVersion` 1.0, 2.0 or 2.x and points to Oracle's [upgrade skill](https://github.com/oracle/netsuite-suitecloud-sdk/tree/master/packages/agent-skills/netsuite-suitescript-upgrade) (`warn`).
-- `requireApiVersion` and `requireScriptType` report a script whose tags are missing or invalid (`error`).
+- `requireApiVersion`, `requireValidApiVersion`, `requireScriptType` and `noUnsupportedScriptType` report a script whose tags are missing or invalid (`error`).
 
 When the batches cover most of a preset, switch to `configs/recommended` (or `configs/all`) and drop the hand-written list. A rule's severity is fixed: Biome does not let you change it or drop one rule from a preset ([Choosing what to enforce](../README.md#choosing-what-to-enforce)).
 
@@ -161,8 +163,8 @@ The rules in `recommended` report the 2.0/2.1 differences a retag can expose: `n
 
 What this repo verified, and what it did not:
 
-- With "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, a 2.0 server script and the modules it loads ran exactly like 2.1 ([engine-20-to-21-switch](verification/results/engine-20-to-21-switch.md)). The 2.x preference was not tested.
-- A file tagged 2.0 or 2.x is still parsed as 2.0 when NetSuite creates its script record. With 2.1-only syntax in it, the file uploads, but NetSuite cannot create a script record from it (Create Script Record and SDF deploy both fail), and a script record already on it fails at run time with a syntax error, until you retag it ([es2015-syntax-in-2-0-entry](verification/results/es2015-syntax-in-2-0-entry.md); `noModernSyntaxInSuiteScript20` reports it). `const` alone is accepted under 2.0, but it is function-scoped and a reassignment is silently ignored. That was checked with both preferences off; Oracle's page says the preferences do not change this.
+- With "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, a 2.0 server script and the modules it loads ran exactly like 2.1 ([engine-20-to-21-switch](verification/results/engine-20-to-21-switch.md)). With "Execute SuiteScript 2.x Server Scripts as" set to 2.1, a 2.x Suitelet ran on the 2.1 engine, and a `record.Type` read in its `define` callback still worked, though NetSuite refuses a 2.1 script for one ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md), eighth and fifth rounds; `noApiCallInDefine` reports it once the file is tagged 2.1).
+- A file tagged 2.0 or 2.x is still parsed as 2.0 when NetSuite creates its script record. With 2.1-only syntax in it, the file uploads, but NetSuite cannot create a script record from it (Create Script Record and SDF deploy both fail), and a script record already on it fails at run time with a syntax error, until you retag it ([es2015-syntax-in-2-0-entry](verification/results/es2015-syntax-in-2-0-entry.md); `noSuiteScript20SyntaxError` reports it). `const` alone is accepted under 2.0, but it is function-scoped and a reassignment is silently ignored. That was checked with both preferences off. Oracle's page says the preferences do not change how NetSuite parses the file for its record, and record creation was still refused with each one changed: an arrow function with "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, and an arrow function and `let` in a 2.x file with "Execute SuiteScript 2.x Server Scripts as" set to 2.1 ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md)).
 - Client scripts are not affected: they run in the user's browser (Oracle's page).
 - A custom module runs on the engine of the script that loads it, whatever its own tag says ([engine-untagged](verification/results/engine-untagged.md), [engine-tagged-2-0](verification/results/engine-tagged-2-0.md)). The opt-in `requireApiVersion21` reports every file, library modules included, without `@NApiVersion 2.1`, if you want the tag everywhere.
 

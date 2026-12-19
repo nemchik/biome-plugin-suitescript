@@ -240,4 +240,4 @@ So none of these shapes is unrunnable in a library: the file loads, and any fail
 
 ## Decision
 
-`noInvalidDefine` and `noMultipleDefine` stay out of `minimal`. `noMultipleDefine` stays `error` in `recommended`: the file runs, but the second `define`'s code never does, which ADR 0013 counts as silently doing nothing; its source comment no longer says the upload fails. `noRequireInsteadOfDefine` keeps libraries in `recommended`; its entry-script part, which is unrunnable, moves to `requireDefineInScript` in `minimal`. The expected output is in `library-load-define-shapes.expect.json`.
+`noInvalidDefine` and `noMultipleDefine` stay out of `minimal`. `noMultipleDefine` stays `error` in `recommended`: the file runs, but NetSuite ignores what the second `define` returns, which ADR 0013 counts as silently doing nothing; its source comment no longer says the upload fails. `noRequireInsteadOfDefine` keeps libraries in `recommended`; its entry-script part, which is unrunnable, moves to `requireDefineInScript` in `minimal`. The expected output is in `library-load-define-shapes.expect.json`.

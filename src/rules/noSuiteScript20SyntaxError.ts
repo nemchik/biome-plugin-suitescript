@@ -17,11 +17,14 @@ import { isTypeScriptSource } from "../lib/typescript-source.ts";
 // (section_157960966997): "scripts annotated with @NApiVersion 2.x or 2.0 still use
 // SuiteScript 2.0 syntax rules when uploaded. Consequently, a script that contains syntax
 // supported only in SuiteScript 2.1 returns a syntax error." Verified (2026.2): NetSuite
-// refuses the script record of a 2.0 or 2.x Suitelet with each kind marked `refused` in
+// refuses the script record of a 2.0 Suitelet with each kind marked `refused` in
 // src/lib/modern-syntax.ts, tested one at a time, with "SuiteScript 2.0 entry point
-// scripts must implement one script type function.", even with "Execute SuiteScript 2.0
-// Server Scripts as 2.1" checked or "Execute SuiteScript 2.x Server Scripts as" set to
-// 2.1: NetSuite reads the file with Rhino to create the record, whatever engine runs it
+// scripts must implement one script type function.", and of a 2.x Suitelet with an
+// arrow function or `let` (the other kinds were not tried one at a time under 2.x, whose
+// record is read the same way). An arrow function was still refused with "Execute
+// SuiteScript 2.0 Server Scripts as 2.1" checked, and an arrow function and `let` with
+// "Execute SuiteScript 2.x Server Scripts as" set to 2.1: NetSuite reads the file with
+// Rhino to create the record, whatever engine runs it
 // (docs/verification/results/es2015-syntax-in-2-0-entry.md, unrunnable-entry-scripts.md,
 // first and eighth rounds). A failure verified for one server script type counts for
 // all. A 2.0 and a 2.x client script with an arrow function were refused the same way,
@@ -43,7 +46,7 @@ export const noSuiteScript20SyntaxError = defineRule({
         registerDiagnostic(
           node,
           "error",
-          `${syntax.label} is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion ${tag.value}: NetSuite cannot parse it, so it refuses the script record, and a record already on it fails at run time. Change the tag to 2.1.`,
+          `${syntax.label} is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion ${tag.value}: NetSuite cannot parse it, so it refuses the script record, and a record already on it fails at run time under SuiteScript 2.0. Change the tag to 2.1.`,
         );
       }
       for (const child of node.children()) visit(child);

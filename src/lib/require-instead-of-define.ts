@@ -6,10 +6,10 @@ import { rootItems } from "./tags.ts";
 /**
  * The top-level `require([...], callback)` statements of a file that calls `define()`
  * nowhere: a file whose module is a `require` call instead of a `define`. A `require`
- * anywhere else (inside a function, or inside a `define()` callback) loads lazily and is
- * never returned. Neither is one in an ES module source (an `import` or `export` at the
- * top level): its compiler wraps the whole file in a `define`, so its `require` calls run
- * inside that `define` too.
+ * anywhere else (inside a function, or inside a `define()` callback) is not a `require`
+ * in place of `define`. Neither is one in an ES module source (an `import` or `export`
+ * at the top level): its compiler wraps the whole file in a `define`, so its `require`
+ * calls run inside that `define` too.
  */
 export function requiresInsteadOfDefine(root: AnyJsAstNode): AnyJsAstNode[] {
   const items = rootItems(root);

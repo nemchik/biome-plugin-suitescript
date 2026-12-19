@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 define('named', ['N/record', 'N/bogus'], (record) => {
 ```
 
-Reported as error: A script can call define() only once: NetSuite runs the first and silently ignores the rest, so this code never runs. (`minimal-second-define.js`, line 11).
+Reported as error: A script can call define() only once: NetSuite runs the first and silently ignores the rest. (`minimal-second-define.js`, line 11).
 
 ## Rule source
 
