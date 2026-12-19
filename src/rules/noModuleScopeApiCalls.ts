@@ -25,10 +25,9 @@ import { isModuleScopeChecked } from "../lib/script-side.ts";
 // module scope are preferEntryPointInit's (the SAFE guide's lazy-initialisation
 // advice).
 // Split for `minimal` (#257): a governed call that always runs in the first `define` of a
-// server script with `@NScriptType` or of a library is noApiCallInDefine's. This rule
-// keeps calls inside `try`, a condition or after an early `return` (they still fail when
-// they run), a second `define` (not tested), and client scripts and client-side
-// libraries (not tested).
+// script with `@NScriptType` or of a library is noApiCallInDefine's. This rule keeps
+// calls inside `try`, a condition or after an early `return` (they still fail when they
+// run), a second `define` (not tested), and files whose type is only implied.
 export const noModuleScopeApiCalls = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

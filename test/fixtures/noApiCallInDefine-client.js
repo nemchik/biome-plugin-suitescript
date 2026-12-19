@@ -1,5 +1,5 @@
-// A governed call at a client script's module scope: no client script record was tested,
-// so this is noModuleScopeApiCalls', not noApiCallInDefine's.
+// A governed call at a client script's module scope: NetSuite refused a client script's
+// record for one (unrunnable-entry-scripts, sixth round).
 /**
  * @NApiVersion 2.1
  * @NScriptType ClientScript

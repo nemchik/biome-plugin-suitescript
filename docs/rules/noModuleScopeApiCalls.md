@@ -7,7 +7,7 @@
 
 # `noModuleScopeApiCalls`
 
-No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet; other calls and script types unverified); call it from an entry point. An uncaught, unconditional one in a server script with `@NScriptType` or in a library is `noApiCallInDefine`'s.
+No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet; other calls and script types unverified); call it from an entry point. An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noApiCallInDefine`'s.
 
 - **Severity:** error
 - **Presets:** recommended, all

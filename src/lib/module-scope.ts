@@ -1,6 +1,6 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { type ParsedDefine, pairs, parseDefine } from "./define.ts";
-import { fileRoot } from "./script-side.ts";
+import { declaredType, fileRoot } from "./script-side.ts";
 import { fileComments, findTag } from "./tags.ts";
 
 const FUNCTIONS = [
@@ -302,9 +302,10 @@ export interface RefusedUse {
  * always run while a `define()` callback runs. NetSuite refused `runtime.envType`,
  * `log.debug` both ways, and `log.audit`, `log.error` and `log.emergency` at script
  * record creation (unrunnable-entry-scripts.md). A callback that declares its own `log`
- * is left alone. Also `record.Type` read through N/record in a file tagged
- * `@NApiVersion 2.1`: it refused a 2.1 record, and worked in a 2.x one, which runs on
- * SuiteScript 2.0 (unrunnable-entry-scripts.md, fifth round). The other enums tested
+ * is left alone. Also a `record.Type` read through N/record in a script tagged
+ * `@NApiVersion 2.1`, or in a library: it refused a 2.1 record, and worked in a 2.x one,
+ * which runs on SuiteScript 2.0, as does a library a 2.x script loads
+ * (unrunnable-entry-scripts.md, fifth and sixth rounds). The other enums tested
  * (`search.Summary`, `search.Sort`, `format.Timezone`, `https.Method`,
  * `serverWidget.FieldType`) worked.
  */
@@ -316,7 +317,10 @@ export function refusedUsesInDefine(call: JsCallExpression): RefusedUse[] {
   const ownLog = [...bindings(def.body)].includes("log");
   const isModule = (name: string, module: string, global: boolean) =>
     params.has(name) ? params.get(name) === module : global && !ownLog;
-  const is21 =
+  // A script's own tag picks its engine; a library runs on its loader's, so it is
+  // reported whatever its tag (ADR 0016, libraries).
+  const reportRecordType =
+    !declaredType(call) ||
     findTag(fileComments(fileRoot(call)), "NApiVersion")?.value === "2.1";
   const found: RefusedUse[] = [];
   walkDefineBody(def, (n, always) => {
@@ -329,7 +333,7 @@ export function refusedUsesInDefine(call: JsCallExpression): RefusedUse[] {
         ) {
           found.push({ label: `${object.text}.envType`, node: n });
         } else if (
-          is21 &&
+          reportRecordType &&
           member.text === "Type" &&
           isModule(object.text, "N/record", false)
         ) {

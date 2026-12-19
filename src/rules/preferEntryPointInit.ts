@@ -18,7 +18,7 @@ import { isModuleScopeChecked } from "../lib/script-side.ts";
 // call on the module itself is reported (`search.create()`, not the `.run()`
 // chained on it). A call NetSuite refuses at a server script's script record creation
 // (`search.create`, `runtime.getCurrentUser()`, `format.format`) is noApiCallInDefine's
-// when it always runs in a server script or a library (#257).
+// when it always runs in a script with `@NScriptType` or a library (#257).
 export const preferEntryPointInit = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

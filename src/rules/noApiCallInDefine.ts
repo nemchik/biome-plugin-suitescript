@@ -16,20 +16,20 @@ import { declaredType, isModuleScopeChecked } from "../lib/script-side.ts";
 // `search.create`, `query.runSuiteQL`, `https.get`, `search.lookupFields`, `file.load`,
 // `config.load`, `currency.exchangeRate`, `runtime.getCurrentUser()`, `runtime.envType`,
 // `format.format`, and `log.debug`, `log.audit`, `log.error` and `log.emergency`
-// (through N/log or the global), and in a 2.1 file a `record.Type` read (fifth round;
-// it worked in a 2.x file, on SuiteScript 2.0), while `runtime.getCurrentScript()`,
+// (through N/log or the global), and a `record.Type` read in a 2.1 script (fifth round;
+// it worked in a 2.x script, on SuiteScript 2.0) or in any library, while `runtime.getCurrentScript()`,
 // `search.createColumn()`, `error.create()` and the other enums tested work. Every
 // governed call is reported (maintainer decision, 2026-12-18, after the seven sampled
 // from seven modules were all refused). Only outside `try`, conditions and loops, and
 // before any `return` or `throw`: inside `try` the record is created. Only the first
-// `define` (NetSuite runs only that one) of a server script with `@NScriptType` (a
-// failure verified for one server script type counts for all) or of a library: the same
-// calls in a library refuse the record of any entry script that lists it as a dependency,
-// directly or through another library (first and fourth rounds). A library loaded lazily
-// with `require` inside an entry point runs them fine (module-scope-calls-lazy-library.md),
-// but that is rare, so libraries are reported (ADR 0016, "Libraries, as they are normally
-// loaded"). Client scripts and client-side libraries (not tested) stay with
-// noModuleScopeApiCalls.
+// `define` (NetSuite runs only that one) of a script with `@NScriptType` (a failure
+// verified for one server script type counts for all, and a client script was refused
+// the same way: sixth round) or of a library: the same calls in a library refuse the
+// record of a 2.1 script that lists it as a dependency, directly or through another
+// library (first, fourth and sixth rounds). Under a 2.0 or 2.x script, or loaded lazily
+// with `require` inside an entry point, a library runs them fine
+// (module-scope-calls-lazy-library.md, sixth round), but both are rare or ending, so
+// libraries are reported (ADR 0016, "Libraries, as they are normally loaded").
 export const noApiCallInDefine = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

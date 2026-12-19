@@ -4,17 +4,12 @@ import type {
   AnyJsAstNode,
   JsAstElement,
   JsAstToken,
-  JsCallExpression,
 } from "@biomejs/runtime/plugin";
 import { esExportNames } from "./biome-modules.ts";
-import { pairs, parseDefine } from "./define.ts";
+import { parseDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
-import {
-  CLIENT_ONLY_MODULES,
-  type ScriptSide,
-  sideOf,
-} from "./module-script-types.ts";
+import { type ScriptSide, sideOf } from "./module-script-types.ts";
 import { unquote } from "./options.ts";
 import type { ScriptType } from "./script-types.ts";
 import { fileComments, findTag, isToken } from "./tags.ts";
@@ -221,25 +216,20 @@ export function isServerScriptDefine(call: AnyJsAstNode): boolean {
 
 /**
  * True for the `define()` call whose module scope noApiCallInDefine checks: the file's
- * first, in a server script that declares its `@NScriptType`, or in a library (a file with
- * no `@NScriptType`). A library's module scope runs when NetSuite creates the record of an
- * entry script that lists it as a dependency, directly or through another library, and
- * the same calls refuse that record (verified 2026.2, unrunnable-entry-scripts.md, first
- * and fourth rounds). A library loaded lazily runs them fine, but that is rare
+ * first, in a script that declares its `@NScriptType` (server or client: a client script
+ * was refused the same way, unrunnable-entry-scripts.md, sixth round), or in a library
+ * (no `@NScriptType`, no returned entry point names: a file that returns them but has no
+ * tag is a script whose tag is missing, requireScriptType's, and the type is never
+ * inferred). A library's module scope runs when NetSuite creates the record of a script
+ * that lists it as a dependency, directly or through another library, and the same calls
+ * refuse that record under a 2.1 script (first, fourth and sixth rounds). Under a 2.0 or
+ * 2.x script, or loaded lazily, they run fine, but libraries are reported anyway
  * (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md, "Libraries, as they
- * are normally loaded"). A library here returns no entry point names: a file that does
- * but has no `@NScriptType` is a script whose tag is missing (requireScriptType), and the
- * type is never inferred. Left out: client scripts and client-side libraries (a client-only
- * module as a dependency), since nothing was verified there, and a file whose
- * `@NScriptType` is invalid.
+ * are normally loaded"). A file whose `@NScriptType` is invalid is left out.
  */
 export function isModuleScopeChecked(call: AnyJsAstNode): boolean {
   if (!isFirstDefine(call)) return false;
-  if (declaredServerType(call)) return true;
+  if (declaredType(call)) return true;
   if (/@NScriptType/i.test(fileSource(fileRoot(call)))) return false;
-  if (inferredTypes(call)) return false;
-  const def = parseDefine(call as JsCallExpression);
-  return (
-    !!def && !pairs(def).some((d) => d.name && CLIENT_ONLY_MODULES.has(d.name))
-  );
+  return !inferredTypes(call);
 }
