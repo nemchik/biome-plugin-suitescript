@@ -4,6 +4,21 @@ The [README](../README.md#use) turns every rule on at once, which suits a projec
 
 Every config on this page was run on Biome 2.6.11 (the version this repo pins) in a scratch SDF project, unless it says otherwise. The paths assume the SuiteCloud project layout (`src/FileCabinet/SuiteScripts/`); change them to yours. The configs go in `biome.json`, which Biome reads as plain JSON: to keep comments in it, name it `biome.jsonc`.
 
+## 0. Start with `configs/minimal`
+
+`minimal` reports only files NetSuite cannot run: it refuses the upload or deploy, refuses to create a script record, or the file throws while it loads ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). Each of its rules rests on a sandbox verification. `configs/minimal` turns Biome's own rules off too (`noDoubleEquals` alone would report most legacy code), so a project whose scripts work gets close to no findings. It can turn `minimal` on in CI on day one and stop a new or changed file that NetSuite would refuse:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/minimal"],
+    "linter": {
+        "includes": ["src/FileCabinet/SuiteScripts/**"]
+    }
+}
+```
+
+A finding from `minimal` on a file you already deploy usually means a dead file, or one whose script record was created before the mistake. Then move to `recommended` with the steps below.
+
 ## 1. Decide what Biome lints
 
 Lint your **script sources**: the files you deploy to the File Cabinet, or the TypeScript they are compiled from. Do not lint build scripts, tests or compiled output with this plugin: its rules assume NetSuite's runtime, so a build script that uses `document` is reported for no reason.

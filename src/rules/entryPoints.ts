@@ -8,6 +8,7 @@ import { esExportNames, importsNetSuite } from "../lib/biome-modules.ts";
 import { parseDefine } from "../lib/define.ts";
 import { amdReturnedNames } from "../lib/entry-points.ts";
 import { declaredProblems, inferredProblems } from "../lib/inference.ts";
+import { typeWithNoEntryPoint } from "../lib/missing-entry-point.ts";
 import { declaredType } from "../lib/script-side.ts";
 import type { ScriptType } from "../lib/script-types.ts";
 
@@ -17,6 +18,8 @@ import type { ScriptType } from "../lib/script-types.ts";
 // one, the type is inferred from the entry points, which must belong to one type
 // and include its required ones; modules that return no distinctive entry point
 // (libraries) are ignored. Entry points that can't be read statically are skipped.
+// Split for `minimal` (#257): a `define` script that returns none of its declared
+// type's entry points is requireEntryPoint's, since NetSuite refuses its record.
 export const entryPoints = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_MODULE"),
   run(node) {
@@ -25,7 +28,7 @@ export const entryPoints = defineRule({
     let declared: ScriptType | undefined;
     if (node.kind === "JS_CALL_EXPRESSION") {
       const def = parseDefine(node);
-      if (!def) return;
+      if (!def || typeWithNoEntryPoint(node)) return;
       names = amdReturnedNames(def);
       declared = declaredType(node);
     } else {

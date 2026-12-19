@@ -7,7 +7,7 @@
 
 # `noModuleScopeApiCalls`
 
-No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet; other calls and script types unverified); call it from an entry point.
+No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet; other calls and script types unverified); call it from an entry point. An uncaught, unconditional one in a server script with `@NScriptType` is `noApiCallInDefine`'s.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -29,5 +29,6 @@ Reported as error: record.load() costs governance units, which a script does not
 - Verified: [module-scope-record-calls](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-record-calls.md)
 - Verified: [module-scope-search-call](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-search-call.md)
 - Verified: [module-scope-runtime-calls](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-runtime-calls.md)
+- Verified: [module-scope-calls-lazy-library](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-calls-lazy-library.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noModuleScopeApiCalls"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

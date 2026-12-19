@@ -1,5 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { typeByName } from "../lib/inference.ts";
+import { netSuiteRefusesScriptType } from "../lib/script-types.ts";
 import {
   FILE_ROOTS,
   fileComments,
@@ -35,6 +36,12 @@ import {
 // Custom GL plug-in, and it runs and adds lines (C-033, verified:
 // docs/verification/results/custom-gl-plugin-21.md).
 //
+// Split for `minimal` (#257, docs/rule-priority.md "Splitting a rule"): in a 2.1 file,
+// a value NetSuite refuses on every path (empty, unlisted, or `EmailCapturePlugin`) is
+// noUnsupportedScriptType's. This rule keeps the other invalid values: those in 2.0, 2.x
+// and untagged files, `SpaClientScript`, the three other values NetSuite refuses for
+// 2.1 at upload only, and values NetSuite lists that this package does not know.
+//
 // SDF reads the first `@NScriptType` in a block, even one inside the description
 // (verified: nscripttype-value-case.md), so a second one in the same block is
 // reported: `error` when its value differs from the first (the script gets the type
@@ -42,9 +49,15 @@ import {
 export const requireScriptType = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
-    const tag = findTag(fileComments(root), "NScriptType");
+    const comments = fileComments(root);
+    const tag = findTag(comments, "NScriptType");
     if (tag) {
-      if (!tag.value) {
+      const refused =
+        findTag(comments, "NApiVersion")?.value === "2.1" &&
+        netSuiteRefusesScriptType(tag.value);
+      if (refused) {
+        // noUnsupportedScriptType reports it.
+      } else if (!tag.value) {
         registerDiagnostic(
           tag.comment,
           "error",

@@ -7,6 +7,6 @@ export default {
   ],
   description:
     "More dependencies than callback parameters (the extra modules load but are unused)",
-  preset: "minimal",
+  preset: "recommended",
   sources: [btonasse("no-extra-modules"), amd("no-extra-deps")],
 } satisfies RuleData;

@@ -167,3 +167,65 @@ export const SCRIPT_TYPES: ScriptType[] = [
     sources: [JSDOC_TAGS],
   },
 ];
+
+/**
+ * The `@NScriptType` values NetSuite's tag validation accepts, lower case, as its
+ * own error message lists them for a 2.1 file (verified, 2026.2:
+ * docs/verification/results/library-load-tags-and-modules.md). A value outside it
+ * is refused on File Cabinet upload, by `N/file` save and at script record
+ * creation (unrunnable-entry-scripts.md).
+ */
+export const NETSUITE_SCRIPT_TYPE_VALUES = new Set([
+  "advancedrevrecplugin",
+  "bankconnectivityplugin",
+  "bankstatementparserplugin",
+  "bundleinstallationscript",
+  "clientscript",
+  "consolidatedrateadjustorplugin",
+  "customglplugin",
+  "customrecordactionscript",
+  "customtool",
+  "datasetbuilderplugin",
+  "emailcaptureplugin",
+  "eventsubscriber",
+  "example",
+  "ficonnectivityplugin",
+  "fiparserplugin",
+  "mapreducescript",
+  "massupdatescript",
+  "ocrplugin",
+  "paymentgatewayplugin",
+  "platformextensionplugin",
+  "plugintype",
+  "plugintypeimpl",
+  "portlet",
+  "promotionsplugin",
+  "restlet",
+  "scheduledscript",
+  "sdfinstallationscript",
+  "shippingpartnersplugin",
+  "spaserverscript",
+  "suitelet",
+  "taxcalculationplugin",
+  "testplugin",
+  "usereventscript",
+  "webapplication",
+  "workbookbuilderplugin",
+  "workflowactionscript",
+]);
+
+/**
+ * Whether NetSuite refuses a 2.1 file with this `@NScriptType` value on every path:
+ * an empty value or one outside its list, or `EmailCapturePlugin`, which it lists
+ * but refuses as an unsupported 2.1 type at upload and at SDF deploy (C-033). Not
+ * `SpaClientScript`: upload refuses it, but SDF and the SPA runtime ignore it
+ * (C-022, docs/verification/results/spa-client-script-type.md).
+ */
+export function netSuiteRefusesScriptType(value: string | undefined): boolean {
+  if (!value) return true;
+  const lower = value.toLowerCase();
+  if (lower === "spaclientscript") return false;
+  return (
+    lower === "emailcaptureplugin" || !NETSUITE_SCRIPT_TYPE_VALUES.has(lower)
+  );
+}

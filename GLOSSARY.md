@@ -12,6 +12,10 @@ _Avoid_: Check, plugin (a plugin is the package or one `plugins` entry, not one 
 A named group of rules a consumer enables together (`minimal`, `recommended`, `all`). Presets nest: every `minimal` rule is in `recommended`, and every `recommended` rule is in `all`.
 _Avoid_: Config, ruleset
 
+**Unrunnable** (file):
+A file NetSuite cannot run at all, at one of three stages: NetSuite rejects it on upload or SDF deploy; NetSuite refuses to create a script record from it; or it throws while loading (evaluating the file and running its `define()` factory or top-level code), before any entry point is called. It fails every time, whatever the input, user, record or deployment.
+_Avoid_: Loud failure, broken (a broken file may fail only on some paths)
+
 **Opt-in rule**:
 A rule in no preset, which a consumer enables by name. It carries a recorded reason it is opt-in, usually that it guesses.
 _Avoid_: Optional rule, extra rule

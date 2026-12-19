@@ -4,6 +4,8 @@ import {
   defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { modernSyntax } from "../lib/modern-syntax.ts";
+import { declaredServerType } from "../lib/script-side.ts";
 import {
   FILE_ROOTS,
   fileComments,
@@ -43,66 +45,13 @@ import {
 // docs/verification/results/apiversion-tag-in-library-body.md). An entry script keeps
 // the message about its own tag, which sets its script record's API version
 // (docs/verification/results/script-record-api-version.md).
-const SYNTAX_LABEL_BY_KIND: Record<string, string> = {
-  JS_ARRAY_ASSIGNMENT_PATTERN: "Destructuring",
-  JS_ARRAY_BINDING_PATTERN: "Destructuring",
-  JS_ARROW_FUNCTION_EXPRESSION: "An arrow function",
-  JS_BIGINT_LITERAL_EXPRESSION: "A BigInt literal",
-  JS_CLASS_DECLARATION: "A class",
-  JS_CLASS_EXPRESSION: "A class",
-  JS_COMPUTED_MEMBER_NAME: "A computed property name",
-  JS_EXPORT: "An ES module export",
-  JS_FOR_OF_STATEMENT: "A for...of loop",
-  JS_IMPORT: "An ES module import",
-  JS_IMPORT_CALL_EXPRESSION: "A dynamic import()",
-  JS_IMPORT_META_EXPRESSION: "import.meta",
-  JS_METHOD_OBJECT_MEMBER: "A shorthand method",
-  JS_NEW_TARGET_EXPRESSION: "new.target",
-  JS_OBJECT_ASSIGNMENT_PATTERN: "Destructuring",
-  JS_OBJECT_BINDING_PATTERN: "Destructuring",
-  JS_REST_PARAMETER: "A rest parameter",
-  JS_SHORTHAND_PROPERTY_OBJECT_MEMBER: "A shorthand property",
-  JS_SPREAD: "Spread syntax",
-  JS_TEMPLATE_EXPRESSION: "A template literal",
-};
-
-const OPERATORS: Record<string, string> = {
-  "??": "The ?? operator",
-  "??=": "The ??= operator",
-  "?.": "Optional chaining",
-  "**": "The ** operator",
-  "**=": "The **= operator",
-  "&&=": "The &&= operator",
-  "||=": "The ||= operator",
-};
-
-/** What ECMAScript 2015+ syntax a node is, or undefined when it is ECMAScript 5.1. */
-function modernSyntax(node: AnyJsAstNode): string | undefined {
-  const byKind = SYNTAX_LABEL_BY_KIND[node.kind];
-  if (byKind) return byKind;
-  switch (node.kind) {
-    case "JS_VARIABLE_DECLARATION":
-    case "JS_FOR_VARIABLE_DECLARATION":
-      return node.kindToken === "let" ? "A let declaration" : undefined;
-    case "JS_FUNCTION_DECLARATION":
-    case "JS_FUNCTION_EXPRESSION":
-      if (node.asyncToken) return "An async function";
-      return node.starToken ? "A generator function" : undefined;
-    case "JS_FORMAL_PARAMETER":
-      return node.initializer ? "A default parameter" : undefined;
-    case "JS_STATIC_MEMBER_EXPRESSION":
-    case "JS_BINARY_EXPRESSION":
-    case "JS_LOGICAL_EXPRESSION":
-    case "JS_ASSIGNMENT_EXPRESSION":
-      return OPERATORS[node.operatorToken ?? ""];
-    case "JS_COMPUTED_MEMBER_EXPRESSION":
-    case "JS_CALL_EXPRESSION":
-      return node.optionalChainToken ? "Optional chaining" : undefined;
-    default:
-      return undefined;
-  }
-}
-
+// Array destructuring and destructuring assignment are not reported: Rhino parses and
+// runs them (verified 2026.2, docs/verification/results/unrunnable-entry-scripts.md).
+// Split for `minimal` (#257): in a server script with `@NScriptType`, the kinds NetSuite
+// was seen refusing (`refused` in src/lib/modern-syntax.ts) are
+// noSuiteScript20SyntaxError's. This rule keeps libraries, client scripts (not tested),
+// scripts with an implied type, and the kinds Rhino parses or that were not tested on
+// their own (`import()` and `import.meta`, which fail only when their line runs).
 export const noModernSyntaxInSuiteScript20 = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
@@ -110,15 +59,18 @@ export const noModernSyntaxInSuiteScript20 = defineRule({
     const tag = suiteScript20Tag(comments);
     if (!tag) return;
     const library = isLibraryModule(root, comments);
+    const server = !!declaredServerType(root);
     const visit = (node: AnyJsAstNode) => {
-      const syntax = modernSyntax(node);
+      const found = modernSyntax(node);
+      const syntax =
+        found && !(server && found.refused) ? found.label : undefined;
       if (syntax) {
         registerDiagnostic(
           node,
           "error",
           library
             ? `${syntax} is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion ${tag.value}: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.`
-            : `${syntax} is SuiteScript 2.1 syntax, but this file is tagged @NApiVersion ${tag.value}: NetSuite cannot create a script record from it, and a script record already on it fails at run time with a syntax error. Change the tag to 2.1.`,
+            : `${syntax} is SuiteScript 2.1 syntax, but this file is tagged @NApiVersion ${tag.value}, so it fails under SuiteScript 2.0. Change the tag to 2.1.`,
         );
       }
       for (const child of node.children()) visit(child);

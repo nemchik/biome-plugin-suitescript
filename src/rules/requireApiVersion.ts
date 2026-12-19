@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { declaredServerType } from "../lib/script-side.ts";
 import {
   FILE_ROOTS,
   fileComments,
@@ -25,6 +26,10 @@ import {
 // Record offers 1.0 types, SDF asks for `defaultfunction`), and the 1.0 record it makes
 // fails at run (`ReferenceError: "define" is not defined.`). So the script still
 // breaks, though not on upload: this is `error`, in `recommended`.
+// Split for `minimal` (#257, docs/rule-priority.md "Splitting a rule"): an empty or
+// invalid value, in any file, and a missing tag in a server script with `@NScriptType`,
+// are requireValidApiVersion's. This rule keeps a missing tag in a script whose entry
+// points imply a type, and in a client script (no client script record was tested).
 //
 // A script is a file with an `@NScriptType` tag, or whose entry points imply a script
 // type. Untagged libraries are left alone (the opt-in rule for them is separate). The
@@ -44,31 +49,17 @@ import {
 // it (ignored, harmless). It lives here because this rule owns the tag's validity; the
 // check runs on every tagged file, libraries included, since NetSuite validates a
 // library's tag too (docs/verification/results/apiversion-tag-in-library-body.md).
-const VALID = new Set(["1.0", "2.0", "2.x", "2.1"]);
-
 export const requireApiVersion = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
     const comments = fileComments(root);
     const tag = findTag(comments, "NApiVersion");
     if (tag) {
-      if (!tag.value) {
-        registerDiagnostic(
-          tag.comment,
-          "error",
-          "No @NApiVersion value provided; use @NApiVersion 2.1.",
-        );
-      } else if (!VALID.has(tag.value.toLowerCase())) {
-        registerDiagnostic(
-          tag.comment,
-          "error",
-          `Invalid @NApiVersion value '${tag.value}'; use @NApiVersion 2.1.`,
-        );
-      }
       reportRepeatedTag(tag, "NApiVersion", "SDF and NetSuite use");
       return;
     }
     if (!findTag(comments, "NScriptType") && !impliesScriptType(root)) return;
+    if (declaredServerType(root)) return;
     const first = rootItems(root)[0];
     registerDiagnostic(
       first ?? root,

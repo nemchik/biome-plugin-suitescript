@@ -31,11 +31,15 @@ function requireNames(node: AnyJsAstNode): AnyJsAstNode[] {
 // Babel 8 keeping a plain type-only import as a define() dependency. NetSuite fails
 // to load N/types: `require` throws `MODULE_DOES_NOT_EXIST`
 // (docs/verification/results/n-types-load.md).
+// Split for `minimal` (#257): a `define` dependency that is `N/types` or an unknown
+// `N/` module is noUnknownModuleDependency's. This rule keeps imports and `require`.
 export const noInvalidModules = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
   run(node, context) {
     const typesNodes: AnyJsAstNode[] = [];
-    for (const { nameNode, name } of dependencies(node)) {
+    // A define() call's dependencies are noUnknownModuleDependency's.
+    const imported = node.kind === "JS_IMPORT" ? dependencies(node) : [];
+    for (const { nameNode, name } of imported) {
       if (!nameNode || !name?.startsWith("N/")) continue;
       if (name === TYPES) {
         if (node.kind === "JS_IMPORT" && TYPESCRIPT.test(context.filePath)) {

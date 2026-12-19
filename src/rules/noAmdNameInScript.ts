@@ -1,0 +1,22 @@
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { amdName } from "../lib/amd-name.ts";
+import { declaredServerType } from "../lib/script-side.ts";
+
+// The part of noAmdName that makes a file unrunnable, for `minimal` (ADR 0016).
+// Tier 4: btonasse `no-amd-name`, eslint-plugin-amd `no-name`. Verified (2026.2,
+// docs/verification/results/amd-module-loading.md): NetSuite refuses the script record
+// of a Suitelet with a named define ("SuiteScript 2.1 entry point scripts must implement
+// one script type function."). A failure verified for one server script type counts for
+// all; client scripts and libraries stay with noAmdName.
+export const noAmdNameInScript = defineRule({
+  query: ast("JS_CALL_EXPRESSION"),
+  run(node) {
+    const id = amdName(node);
+    if (!id || !declaredServerType(node)) return;
+    registerDiagnostic(
+      id,
+      "error",
+      "No AMD module name in a script: NetSuite refuses its script record. Delete the name.",
+    );
+  },
+});

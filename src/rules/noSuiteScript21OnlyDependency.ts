@@ -1,0 +1,25 @@
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { declaredServerType } from "../lib/script-side.ts";
+import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
+
+// The part of noSuiteScript21OnlyModule that makes a file unrunnable, for `minimal`
+// (ADR 0016). Tier 3: Oracle's "SuiteScript 2.1 Modules" marks these modules
+// "SuiteScript 2.1 only". Verified (2026.2): NetSuite refuses the script record of a 2.0
+// Suitelet with any of the six as a `define` dependency, and of a 2.x Suitelet and a 2.x
+// RESTlet with `N/llm` (MODULE_DOES_NOT_EXIST)
+// (docs/verification/results/suitescript-2-1-only-modules.md,
+// unrunnable-entry-scripts.md). A failure verified for one server script type counts for
+// all; client scripts, libraries and imports stay with noSuiteScript21OnlyModule.
+export const noSuiteScript21OnlyDependency = defineRule({
+  query: ast("JS_CALL_EXPRESSION"),
+  run(node) {
+    if (!declaredServerType(node)) return;
+    for (const { nameNode, message } of suiteScript21OnlyDependencies(node)) {
+      registerDiagnostic(
+        nameNode,
+        "error",
+        `${message}, so NetSuite refuses the script record; change the tag to 2.1.`,
+      );
+    }
+  },
+});

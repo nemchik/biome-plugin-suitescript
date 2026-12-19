@@ -67,6 +67,17 @@ export function declaredType(node: AnyJsAstNode): ScriptType | undefined {
 }
 
 /**
+ * The script type the file declares, when it is a server script type: the files
+ * the `minimal` rules check for what NetSuite refuses in an entry script. A
+ * failure verified for one server script type counts for all of them; client
+ * scripts were not tested (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md).
+ */
+export function declaredServerType(node: AnyJsAstNode): ScriptType | undefined {
+  const declared = declaredType(node);
+  return declared && sideOf([declared]) === "server" ? declared : undefined;
+}
+
+/**
  * Script types the module containing `node` (a define() call or an ES module)
  * could be, judged from the entry points it returns. Undefined for libraries
  * and for entry points that cannot be analysed.

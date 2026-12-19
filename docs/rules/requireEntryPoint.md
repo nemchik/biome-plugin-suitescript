@@ -1,0 +1,33 @@
+<!--
+  This page is generated. Do not edit it by hand: manual edits will be rejected.
+  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
+  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  and `npm run docs` and commit the result. See docs/rule-priority.md.
+-->
+
+# `requireEntryPoint`
+
+A `define` script with `@NScriptType` returns at least one entry point of that type (NetSuite refuses the script record otherwise, verified).
+
+- **Severity:** error
+- **Presets:** minimal, recommended, all
+
+## Example
+
+Flagged when this rule alone is enabled:
+
+```js
+define(["N/record"], (record) => ({ execute() {} }));
+```
+
+Reported as error: @NScriptType UserEventScript returns no UserEventScript entry point, so NetSuite refuses the script record; return one of afterSubmit, beforeLoad, beforeSubmit. (`tags-bad.js`, line 5).
+
+## Rule source
+
+- Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/script-type-changes.md)
+- Tier 3: [Oracle help: entry point validation](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_4527904430.html)
+- Tier 3: [Oracle help: validation errors](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4503568059.html)
+- Verified: [client-recalc-entry-point](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/client-recalc-entry-point.md)
+- Verified: [nscripttype-value-case](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/nscripttype-value-case.md)
+
+Enable it with `"plugins": ["biome-plugin-suitescript/requireEntryPoint"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

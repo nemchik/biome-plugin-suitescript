@@ -4,10 +4,7 @@
   },
   "linter": {
     "rules": {
-      "correctness": {
-        "noUnusedFunctionParameters": "off"
-      },
-      "preset": "recommended"
+      "preset": "none"
     }
   },
   "plugins": ["biome-plugin-suitescript/presets/minimal"]

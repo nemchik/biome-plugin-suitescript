@@ -2,9 +2,11 @@ import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
-    ["requireApiVersion.js", 1],
-    ["requireApiVersion-empty.js", 1],
-    ["requireApiVersion-invalid.js", 1],
+    ["requireApiVersion.js", 0],
+    ["requireApiVersion-empty.js", 0],
+    ["requireApiVersion-invalid.js", 0],
+    ["requireValidApiVersion-client.js", 1],
+    ["requireValidApiVersion-library.js", 0],
     ["requireApiVersion-case.js", 0],
     ["requireScriptType-name-case.js", 0],
     ["tags-missing.ts", 1],
@@ -17,7 +19,7 @@ export default {
     ["tags-plain-block.js", 1],
   ],
   description:
-    "A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified; a file with no tag is read as SuiteScript 1.0 and fails at run, and an invalid value is refused on upload and at script record creation, verified)",
+    "A script whose entry points imply a script type, or a client script, declares `@NApiVersion`, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified). A server script with `@NScriptType` and a missing tag, and an empty or invalid value in any file, are `requireValidApiVersion`'s",
   preset: "recommended",
   sources: [
     upgrade(),

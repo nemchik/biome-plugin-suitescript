@@ -7,20 +7,20 @@
 
 # `noInvalidModules`
 
-Unknown `N/...` modules, and a runtime load of `N/types`, which exists only in the type definitions (verified: it throws MODULE_DOES_NOT_EXIST).
+Unknown `N/...` modules in an `import`, and a runtime load of `N/types` with `import` or `require`, which exists only in the type definitions (verified: it throws MODULE_DOES_NOT_EXIST). A `define` dependency is `noUnknownModuleDependency`'s.
 
 - **Severity:** error
-- **Presets:** minimal, recommended, all
+- **Presets:** recommended, all
 
 ## Example
 
 Flagged when this rule alone is enabled:
 
-```js
-define('named', ['N/log', 'N/bogus', './lib.js', 'N/record', 'N/search'], (log, bogus, lib, rec) => {
+```ts
+import bogus from "N/bogus";
 ```
 
-Reported as error: Invalid NetSuite module 'N/bogus'. (`bad.js`, line 1).
+Reported as error: Invalid NetSuite module 'N/bogus'. (`es.ts`, line 4).
 
 ## Rule source
 

@@ -1,0 +1,187 @@
+# Which entry-script mistakes NetSuite refuses: upload, script record and run
+
+- **NetSuite version:** 2026.2
+- **Account type:** sandbox (account preferences: "Execute SuiteScript 2.x Server Scripts as" 2.0, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked except where a case says otherwise, so 2.0 and 2.x run on Rhino and 2.1 on Graal)
+- **Date:** 2026-12-18
+- **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: SuiteCloud `project:deploy` of a throwaway SDF project, one Suitelet or RESTlet object at a time (status Testing), each deployed Suitelet opened with a same-origin `fetch` in the logged-in browser session; three files also uploaded through the File Cabinet's New File page; one account preference checked for one case and restored; everything deleted afterwards (see Cleanup)
+- **Script type:** Suitelet, RESTlet, custom modules (libraries)
+- **Contradictions settled:** C-011 (extended to Suitelets and to script record creation)
+- **Issue:** [#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)
+
+`minimal` reports only code that is unrunnable: NetSuite rejects the file on upload or SDF deploy, refuses to create a script record from it, or the file throws while it loads, before any entry point runs. The question for each candidate rule: does a file that declares `@NScriptType` and has the mistake fail at one of those steps, every time? [es2015-syntax-in-2-0-entry](es2015-syntax-in-2-0-entry.md) settled arrow functions, `let`, template literals, classes and object destructuring in a 2.0 entry script; this page covers the rest of `noModernSyntaxInSuiteScript20`'s syntax kinds and the other candidates. What happens in a library is in [library-load-tags-and-modules](library-load-tags-and-modules.md), [library-load-define-shapes](library-load-define-shapes.md) and [module-scope-calls-lazy-library](module-scope-calls-lazy-library.md).
+
+## Test
+
+Every case is its own file in `/SuiteScripts/probe257/` with its own script object, deployed alone, since a combined deploy stops at the first failing object. Most files are an ES5 Suitelet whose `onRequest` runs one line (which sets `r`) inside a `try/catch` and writes the result:
+
+```js
+/**
+ * Hand check 257.
+ * @NApiVersion 2.0
+ * @NScriptType Suitelet
+ */
+define([], function () {
+    function onRequest(context) {
+        var out = {
+            file: "s_array_destr",
+            tag: "2.0",
+            promise: typeof Promise,
+            toSource: typeof Object.prototype.toSource,
+        };
+        try {
+            var [a] = [1];
+            var r = a;
+            out.result = String(r);
+        } catch (e) {
+            out.result = "THROWS: " + e.name + ": " + e.message;
+        }
+        context.response.write(JSON.stringify(out));
+    }
+    return { onRequest: onRequest };
+});
+```
+
+The cases, by group:
+
+- **Syntax in a 2.0 Suitelet** (`noModernSyntaxInSuiteScript20`), one line each:
+    - control: `var r = 7;`
+    - `&&=`: `var r = 1; r &&= 2;`
+    - array destructuring: `var [a] = [1]; var r = a;`
+    - async function: `async function f() { return 1; } var r = typeof f;`
+    - BigInt: `var r = String(1n);`
+    - computed property: `var k = "a"; var o = { [k]: 1 }; var r = o.a;`
+    - default parameter: `function f(a = 1) { return a; } var r = f();`
+    - destructuring assignment: `var a; [a] = [1]; var r = a;`
+    - `**`: `var r = 2 ** 3;`
+    - `**=`: `var r = 2; r **= 3;`
+    - for...of: `var r = 0; for (var v of [1, 2]) { r += v; }`
+    - generator: `function* g() { yield 1; } var r = g().next().value;`
+    - `import()`: `var r = typeof import("N/runtime");`
+    - `import.meta`: `var r = typeof import.meta;`
+    - shorthand method: `var o = { m() { return 1; } }; var r = o.m();`
+    - `new.target`: `function F() { this.t = typeof new.target; } var r = new F().t;`
+    - `??`: `var x = null; var r = x ?? 1;`
+    - `??=`: `var r = null; r ??= 1;`
+    - `?.`: `var o = {}; var r = String(o?.a);`
+    - `||=`: `var r = 0; r ||= 2;`
+    - rest parameter: `function f(...a) { return a.length; } var r = f(1, 2);`
+    - shorthand property: `var a = 1; var o = { a }; var r = o.a;`
+    - array spread: `var r = [0].concat([...[1, 2]]).join(",");`
+    - call spread: `function f(a, b) { return a + b; } var r = f(...[1, 2]);`
+    - object spread: `var o = { a: 1 }; var r = JSON.stringify({ ...o, b: 2 });`
+    - object destructuring with `var`: `var { a } = { a: 6 }; var r = a;`
+    - an ES module: `import runtime from "N/runtime";` and `export function onRequest(context) { ... }` in place of `define`
+- **The 2.0 preference:** a 2.0 Suitelet with `var f = (x) => x + 1; var r = f(1);`, deployed with "Execute SuiteScript 2.0 Server Scripts as 2.1" checked.
+- **Dependencies** (`noSuiteScript21OnlyModule`, `noInvalidModules`): `N/llm` as a dependency of a 2.x Suitelet and of a 2.x RESTlet (`define(["N/llm"], function (llm) { ... return { get: get }; })`); `N/types` and `N/doesnotexist` as dependencies of a 2.1 Suitelet.
+- **`define` shapes** (`noMultipleDefine`, `noRequireInsteadOfDefine`): a 2.1 Suitelet followed by a second `define([], function () { return { other: 1 }; });`; a 2.1 Suitelet whose only top-level call is `require(["N/runtime"], function (runtime) { ... return { onRequest: onRequest }; });`.
+- **Tags with no value** (`requireApiVersion`, `requireScriptType`): a Suitelet with `@NApiVersion` and no value (also with a `<defaultfunction>` in its object, as SDF asked); a 2.1 Suitelet with `@NScriptType` and no value.
+- **Module scope** (`noModuleScopeApiCalls`): a 2.1 Suitelet with one uncaught line in its `define` callback, before `onRequest`:
+    - control: `var early = typeof record.create;`
+    - `var early = runtime.getCurrentUser().id;`
+    - `var early = record.create({ type: "customer" });`
+    - `var early = record.load({ type: "employee", id: runtime.getCurrentUser().id });`
+    - `var early = search.create({ type: "customer", columns: ["entityid"] }).run().getRange({ start: 0, end: 1 });`
+- **Module scope, second round** (deployed the same day, after the results above, to settle what a minimal rule may report): the same shape, with:
+    - `var early = runtime.getCurrentScript().id;`
+    - `var early = runtime.envType;` (a property, not a call)
+    - `var early = search.createColumn({ name: "entityid" });`
+    - `var early = format.format({ value: new Date(2026, 0, 2), type: format.Type.DATE });`
+    - `log.debug("hand check 257", "module scope");` with `N/log` as a dependency, and the same line with no dependency (the global `log`)
+    - `var early; try { early = record.create({ type: "customer" }); } catch (e) { early = "CAUGHT: " + e.name; }`
+- **Libraries as dependencies:** a 2.1 Suitelet with `define(["./bps12_lib_bogus"], ...)`, where the library is tagged `@NApiVersion 2.1` and `@NScriptType Bogus`; and one with `define(["./bps12_lib_scope"], ...)`, where the library is `define(["N/record"], function (record) { var early = record.create({ type: "customer" }); return { name: "lib_scope", early: typeof early }; });`. Each deploy listed the library file and the Suitelet.
+- **File Cabinet uploads:** the two-`define` Suitelet and the two tags-with-no-value Suitelets uploaded through the New File page.
+
+## Results
+
+SDF deploys (`project:deploy`, one object each). "Refused" means FILE_UPLOAD succeeded and CUSTOM_OBJECT_CREATION failed, with these details:
+
+- **Refused, "SuiteScript 2.0 entry point scripts must implement one script type function."** (NetSuite could not read the file under 2.0): `&&=`, async function, BigInt, computed property, default parameter, `**`, `**=`, for...of, generator, shorthand method, `new.target`, `??`, `??=`, `?.`, `||=`, rest parameter, shorthand property, array spread, call spread, object spread, object destructuring with `var`, the ES module, and the arrow function with the preference checked.
+- **Deployed and ran** (2.0 on Rhino: `promise undefined`, `toSource function`): the control (`7`), array destructuring (`1`), destructuring assignment (`1`). `import()` and `import.meta` deployed too, and their line threw when it ran: `THROWS: ReferenceError: "import" is not defined.` (status 200, the rest of `onRequest` ran).
+- **Refused, `MODULE_DOES_NOT_EXIST`:** `N/llm` in the 2.x Suitelet and in the 2.x RESTlet (`Module does not exist: /SS_SCRIPT_FOR_METADATA.js`, from Rhino); `N/types` (`Module does not exist: N/types.js`) and `N/doesnotexist` (`Module does not exist: N/doesnotexist.js`) in the 2.1 Suitelet. Each detail starts `Fail to evaluate script:`.
+- **Two `define` calls:** deployed, and the Suitelet ran the first one: `{"file":"d_two_defines","which":"first"}`.
+- **Top-level `require` and no `define`:** refused, "SuiteScript 2.1 entry point scripts must implement one script type function."
+- **`@NApiVersion` with no value:** SDF read the file as 1.0 ("The object field defaultfunction is missing.", with a warning that "The project contains SuiteScript 1.0 script files"). With a `<defaultfunction>`, refused: `Failed to validate script file: Invalid JSDoc tag value; valid values are: @NApiVersion [2.X, 2.x, 2.0, 2.1]%n%n@NApiVersion value is invalid: <empty>;  valid values are [2.X, 2.x, 2.0, 2.1].`
+- **`@NScriptType` with no value:** refused, `Failed to validate script file: Unsupported script type "" provided for @NScriptType.` followed by the same list of supported types as in [library-load-tags-and-modules](library-load-tags-and-modules.md).
+- **Module scope:** the control deployed and ran (`{"file":"g_control","at":"string"}`). The four others were each refused: `Fail to evaluate script: {"type":"error.SuiteScriptError","name":"SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE","message":"All SuiteScript API Modules are unavailable while executing your define callback.", ...}`. The stack names the first call that failed, which is not always the one under test: `runtime.getCurrentUser()` (column 17, the `getCurrentUser` case); `record.create` (inside `recordImpl.js`, the `create` case); `runtime.getCurrentUser()` inside the `record.load` options (column 53), so `record.load` itself was never reached; and `search.create` (column 24), so `getRange` was never reached.
+- **Module scope, second round:** refused with the same `SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE`: `runtime.envType` (the stack names the property access), `format.format`, and `log.debug` both through `N/log` and as the global (their detail is only `Fail to evaluate script: All SuiteScript API Modules are unavailable while executing your define callback.`). Deployed and ran: `getCurrentScript()` (`{"file":"h_script","at":"string","value":"customscript_bps12_h_script"}`), `createColumn()` (`{"file":"h_column","at":"object","value":"search.Column"}`), and `record.create` inside `try` (`{"file":"h_try","at":"string","value":"CAUGHT: SSS_USAGE_LIMIT_EXCEEDED"}`: the record was created, and when the Suitelet ran, the call threw a usage-limit error that the `catch` caught).
+- **Libraries as dependencies:** the Suitelet depending on the library with a bogus script type was refused with `FAILED_TO_VALIDATE_SCRIPT_FILE` (`Unsupported script type "Bogus"`), after FILE_UPLOAD had uploaded the library itself without complaint. The Suitelet depending on the library with `record.create` at its module scope was refused with `SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE`.
+
+File Cabinet uploads (recorded by hand from the page):
+
+- Two `define` calls: saved, no notice.
+- `@NScriptType` with no value: refused, a page titled "Notice" reading `Failed to validate script file: Unsupported script type "" provided for @NScriptType.` and the list of supported types.
+- `@NApiVersion` with no value: refused, a page titled "Notice" reading `Failed to validate script file: Invalid JSDoc tag value; valid values are: @NApiVersion [2.X, 2.x, 2.0, 2.1]%n%n@NApiVersion value is invalid: <empty>; valid values are [2.X, 2.x, 2.0, 2.1].`
+
+Raw output of the deploy of the `**` case, one of the refused syntax cases (the others differ only in the object name; SDF's check marks are shown as `[ok]` and its crosses as `[x]`; the CLI log hides the account lines):
+
+```
+DEPLOY SUMMARY
+Status: FAILED
+Steps: 19/21 successful
+Validation Results: 0 error(s), 1 warning(s)
+SDF Errors: present
+Role: Administrator
+Project Name: hand-check-257
+------------------------------------------------------------
+[ok] Step 1: PROJECT_VALIDATION
+[ok] Step 2: MANIFEST_VALIDATION
+[ok] Step 3: DEPLOY_FILE_VALIDATION
+[ok] Step 4: CONFIGURATION_VALIDATION
+[ok] Step 5: CUSTOM_OBJECT_VALIDATION
+[ok] Step 6: CUSTOM_OBJECT_VALIDATION --- customscript_bps12_s_exp (suitelet)
+[ok] Step 7: FILE_VALIDATION
+[ok] Step 8: FOLDER_VALIDATION
+[ok] Step 9: TRANSLATION_IMPORT_VALIDATION
+[ok] Step 10: TRANSLATION_REFERENCE_VALIDATION
+[ok] Step 11: PREFERENCE_VALIDATION
+[ok] Step 12: FLAG_VALIDATION
+[ok] Step 13: ACP_SPECIFIC_VALIDATION
+[ok] Step 14: PROJECT_ACCOUNT_VALIDATION
+[ok] Step 15: ACCOUNT_SETTINGS_VALIDATION
+[ok] Step 16: CUSTOM_OBJECT_ACCOUNT_VALIDATION
+[ok] Step 17: CUSTOM_OBJECT_ACCOUNT_VALIDATION --- customscript_bps12_s_exp (suitelet)
+[x] Step 18: BEGIN_DEPLOYMENT --- hand-check-257
+[ok] Step 19: FILE_UPLOAD --- ~/FileCabinet/SuiteScripts/probe257/bps12_s_exp.js
+[x] Step 20: CUSTOM_OBJECT_CREATION --- customscript_bps12_s_exp (suitelet)
+[ok] Step 21: CIRCULAR_DEPENDENCY_VALIDATION
+Issues by file:
+1. ~/Objects/customscript_bps12_s_exp.xml (0 error(s), 1 warning(s))
+  - WARNING: The project contains SuiteScript 2.0 script files. These scripts will stop working in NetSuite 2028.2. To ensure compatibility, convert these scripts to SuiteScript 2.1 as soon as possible.
+ERROR: An error occurred during custom object creation.
+Details: SuiteScript 2.0 entry point scripts must implement one script type function.
+File: ~/Objects/customscript_bps12_s_exp.xml
+Object: customscript_bps12_s_exp (suitelet)
+```
+
+## Explanation
+
+**The syntax kinds.** NetSuite reads a 2.0 or 2.x entry script with Rhino when it creates the script record, and refuses the record when Rhino cannot parse the file. Rhino parses array destructuring and destructuring assignment, and runs them, but not object destructuring. It also parses `import()` and `import.meta`: they fail only when their line runs, so a file with one is runnable until that line is reached. Checking "Execute SuiteScript 2.0 Server Scripts as 2.1" does not change record creation: the arrow-function file was refused with the preference checked. So for the other kinds the claim "NetSuite cannot create a script record" ([es2015-syntax-in-2-0-entry](es2015-syntax-in-2-0-entry.md)) holds, and holds whatever the preference.
+
+**Dependencies.** NetSuite evaluates the entry script's `define` dependencies when it creates the record, so a dependency that does not exist under the file's version refuses the record. `N/llm` under 2.x is the 2.1-only case; `N/types` does not exist as a `define` dependency at all.
+
+**`define` shapes.** A file with two `define` calls is accepted at every step and runs the first one: Oracle's MULTIPLE_DEFINE_CALLS upload error did not happen. A top-level `require` with no `define` gives NetSuite no entry point, so the record is refused, as for a file that returns no entry point of its type.
+
+**Tags with no value.** An empty `@NApiVersion` or `@NScriptType` is refused on upload and at record creation. SDF reads an empty `@NApiVersion` as no tag (1.0) until the object has a `defaultfunction`, then refuses it as invalid.
+
+**Module scope.** NetSuite runs the `define` callback when it creates the record, and most of the API is unavailable there: an uncaught `record.create`, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format` and `log.debug` (through `N/log` or the global) each refuse the record. `record.load` and `getRange` were not reached: an earlier call on their line failed first. Its message says all modules are unavailable, but two members work: `runtime.getCurrentScript()` and `search.createColumn()`, the same two [module-scope-runtime-calls](module-scope-runtime-calls.md) found working when a file is loaded later. So the message is not the whole truth, and a member not tested here may work too. A call inside `try` does not refuse the record, and a governed call there still fails every time it runs: the `define` callback has no governance (as in [module-scope-search-call](module-scope-search-call.md)). So a governed call at an entry script's module scope makes the file unrunnable either way: refused at record creation, or, if creation lets it through, thrown as the file loads on every run ([module-scope-record-calls](module-scope-record-calls.md)). The same holds for a library the entry script lists as a dependency, since its module scope runs then too. A library loaded later, inside an entry point, is not affected ([module-scope-calls-lazy-library](module-scope-calls-lazy-library.md)).
+
+**Libraries.** SDF uploads a library whose header NetSuite would refuse, so the failure appears only when an entry script that depends on it is deployed.
+
+Client scripts were not tested; nothing here is claimed for them.
+
+## Decision
+
+These parts are unrunnable in a file that declares `@NScriptType`, and move to new rules in `minimal`:
+
+- `noSuiteScript20SyntaxError`: the syntax kinds refused above and in [es2015-syntax-in-2-0-entry](es2015-syntax-in-2-0-entry.md), in a server entry script tagged 2.0 or 2.x. `noModernSyntaxInSuiteScript20` keeps the rest in `recommended`: client scripts, libraries and `import()`/`import.meta`. It no longer reports array destructuring or destructuring assignment, which run.
+- `noSuiteScript21OnlyDependency`: a 2.1-only module as a `define` dependency of a server entry script tagged 2.0 or 2.x.
+- `noUnknownModuleDependency`: `N/types` or an `N/` module that does not exist as a `define` dependency, in any file (a library throws when it loads).
+- `requireDefineInScript`: a top-level `require` in a file that declares `@NScriptType`.
+- `requireValidApiVersion` and `noUnsupportedScriptType`: a tag with no value, or a value NetSuite does not accept.
+- `noApiCallInDefine`: an uncaught, unconditional use at a server entry script's module scope of a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format` or a `log` method.
+
+`noMultipleDefine` moves from `error` to `warn`, since the code runs (ADR 0013). The setup and cleanup lessons are in [automation.md](../automation.md).
+
+## Cleanup
+
+Every script record and deployment the deploys created was deleted, then every file in `/SuiteScripts/probe257/` and the folder itself, after each round; searches for the `bps12` prefix returned nothing afterwards. "Execute SuiteScript 2.0 Server Scripts as 2.1" was unchecked again, and the General Preferences page showed it unchecked after a reload.

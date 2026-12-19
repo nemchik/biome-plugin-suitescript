@@ -55,7 +55,13 @@ Document every verification: the test performed, the NetSuite version, the resul
 
 ## Contradictions
 
-No rule ships with a platform claim that rests on an unverified contradiction. This is a standing release gate: a rule whose claim is still unverified waits, or is left out, until a test settles it.
+No rule ships with a platform claim that rests on an unverified contradiction. This is a standing release gate: a rule whose contradicted claim is still unverified waits, or is left out, until a test settles it.
+
+What a rule's platform claims need, by where the rule is:
+
+- **Every rule that ships:** no platform claim rests on an unverified contradiction.
+- **`recommended` and `all`:** a claim no source contradicts may ship unverified, marked "unverified" in the rule's source comment.
+- **`minimal`:** the failure the rule reports is verified: a page in `docs/verification/results/` shows the code is unrunnable ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)).
 
 - A **recommendation conflict**, where two sources state opposite advice, can't be tested. It is decided by source tier, recorded as "not testable" in [`contradictions.md`](verification/contradictions.md), and can back only a rule in no preset.
 - A **code sample** that breaks another source's advice is evidence about behavior, not advice. It is recorded in `contradictions.md`, but it is not a recommendation conflict, so it does not move the rule that follows the advice. Its section also has the status "not testable" (only three statuses are allowed), but, not being a recommendation conflict, it does not limit which preset a rule is in (C-020, C-038).
@@ -71,16 +77,21 @@ No rule is `info`: it could never fail a consumer's CI.
 
 Security rules follow the OWASP skill's levels: Critical ("Exploitable immediately") and High ("Significant risk requiring prompt remediation") are `error`, Medium and Low are `warn`.
 
-A verification settles which level a rule has, and overrides every source's claim about the platform, including a skill's rating of its own item (see [Verified facts](#verified-facts)). A rule whose failure has never been verified keeps the level its source gives, marked unverified in its source comment, until a probe settles it.
+A verification settles which level a rule has, and overrides every source's claim about the platform, including a skill's rating of its own item (see [Verified facts](#verified-facts)). A rule whose failure has never been verified keeps the level its source gives, until a probe settles it; what each preset needs as evidence is listed under [Contradictions](#contradictions).
 
 Presets, which a rule's author may override with a recorded reason:
 
+- An `error` rule goes in `minimal` only when it never guesses and reports only code that makes a file [unrunnable](../GLOSSARY.md), verified ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). A part that depends on the file being an entry script reports only a file that declares `@NScriptType`. A failure verified for one server script type at upload, at script record creation or while loading counts for every server script type; a client script needs its own. Its data names the results pages in `verifications`. This bullet has no override, and `npm run new-rule` never puts a rule in `minimal`.
 - An `error` rule from any tier goes in `recommended`.
 - Tier 1, 2 and 3 conventions (`warn`) go in `recommended` when the source states them as a requirement ("must", "do not") and in `all` when it only recommends them.
 - A rule that enforces only a style (a naming or logging convention) goes in `all`, whatever its tier, because a consumer of `recommended` cannot drop it.
 - Tier 4 conventions go in `all`.
 - Tier 5 rules are opt-in (in no preset) unless they would fail at runtime or on upload.
 - A rule that guesses (a heuristic whose reported claim may itself be false for the code it flags) is in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)), not `recommended` and not `all`. This holds whatever its level.
+
+## Splitting a rule
+
+When parts of one rule belong in different presets, for example when one part makes a file unrunnable and another only breaks on some paths, split it: Biome plugins take no options, so the parts become separate rules ([ADR 0002](adr/0002-options-are-separate-rules.md)). The original keeps its name and the broader part, and stops reporting what the new rule reports, so no code is reported twice; the part that moves becomes a new rule with its own fixtures and page. Findings move rather than disappear, so a split is a minor release ([ADR 0012](adr/0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md)). A split that cannot keep the original name waits for a major release.
 
 ## Native Biome rules
 

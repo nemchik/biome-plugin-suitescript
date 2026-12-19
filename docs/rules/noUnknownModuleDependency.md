@@ -1,0 +1,34 @@
+<!--
+  This page is generated. Do not edit it by hand: manual edits will be rejected.
+  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
+  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  and `npm run docs` and commit the result. See docs/rule-priority.md.
+-->
+
+# `noUnknownModuleDependency`
+
+A `define` dependency is not `N/types` or an `N/` module that does not exist (NetSuite refuses the script record, and a library throws MODULE_DOES_NOT_EXIST as it loads, verified).
+
+- **Severity:** error
+- **Presets:** minimal, recommended, all
+
+## Example
+
+Flagged when this rule alone is enabled:
+
+```js
+define(['N/types', 'N/record'], (entryPoints, record) => {
+```
+
+Reported as error: N/types exists only in the type definitions, so NetSuite cannot load this file. Reference its types with a JSDoc import() instead. (`noInvalidModules-types.js`, line 8).
+
+## Rule source
+
+- Tier 2: [headintheclouddev `N/types`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/types.d.ts)
+- Tier 4: [acdvs `no-invalid-modules`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/no-invalid-modules.ts)
+- Tier 4: [btonasse `no-invalid-modules`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/no-invalid-modules.js)
+- Verified: [library-load-tags-and-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/library-load-tags-and-modules.md)
+- Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
+- Verified: [n-types-load](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/n-types-load.md)
+
+Enable it with `"plugins": ["biome-plugin-suitescript/noUnknownModuleDependency"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

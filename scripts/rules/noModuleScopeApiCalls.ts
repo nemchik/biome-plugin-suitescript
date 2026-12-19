@@ -4,9 +4,11 @@ export default {
   cases: [
     ["r-factories.js", 1],
     ["r-module-scope.js", 5],
+    ["noApiCallInDefine.js", 3],
+    ["noApiCallInDefine-client.js", 1],
   ],
   description:
-    "No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet; other calls and script types unverified); call it from an entry point",
+    "No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet; other calls and script types unverified); call it from an entry point. An uncaught, unconditional one in a server script with `@NScriptType` is `noApiCallInDefine`'s",
   preset: "recommended",
   sources: [
     safe(),
@@ -16,5 +18,6 @@ export default {
     "module-scope-record-calls",
     "module-scope-search-call",
     "module-scope-runtime-calls",
+    "module-scope-calls-lazy-library",
   ],
 } satisfies RuleData;

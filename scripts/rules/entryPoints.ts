@@ -4,16 +4,17 @@ export default {
   cases: [
     ["entry-recalc.js", 1],
     ["entry-recalc-library.js", 0],
-    ["tags-bad.js", 1],
+    ["tags-bad.js", 0],
+    ["requireEntryPoint-client.js", 0],
     ["tags-ok.js", 0],
     ["factory-callback.js", 0],
-    ["declared-mismatch.js", 1],
+    ["declared-mismatch.js", 0],
     ["declared-mr-missing.js", 1],
     ["declared-invalid.js", 0],
     ["declared-es.ts", 1],
   ],
   description:
-    "Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`, never called: verified)",
+    "Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`, never called: verified). A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s",
   example: "mr-missing.js",
   preset: "recommended",
   sources: [

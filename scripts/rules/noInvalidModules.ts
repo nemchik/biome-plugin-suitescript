@@ -2,13 +2,16 @@ import { acdvs, btonasse, type RuleData, typings } from "../sources.ts";
 
 export default {
   cases: [
-    ["noInvalidModules-types.js", 4],
+    ["noInvalidModules-types.js", 3],
+    ["types-module.js", 0],
+    ["bad.js", 0],
+    ["es.ts", 1],
     ["noInvalidModules-types.ts", 0],
   ],
   description:
-    "Unknown `N/...` modules, and a runtime load of `N/types`, which exists only in the type definitions (verified: it throws MODULE_DOES_NOT_EXIST)",
-  example: "bad.js",
-  preset: "minimal",
+    "Unknown `N/...` modules in an `import`, and a runtime load of `N/types` with `import` or `require`, which exists only in the type definitions (verified: it throws MODULE_DOES_NOT_EXIST). A `define` dependency is `noUnknownModuleDependency`'s",
+  example: "es.ts",
+  preset: "recommended",
   sources: [
     typings("types"),
     acdvs("no-invalid-modules"),

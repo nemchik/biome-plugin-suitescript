@@ -3,11 +3,14 @@ import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 export default {
   cases: [
     ["requireScriptType.js", 1],
-    ["requireScriptType-empty.js", 1],
-    ["requireScriptType-invalid.js", 1],
+    ["requireScriptType-empty.js", 0],
+    ["requireScriptType-invalid.js", 0],
+    ["declared-invalid.js", 0],
+    ["noUnsupportedScriptType-library.js", 0],
+    ["noUnsupportedScriptType-20.js", 1],
     ["requireScriptType-case.js", 0],
-    ["requireScriptType-unsupported.js", 1],
-    ["requireScriptType-second-tag.js", 2],
+    ["requireScriptType-unsupported.js", 0],
+    ["requireScriptType-second-tag.js", 1],
     ["tags-plain-block.js", 1],
     ["requireScriptType-same-tag.js", 1],
     ["requireScriptType-name-case.js", 0],
@@ -23,7 +26,7 @@ export default {
     ["lib.ts", 0],
   ],
   description:
-    "`@NScriptType` has a valid value (any case; NetSuite rejects four of the values Oracle lists for 2.1), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (NetSuite refuses the script record without one, verified)",
+    "`@NScriptType` has a valid value (any case), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (NetSuite refuses the script record without one, verified). A value NetSuite refuses in a 2.1 file is `noUnsupportedScriptType`'s",
   preset: "recommended",
   sources: [
     upgrade(),

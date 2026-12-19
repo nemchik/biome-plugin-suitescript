@@ -1,5 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isGoverned, moduleScopeCalls } from "../lib/module-scope.ts";
+import { declaredServerType } from "../lib/script-side.ts";
 
 // Tier 1, Oracle's SAFE guide, pitfall 129 in its SKILL.md: "All N/ API modules
 // are unavailable during the `define()` callback execution. Calling
@@ -19,11 +20,18 @@ import { isGoverned, moduleScopeCalls } from "../lib/module-scope.ts";
 // types follow from the same cause but are unverified. The other N/ calls at
 // module scope are preferEntryPointInit's (the SAFE guide's lazy-initialisation
 // advice).
+// Split for `minimal` (#257): a governed call that always runs in a server script with
+// `@NScriptType` is noApiCallInDefine's. This rule keeps calls inside `try` or a
+// condition there (they still fail when they run), libraries (a library loaded with
+// `require` inside an entry point runs them fine:
+// docs/verification/results/module-scope-calls-lazy-library.md, but one listed as a
+// dependency fails with the script) and client scripts (not tested).
 export const noModuleScopeApiCalls = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
+    const server = !!declaredServerType(node);
     for (const call of moduleScopeCalls(node)) {
-      if (!isGoverned(call)) continue;
+      if (!isGoverned(call) || (server && call.always)) continue;
       registerDiagnostic(
         call.node,
         "error",

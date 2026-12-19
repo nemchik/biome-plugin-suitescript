@@ -1,0 +1,16 @@
+import { amd, btonasse, type RuleData } from "../sources.ts";
+
+export default {
+  cases: [
+    ["noAmdNameInScript.js", 1],
+    ["noAmdNameInScript-client.js", 0],
+    ["define-shapes.js", 0],
+    ["bad.js", 0],
+    ["good.js", 0],
+  ],
+  description:
+    "A server script with `@NScriptType` gives `define` no module id (NetSuite refuses its script record, verified)",
+  preset: "minimal",
+  sources: [btonasse("no-amd-name"), amd("no-name")],
+  verifications: ["amd-module-loading"],
+} satisfies RuleData;

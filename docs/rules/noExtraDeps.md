@@ -10,7 +10,7 @@
 More dependencies than callback parameters (the extra modules load but are unused).
 
 - **Severity:** warn
-- **Presets:** minimal, recommended, all
+- **Presets:** recommended, all
 
 ## Example
 
