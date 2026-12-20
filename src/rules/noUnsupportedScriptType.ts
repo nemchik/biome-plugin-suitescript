@@ -19,8 +19,8 @@ import { FILE_ROOTS, fileComments, refusedScriptTypeTag } from "../lib/tags.ts";
 // (nscripttype-value-case.md, C-033). Values match without regard to case (C-041). Only
 // 2.1 files were tested, so a 2.0, 2.x or untagged file stays with requireScriptType
 // (Tier 0, ADR 0004 names it among the `minimal` rules that read the tag only to stay
-// within what was verified), as do `SpaClientScript` (SDF accepts it, C-022) and the
-// values NetSuite lists that this package does not know. The other values in the list
+// within what was verified), as does `SpaClientScript` (SDF accepts it, C-022). The
+// other values in the list
 // that upload refused for 2.1 in the sandbox are not reported: each is confirmed to
 // exist (Oracle's JSDoc tags page, NetSuite's tag value list or a script record created
 // from it), and a refusal where the type's account feature is off, or for a type SDF

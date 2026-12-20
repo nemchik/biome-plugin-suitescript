@@ -33,9 +33,10 @@ import {
 // `PromotionsPlugin`, `ShippingPartnersPlugin` (Oracle's JSDoc tags page),
 // `AdvancedRevRecPlugin`, `BankConnectivityPlugin`, `WebApplication` (NetSuite's tag
 // value list), `FiConnectivityPlugin` and `FiParserPlugin` (Oracle's plug-in pages, and
-// NetSuite created script records from them) are valid (C-033). `CustomGLPlugin` is
-// valid: SDF creates a 2.1 Custom GL plug-in, and it runs and adds lines (C-033,
-// verified: docs/verification/results/custom-gl-plugin-21.md). Not valid:
+// NetSuite created script records from them) are valid (C-033), as are `example`,
+// `ocrplugin`, `plugintype` and `testplugin` (NetSuite's tag value list only).
+// `CustomGLPlugin` is valid: SDF creates a 2.1 Custom GL plug-in, and it runs and adds
+// lines (C-033, verified: docs/verification/results/custom-gl-plugin-21.md). Not valid:
 // `SpaClientScript` (no Oracle page shows it as a value, the SAFE guide contradicts
 // itself on it, and File Cabinet upload rejects it as an unsupported script type,
 // though SDF and the SPA runtime ignore it: C-022, verified:
@@ -49,10 +50,7 @@ import {
 // a value NetSuite refuses on every path (empty, unlisted, or `EmailCapturePlugin`,
 // `BankStatementParserPlugin` or `PlatformExtensionPlugin`) is noUnsupportedScriptType's.
 // This rule keeps the other invalid values: those in 2.0, 2.x and untagged files,
-// `SpaClientScript`, and four values in NetSuite's tag value list that no Oracle
-// page or skill names and that were never tried as tags (`example`, `ocrplugin`,
-// `plugintype`, `testplugin`): the list shows they exist, but which script type each
-// names is unknown, so whether to accept them is still the maintainer's call.
+// and `SpaClientScript`.
 //
 // SDF reads the first `@NScriptType` in a block, even one inside the description
 // (verified: nscripttype-value-case.md), so a second one in the same block is

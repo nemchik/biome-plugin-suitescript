@@ -96,6 +96,10 @@ const VALID_SCRIPT_TYPES = [
   // NetSuite's tag value list
   "AdvancedRevRecPlugin",
   "WebApplication",
+  "example",
+  "ocrplugin",
+  "plugintype",
+  "testplugin",
 ];
 
 test("the valid @NScriptType values are the union of the sources, each with its source", () => {
