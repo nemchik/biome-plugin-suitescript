@@ -22,20 +22,21 @@ import { declaredType, isModuleScopeChecked } from "../lib/script-side.ts";
 // what was verified) or in any library, while `runtime.getCurrentScript()`,
 // `search.createColumn()`, `error.create()` and the other enums tested work. Every
 // governed call is reported, not only the seven tried (one from each of seven modules):
-// each was refused with the same SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE, whichever module,
-// so the refusal comes from one mechanism, NetSuite's guard on API use while `define`
-// runs, not from the member, and what worked is not governed (ADR 0016, amendment
-// "one mechanism covers every case it reaches"; maintainer decision, 2026-12-18). Only outside `try`, conditions, loops and
-// defaults in destructuring, and before any `return` or `throw`: inside `try` the record
-// is created. Code in a function, a constructor, a getter, a setter or a class field
-// without `static` runs later, so it is left out. Only the first `define`, which
-// NetSuite runs, of a script with `@NScriptType` (a failure verified for one server
-// script type counts for all, and a client script was refused the same way: sixth
-// round) or of a library: the same calls in a library refuse the
-// record of a 2.1 script that lists it as a dependency, directly or through another
-// library (first, fourth and sixth rounds). Loaded lazily with `require` inside an entry
-// point, a library runs them fine (module-scope-calls-lazy-library.md), but that is
-// rare, and 2.0 or 2.x loaders are out of scope (ADR 0004), so libraries are reported (ADR 0016, "Libraries, as they are normally loaded").
+// each was refused with the same SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE, whichever
+// module, so the refusal comes from one mechanism, NetSuite's guard on API use while
+// `define` runs, not from the member, and what worked is not governed (ADR 0016,
+// amendment "one mechanism covers every case it reaches", 2026-12-20). Only outside
+// `try`, conditions, loops and defaults in destructuring, and before any `return` or
+// `throw`: inside `try` the record is created. Code in a function, a constructor, a
+// getter, a setter or a class field without `static` runs later, so it is left out.
+// Only the first `define`, which NetSuite runs, of a script with `@NScriptType` (a
+// failure verified for one server script type counts for all, and a client script was
+// refused the same way: sixth round) or of a library: the same calls in a library
+// refuse the record of a 2.1 script that lists it as a dependency, directly or through
+// another library (first, fourth and sixth rounds). Loaded lazily with `require` inside
+// an entry point, a library runs them fine (module-scope-calls-lazy-library.md), but
+// that is rare, and 2.0 or 2.x loaders are out of scope (ADR 0004), so libraries are
+// reported (ADR 0016, "Libraries, as they are normally loaded").
 export const noApiCallInDefine = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

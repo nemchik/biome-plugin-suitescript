@@ -461,14 +461,23 @@ test("a 2.0 entry script keeps the messages about its own tag", () => {
   );
 });
 
-test("noSuiteScript20SyntaxError claims a run-time failure only for a server script", () => {
+test("noSuiteScript20SyntaxError claims a run-time failure only for a 2.0 server script", () => {
   assert.match(
     lint(
       rule("noSuiteScript20SyntaxError"),
-      "noModernSyntaxInSuiteScript20.js",
+      "noSuiteScript20SyntaxError-more.js",
     ),
     /refuses the script record, and a record already on it fails at run time under SuiteScript 2\.0\./,
   );
+  const twoX = lint(
+    rule("noSuiteScript20SyntaxError"),
+    "noModernSyntaxInSuiteScript20.js",
+  );
+  assert.match(
+    twoX,
+    /tagged @NApiVersion 2\.x: NetSuite cannot parse it, so it refuses the script record\. Change the tag to 2\.1\./,
+  );
+  assert.doesNotMatch(twoX, /fails at run time/);
   const client = messages(
     lint(
       rule("noSuiteScript20SyntaxError"),

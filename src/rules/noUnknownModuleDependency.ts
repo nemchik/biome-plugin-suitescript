@@ -16,8 +16,9 @@ import { unknownModules } from "../lib/unknown-modules.ts";
 // definitions declare plus those Oracle's "SuiteScript 2.1 Modules" list documents
 // (scripts/sync-modules.ts, checked 2026-12-20: Oracle lists none the typings lack). A
 // real module missing from both is reported in error; the rule's page says to open an
-// issue. ES imports, `require` calls and a second
-// `define` were not tested this way and stay with noInvalidModules.
+// issue (ADR 0016, amendment "the known module list is assumed complete"). ES imports,
+// `require` calls and a second `define` were not tested this way and stay with
+// noInvalidModules.
 //
 // The type definitions also declare `N/plugins/glPlugin`, `N/plugins/fiConnectivityPlugin`
 // and `N/plugins/fiParserPlugin`. Verified (2026.2,
