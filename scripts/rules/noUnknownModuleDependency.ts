@@ -18,6 +18,7 @@ export default {
     acdvs("no-invalid-modules"),
     btonasse("no-invalid-modules"),
   ],
+  tierZero: ["0016-minimal-reports-only-verified-unrunnable-files"],
   verifications: [
     "library-load-tags-and-modules",
     "unrunnable-entry-scripts",

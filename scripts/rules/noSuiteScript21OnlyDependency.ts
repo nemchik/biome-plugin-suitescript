@@ -13,6 +13,9 @@ export default {
     "A server script with `@NScriptType`, tagged `@NApiVersion` 2.0 or 2.x, has no 2.1-only module (`N/llm`, `N/pgp`, `N/crypto/random`, ...) as a `define` dependency (NetSuite refuses its script record, verified)",
   preset: "minimal",
   sources: [help("SuiteScript 2.1 Modules", "chapter_4220488571")],
-  tierZero: ["0004-assume-suitescript-2-1-only"],
+  tierZero: [
+    "0004-assume-suitescript-2-1-only",
+    "0016-minimal-reports-only-verified-unrunnable-files",
+  ],
   verifications: ["suitescript-2-1-only-modules", "unrunnable-entry-scripts"],
 } satisfies RuleData;

@@ -169,11 +169,16 @@ export const SCRIPT_TYPES: ScriptType[] = [
 ];
 
 /**
- * The `@NScriptType` values NetSuite's tag validation accepts, lower case, as its
- * own error message lists them for a 2.1 file (verified, 2026.2:
- * docs/verification/results/library-load-tags-and-modules.md). A value outside it
- * is refused on File Cabinet upload, by `N/file` save and at script record
- * creation (unrunnable-entry-scripts.md).
+ * The `@NScriptType` values NetSuite's tag validator knows, lower case: the second
+ * list in its FAILED_TO_VALIDATE_SCRIPT_FILE message ("valid values are:
+ * @NScriptType [...]", verified, 2026.2:
+ * docs/verification/results/library-load-tags-and-modules.md), which covers every
+ * version. A value outside it is refused on File Cabinet upload, by `N/file` save
+ * and at script record creation (unrunnable-entry-scripts.md). A value in it is not
+ * always accepted in a 2.1 file: the message's first list, of supported 2.1 types,
+ * leaves out some of their types, and upload refused `emailcaptureplugin`,
+ * `consolidatedrateadjustorplugin`, `promotionsplugin`, `shippingpartnersplugin` and
+ * `bankstatementparserplugin` in a 2.1 file (nscripttype-value-case.md, C-033).
  */
 export const NETSUITE_SCRIPT_TYPE_VALUES = new Set([
   "advancedrevrecplugin",

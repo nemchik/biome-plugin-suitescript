@@ -23,6 +23,7 @@ export default {
     acdvs("api-version"),
     btonasse("api-version"),
   ],
+  tierZero: ["0016-minimal-reports-only-verified-unrunnable-files"],
   verifications: [
     "missing-apiversion-tag",
     "apiversion-invalid-value",

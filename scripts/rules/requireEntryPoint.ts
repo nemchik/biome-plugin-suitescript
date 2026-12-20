@@ -26,6 +26,7 @@ export default {
     acdvs("entry-points"),
     btonasse("entry-points"),
   ],
+  tierZero: ["0016-minimal-reports-only-verified-unrunnable-files"],
   verifications: [
     "client-recalc-entry-point",
     "nscripttype-value-case",

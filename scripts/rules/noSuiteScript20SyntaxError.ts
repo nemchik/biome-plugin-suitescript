@@ -24,6 +24,9 @@ export default {
       "section_157960966997",
     ),
   ],
-  tierZero: ["0004-assume-suitescript-2-1-only"],
+  tierZero: [
+    "0004-assume-suitescript-2-1-only",
+    "0016-minimal-reports-only-verified-unrunnable-files",
+  ],
   verifications: ["es2015-syntax-in-2-0-entry", "unrunnable-entry-scripts"],
 } satisfies RuleData;

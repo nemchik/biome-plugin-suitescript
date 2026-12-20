@@ -6,8 +6,10 @@ import { FILE_ROOTS, fileComments, refusedScriptTypeTag } from "../lib/tags.ts";
 // page lists them in a table (no sentence to quote), and its "Entry Point Script
 // Validation Error Reference" names the validation errors. Tier 4: acdvs and btonasse
 // `script-type` ("Enforces valid `@NScriptType` tag values"). The list this rule uses is
-// NetSuite's own, from its FAILED_TO_VALIDATE_SCRIPT_FILE message for a 2.1 file
-// (quoted in docs/verification/results/library-load-tags-and-modules.md).
+// NetSuite's own: the values in the second list of its FAILED_TO_VALIDATE_SCRIPT_FILE
+// message, which covers every version (quoted in
+// docs/verification/results/library-load-tags-and-modules.md), not the first, of the
+// types supported in 2.1.
 // Verified (2026.2): in a 2.1 file, an empty value or one NetSuite does not list is refused
 // on File Cabinet upload, by `N/file` save and at script record creation, and an entry
 // script that depends on such a library is refused too
