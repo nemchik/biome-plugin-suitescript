@@ -282,6 +282,20 @@ test("noUnsupportedScriptType says NetSuite refuses the file", () => {
     lint(rule("noUnsupportedScriptType"), "requireScriptType-unsupported.js"),
     /NetSuite does not accept @NScriptType 'EmailCapturePlugin'/,
   );
+  assert.match(
+    lint(
+      rule("noUnsupportedScriptType"),
+      "noUnsupportedScriptType-bank-parser.js",
+    ),
+    /NetSuite does not accept @NScriptType 'BankStatementParserPlugin'/,
+  );
+  assert.match(
+    lint(
+      rule("noUnsupportedScriptType"),
+      "noUnsupportedScriptType-platform-extension.js",
+    ),
+    /NetSuite does not accept @NScriptType 'PlatformExtensionPlugin'/,
+  );
 });
 
 test("requireScriptType reports a second @NScriptType in a block, since SDF reads only the first", () => {

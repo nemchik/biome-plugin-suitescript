@@ -7,7 +7,7 @@
 
 # `noUnsupportedScriptType`
 
-In a 2.1 file, `@NScriptType` has a value NetSuite accepts (an empty or unknown value is refused on upload, on save and at script record creation, verified).
+In a 2.1 file, `@NScriptType` has a value NetSuite accepts (an empty or unknown value is refused on upload, on save and at script record creation, and three values NetSuite lists for plug-ins it does not support in 2.1 are refused on upload and at SDF deploy, verified).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all

@@ -2,11 +2,11 @@
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
-- **Date:** 2026-12-16
+- **Date:** 2026-12-16; second round 2026-12-20 (below)
 - **Method:** hand check, not a runner probe: SDF `project:validate` and `project:deploy` of a disposable project (one script object per file), then File Cabinet upload and Customization > Scripting > Scripts > New > Create Script Record in the browser; the created script records read back with SuiteQL
 - **Script type:** every 2.1 entry point script type, and the plug-in types Oracle lists
 - **Contradictions settled:** C-041 (corrected), C-033
-- **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192)
+- **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192), [#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257) (second round)
 
 The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0, with "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; every file is tagged `@NApiVersion 2.1`. Script deployments were status Testing, log level Debug. Everything the check created (script records, deployments, files, a folder and a custom record type) was deleted afterwards, and SuiteQL found none of it left.
 
@@ -118,7 +118,7 @@ Every file not saved was refused with `Failed to validate script file: Unsupport
 
 **Four values Oracle lists for 2.1 are rejected (C-033).** `EmailCapturePlugin`, `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin` and `ShippingPartnersPlugin` are on Oracle's "SuiteScript 2.1 JSDoc Tags" page, but upload refuses each as an unsupported 2.1 script type, in every case, and SDF refuses `EmailCapturePlugin` at creation. NetSuite's own list of supported 2.1 types (the internal names in the message) has no Email Capture, Consolidated Rate Adjustor, Promotions or Shipping Partners entry. Oracle's "Available Core Plug-ins" table lists Email Capture as SuiteScript 1.0 only, which this agrees with. A 2.1 Custom GL Lines plug-in, also 1.0-only in that table, is accepted (as [sdf-validate-tags](sdf-validate-tags.md) found).
 
-**The message holds two lists (note added 2026-12-20, #257).** The messages above are quoted only up to the first list. In full, as `N/file` save ([library-load-tags-and-modules](library-load-tags-and-modules.md)) and File Cabinet upload ([spa-client-script-type](spa-client-script-type.md)) gave it in the same account and release, the message goes on: `%n%nInvalid JSDoc tag value; valid values are: @NScriptType [promotionsplugin, ..., emailcaptureplugin, ...]`. Whether SDF's message went on the same way was not recorded. The first list, `Supported script types for SuiteScript Version 2.1 are [[...]]`, holds NetSuite's internal type names for 2.1; the second holds the `@NScriptType` values the tag validator knows (apparently in any version; unverified), and names all four values above and `bankstatementparserplugin` (so the guessed spelling is one NetSuite knows, and refuses for 2.1). The two lists do not conflict: these five values are in the second list, none of their types is in the first, and each was refused in a 2.1 file. The other values in the second list with no obvious type in the first (`advancedrevrecplugin`, `bankconnectivityplugin`, `platformextensionplugin`, `webapplication`) were not tried. `NETSUITE_SCRIPT_TYPE_VALUES` in `src/lib/script-types.ts` is the second list.
+**The message holds two lists (note added 2026-12-20, #257).** The messages above are quoted only up to the first list. In full, as `N/file` save ([library-load-tags-and-modules](library-load-tags-and-modules.md)) and File Cabinet upload ([spa-client-script-type](spa-client-script-type.md)) gave it in the same account and release, the message goes on: `%n%nInvalid JSDoc tag value; valid values are: @NScriptType [promotionsplugin, ..., emailcaptureplugin, ...]`. Whether SDF's message went on the same way was not recorded. The first list, `Supported script types for SuiteScript Version 2.1 are [[...]]`, holds NetSuite's internal type names for 2.1; the second holds the `@NScriptType` values the tag validator knows (apparently in any version; unverified), and names all four values above and `bankstatementparserplugin` (so the guessed spelling is one NetSuite knows, and refuses for 2.1). The two lists do not conflict: these five values are in the second list, none of their types is in the first, and each was refused in a 2.1 file. The other values in the second list with no obvious type in the first (`advancedrevrecplugin`, `bankconnectivityplugin`, `platformextensionplugin`, `webapplication`) were not tried. `NETSUITE_SCRIPT_TYPE_VALUES` in `src/lib/script-types.ts` is the second list. Corrected by the second round: a value in the second list gives only the first list (both on upload and at SDF deploy); the second list follows only for a value outside it, such as `Bogus`, `SpaClientScript` or an empty value.
 
 NetSuite's list also names types no Oracle page gives a value for: `TESTPLUGIN`, `EXAMPLE` and `OCRPLUGIN`. Which `@NScriptType` values map to them was not tried.
 
@@ -135,3 +135,65 @@ NetSuite's list also names types no Oracle page gives a value for: `TESTPLUGIN`,
 - `requireScriptType` reports a second `@NScriptType` in the same JSDoc block, saying SDF uses the first: `error` when the values differ, `warn` when the second repeats the first (#192, maintainer decision 4). A mention of `@NScriptType` inside a description is read as the tag by SDF, and by the rule.
 - C-033 is extended: `requireScriptType` no longer accepts `EmailCapturePlugin`, `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin` or `ShippingPartnersPlugin` (#192, maintainer decision 3). `CustomGLPlugin` stays valid.
 - `CustomRecordActionScript`, `EventSubscriber` and `CustomTool` are recorded as not tested beyond type recognition, for the reasons above (#192, maintainer decision 7); they stay valid values.
+
+## Second round, 2026-12-20 (#257)
+
+**Why.** `noUnsupportedScriptType` (`minimal`) reports a value only when NetSuite refuses it for 2.1 on every path, and the bar is the one `EmailCapturePlugin` met: refused at File Cabinet upload and at SDF script object creation. Four values had been refused at upload but never tried in SDF, and four more values in NetSuite's tag value list had never been tried at all.
+
+**Authorization.** The maintainer authorized this sandbox hand check on 2026-12-20 (ADR 0015): browser testing in the sandbox, the sandbox's NetSuite connector and disposable SDF projects, with everything created deleted and no account setting or feature changed.
+
+**NetSuite version:** 2026.2, the same sandbox, the same preferences as the first round. SuiteCloud CLI 4.1.1.
+
+### Test
+
+Files as in the first round (tag block first, no mention of a tag in the description, `@NApiVersion 2.1`, canonical spelling only), with the entry point `x: () => {}`, except the bank statement parser (`parseData`, `getStandardTransactionCodes`, `getExpenseCodes`).
+
+- **SDF.** A disposable project with one script object per file, using the plug-in object types the SuiteCloud CLI lists (`consolidatedrateadjustorplugin`, `promotionsplugin`, `shippingpartnersplugin`, `bankstatementparserplugin`, `advancedrevrecplugin`, `platformextensionplugin`); `project:validate`, then `project:deploy` one object per run. The created script records were looked for with SuiteQL.
+- **Upload.** The File Cabinet's New File form in the browser, as in the first round, for `AdvancedRevRecPlugin`, `BankConnectivityPlugin`, `PlatformExtensionPlugin` and `WebApplication`, with a `Bogus` control first.
+
+### Results
+
+| Value                          | SDF object type                                             | Upload (2.1)          | SDF (2.1)                                            |
+| ------------------------------ | ----------------------------------------------------------- | --------------------- | ---------------------------------------------------- |
+| ConsolidatedRateAdjustorPlugin | consolidatedrateadjustorplugin                              | refused (first round) | not run: feature `CREATECONSOLIDATEDRATEPLUGINS` off |
+| PromotionsPlugin               | promotionsplugin                                            | refused (first round) | not run: feature `CREATEPROMOTIONSPLUGINS` off       |
+| ShippingPartnersPlugin         | shippingpartnersplugin                                      | refused (first round) | not run: feature `SHIPPINGPARTNERS` off              |
+| BankStatementParserPlugin      | bankstatementparserplugin                                   | refused (first round) | refused at object creation                           |
+| AdvancedRevRecPlugin           | advancedrevrecplugin                                        | refused               | not run: feature `ADVANCEDREVENUERECOGNITION` off    |
+| PlatformExtensionPlugin        | platformextensionplugin                                     | refused               | refused at object creation                           |
+| BankConnectivityPlugin         | none                                                        | refused               | no SDF script object for it                          |
+| WebApplication                 | none (`sspapplication` is an SSP application, not a script) | refused               | no SDF script object for it                          |
+
+**SDF validation.** Each plug-in object needs its feature declared as required in `manifest.xml` (for example `When the SuiteCloud project contains a promotionsplugin, the manifest must define the CREATEPROMOTIONSPLUGINS feature as required`). Declared, validation then failed on the account for four of them, for example:
+
+```text
+ERROR: To install this SuiteCloud project, the CREATEPROMOTIONSPLUGINS(Create Promotions Plug-ins) feature must be enabled in the account.
+```
+
+The same for `CREATECONSOLIDATEDRATEPLUGINS` (Create Consolidated Rate Plug-ins), `SHIPPINGPARTNERS` (Shipping Partners) and `ADVANCEDREVENUERECOGNITION` (Advanced Revenue Management (Essentials)). Turning a feature on was not authorised, so those four were not deployed. The bank statement parser and platform extension objects need no feature and passed validation.
+
+**SDF deploy.** Both uploaded their file and then failed at custom object creation; the bank statement parser message (the platform extension one differs only in the quoted value):
+
+```text
+Failed to validate script file: Unsupported script type "BankStatementParserPlugin" provided for @NScriptType.  Supported script types for SuiteScript Version 2.1 are [[SCHEDULED, CLIENT, MAPREDUCE, SCRIPTLET, RESTLET, USEREVENT, SDFINSTALLATION, TESTPLUGIN, BUNDLEINSTALLATION, PORTLET, MASSUPDATE, PLUGINTYPEIMPL, ACTION, DATASETBUILDER, WORKBOOKBUILDER, RECORDACTION, EXAMPLE, SPASERVERSCRIPT, FIPARSER, FICONNECTIVITY, OCRPLUGIN, CUSTOMGLLINES, TAXCALCULATION, CUSTOMTOOL, PAYMENTGATEWAY, EVENTSUBSCRIBER]].
+```
+
+The CLI printed no second list. SuiteQL found no script record created.
+
+**Upload.** The `Bogus` control was refused with both lists: `Failed to validate script file: Unsupported script type "Bogus" provided for @NScriptType. Supported script types for SuiteScript Version 2.1 are [[...]].%n%nInvalid JSDoc tag value; valid values are: @NScriptType [promotionsplugin, ..., webapplication, ..., bankconnectivityplugin, ..., advancedrevrecplugin, ..., platformextensionplugin, ...]`. Each of the four values was refused with the first list only: `Failed to validate script file: Unsupported script type "<the value as written>" provided for @NScriptType. Supported script types for SuiteScript Version 2.1 are [[...]].` (the same list as above, nothing after it).
+
+### Explanation
+
+`BankStatementParserPlugin` and `PlatformExtensionPlugin` now meet the `EmailCapturePlugin` bar: refused for 2.1 at upload and at SDF creation, every time. `AdvancedRevRecPlugin`, `BankConnectivityPlugin` and `WebApplication` are refused at upload too, which with the first round makes nine values in NetSuite's tag value list that upload refuses for 2.1; none of their types is in the first list. For four of them SDF creation needs an account feature that is off here, so whether SDF creates them in an account with the feature on is not shown. Two have no SDF script object, so an SDF project cannot create a script record for them at all; whether that makes them unrunnable (a file only a non-script object uses) is a question for the maintainer.
+
+The second list appears only when the value is outside it: it names the values the tag validator knows, and a known value refused for 2.1 gets only the first list.
+
+### Cleanup
+
+The two SDF-uploaded files (deploy uploads files before creating objects), and the `probe257c` folder SDF created, were deleted (files from their edit form, the folder with `N/record`). No upload was saved and no script record or deployment was created. SuiteQL afterwards found no file named `bps13*`, no folder `probe257c`, and no script or deployment with a `bps13` script id.
+
+### Decision
+
+- `BankStatementParserPlugin` and `PlatformExtensionPlugin` join `EmailCapturePlugin` in `netSuiteRefusesScriptType`, so `noUnsupportedScriptType` (`minimal`) reports them in a 2.1 file (#257, by the rule the maintainer delegated on 2026-12-20).
+- `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin`, `ShippingPartnersPlugin` and `AdvancedRevRecPlugin` (SDF needs a feature that is off) and `BankConnectivityPlugin` and `WebApplication` (no SDF script object) are left to the maintainer; until then they stay with `requireScriptType`.
+- `requireScriptType` accepts `BankConnectivityPlugin`, which upload refuses for 2.1: a follow-up.

@@ -11,6 +11,8 @@ export default {
     ["noUnsupportedScriptType-20.js", 1],
     ["requireScriptType-case.js", 0],
     ["requireScriptType-unsupported.js", 0],
+    ["noUnsupportedScriptType-bank-parser.js", 0],
+    ["noUnsupportedScriptType-platform-extension.js", 0],
     ["requireScriptType-second-tag.js", 1],
     ["tags-plain-block.js", 1],
     ["requireScriptType-same-tag.js", 1],

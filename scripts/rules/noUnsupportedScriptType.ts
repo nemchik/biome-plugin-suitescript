@@ -5,6 +5,8 @@ export default {
     ["requireScriptType-empty.js", 1],
     ["requireScriptType-invalid.js", 1],
     ["requireScriptType-unsupported.js", 1],
+    ["noUnsupportedScriptType-bank-parser.js", 1],
+    ["noUnsupportedScriptType-platform-extension.js", 1],
     ["declared-invalid.js", 1],
     ["noUnsupportedScriptType-library.js", 1],
     ["noUnsupportedScriptType-20.js", 0],
@@ -18,7 +20,7 @@ export default {
     ["lib.ts", 0],
   ],
   description:
-    "In a 2.1 file, `@NScriptType` has a value NetSuite accepts (an empty or unknown value is refused on upload, on save and at script record creation, verified)",
+    "In a 2.1 file, `@NScriptType` has a value NetSuite accepts (an empty or unknown value is refused on upload, on save and at script record creation, and three values NetSuite lists for plug-ins it does not support in 2.1 are refused on upload and at SDF deploy, verified)",
   preset: "minimal",
   sources: [
     help("JSDoc tags", "bridgehead_4387808822"),

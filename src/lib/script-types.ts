@@ -219,9 +219,19 @@ export const NETSUITE_SCRIPT_TYPE_VALUES = new Set([
 ]);
 
 /**
+ * The values NetSuite lists but refuses as unsupported 2.1 script types both on File
+ * Cabinet upload and at SDF script object creation (C-033, nscripttype-value-case.md).
+ */
+const REFUSED_IN_2_1 = new Set([
+  "bankstatementparserplugin",
+  "emailcaptureplugin",
+  "platformextensionplugin",
+]);
+
+/**
  * Whether NetSuite refuses a 2.1 file with this `@NScriptType` value on every path:
- * an empty value or one outside its list, or `EmailCapturePlugin`, which it lists
- * but refuses as an unsupported 2.1 type at upload and at SDF deploy (C-033). Not
+ * an empty value or one outside its list, or one it lists but refuses as an
+ * unsupported 2.1 type at upload and at SDF deploy (REFUSED_IN_2_1, C-033). Not
  * `SpaClientScript`: upload refuses it, but SDF and the SPA runtime ignore it
  * (C-022, docs/verification/results/spa-client-script-type.md).
  */
@@ -229,7 +239,5 @@ export function netSuiteRefusesScriptType(value: string | undefined): boolean {
   if (!value) return true;
   const lower = value.toLowerCase();
   if (lower === "spaclientscript") return false;
-  return (
-    lower === "emailcaptureplugin" || !NETSUITE_SCRIPT_TYPE_VALUES.has(lower)
-  );
+  return REFUSED_IN_2_1.has(lower) || !NETSUITE_SCRIPT_TYPE_VALUES.has(lower);
 }
