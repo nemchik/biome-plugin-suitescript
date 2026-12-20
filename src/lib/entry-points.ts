@@ -53,7 +53,7 @@ export function amdReturnedNames(def: ParsedDefine): string[] | undefined {
   // here as an object (a parameter: a library returned whole), so it gives up.
   const variable = returned.text;
   const mentions = new RegExp(
-    `(^|[^\\w$.])${variable.replace(/\$/g, "\\$")}(?![\\w$])`,
+    `(^|[^\\w$.])${variable.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![\\w$])`,
   );
   const names: string[] = [];
   let declared = false;
