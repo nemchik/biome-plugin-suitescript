@@ -4,6 +4,7 @@ export default {
   cases: [
     ["exports-untagged-script.js", 0],
     ["noApiCallInDefine-library-swc.js", 1],
+    ["noApiCallInDefine-library-swc-exports.js", 1],
     ["noApiCallInDefine-library-guarded.js", 0],
     ["minimal-second-define.js", 0],
     ["noApiCallInDefine-local-log.js", 0],
@@ -20,6 +21,10 @@ export default {
     ["noApiCallInDefine-library.js", 2],
     ["noApiCallInDefine-client-library.js", 1],
     ["noApiCallInDefine-library-2x.js", 1],
+    ["noApiCallInDefine-class-members.js", 0],
+    ["noApiCallInDefine-static-members.js", 2],
+    ["noApiCallInDefine-getter-before-call.js", 1],
+    ["noApiCallInDefine-destructuring-default.js", 0],
   ],
   description:
     "A script with `@NScriptType` (server or client), or a library, makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`, `record.Type` in a 2.1 script or any library), outside `try`, conditions, loops and early returns: NetSuite refuses the record of the script, or of any 2.1 script that lists the library as a dependency (verified). A library loaded only lazily, with `require` inside an entry point, runs these calls fine (ADR 0016): suppress the report with `// biome-ignore lint/plugin: loaded lazily`",
@@ -28,7 +33,10 @@ export default {
     safe(),
     help("SuiteScript 2.1 API Governance", "section_157072844224"),
   ],
-  tierZero: ["0016-minimal-reports-only-verified-unrunnable-files"],
+  tierZero: [
+    "0004-assume-suitescript-2-1-only",
+    "0016-minimal-reports-only-verified-unrunnable-files",
+  ],
   verifications: [
     "unrunnable-entry-scripts",
     "module-scope-record-calls",

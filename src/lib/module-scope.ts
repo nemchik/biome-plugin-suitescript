@@ -3,13 +3,29 @@ import { type ParsedDefine, pairs, parseDefine } from "./define.ts";
 import { declaredType, fileRoot } from "./script-side.ts";
 import { fileComments, findTag } from "./tags.ts";
 
+// Code that runs only when it is called: functions, methods, constructors (on `new`),
+// and getters and setters (when their property is used).
 const FUNCTIONS = [
   "JS_FUNCTION_EXPRESSION",
   "JS_ARROW_FUNCTION_EXPRESSION",
   "JS_FUNCTION_DECLARATION",
   "JS_METHOD_OBJECT_MEMBER",
   "JS_METHOD_CLASS_MEMBER",
+  "JS_CONSTRUCTOR_CLASS_MEMBER",
+  "JS_GETTER_OBJECT_MEMBER",
+  "JS_GETTER_CLASS_MEMBER",
+  "JS_SETTER_OBJECT_MEMBER",
+  "JS_SETTER_CLASS_MEMBER",
 ];
+
+/** True for code that does not run while the callback runs: a function, or a class field without `static`, which `new` sets. */
+function deferred(node: AnyJsAstNode): boolean {
+  if (FUNCTIONS.includes(node.kind)) return true;
+  return (
+    node.kind === "JS_PROPERTY_CLASS_MEMBER" &&
+    !node.modifiers.some((m) => m.kind === "JS_STATIC_MODIFIER")
+  );
+}
 
 /** A call that runs while the `define()` callback runs, on an `N/` module. */
 export interface ModuleScopeCall {
@@ -22,7 +38,7 @@ export interface ModuleScopeCall {
   method: string;
   /** True for `search.load()`, false for a method on what a module call returned (`search.create().run()`). */
   direct: boolean;
-  /** True when nothing around it or before it in the callback (`try`, a condition, a loop, an earlier `return` or `throw`) can keep it from running. */
+  /** True when nothing around it or before it in the callback (`try`, a condition, a loop, a default in destructuring, an earlier `return` or `throw`) can keep it from running. */
   always: boolean;
 }
 
@@ -39,6 +55,13 @@ const MAYBE = [
   "JS_SWITCH_STATEMENT",
   "JS_CONDITIONAL_EXPRESSION",
   "JS_LOGICAL_EXPRESSION",
+  // A default in destructuring runs only when the value is `undefined`.
+  "JS_OBJECT_BINDING_PATTERN_PROPERTY",
+  "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY",
+  "JS_ARRAY_BINDING_PATTERN_ELEMENT",
+  "JS_OBJECT_ASSIGNMENT_PATTERN_PROPERTY",
+  "JS_OBJECT_ASSIGNMENT_PATTERN_SHORTHAND_PROPERTY",
+  "JS_ARRAY_ASSIGNMENT_PATTERN_ELEMENT",
 ];
 
 /** True when `node` holds a `return` or `throw` outside the functions it declares. */
@@ -56,14 +79,15 @@ function mayExit(node: AnyJsAstNode): boolean {
 /**
  * Visits every node of a `define()` callback's body outside the functions it declares,
  * with `always` true when nothing can keep the node from running: it is not inside
- * `try`, a condition or a loop, and no earlier statement may `return` or `throw`.
+ * `try`, a condition, a loop or a default in destructuring, and no earlier statement may
+ * `return` or `throw`.
  */
 function walkDefineBody(
   def: ParsedDefine,
   visit: (node: AnyJsAstNode, always: boolean) => void,
 ): void {
   const walk = (n: AnyJsAstNode, always: boolean): void => {
-    if (FUNCTIONS.includes(n.kind)) return;
+    if (deferred(n)) return;
     visit(n, always);
     let inside = always && !MAYBE.includes(n.kind);
     for (const child of n.children()) {
@@ -278,15 +302,12 @@ const REFUSED_CALLS: Record<string, string[]> = {
  * calls, one from each of seven modules, refused at script record creation:
  * unrunnable-entry-scripts.md) or one of the ungoverned calls above. Only when nothing
  * keeps it from running: inside `try` it was caught and the record was created.
- * `checked` is isModuleScopeChecked for the `define()` call: a script with
- * `@NScriptType`, server or client, or a library (ADR 0016, "Libraries, as they are
- * normally loaded").
+ * It does not look at which `define()` call holds it: callers check that with
+ * isModuleScopeChecked (the first `define` of a script with `@NScriptType`, server or
+ * client, or of a library: ADR 0016, "Libraries, as they are normally loaded").
  */
-export function isRefusedInDefine(
-  call: ModuleScopeCall,
-  checked: boolean,
-): boolean {
-  if (!checked || !call.always) return false;
+export function isRefusedInDefine(call: ModuleScopeCall): boolean {
+  if (!call.always) return false;
   return (
     isGoverned(call) ||
     (call.direct && (REFUSED_CALLS[call.module] ?? []).includes(call.method))

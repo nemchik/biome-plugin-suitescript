@@ -31,9 +31,10 @@ import { isModuleScopeChecked } from "../lib/script-side.ts";
 export const noModuleScopeApiCalls = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    const checked = isModuleScopeChecked(node);
+    const checkedByMinimal = isModuleScopeChecked(node);
     for (const call of moduleScopeCalls(node)) {
-      if (!isGoverned(call) || isRefusedInDefine(call, checked)) continue;
+      if (!isGoverned(call)) continue;
+      if (checkedByMinimal && isRefusedInDefine(call)) continue;
       registerDiagnostic(
         call.node,
         "error",

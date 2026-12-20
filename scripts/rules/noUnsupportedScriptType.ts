@@ -26,6 +26,10 @@ export default {
     acdvs("script-type"),
     btonasse("script-type"),
   ],
+  tierZero: [
+    "0004-assume-suitescript-2-1-only",
+    "0016-minimal-reports-only-verified-unrunnable-files",
+  ],
   verifications: [
     "library-load-tags-and-modules",
     "unrunnable-entry-scripts",

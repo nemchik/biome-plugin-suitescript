@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { isDefineCall } from "../lib/define.ts";
 import { descendants } from "../lib/script-side.ts";
 
 // Oracle (entry point script validation): "The script must include one, and only
@@ -14,9 +15,7 @@ import { descendants } from "../lib/script-side.ts";
 export const noMultipleDefine = defineRule({
   query: ast("JS_MODULE", "JS_SCRIPT"),
   run(node) {
-    const defines = [...descendants(node)].filter(
-      (n) => n.kind === "JS_CALL_EXPRESSION" && n.callee?.text === "define",
-    );
+    const defines = [...descendants(node)].filter(isDefineCall);
     for (const extra of defines.slice(1)) {
       registerDiagnostic(
         extra,

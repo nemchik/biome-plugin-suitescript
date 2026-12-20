@@ -1,4 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { isDefineCall } from "./define.ts";
 import { callArguments } from "./options.ts";
 import { descendants } from "./script-side.ts";
 import { rootItems } from "./tags.ts";
@@ -16,9 +17,7 @@ export function requiresInsteadOfDefine(root: AnyJsAstNode): AnyJsAstNode[] {
   if (items.some((i) => i.kind === "JS_IMPORT" || i.kind === "JS_EXPORT")) {
     return [];
   }
-  const callsDefine = [...descendants(root)].some(
-    (n) => n.kind === "JS_CALL_EXPRESSION" && n.callee?.text === "define",
-  );
+  const callsDefine = [...descendants(root)].some(isDefineCall);
   if (callsDefine) return [];
   return items.flatMap((item) => {
     if (item.kind !== "JS_EXPRESSION_STATEMENT") return [];

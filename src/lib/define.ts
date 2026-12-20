@@ -6,6 +6,13 @@ const FUNCTION_KINDS = [
   "JS_ARROW_FUNCTION_EXPRESSION",
 ];
 
+/** True for a call to `define(...)`. */
+export function isDefineCall(
+  node: AnyJsAstNode | undefined,
+): node is JsCallExpression {
+  return node?.kind === "JS_CALL_EXPRESSION" && node.callee?.text === "define";
+}
+
 export interface Dependency {
   /** Module name without quotes, when the dependency is a string literal. */
   name: string | undefined;
@@ -61,7 +68,7 @@ function declaredArray(
  * optional leading module id is allowed).
  */
 export function parseDefine(call: JsCallExpression): ParsedDefine | undefined {
-  if (call.callee?.text !== "define") return undefined;
+  if (!isDefineCall(call)) return undefined;
 
   const args = call.arguments?.children()[0]?.children() ?? [];
   if (args.length < 2 || args.length > 3) return undefined;

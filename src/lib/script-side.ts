@@ -6,7 +6,7 @@ import type {
   JsAstToken,
 } from "@biomejs/runtime/plugin";
 import { esExportNames } from "./biome-modules.ts";
-import { parseDefine } from "./define.ts";
+import { isDefineCall, parseDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
 import { type ScriptSide, sideOf } from "./module-script-types.ts";
@@ -192,11 +192,9 @@ export function* descendants(node: AnyJsAstNode): Generator<AnyJsAstNode> {
  * also matches, and has the same problems, so the file is unrunnable either way.
  */
 export function isFirstDefine(call: AnyJsAstNode): boolean {
-  if (call.kind !== "JS_CALL_EXPRESSION" || call.callee?.text !== "define") {
-    return false;
-  }
+  if (!isDefineCall(call)) return false;
   for (const n of descendants(fileRoot(call))) {
-    if (n.kind === "JS_CALL_EXPRESSION" && n.callee?.text === "define") {
+    if (isDefineCall(n)) {
       return (
         n.text === call.text && n.ancestors().length === call.ancestors().length
       );

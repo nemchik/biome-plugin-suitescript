@@ -1,12 +1,11 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { isDefineCall } from "../lib/define.ts";
 import { declaredType, functionName, isFunction } from "../lib/script-side.ts";
 
 /** Whether `fn` is the callback passed to `define(...)`. */
-const isDefineCallback = (fn: AnyJsAstNode) => {
-  const call = fn.parent?.parent?.parent;
-  return call?.kind === "JS_CALL_EXPRESSION" && call.callee?.text === "define";
-};
+const isDefineCallback = (fn: AnyJsAstNode) =>
+  isDefineCall(fn.parent?.parent?.parent);
 
 /** Whether `fn` sits at module level: in no function, or only in the define() callback. */
 function atModuleLevel(fn: AnyJsAstNode): boolean {

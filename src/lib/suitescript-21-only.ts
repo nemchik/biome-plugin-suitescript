@@ -1,6 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { dependencies } from "./biome-modules.ts";
-import { scriptSide } from "./script-side.ts";
+import { fileRoot, scriptSide } from "./script-side.ts";
 import { fileComments, suiteScript20Tag } from "./tags.ts";
 
 // Tier 3 (Oracle help, "SuiteScript 2.1 Modules", chapter_4220488571, "Supported Script
@@ -33,7 +33,7 @@ export function suiteScript21OnlyDependencies(
       d.name && (SUITESCRIPT_21_ONLY.has(d.name) || d.name === SERVER_21_ONLY),
   );
   if (deps.length === 0) return [];
-  const root = [...node.ancestors()].at(-1) ?? node;
+  const root = fileRoot(node);
   const tag = suiteScript20Tag(fileComments(root));
   if (!tag) return [];
   const client = scriptSide(node) === "client";

@@ -39,8 +39,9 @@ import {
 // Split for `minimal` (#257, docs/rule-priority.md "Splitting a rule"): in a 2.1 file,
 // a value NetSuite refuses on every path (empty, unlisted, or `EmailCapturePlugin`) is
 // noUnsupportedScriptType's. This rule keeps the other invalid values: those in 2.0, 2.x
-// and untagged files, `SpaClientScript`, the three other values NetSuite refuses for
-// 2.1 at upload only, and values NetSuite lists that this package does not know.
+// and untagged files, `SpaClientScript`, the three other values File Cabinet upload
+// refuses for 2.1 (SDF creation was not tried for them, C-033), and values NetSuite
+// lists that this package does not know.
 //
 // SDF reads the first `@NScriptType` in a block, even one inside the description
 // (verified: nscripttype-value-case.md), so a second one in the same block is

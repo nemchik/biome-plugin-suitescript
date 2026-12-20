@@ -14,9 +14,14 @@ import { FILE_ROOTS, fileComments, refusedScriptTypeTag } from "../lib/tags.ts";
 // (docs/verification/results/library-load-tags-and-modules.md, unrunnable-entry-scripts.md);
 // `EmailCapturePlugin` is refused at upload and at SDF deploy (nscripttype-value-case.md,
 // C-033). Values match without regard to case (C-041). Only 2.1 files were tested, so a
-// 2.0, 2.x or untagged file stays with requireScriptType, as do `SpaClientScript`
-// (SDF accepts it, C-022), the other values NetSuite lists but refuses for 2.1 (refused at
-// upload only), and the values NetSuite lists that this package does not know.
+// 2.0, 2.x or untagged file stays with requireScriptType (Tier 0, ADR 0004 names it among
+// the `minimal` rules that read the tag only to stay within what was verified), as do
+// `SpaClientScript` (SDF accepts it, C-022) and the values NetSuite lists that this
+// package does not know. So do `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin` and
+// `ShippingPartnersPlugin`: File Cabinet upload refuses them in a 2.1 file
+// (nscripttype-value-case.md), but SDF uploads a file without checking its type tag
+// (C-022), and SDF script record creation was not tried for them (C-033, unverified),
+// so a failure every time is not shown for an SDF project.
 export const noUnsupportedScriptType = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
