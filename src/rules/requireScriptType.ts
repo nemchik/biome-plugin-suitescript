@@ -32,8 +32,9 @@ import {
 // (ADR 0016, amendment 2026-12-20). So `ConsolidatedRateAdjustorPlugin`,
 // `PromotionsPlugin`, `ShippingPartnersPlugin` (Oracle's JSDoc tags page),
 // `AdvancedRevRecPlugin`, `BankConnectivityPlugin`, `WebApplication` (NetSuite's tag
-// value list), `FiConnectivityPlugin` and `FiParserPlugin` (Oracle's plug-in pages, and
-// NetSuite created script records from them) are valid (C-033), as are `ocrplugin`
+// value list), `FiConnectivityPlugin` and `FiParserPlugin` (Oracle's plug-in pages and
+// NetSuite's tag value list; SDF created a 2.1 FI Connectivity plug-in,
+// docs/verification/results/n-plugins-modules.md) are valid (C-033), as are `ocrplugin`
 // and `plugintype` (NetSuite's tag value list only).
 // `CustomGLPlugin` is valid: SDF creates a 2.1 Custom GL plug-in, and it runs and adds
 // lines (C-033, verified: docs/verification/results/custom-gl-plugin-21.md). Not valid:

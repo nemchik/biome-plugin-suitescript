@@ -137,7 +137,7 @@ export const SCRIPT_TYPES: ScriptType[] = [
       `${HELP}section_157851408518.html`,
       TYPINGS("Plugins.FiConnectivity"),
       TAG_VALUE_LIST,
-      "script record FICONNECTIVITY (docs/verification/results/nscripttype-value-case.md)",
+      "SDF created a 2.1 FICONNECTIVITY script record (docs/verification/results/n-plugins-modules.md)",
     ],
   },
   {
@@ -152,7 +152,7 @@ export const SCRIPT_TYPES: ScriptType[] = [
       `${HELP}section_159078138928.html`,
       TYPINGS("Plugins.FiParser"),
       TAG_VALUE_LIST,
-      "script record FIPARSER (docs/verification/results/nscripttype-value-case.md)",
+      "Create Script Record recognised it as FIPARSER, no record saved (docs/verification/results/nscripttype-value-case.md)",
     ],
   },
   {
