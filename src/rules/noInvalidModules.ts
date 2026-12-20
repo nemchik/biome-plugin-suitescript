@@ -2,9 +2,14 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { dependencies } from "../lib/biome-modules.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
-import { isFirstDefine } from "../lib/script-side.ts";
+import { declaredType, isFirstDefine } from "../lib/script-side.ts";
 import { isTypeScriptSource } from "../lib/typescript-source.ts";
-import { TYPES, unknownModules } from "../lib/unknown-modules.ts";
+import {
+  allowedInType,
+  isTypeOnlyModule,
+  typeOnlyScope,
+  unknownModules,
+} from "../lib/unknown-modules.ts";
 
 /** The module name literals a `require('x')` or `require(['x', ...], cb)` call loads. */
 function requireNames(node: AnyJsAstNode): AnyJsAstNode[] {
@@ -30,21 +35,28 @@ function requireNames(node: AnyJsAstNode): AnyJsAstNode[] {
 // Babel 8 keeping a plain type-only import as a define() dependency. NetSuite fails
 // to load N/types: `require` throws `MODULE_DOES_NOT_EXIST`
 // (docs/verification/results/n-types-load.md).
+// `N/plugins/glPlugin`, `N/plugins/fiConnectivityPlugin` and `N/plugins/fiParserPlugin`
+// are type-only too outside a plug-in of the matching kind: `require` throws
+// MODULE_DOES_NOT_EXIST in a Suitelet, and a library listing one fails to load
+// (docs/verification/results/n-plugins-modules.md). A file that declares
+// `CustomGLPlugin`, `FiConnectivityPlugin` or `FiParserPlugin` may load them (unverified
+// there; see noUnknownModuleDependency).
 // Split for `minimal` (#257): a `define` dependency that is `N/types` or an unknown
 // `N/` module in the file's first `define` is noUnknownModuleDependency's. This rule keeps
 // imports, `require` and a second `define` (not tested).
 export const noInvalidModules = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
   run(node, context) {
-    const typesNodes: AnyJsAstNode[] = [];
+    const typesNodes: [AnyJsAstNode, string][] = [];
+    const scriptType = () => declaredType(node)?.name;
     // The first define() call's dependencies are noUnknownModuleDependency's.
     const deps = isFirstDefine(node) ? [] : dependencies(node);
-    for (const { nameNode, name, types } of unknownModules(deps)) {
+    for (const { nameNode, name, types } of unknownModules(deps, scriptType)) {
       if (types) {
         if (node.kind === "JS_IMPORT" && isTypeScriptSource(context.filePath)) {
           continue;
         }
-        typesNodes.push(nameNode);
+        typesNodes.push([nameNode, name]);
       } else {
         registerDiagnostic(
           nameNode,
@@ -54,13 +66,16 @@ export const noInvalidModules = defineRule({
       }
     }
     for (const nameNode of requireNames(node)) {
-      if (stringValue(nameNode) === TYPES) typesNodes.push(nameNode);
+      const name = stringValue(nameNode);
+      if (name && isTypeOnlyModule(name) && !allowedInType(name, scriptType)) {
+        typesNodes.push([nameNode, name]);
+      }
     }
-    for (const nameNode of typesNodes) {
+    for (const [nameNode, name] of typesNodes) {
       registerDiagnostic(
         nameNode,
         "error",
-        "N/types exists only in the type definitions, so NetSuite cannot load it. Reference its types with `import type` or a JSDoc import() instead.",
+        `${name} exists only in the type definitions, so NetSuite cannot load it${typeOnlyScope(name)}. Reference its types with \`import type\` or a JSDoc import() instead.`,
       );
     }
   },

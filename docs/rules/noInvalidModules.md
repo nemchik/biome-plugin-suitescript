@@ -7,7 +7,7 @@
 
 # `noInvalidModules`
 
-Unknown `N/...` modules in an `import`, and a runtime load of `N/types` with `import` or `require`, which exists only in the type definitions (verified: it throws MODULE_DOES_NOT_EXIST). A dependency of a file's first `define` is `noUnknownModuleDependency`'s (this rule keeps a later `define`'s).
+Unknown `N/...` modules in an `import`, and a runtime load of `N/types` or an `N/plugins/*` module with `import` or `require`, which exist only in the type definitions (verified: they throw MODULE_DOES_NOT_EXIST; a plug-in of the matching kind may load `N/plugins/*`, unverified). A dependency of a file's first `define` is `noUnknownModuleDependency`'s (this rule keeps a later `define`'s).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -28,5 +28,6 @@ Reported as error: Invalid NetSuite module 'N/bogus'. (`es.ts`, line 4).
 - Tier 4: [acdvs `no-invalid-modules`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/no-invalid-modules.ts)
 - Tier 4: [btonasse `no-invalid-modules`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/no-invalid-modules.js)
 - Verified: [n-types-load](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/n-types-load.md)
+- Verified: [n-plugins-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/n-plugins-modules.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noInvalidModules"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

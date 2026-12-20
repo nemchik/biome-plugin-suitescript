@@ -10,7 +10,8 @@ import { formatWithBiome } from "./biome.ts";
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const typesDir = join(root, "node_modules/@hitc/netsuite-types/N");
 
-// Plugin implementation types are not loadable modules (N/types is one).
+// Type-only outside a plug-in: NetSuite has no such module in a Suitelet or library
+// (docs/verification/results/n-plugins-modules.md). N/types is type-only too.
 const SKIP = [/^plugins\//];
 
 function walk(dir: string): string[] {

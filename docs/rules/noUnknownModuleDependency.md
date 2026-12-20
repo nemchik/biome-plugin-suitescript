@@ -7,7 +7,7 @@
 
 # `noUnknownModuleDependency`
 
-A file's first `define` has no `N/types` or `N/` module that does not exist as a dependency (NetSuite refuses the script record, client scripts included, and a library throws MODULE_DOES_NOT_EXIST as it loads, verified).
+A file's first `define` has no `N/types`, `N/plugins/*` or `N/` module that does not exist as a dependency (NetSuite refuses the script record, client scripts included, and a library throws MODULE_DOES_NOT_EXIST as it loads, verified). A `CustomGLPlugin`, `FiConnectivityPlugin` or `FiParserPlugin` file may list the `N/plugins/*` modules the type definitions declare (unverified there).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all
@@ -31,5 +31,6 @@ Reported as error: N/types exists only in the type definitions, so NetSuite cann
 - Verified: [library-load-tags-and-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/library-load-tags-and-modules.md)
 - Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 - Verified: [n-types-load](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/n-types-load.md)
+- Verified: [n-plugins-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/n-plugins-modules.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noUnknownModuleDependency"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
