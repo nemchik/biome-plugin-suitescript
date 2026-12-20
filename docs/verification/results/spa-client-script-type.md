@@ -100,7 +100,7 @@ The two sides of C-022 are each partly right, and the safe advice is the SPA sec
 
 The first load's "no define function found" was not reproduced: the same tagged file (plus one marker line) ran on the next load, so it was not the tag; its cause is unknown (perhaps the first load right after creation). The ES-module failure is expected: the SPA loader wants an AMD module, as Oracle's samples (compiled from TypeScript) produce.
 
-NetSuite's own list adds four values that no source here lists (`webapplication`, `bankconnectivityplugin`, `advancedrevrecplugin`, `platformextensionplugin`); they were not tested as tags and are not added to `requireScriptType`.
+NetSuite's own list adds four values that no source here lists (`webapplication`, `bankconnectivityplugin`, `advancedrevrecplugin`, `platformextensionplugin`); they were not tested as tags here and were not added to `requireScriptType` then (later: [nscripttype-value-case](nscripttype-value-case.md), second round and the decision of 2026-12-20).
 
 ## Decision
 

@@ -57,13 +57,15 @@ test("script types are matched case-insensitively", () => {
   assert.equal(typeByName("Nope"), undefined);
 });
 
-// Spec #192: Oracle's JSDoc tags page lists 20 values, of which NetSuite rejects four
-// for 2.1 (docs/verification/results/nscripttype-value-case.md, C-033); the SDF
-// templates add two; the others stay only where a full read of their Oracle page
-// shows the value (#210).
+// Spec #192: Oracle's JSDoc tags page lists 20 values, of which NetSuite does not
+// support one in 2.1, EmailCapturePlugin (docs/verification/results/nscripttype-value-case.md,
+// C-033); the SDF templates add two; the others stay where a full read of their Oracle
+// page shows the value (#210), or NetSuite's tag value list does (ADR 0016, amendment
+// 2026-12-20).
 const VALID_SCRIPT_TYPES = [
   // Oracle, "SuiteScript 2.1 JSDoc Tags"
   "BundleInstallationScript",
+  "ConsolidatedRateAdjustorPlugin",
   "CustomGLPlugin",
   "ClientScript",
   "CustomTool",
@@ -73,8 +75,10 @@ const VALID_SCRIPT_TYPES = [
   "PaymentGatewayPlugin",
   "PluginTypeImpl",
   "Portlet",
+  "PromotionsPlugin",
   "Restlet",
   "ScheduledScript",
+  "ShippingPartnersPlugin",
   "Suitelet",
   "TaxCalculationPlugin",
   "UserEventScript",
@@ -87,6 +91,11 @@ const VALID_SCRIPT_TYPES = [
   "BankConnectivityPlugin",
   "DatasetBuilderPlugin",
   "WorkbookBuilderPlugin",
+  "FiConnectivityPlugin",
+  "FiParserPlugin",
+  // NetSuite's tag value list
+  "AdvancedRevRecPlugin",
+  "WebApplication",
 ];
 
 test("the valid @NScriptType values are the union of the sources, each with its source", () => {
@@ -97,6 +106,8 @@ test("the valid @NScriptType values are the union of the sources, each with its 
   for (const type of SCRIPT_TYPES) assert.ok(type.sources.length, type.name);
   assert.equal(typeByName("SpaClientScript"), undefined);
   assert.equal(typeByName("EmailCapturePlugin"), undefined);
+  assert.equal(typeByName("BankStatementParserPlugin"), undefined);
+  assert.equal(typeByName("PlatformExtensionPlugin"), undefined);
 });
 
 test("a custom record action script returns isQualified and executeAction", () => {
@@ -113,4 +124,12 @@ test("a client script's 1.0 recalc points to sublistChanged", () => {
   );
   assert.deepEqual(declaredProblems("Restlet", ["get", "recalc"]), []);
   assert.deepEqual(inferredProblems(["recalc"]), []);
+});
+
+test("a library returning only generic FI plug-in names is not a script", () => {
+  assert.equal(inferScriptType(["getAccounts", "parseData"]), undefined);
+  assert.deepEqual(
+    inferScriptType(["parseData", "getExpenseCodes"])?.types.map((t) => t.name),
+    ["FiParserPlugin"],
+  );
 });

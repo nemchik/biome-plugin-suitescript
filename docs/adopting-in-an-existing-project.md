@@ -21,6 +21,8 @@ This config was run on a copy of a working SDF project: it reported nothing on t
 
 A finding from `minimal` on a file you already deploy usually means a dead file, or one whose script record was created before the mistake. Then move to `recommended` with the steps below.
 
+One finding can come from a script that still works. `noUnsupportedScriptType` reports a 2.1 file tagged `EmailCapturePlugin`, `BankStatementParserPlugin` or `PlatformExtensionPlugin`: NetSuite refuses these plug-in types for 2.1 at upload and at SDF deploy, and Oracle lists Email Capture as SuiteScript 1.0 only, so a plug-in of one of them that runs today runs on an older version on its way out. Adopting `minimal` means updating, replacing or retiring it. Plug-in types that need an account feature (`PromotionsPlugin`, `ShippingPartnersPlugin`, `ConsolidatedRateAdjustorPlugin`, `AdvancedRevRecPlugin` and the like) are not reported: any script type an Oracle source or a verification shows to exist is allowed ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md), amendment 2026-12-20).
+
 ## 1. Decide what Biome lints
 
 Lint your **script sources**: the files you deploy to the File Cabinet, or the TypeScript they are compiled from. Do not lint build scripts, tests or compiled output with this plugin: its rules assume NetSuite's runtime, so a build script that uses `document` is reported for no reason.

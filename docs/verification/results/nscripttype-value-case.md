@@ -198,3 +198,11 @@ The two SDF-uploaded files (deploy uploads files before creating objects), and t
 - `BankStatementParserPlugin` and `PlatformExtensionPlugin` join `EmailCapturePlugin` in `netSuiteRefusesScriptType`, so `noUnsupportedScriptType` (`minimal`) reports them in a 2.1 file (#257, by the rule the maintainer delegated on 2026-12-20).
 - `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin`, `ShippingPartnersPlugin` and `AdvancedRevRecPlugin` (SDF needs a feature that is off) and `BankConnectivityPlugin` and `WebApplication` (no SDF script object) are left to the maintainer; until then they stay with `requireScriptType`.
 - `requireScriptType` accepts `BankConnectivityPlugin`, which upload refuses for 2.1: a follow-up.
+
+### Decision, 2026-12-20 (maintainer, #265)
+
+This replaces the third bullet of the first round's decision (maintainer decision 3 of #192) and the last two bullets of the second round's.
+
+- A script type confirmed to exist is allowed, by every rule ([ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md), amendment 2026-12-20). An upload refusal in this sandbox is not evidence against a type whose SDF object needs a feature that is off here, or that has no SDF script object: no account has every feature on.
+- `requireScriptType` accepts `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin` and `ShippingPartnersPlugin` (Oracle's "SuiteScript 2.1 JSDoc Tags" page), `AdvancedRevRecPlugin` and `WebApplication` (NetSuite's tag value list), and `FiConnectivityPlugin` and `FiParserPlugin` (Oracle's plug-in pages; NetSuite created FICONNECTIVITY and FIPARSER script records from them above). It already accepted `BankConnectivityPlugin` (Oracle's Bank Connectivity plug-in page), and keeps it.
+- `EmailCapturePlugin`, `BankStatementParserPlugin` and `PlatformExtensionPlugin` stay unrunnable: NetSuite refuses them for 2.1 at upload and at SDF creation with no feature involved, and Oracle lists Email Capture as 1.0 only. `noUnsupportedScriptType` (`minimal`) keeps reporting them in a 2.1 file, though such a plug-in may still work in an older version; a legacy project updates, replaces or retires it.

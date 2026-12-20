@@ -20,13 +20,16 @@ import { FILE_ROOTS, fileComments, refusedScriptTypeTag } from "../lib/tags.ts";
 // 2.1 files were tested, so a 2.0, 2.x or untagged file stays with requireScriptType
 // (Tier 0, ADR 0004 names it among the `minimal` rules that read the tag only to stay
 // within what was verified), as do `SpaClientScript` (SDF accepts it, C-022) and the
-// values NetSuite lists that this package does not know. So do the listed values File
-// Cabinet upload refuses in a 2.1 file but SDF creation could not be tried for
-// (nscripttype-value-case.md, C-033): SDF uploads a file without checking its type tag
-// (C-022), so a failure every time is not shown for an SDF project.
-// `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin`, `ShippingPartnersPlugin` and
-// `AdvancedRevRecPlugin` need an account feature that is off in the sandbox for SDF to
-// create them; `BankConnectivityPlugin` and `WebApplication` have no SDF script object.
+// values NetSuite lists that this package does not know. The other values in the list
+// that upload refused for 2.1 in the sandbox are not reported: each is confirmed to
+// exist (Oracle's JSDoc tags page, NetSuite's tag value list or a script record created
+// from it), and a refusal where the type's account feature is off, or for a type SDF
+// has no script object for, is not evidence against it, so they are allowed (ADR 0016,
+// amendment 2026-12-20; C-033): `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin`,
+// `ShippingPartnersPlugin`, `AdvancedRevRecPlugin`, `BankConnectivityPlugin` and
+// `WebApplication`. The three this rule reports are not supported in 2.1 with no feature
+// involved; a legacy plug-in of such a type that still works in an older version is
+// reported all the same, and has to be updated, replaced or retired.
 export const noUnsupportedScriptType = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {

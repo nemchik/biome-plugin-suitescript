@@ -13,6 +13,13 @@ export default {
     ["requireScriptType-unsupported.js", 0],
     ["noUnsupportedScriptType-bank-parser.js", 0],
     ["noUnsupportedScriptType-platform-extension.js", 0],
+    ["noUnsupportedScriptType-fi.js", 0],
+    ["requireScriptType-fi-parser.js", 0],
+    ["requireScriptType-promotions.js", 0],
+    ["requireScriptType-shipping-partners.js", 0],
+    ["requireScriptType-consolidated-rate.js", 0],
+    ["requireScriptType-advanced-rev-rec.js", 0],
+    ["requireScriptType-web-application.js", 0],
     ["requireScriptType-second-tag.js", 1],
     ["tags-plain-block.js", 1],
     ["requireScriptType-same-tag.js", 1],
@@ -29,7 +36,7 @@ export default {
     ["lib.ts", 0],
   ],
   description:
-    "`@NScriptType` has a valid value (any case), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (NetSuite refuses the script record without one, verified). A value NetSuite refuses in a 2.1 file is `noUnsupportedScriptType`'s",
+    "`@NScriptType` has a valid value (any case; a script type confirmed to exist is valid, even one that needs an account feature), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (NetSuite refuses the script record without one, verified). A value NetSuite refuses in a 2.1 file is `noUnsupportedScriptType`'s",
   preset: "recommended",
   sources: [
     upgrade(),

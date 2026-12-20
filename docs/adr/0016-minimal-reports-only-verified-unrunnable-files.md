@@ -19,3 +19,9 @@ On a working codebase `minimal` reports close to nothing, so adopting it costs n
 - A rule moves into `minimal` only with a results page; the rule's data names it in `verifications`.
 - A library loaded only lazily can be reported by `minimal` although it runs; the rule's description says how to suppress it.
 - Adding a rule to `minimal` can fail a consumer's CI on a dead or broken file they still keep; the CHANGELOG says so ([ADR 0012](0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md)).
+
+## Amendment (2026-12-20, #265)
+
+Maintainer decision: a script type that is confirmed to exist is allowed, by `minimal` and by every rule. Confirmation is an Oracle skill or page that cites the `@NScriptType` value, or a verification that shows it, such as the value in NetSuite's tag value list or a script record NetSuite created from it. A refusal in an account where the type's feature is off, or for a type SDF has no script object for, is not evidence against the type: no account will ever be tested with every feature on, so a source that says the type exists is trusted. A consuming project may use any such type, and no rule reports it for a feature the tested account lacked.
+
+A type Oracle deprecates, or does not support in 2.1, so that NetSuite refuses it with no feature involved, is unrunnable and is reported, even where it still works in an older version: `EmailCapturePlugin` (1.0 only in Oracle's "Available Core Plug-ins" table), `BankStatementParserPlugin` and `PlatformExtensionPlugin`, refused for 2.1 at upload and at SDF creation ([nscripttype-value-case](../verification/results/nscripttype-value-case.md)). The trade-off is accepted: a legacy project that adopts `minimal` and has a plug-in of such a type updates, replaces or retires it. The adoption guide and the rule's page say so.

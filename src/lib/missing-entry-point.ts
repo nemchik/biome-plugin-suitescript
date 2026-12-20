@@ -20,7 +20,8 @@ import type { ScriptType } from "./script-types.ts";
  * `handle`, the name listed, so its real names are unknown), CustomRecordActionScript
  * (the feature is off in the sandbox, so no record was made), SpaServerScript (its
  * upload went to the SPA page, not a script record), and the plug-in types
- * (CustomGLPlugin, DatasetBuilderPlugin, WorkbookBuilderPlugin, BankConnectivityPlugin):
+ * (CustomGLPlugin, DatasetBuilderPlugin, WorkbookBuilderPlugin, BankConnectivityPlugin,
+ * FiConnectivityPlugin, FiParserPlugin, and those with no listed entry points):
  * plug-ins given a placeholder entry point got past Create Script Record, the step
  * where the EventSubscriber was refused, so NetSuite may not check a plug-in's entry
  * point names there (nscripttype-value-case.md).

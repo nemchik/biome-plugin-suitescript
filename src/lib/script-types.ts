@@ -1,12 +1,21 @@
 // SuiteScript script types (the valid `@NScriptType` values) and the entry points
-// each one supports. A value is valid when one of its sources shows it; each
-// entry records where it comes from (spec #192, #210). Four values on Oracle's JSDoc
-// Tags page are left out: NetSuite rejects `EmailCapturePlugin`,
-// `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin` and `ShippingPartnersPlugin`
-// as unsupported 2.1 script types at File Cabinet upload, and `EmailCapturePlugin` at
-// SDF deploy too (verified, 2026.2: docs/verification/results/nscripttype-value-case.md,
-// C-033). `CustomGLPlugin` stays: a 2.1 Custom GL Lines plug-in runs
-// (docs/verification/results/custom-gl-plugin-21.md).
+// each one supports. A value is valid when it is confirmed to exist: an Oracle skill
+// or Oracle page cites it, or a verification shows NetSuite knows it (its tag value
+// list, or a script record created from it). Each entry records where it comes from
+// (spec #192, #210). A refusal in an account where the type's feature is off, or for
+// a type SDF has no script object for, is not evidence against a value: no account
+// has every feature on (ADR 0016, amendment 2026-12-20). So
+// `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin`, `ShippingPartnersPlugin`,
+// `AdvancedRevRecPlugin`, `BankConnectivityPlugin` and `WebApplication` are valid,
+// though File Cabinet upload refused each in a 2.1 file in the sandbox
+// (docs/verification/results/nscripttype-value-case.md, C-033). Three
+// values are left out because NetSuite does not support them in 2.1 with no feature
+// involved: `EmailCapturePlugin` (1.0 only in Oracle's "Available Core Plug-ins"
+// table), `BankStatementParserPlugin` and `PlatformExtensionPlugin`, refused at upload
+// and at SDF script object creation (REFUSED_IN_2_1 below). `CustomGLPlugin` stays: a
+// 2.1 Custom GL Lines plug-in runs (docs/verification/results/custom-gl-plugin-21.md).
+// A value with no known entry point names has `entryPoints: []`, so no rule checks
+// what it returns.
 export interface ScriptType {
   name: string;
   entryPoints: string[];
@@ -15,7 +24,7 @@ export interface ScriptType {
 }
 
 const HELP = "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/";
-/** Oracle, "SuiteScript 2.1 JSDoc Tags": 20 `@NScriptType` values, 16 of them accepted. */
+/** Oracle, "SuiteScript 2.1 JSDoc Tags": 20 `@NScriptType` values, 19 of them accepted. */
 const JSDOC_TAGS = `${HELP}bridgehead_4387808822.html`;
 /** Oracle's SDF templates, in `@oracle/suitecloud-sdk-core` (build/resources/templates/suitescript/). */
 const SDF_TEMPLATE = (file: string) =>
@@ -23,10 +32,24 @@ const SDF_TEMPLATE = (file: string) =>
 /** `@hitc/netsuite-types`, the entry point context types in `N/types.d.ts`. */
 const TYPINGS = (namespace: string) =>
   `@hitc/netsuite-types N/types.d.ts EntryPoints.${namespace}`;
+/**
+ * NetSuite's own `@NScriptType` value list, the second list in its
+ * FAILED_TO_VALIDATE_SCRIPT_FILE message (verified, 2026.2).
+ */
+const TAG_VALUE_LIST =
+  "NetSuite tag value list (docs/verification/results/library-load-tags-and-modules.md)";
 /** Oracle's SAFE guide skill, script types table. */
 const SAFE = ".agents/skills/netsuite-sdf-safe-guide/SKILL.md (script types)";
 
 export const SCRIPT_TYPES: ScriptType[] = [
+  {
+    entryPoints: [],
+    name: "AdvancedRevRecPlugin",
+    sources: [
+      TAG_VALUE_LIST,
+      "SuiteCloud CLI SDF object type advancedrevrecplugin (docs/verification/results/nscripttype-value-case.md)",
+    ],
+  },
   {
     entryPoints: [
       "getRequiredConfigurationFields",
@@ -65,6 +88,11 @@ export const SCRIPT_TYPES: ScriptType[] = [
     sources: [JSDOC_TAGS],
   },
   {
+    entryPoints: [],
+    name: "ConsolidatedRateAdjustorPlugin",
+    sources: [JSDOC_TAGS, TAG_VALUE_LIST],
+  },
+  {
     entryPoints: ["customizeGlImpact"],
     name: "CustomGLPlugin",
     sources: [JSDOC_TAGS],
@@ -93,6 +121,35 @@ export const SCRIPT_TYPES: ScriptType[] = [
     sources: [JSDOC_TAGS],
   },
   {
+    entryPoints: [
+      "getConfigurationIFrameUrl",
+      "getAccounts",
+      "getTransactionData",
+    ],
+    name: "FiConnectivityPlugin",
+    sources: [
+      `${HELP}section_157851408518.html`,
+      TYPINGS("Plugins.FiConnectivity"),
+      TAG_VALUE_LIST,
+      "script record FICONNECTIVITY (docs/verification/results/nscripttype-value-case.md)",
+    ],
+  },
+  {
+    entryPoints: [
+      "getConfigurationPageUrl",
+      "parseData",
+      "getStandardTransactionCodes",
+      "getExpenseCodes",
+    ],
+    name: "FiParserPlugin",
+    sources: [
+      `${HELP}section_159078138928.html`,
+      TYPINGS("Plugins.FiParser"),
+      TAG_VALUE_LIST,
+      "script record FIPARSER (docs/verification/results/nscripttype-value-case.md)",
+    ],
+  },
+  {
     entryPoints: ["getInputData", "map", "reduce", "summarize"],
     name: "MapReduceScript",
     sources: [JSDOC_TAGS],
@@ -116,6 +173,11 @@ export const SCRIPT_TYPES: ScriptType[] = [
     entryPoints: ["render"],
     name: "Portlet",
     sources: [JSDOC_TAGS],
+  },
+  {
+    entryPoints: [],
+    name: "PromotionsPlugin",
+    sources: [JSDOC_TAGS, TAG_VALUE_LIST],
   },
   {
     entryPoints: ["delete", "get", "post", "put"],
@@ -142,6 +204,11 @@ export const SCRIPT_TYPES: ScriptType[] = [
     sources: [`${HELP}article_161796599785.html`],
   },
   {
+    entryPoints: [],
+    name: "ShippingPartnersPlugin",
+    sources: [JSDOC_TAGS, TAG_VALUE_LIST],
+  },
+  {
     entryPoints: ["onRequest"],
     name: "Suitelet",
     sources: [JSDOC_TAGS],
@@ -155,6 +222,11 @@ export const SCRIPT_TYPES: ScriptType[] = [
     entryPoints: ["afterSubmit", "beforeLoad", "beforeSubmit"],
     name: "UserEventScript",
     sources: [JSDOC_TAGS],
+  },
+  {
+    entryPoints: [],
+    name: "WebApplication",
+    sources: [TAG_VALUE_LIST],
   },
   {
     entryPoints: ["createWorkbook"],
@@ -174,10 +246,11 @@ export const SCRIPT_TYPES: ScriptType[] = [
  * @NScriptType [...]", verified, 2026.2:
  * docs/verification/results/library-load-tags-and-modules.md). A value outside it
  * is refused on File Cabinet upload, by `N/file` save and at script record creation
- * (unrunnable-entry-scripts.md). A value in it is not
+ * (unrunnable-entry-scripts.md). A value in it confirms the type exists, but is not
  * always accepted in a 2.1 file: the message's first list, of supported 2.1 types,
  * leaves out the types of some of these values, and upload refused nine of them in a
- * 2.1 file (nscripttype-value-case.md, both rounds; C-033).
+ * 2.1 file in the sandbox (nscripttype-value-case.md, both rounds; C-033). Only the
+ * three in REFUSED_IN_2_1 are refused on every path with no account feature involved.
  */
 export const NETSUITE_SCRIPT_TYPE_VALUES = new Set([
   "advancedrevrecplugin",
@@ -220,7 +293,11 @@ export const NETSUITE_SCRIPT_TYPE_VALUES = new Set([
 
 /**
  * The values NetSuite lists but refuses as unsupported 2.1 script types both on File
- * Cabinet upload and at SDF script object creation (C-033, nscripttype-value-case.md).
+ * Cabinet upload and at SDF script object creation, with no account feature involved
+ * (C-033, nscripttype-value-case.md): NetSuite does not support them in 2.1, and
+ * Oracle's "Available Core Plug-ins" table lists Email Capture as 1.0 only. They are
+ * reported although such a plug-in may still work in an older version (ADR 0016,
+ * amendment 2026-12-20).
  */
 const REFUSED_IN_2_1 = new Set([
   "bankstatementparserplugin",

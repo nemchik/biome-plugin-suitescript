@@ -12,6 +12,12 @@ export default {
     ["noUnsupportedScriptType-20.js", 0],
     ["requireScriptType-second-tag.js", 1],
     ["noUnsupportedScriptType-fi.js", 0],
+    ["requireScriptType-fi-parser.js", 0],
+    ["requireScriptType-promotions.js", 0],
+    ["requireScriptType-shipping-partners.js", 0],
+    ["requireScriptType-consolidated-rate.js", 0],
+    ["requireScriptType-advanced-rev-rec.js", 0],
+    ["requireScriptType-web-application.js", 0],
     ["requireScriptType-spa-client.js", 0],
     ["requireScriptType-case.js", 0],
     ["requireScriptType.js", 0],
@@ -20,7 +26,7 @@ export default {
     ["lib.ts", 0],
   ],
   description:
-    "In a 2.1 file, `@NScriptType` has a value NetSuite accepts (an empty or unknown value is refused on upload, on save and at script record creation, and three values NetSuite lists for plug-ins it does not support in 2.1 are refused on upload and at SDF deploy, verified)",
+    "In a 2.1 file, `@NScriptType` has a value NetSuite accepts (an empty or unknown value is refused on upload, on save and at script record creation, and three values NetSuite lists for plug-ins it does not support in 2.1, `EmailCapturePlugin`, `BankStatementParserPlugin` and `PlatformExtensionPlugin`, are refused on upload and at SDF deploy, verified). A legacy plug-in of one of those three types that still works must be updated, replaced or retired. A plug-in type that needs an account feature is not reported",
   preset: "minimal",
   sources: [
     help("JSDoc tags", "bridgehead_4387808822"),
