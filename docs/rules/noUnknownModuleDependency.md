@@ -7,7 +7,7 @@
 
 # `noUnknownModuleDependency`
 
-A file's first `define` has no `N/types`, `N/plugins/*` or `N/` module that does not exist as a dependency (NetSuite refuses the script record, client scripts included, and a library throws MODULE_DOES_NOT_EXIST as it loads, verified). A `CustomGLPlugin`, `FiConnectivityPlugin` or `FiParserPlugin` file may list the `N/plugins/*` modules the type definitions declare (unverified there).
+A file's first `define` has no `N/types`, `N/plugins/*` or `N/` module that does not exist as a dependency (NetSuite refuses the script record, client scripts included, and a library throws MODULE_DOES_NOT_EXIST as it loads, verified). The `N/plugins/*` modules the type definitions declare are reported in plug-ins too: a running Custom GL Lines plug-in that lists `N/plugins/glPlugin` fails to load (verified; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all

@@ -1,10 +1,11 @@
-# The `N/plugins/*` modules do not exist outside a plug-in, so listing one in `define` makes a Suitelet or a library unrunnable
+# The `N/plugins/*` modules do not exist, so listing one in `define` makes a Suitelet, a library or a running Custom GL Lines plug-in unrunnable
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
 - **Date:** 2026-12-20
-- **Method:** hand check by an agent with the maintainer's authorization (ADR 0015), not a runner probe: files uploaded to the File Cabinet (`SuiteScripts`) through the UI's file form; Customization > Scripting > Scripts > New ("Create Script Record") tried on each entry file; for the control, the script record saved in the UI, a deployment (status Testing) created with `N/record` from a page console, and the Suitelet opened with a same-origin `fetch` in the logged-in browser session; everything deleted afterwards (see Cleanup). Second round the same day: SuiteCloud `project:validate` and `project:deploy` of a disposable SDF project, one plug-in object per deploy, read back with SuiteQL and deleted (see "Second round")
-- **Script type:** Suitelet (2.1); Custom GL Lines, Financial Institution Connectivity and Financial Institution Parser plug-ins tried at script record creation only (UI), then created with SDF (second round); no plug-in was run
+- **Account features:** Custom GL Lines (`CUSTOMGLLINES`), Server SuiteScript (`SERVERSIDESCRIPTING`) and Client SuiteScript enabled throughout
+- **Method:** hand check by an agent with the maintainer's authorization (ADR 0015), not a runner probe: files uploaded to the File Cabinet (`SuiteScripts`) through the UI's file form; Customization > Scripting > Scripts > New ("Create Script Record") tried on each entry file; for the control, the script record saved in the UI, a deployment (status Testing) created with `N/record` from a page console, and the Suitelet opened with a same-origin `fetch` in the logged-in browser session; everything deleted afterwards (see Cleanup). Second round the same day: SuiteCloud `project:validate` and `project:deploy` of a disposable SDF project, one plug-in object per deploy, read back with SuiteQL and deleted (see "Second round"). Third round the same day: one 2.1 Custom GL Lines plug-in run on journal saves, control first (see "Third round")
+- **Script type:** Suitelet (2.1); Custom GL Lines, Financial Institution Connectivity and Financial Institution Parser plug-ins tried at script record creation only (UI), then created with SDF (second round); a Custom GL Lines plug-in run (third round); no FI plug-in was run
 - **Contradictions settled:** none
 - **Issue:** [#265](https://github.com/nemchik/biome-plugin-suitescript/pull/265)
 
@@ -222,13 +223,13 @@ The response was reformatted (one entry a line); the values are verbatim. A firs
 
 ## Explanation
 
-None of the three `N/plugins/*` modules exists in a 2.1 server script. Listed as a Suitelet's `define` dependency, each makes NetSuite refuse the script record with `MODULE_DOES_NOT_EXIST`, exactly as `N/types` and the made-up `N/plugins/bogus` do; loaded with `require` inside a running Suitelet, each throws `MODULE_DOES_NOT_EXIST` (the callback form throws at once and never calls its error callback); a library that lists one as a `define` dependency throws the same error every time it loads, while a library with `N/runtime` loads. So the type definitions' `N/plugins/*` files are type-only, like `N/types`, at least outside a plug-in.
+None of the three `N/plugins/*` modules exists in a 2.1 server script. Listed as a Suitelet's `define` dependency, each makes NetSuite refuse the script record with `MODULE_DOES_NOT_EXIST`, exactly as `N/types` and the made-up `N/plugins/bogus` do; loaded with `require` inside a running Suitelet, each throws `MODULE_DOES_NOT_EXIST` (the callback form throws at once and never calls its error callback); a library that lists one as a `define` dependency throws the same error every time it loads, while a library with `N/runtime` loads. So the type definitions' `N/plugins/*` files are type-only, like `N/types`, at least outside a plug-in (the third round shows a running Custom GL Lines plug-in does not get `N/plugins/glPlugin` either).
 
 Not tested: whether a plug-in of the matching type gets these modules. Scripts > New refuses every 2.1 Custom GL Lines, Financial Institution Connectivity and Financial Institution Parser file with `Invalid script type: ...` before it evaluates the file (the Custom GL control without any `N/plugins` dependency was refused the same way), and Customization > Plug-ins > Plug-in Implementations > New offers 1.0 plug-in types only. A 2.1 Custom GL Lines plug-in is created with SDF ([custom-gl-plugin-21](custom-gl-plugin-21.md)); the second round below does that, and shows SDF creation does not settle it either.
 
 ## Decision
 
-`noUnknownModuleDependency` keeps reporting `N/plugins/*` as a `define` dependency: in a Suitelet (and so, by ADR 0016, in any server entry script), and in a library, which is unrunnable as its section of ADR 0016 defines it. Its message for these three should match the one for `N/types` (they exist only in the type definitions; reference their types with a JSDoc `import()`), and `scripts/sync-modules.ts` cites this page for its `SKIP`. A file that declares one of the three plug-in types (`CustomGLPlugin`, `FiConnectivityPlugin`, `FiParserPlugin`) stays unverified after the second round, so `noUnknownModuleDependency` does not report these three modules there until a plug-in of that type is run with one (second round, Decision).
+`noUnknownModuleDependency` keeps reporting `N/plugins/*` as a `define` dependency: in a Suitelet (and so, by ADR 0016, in any server entry script), and in a library, which is unrunnable as its section of ADR 0016 defines it. Its message for these three should match the one for `N/types` (they exist only in the type definitions; reference their types with a JSDoc `import()`), and `scripts/sync-modules.ts` cites this page for its `SKIP`. A file that declares one of the three plug-in types (`CustomGLPlugin`, `FiConnectivityPlugin`, `FiParserPlugin`) stays unverified after the second round, so `noUnknownModuleDependency` does not report these three modules there until a plug-in of that type is run with one (second round, Decision). Superseded by the third round.
 
 ## Second round: plug-ins created with SDF (2026-12-20)
 
@@ -294,10 +295,91 @@ A 2.1 FI Parser plug-in cannot be created with SDF at 2026.2: its only object ty
 
 ### Decision
 
-- `noUnknownModuleDependency` (`minimal`) reports `N/plugins/glPlugin`, `N/plugins/fiConnectivityPlugin` and `N/plugins/fiParserPlugin` in `define` everywhere except a file whose `@NScriptType` is `CustomGLPlugin`, `FiConnectivityPlugin` or `FiParserPlugin`: a failure is verified for a Suitelet (so every server entry script, ADR 0016) and a library, and not for those plug-in types, where the type definitions are the only source and say the modules exist. A library that lists one stays reported.
+- Superseded by the third round. `noUnknownModuleDependency` (`minimal`) reports `N/plugins/glPlugin`, `N/plugins/fiConnectivityPlugin` and `N/plugins/fiParserPlugin` in `define` everywhere except a file whose `@NScriptType` is `CustomGLPlugin`, `FiConnectivityPlugin` or `FiParserPlugin`: a failure is verified for a Suitelet (so every server entry script, ADR 0016) and a library, and not for those plug-in types, where the type definitions are the only source and say the modules exist. A library that lists one stays reported.
 - Open: whether a running 2.1 plug-in of one of those types gets its module. Settling it needs a Custom GL run (configure, enable, save and delete a journal) authorized for that purpose; FI Parser cannot be tested in 2.1 at all at 2026.2.
 - Lesson for `automation.md`: SDF creation does not evaluate a plug-in's `define` dependencies (a `customglplugin` or `ficonnectivityplugin` listing `N/bogus` is created), so a hand check of what a plug-in can load needs a run; a `bankstatementparserplugin` object needs `@NScriptType bankstatementparserplugin`, which 2.1 rejects.
 
+## Third round: a running Custom GL Lines plug-in (2026-12-20)
+
+### Test
+
+The maintainer authorized one Custom GL Lines run for this question (ADR 0015). A disposable SDF project (the existing `suitescript-verify` auth id) deployed one 2.1 `customglplugin` object, `<status>TESTING</status>` (it runs only for its owner) and `<loglevel>DEBUG</loglevel>`. Its Configure page was set to Transaction Type Journal only, one subsidiary and the primary accounting book (Asynchronous and Run in Closed Periods unchecked), and it was enabled on Manage Plug-In Implementations. Journals were created as the owner through the REST record service: one subsidiary, two expense lines of 1.00, a marker memo. Both versions of the file log only for that memo.
+
+The control, deployed first:
+
+```js
+/**
+ * Hand check (biome-plugin-suitescript #265): control, a 2.1 Custom GL Lines
+ * plug-in that lists only N/log. Logs only for a journal whose memo is
+ * "bpsgl marker".
+ *
+ * @NApiVersion 2.1
+ * @NScriptType CustomGLPlugin
+ */
+define(["N/log"], (log) => ({
+    customizeGlImpact: (context) => {
+        const memo = context.transactionRecord.getValue({ fieldId: "memo" });
+        if (!String(memo).startsWith("bpsgl marker")) return;
+        log.audit("bpsgl control ran", JSON.stringify({ memo }));
+    },
+}));
+```
+
+Then the same implementation redeployed (SDF updated the object and kept the configuration and the enablement) with this file:
+
+```js
+/**
+ * Hand check (biome-plugin-suitescript #265): a 2.1 Custom GL Lines plug-in
+ * that lists N/plugins/glPlugin as a define dependency. Logs only for a
+ * journal whose memo is "bpsgl marker".
+ *
+ * @NApiVersion 2.1
+ * @NScriptType CustomGLPlugin
+ */
+define(["N/log", "N/plugins/glPlugin"], (log, plugin) => ({
+    customizeGlImpact: (context) => {
+        const memo = context.transactionRecord.getValue({ fieldId: "memo" });
+        if (!String(memo).startsWith("bpsgl marker")) return;
+        log.audit(
+            "bpsgl test ran",
+            JSON.stringify({
+                memo,
+                typeof: typeof plugin,
+                keys:
+                    plugin && typeof plugin === "object"
+                        ? Object.keys(plugin)
+                        : null,
+            }),
+        );
+    },
+}));
+```
+
+### Results
+
+| Plug-in file                         | Journal memo           | Save                   | Execution log                                                                                                                                                                      |
+| ------------------------------------ | ---------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| control (`N/log`)                    | `bpsgl marker control` | saved                  | AUDIT `bpsgl control ran`, `{"memo":"bpsgl marker control"}`                                                                                                                       |
+| test (`N/log`, `N/plugins/glPlugin`) | `bpsgl marker test`    | refused, nothing saved | SYSTEM `MODULE_DOES_NOT_EXIST`, `{"type":"error.SuiteScriptModuleLoaderError","name":"MODULE_DOES_NOT_EXIST","message":"Module does not exist: N/plugins/glPlugin.js","stack":[]}` |
+
+The refused save's response (HTTP 400, `o:errorCode` `USER_ERROR`):
+
+```text
+Error while accessing a resource. {"type":"error.SuiteScriptModuleLoaderError","name":"MODULE_DOES_NOT_EXIST","message":"Module does not exist: N/plugins/glPlugin.js","stack":[]}.
+```
+
+A SuiteQL count of transactions with the test memo was 0.
+
+### Explanation
+
+A running 2.1 Custom GL Lines plug-in does not get `N/plugins/glPlugin`: listing it in `define` fails exactly like `N/plugins/bogus` and `N/types` elsewhere, and the plug-in's load failure refuses the transaction save it applies to. The control shows the implementation, its configuration and the journal path all worked, so the module is the only cause. Feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled. Because the failure comes from loading the file, not from the memo check, every journal the owner saved in the configured subsidiary would have been refused while the test version was enabled (about two minutes).
+
+Not run: FI Connectivity and FI Parser plug-ins (FI Connectivity needs a format profile and a bank connection; a 2.1 FI Parser cannot be created at 2026.2, second round).
+
+### Decision
+
+`noUnknownModuleDependency` (`minimal`) and `noInvalidModules` report `N/plugins/glPlugin`, `N/plugins/fiConnectivityPlugin` and `N/plugins/fiParserPlugin` in every file, plug-ins included: the failure is verified for a Suitelet, a library and a running Custom GL Lines plug-in, and by ADR 0016 a failure verified for one server type counts for all server types, the two FI plug-in types included. The plug-in exemption from the second round is dropped.
+
 ## Cleanup
 
-Created in the sandbox by the agent and deleted the same day: 14 files in `SuiteScripts` (`bpsplg_*.js`; deleted with the file edit form's Delete), one Suitelet script record `customscript_bpsplg_sl_ctrl` (deleted with the script edit form's Delete) and its deployment `customdeploy_bpsplg_sl_ctrl` (deleted with `N/record` `record.delete`). The refused files never got a script record. A SuiteQL count afterwards found 0 script records, 0 deployments and 0 files with those names. No account setting, preference or feature was touched. Second round: 8 plug-in script records (`customscript_bpsplg2_*`) with the deployment SDF created for each, deleted by posting each plug-in page's edit form with Delete (the deployments went with them), and 8 files `SuiteScripts/bpsplg2_*.js`, deleted with the file edit form's Delete; the two parser cases failed validation and created nothing. A SuiteQL count afterwards found 0 script records, 0 deployments (by script id and by the deleted scripts) and 0 files with those names.
+Created in the sandbox by the agent and deleted the same day: 14 files in `SuiteScripts` (`bpsplg_*.js`; deleted with the file edit form's Delete), one Suitelet script record `customscript_bpsplg_sl_ctrl` (deleted with the script edit form's Delete) and its deployment `customdeploy_bpsplg_sl_ctrl` (deleted with `N/record` `record.delete`). The refused files never got a script record. A SuiteQL count afterwards found 0 script records, 0 deployments and 0 files with those names. No account setting, preference or feature was touched. Second round: 8 plug-in script records (`customscript_bpsplg2_*`) with the deployment SDF created for each, deleted by posting each plug-in page's edit form with Delete (the deployments went with them), and 8 files `SuiteScripts/bpsplg2_*.js`, deleted with the file edit form's Delete; the two parser cases failed validation and created nothing. A SuiteQL count afterwards found 0 script records, 0 deployments (by script id and by the deleted scripts) and 0 files with those names. Third round: one Custom GL Lines plug-in script record `customscript_bpsgl` (disabled on Manage Plug-In Implementations first, then deleted by posting its plug-in page's edit form with Delete; its deployment and configuration went with it), its file `SuiteScripts/bpsgl.js` (file edit form's Delete) and the control journal (`N/record` `record.delete` from a journal page); the test journal was never saved. The other plug-in implementations' enabled states were the same before and after. A SuiteQL count afterwards found 0 script records, 0 deployments, 0 files and 0 journals with those names or memos. The plug-in's two execution log entries stay.

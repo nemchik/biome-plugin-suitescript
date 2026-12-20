@@ -7,7 +7,7 @@
 
 # `noInvalidModules`
 
-Unknown `N/...` modules in an `import`, and a runtime load of `N/types` or an `N/plugins/*` module with `import` or `require`, which exist only in the type definitions (verified: they throw MODULE_DOES_NOT_EXIST; a plug-in of the matching kind may load `N/plugins/*`, unverified). A dependency of a file's first `define` is `noUnknownModuleDependency`'s (this rule keeps a later `define`'s).
+Unknown `N/...` modules in an `import`, and a runtime load of `N/types` or an `N/plugins/*` module with `import` or `require`, which exist only in the type definitions (verified: they throw MODULE_DOES_NOT_EXIST, in a Custom GL Lines plug-in too; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled). A dependency of a file's first `define` is `noUnknownModuleDependency`'s (this rule keeps a later `define`'s).
 
 - **Severity:** error
 - **Presets:** recommended, all
