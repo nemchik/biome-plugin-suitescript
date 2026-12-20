@@ -1,9 +1,9 @@
 /**
  * @NApiVersion 2.1
  */
-// The library deployed in unrunnable-entry-scripts, fourth round, refused through a
-// script that lists it as a dependency: swc's helper for a module's exports, whose getter
-// returns, then a call at module scope.
+// In the shape of the library deployed in unrunnable-entry-scripts, fourth round (without
+// its N/log dependency), refused through a script that lists it as a dependency: swc's
+// helper for a module's exports, whose getter returns, then a call at module scope.
 define(["require", "exports", "N/record"], function (require, exports, _record) {
     "use strict";
     function _export(target, all) {
