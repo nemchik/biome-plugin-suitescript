@@ -11,6 +11,7 @@ Tier 0 holds decisions made in this repository that override every source: Oracl
 - [ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md): rules that guess are in no preset.
 - [ADR 0006](adr/0006-suitescript-globals-have-two-opposite-loading-styles.md): `log` and `util` are SuiteScript globals, each with two opposite loading styles.
 - [ADR 0013](adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md): a rule's severity says whether the code breaks (`error`) or only should not be done (`warn`), whatever level its source gives it.
+- [ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md): `minimal` reports only files a verification shows NetSuite cannot run, whatever a source says about where a rule belongs.
 
 Process rules for agents (read sources in full, never truncate) are in `AGENTS.md`, not here, and the architecture ADRs 0001 and 0003 have no outside source to override. Add a Tier 0 ADR only when a decision departs from a source or from Biome's behavior and is hard to reverse, surprising without context and a real trade-off.
 
@@ -48,6 +49,7 @@ A verification is a test run in a NetSuite account, recorded in [`docs/verificat
 
 - A verification overrides a source's claim about **what the platform does**: what an API accepts or rejects, whether something fails, whether a member exists or what it returns. Where an agent skill, the type definitions or Oracle's documentation says one thing and the verified behavior is another, the verified behavior wins, whatever the source's tier.
 - A verification does not override a **recommendation**: a practice to follow or avoid, such as a security habit or "load `N/log` explicitly". A recommendation stands even when the platform works without following it, unless the verification proves the recommendation cannot work or rests on a false premise. Then drop or reshape the rule and record the decision on the results page.
+- A verification shows only what the tested account has. A refusal or an absence where the feature it depends on is off does not disprove a source that says a script type exists: a script type an Oracle skill or page cites, or that a verification shows (NetSuite's tag value list, a script record created from it), is allowed by every rule ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md), amendment 2026-12-20). A type NetSuite refuses for 2.1 with no feature involved, deprecated or unsupported, is still reported.
 - A claim nobody has verified stays marked "unverified" in the rule's comment and the README. Where sources contradict each other, the contradiction is listed in [`docs/verification/contradictions.md`](verification/contradictions.md) with its status, and the rule cites it.
 - A decision that follows from a verification becomes a Tier 0 ADR only when it meets the ADR criteria (hard to reverse, surprising without context, a real trade-off). Otherwise the results page records it.
 
@@ -55,7 +57,14 @@ Document every verification: the test performed, the NetSuite version, the resul
 
 ## Contradictions
 
-No rule ships with a platform claim that rests on an unverified contradiction. This is a standing release gate: a rule whose claim is still unverified waits, or is left out, until a test settles it.
+No rule ships with a platform claim that rests on an unverified contradiction. This is a standing release gate: a rule whose contradicted claim is still unverified waits, or is left out, until a test settles it.
+
+What a rule's platform claims need beyond that, by where the rule is:
+
+- **`recommended` and `all`:** a claim no source contradicts may ship unverified, marked "unverified" in the rule's source comment.
+- **`minimal`:** the failure the rule reports is verified: a page in `docs/verification/results/` shows the code is unrunnable ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)).
+
+Two kinds of conflict are not settled by a test:
 
 - A **recommendation conflict**, where two sources state opposite advice, can't be tested. It is decided by source tier, recorded as "not testable" in [`contradictions.md`](verification/contradictions.md), and can back only a rule in no preset.
 - A **code sample** that breaks another source's advice is evidence about behavior, not advice. It is recorded in `contradictions.md`, but it is not a recommendation conflict, so it does not move the rule that follows the advice. Its section also has the status "not testable" (only three statuses are allowed), but, not being a recommendation conflict, it does not limit which preset a rule is in (C-020, C-038).
@@ -71,10 +80,11 @@ No rule is `info`: it could never fail a consumer's CI.
 
 Security rules follow the OWASP skill's levels: Critical ("Exploitable immediately") and High ("Significant risk requiring prompt remediation") are `error`, Medium and Low are `warn`.
 
-A verification settles which level a rule has, and overrides every source's claim about the platform, including a skill's rating of its own item (see [Verified facts](#verified-facts)). A rule whose failure has never been verified keeps the level its source gives, marked unverified in its source comment, until a probe settles it.
+A verification settles which level a rule has, and overrides every source's claim about the platform, including a skill's rating of its own item (see [Verified facts](#verified-facts)). A rule whose failure has never been verified keeps the level its source gives, until a probe settles it; what each preset needs as evidence is listed under [Contradictions](#contradictions).
 
 Presets, which a rule's author may override with a recorded reason:
 
+- An `error` rule goes in `minimal` only when it never guesses and reports only code that makes a file [unrunnable](../GLOSSARY.md). The evidence it needs is listed under [Contradictions](#contradictions); which verified failures may be generalised (to other script types, to libraries, to other members or versions) is stated once, in [ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md). Its data names the results pages in `verifications`. This bullet has no override, and `npm run new-rule` never puts a rule in `minimal`.
 - An `error` rule from any tier goes in `recommended`.
 - Tier 1, 2 and 3 conventions (`warn`) go in `recommended` when the source states them as a requirement ("must", "do not") and in `all` when it only recommends them.
 - A rule that enforces only a style (a naming or logging convention) goes in `all`, whatever its tier, because a consumer of `recommended` cannot drop it.
@@ -82,9 +92,13 @@ Presets, which a rule's author may override with a recorded reason:
 - Tier 5 rules are opt-in (in no preset) unless they would fail at runtime or on upload.
 - A rule that guesses (a heuristic whose reported claim may itself be false for the code it flags) is in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)), not `recommended` and not `all`. This holds whatever its level.
 
+## Splitting a rule
+
+When parts of one rule belong in different presets, for example when one part makes a file unrunnable and another only breaks on some paths, split it: Biome plugins take no options, so the parts become separate rules ([ADR 0002](adr/0002-options-are-separate-rules.md)). The original keeps its name and the broader part, and stops reporting what the new rule reports, so no code is reported twice; the part that moves becomes a new rule with its own fixtures and page. Findings move rather than disappear, so a split is a minor release ([ADR 0012](adr/0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md)). A split that cannot keep the original name waits for a major release.
+
 ## Native Biome rules
 
-When Biome already ships a rule for what an Oracle source asks, do not reimplement it. Turn the rule on in the preset configs (`NATIVE_RULES` in `scripts/native-rules.ts`, which `scripts/build-manifest.ts` turns into `configs/minimal.json`, `recommended.json` and `all.json`), even when Biome enables it by default or in its recommended set, and list it in the README rules table as Tier 5 with a link to Biome's documentation. List only the native rules enabled because a Tier 1, 2 or 3 source asks for them; the configs enable Biome's own recommended rules too, but those are not listed. Include nursery rules when they solve an Oracle concern, and note that they may change. Turn off any Biome rule that conflicts with one of ours (as `noUnusedFunctionParameters` is, because `noExtraParams` wants one callback parameter per dependency). A plugin cannot extend or scope a native rule, so a check that needs script-type awareness stays a plugin rule: Biome's `noAlert` is on in the presets, and `noBrowserGlobals` still reports `alert` in server scripts as an `error`.
+When Biome already ships a rule for what an Oracle source asks, do not reimplement it. Turn the rule on in the preset configs (`NATIVE_RULES` in `scripts/native-rules.ts`, which `scripts/build-manifest.ts` turns into `configs/minimal.json`, `recommended.json` and `all.json`), even when Biome enables it by default or in its recommended set, and list it in the README rules table as Tier 5 with a link to Biome's documentation. List only the native rules enabled because a Tier 1, 2 or 3 source asks for them; the `recommended` and `all` configs enable Biome's own recommended rules too, but those are not listed, and `configs/minimal` turns them off ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). Include nursery rules when they solve an Oracle concern, and note that they may change. Turn off any Biome rule that conflicts with one of ours (as `noUnusedFunctionParameters` is, because `noExtraParams` wants one callback parameter per dependency). A plugin cannot extend or scope a native rule, so a check that needs script-type awareness stays a plugin rule: Biome's `noAlert` is on in the presets, and `noBrowserGlobals` still reports `alert` in server scripts as an `error`.
 
 ## Low-confidence rules
 
@@ -102,7 +116,7 @@ If Biome later ships an equivalent, remove or deprecate our rule.
 
 ## SuiteScript version
 
-Always assume SuiteScript 2.1 explicitly. Do not consider SuiteScript 1.0, 2.0 or 2.x in current or future rules, configs, tests or documentation, because Oracle is deprecating them. Never document how to override or disable a rule to keep backwards compatibility with those versions. The exceptions ([ADR 0004](adr/0004-assume-suitescript-2-1-only.md)) are a rule whose purpose is to flag 1.0 leftovers (`noSuiteScript1Api`, `noUntaggedSuiteScript1`), a `@NApiVersion` that is not 2.1 (`noOldApiVersion`, `requireApiVersion21`), or what a 2.0 or 2.x tag breaks in a file (`noModernSyntaxInSuiteScript20`, `noSuiteScript21OnlyModule`, `noRestletStringReturn`). Such a rule reports only those: 1.0 code, a missing or older `@NApiVersion` tag (`requireApiVersion21` and `noUntaggedSuiteScript1` report a file with no tag), or what a 2.0 or 2.x tag breaks; it never reports 2.1 code for being 2.1, and its message tells the user to move to 2.1.
+Always assume SuiteScript 2.1 explicitly. Do not consider SuiteScript 1.0, 2.0 or 2.x in current or future rules, configs, tests or documentation, because Oracle is deprecating them. Never document how to override or disable a rule to keep backwards compatibility with those versions. The exceptions ([ADR 0004](adr/0004-assume-suitescript-2-1-only.md)) are a rule whose purpose is to flag 1.0 leftovers (`noSuiteScript1Api`, `noUntaggedSuiteScript1`), a `@NApiVersion` that is not 2.1 (`noOldApiVersion`, `requireApiVersion21`), or what a 2.0 or 2.x tag breaks in a file (`noModernSyntaxInSuiteScript20`, `noSuiteScript20SyntaxError`, `noSuiteScript21OnlyModule`, `noSuiteScript21OnlyDependency`, `noRestletStringReturn`). Such a rule reports only those: 1.0 code, a missing or older `@NApiVersion` tag (`requireApiVersion21` and `noUntaggedSuiteScript1` report a file with no tag), or what a 2.0 or 2.x tag breaks; it never reports 2.1 code for being 2.1, and its message tells the user to move to 2.1. Two `minimal` rules read the tag only to stay within what was verified, not to support 2.0 or 2.x ([ADR 0004](adr/0004-assume-suitescript-2-1-only.md), [ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)): `noApiCallInDefine` reports a `record.Type` read in a 2.1 script or a library, not in a 2.0 or 2.x script, where it was seen to run, and `noUnsupportedScriptType` checks only 2.1 files, the only version its values were tested in.
 
 ## Reading Oracle sources
 

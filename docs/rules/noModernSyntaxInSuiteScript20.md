@@ -7,7 +7,7 @@
 
 # `noModernSyntaxInSuiteScript20`
 
-No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, destructuring, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: NetSuite cannot create a script record from it, and a record already on it fails at run time (`const` is accepted and not reported, C-026); in a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script (verified).
+No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, shorthand properties, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: in a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script; `import()` and `import.meta` fail when they run; rest and default values in some destructuring patterns are unverified (`const` is accepted and not reported, C-026, and destructuring written in full runs, verified). What NetSuite cannot parse in a script with `@NScriptType` is `noSuiteScript20SyntaxError`'s.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -28,6 +28,7 @@ Reported as error: An arrow function is SuiteScript 2.1 syntax, but this library
 - Tier 1: [upgrade skill (conversion guide)](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/conversion-guide.md)
 - Tier 3: [Oracle help: Enabling SuiteScript 2.1 at the Account Level](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157960966997.html)
 - Verified: [es2015-syntax-in-2-0-entry](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/es2015-syntax-in-2-0-entry.md)
+- Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 - Verified: [apiversion-tag-in-library-body](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/apiversion-tag-in-library-body.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noModernSyntaxInSuiteScript20"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

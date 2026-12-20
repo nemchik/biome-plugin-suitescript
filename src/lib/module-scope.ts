@@ -1,13 +1,31 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
-import { pairs, parseDefine } from "./define.ts";
+import { type ParsedDefine, pairs, parseDefine } from "./define.ts";
+import { declaredType, fileRoot } from "./script-side.ts";
+import { fileComments, isTagged21 } from "./tags.ts";
 
+// Code that runs only when it is called: functions, methods, constructors (on `new`),
+// and getters and setters (when their property is used).
 const FUNCTIONS = [
   "JS_FUNCTION_EXPRESSION",
   "JS_ARROW_FUNCTION_EXPRESSION",
   "JS_FUNCTION_DECLARATION",
   "JS_METHOD_OBJECT_MEMBER",
   "JS_METHOD_CLASS_MEMBER",
+  "JS_CONSTRUCTOR_CLASS_MEMBER",
+  "JS_GETTER_OBJECT_MEMBER",
+  "JS_GETTER_CLASS_MEMBER",
+  "JS_SETTER_OBJECT_MEMBER",
+  "JS_SETTER_CLASS_MEMBER",
 ];
+
+/** True for code that does not run while the callback runs: a function, or a class field without `static`, which `new` sets. */
+function deferred(node: AnyJsAstNode): boolean {
+  if (FUNCTIONS.includes(node.kind)) return true;
+  return (
+    node.kind === "JS_PROPERTY_CLASS_MEMBER" &&
+    !node.modifiers.some((m) => m.kind === "JS_STATIC_MODIFIER")
+  );
+}
 
 /** A call that runs while the `define()` callback runs, on an `N/` module. */
 export interface ModuleScopeCall {
@@ -20,6 +38,64 @@ export interface ModuleScopeCall {
   method: string;
   /** True for `search.load()`, false for a method on what a module call returned (`search.create().run()`). */
   direct: boolean;
+  /** True when nothing around it or before it in the callback (`try`, a condition, a loop, a default in destructuring, an earlier `return` or `throw`) can keep it from running. */
+  always: boolean;
+}
+
+// Statements and expressions inside which a call may not run, or runs caught.
+const MAYBE = [
+  "JS_TRY_STATEMENT",
+  "JS_TRY_FINALLY_STATEMENT",
+  "JS_IF_STATEMENT",
+  "JS_FOR_STATEMENT",
+  "JS_FOR_IN_STATEMENT",
+  "JS_FOR_OF_STATEMENT",
+  "JS_WHILE_STATEMENT",
+  "JS_DO_WHILE_STATEMENT",
+  "JS_SWITCH_STATEMENT",
+  "JS_CONDITIONAL_EXPRESSION",
+  "JS_LOGICAL_EXPRESSION",
+  // A default in destructuring runs only when the value is `undefined`.
+  "JS_OBJECT_BINDING_PATTERN_PROPERTY",
+  "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY",
+  "JS_ARRAY_BINDING_PATTERN_ELEMENT",
+  "JS_OBJECT_ASSIGNMENT_PATTERN_PROPERTY",
+  "JS_OBJECT_ASSIGNMENT_PATTERN_SHORTHAND_PROPERTY",
+  "JS_ARRAY_ASSIGNMENT_PATTERN_ELEMENT",
+];
+
+/** True when `node` holds a `return` or `throw` outside the functions it declares. */
+function mayExit(node: AnyJsAstNode): boolean {
+  if (FUNCTIONS.includes(node.kind)) return false;
+  if (
+    node.kind === "JS_RETURN_STATEMENT" ||
+    node.kind === "JS_THROW_STATEMENT"
+  ) {
+    return true;
+  }
+  return node.children().some(mayExit);
+}
+
+/**
+ * Visits every node of a `define()` callback's body outside the functions it declares,
+ * with `always` true when nothing can keep the node from running: it is not inside
+ * `try`, a condition, a loop or a default in destructuring, and no earlier statement may
+ * `return` or `throw`.
+ */
+function walkDefineBody(
+  def: ParsedDefine,
+  visit: (node: AnyJsAstNode, always: boolean) => void,
+): void {
+  const walk = (n: AnyJsAstNode, always: boolean): void => {
+    if (deferred(n)) return;
+    visit(n, always);
+    let inside = always && !MAYBE.includes(n.kind);
+    for (const child of n.children()) {
+      walk(child, inside);
+      if (inside && n.kind.endsWith("_LIST") && mayExit(child)) inside = false;
+    }
+  };
+  if (def.body) walk(def.body, true);
 }
 
 /** The identifier a member or call chain starts from (`search` in `search.create().run()`). */
@@ -55,8 +131,7 @@ export function moduleScopeCalls(call: JsCallExpression): ModuleScopeCall[] {
     }
   }
   const found: ModuleScopeCall[] = [];
-  const visit = (n: AnyJsAstNode): void => {
-    if (FUNCTIONS.includes(n.kind)) return;
+  walkDefineBody(def, (n, always) => {
     if (n.kind === "JS_CALL_EXPRESSION") {
       let callee = n.children()[0];
       // `search.lookupFields.promise()` is `search.lookupFields()`.
@@ -73,6 +148,7 @@ export function moduleScopeCalls(call: JsCallExpression): ModuleScopeCall[] {
         if (module && member) {
           const direct = object?.kind === "JS_IDENTIFIER_EXPRESSION";
           found.push({
+            always,
             direct,
             label: direct
               ? `${n.children()[0]?.text}()`
@@ -84,9 +160,7 @@ export function moduleScopeCalls(call: JsCallExpression): ModuleScopeCall[] {
         }
       }
     }
-    for (const child of n.children()) visit(child);
-  };
-  for (const child of def.body.children()) visit(child);
+  });
   return found;
 }
 
@@ -209,4 +283,101 @@ export function isGoverned(call: ModuleScopeCall): boolean {
     Object.hasOwn(table, call.module) &&
     (table[call.module] ?? []).includes(call.method)
   );
+}
+
+// Ungoverned uses NetSuite refused while it ran a Suitelet's `define` callback at script
+// record creation (SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE, verified 2026.2:
+// docs/verification/results/unrunnable-entry-scripts.md). `runtime.getCurrentScript()`
+// and `search.createColumn()` were accepted, as was `error.create()` in a library (fifth
+// round); the refused `log` calls are refusedUsesInDefine's.
+const REFUSED_CALLS: Record<string, string[]> = {
+  "N/format": ["format"],
+  "N/runtime": ["getCurrentUser"],
+  "N/search": ["create"],
+};
+
+/**
+ * True for a call that makes a script unrunnable while its `define` callback runs (in
+ * a library, a 2.1 script that lists it): a governed call (verified 2026.2 for seven
+ * calls, one from each of seven modules, refused at script record creation:
+ * unrunnable-entry-scripts.md) or one of the ungoverned calls above. Only when nothing
+ * keeps it from running: inside `try` it was caught and the record was created.
+ * It does not look at which `define()` call holds it: callers check that with
+ * isModuleScopeChecked (the first `define` of a script with `@NScriptType`, server or
+ * client, or of a library: ADR 0016, "Libraries, as they are normally loaded").
+ */
+export function isRefusedInDefine(call: ModuleScopeCall): boolean {
+  if (!call.always) return false;
+  return (
+    isGoverned(call) ||
+    (call.direct && (REFUSED_CALLS[call.module] ?? []).includes(call.method))
+  );
+}
+
+/** A use that is not a module call (`runtime.envType`, `log.debug()`, `record.Type`), refused at script record creation. */
+export interface RefusedUse {
+  node: AnyJsAstNode;
+  label: string;
+}
+
+/**
+ * The `log` calls (through N/log or the global) and `runtime.envType` reads that
+ * always run while a `define()` callback runs. NetSuite refused `runtime.envType`,
+ * `log.debug` both ways, and `log.audit`, `log.error` and `log.emergency` at script
+ * record creation (unrunnable-entry-scripts.md). A callback that declares its own `log`
+ * is left alone. Also a `record.Type` read through N/record in a script tagged
+ * `@NApiVersion 2.1`, or in a library: it refused a 2.1 record, and worked in a 2.x one,
+ * which runs on SuiteScript 2.0, as does a library a 2.x script loads
+ * (unrunnable-entry-scripts.md, fifth and sixth rounds). The other enums tested
+ * (`search.Summary`, `search.Sort`, `format.Timezone`, `https.Method`,
+ * `serverWidget.FieldType`) worked.
+ */
+export function refusedUsesInDefine(call: JsCallExpression): RefusedUse[] {
+  const def = parseDefine(call);
+  if (!def?.body) return [];
+  const params = new Map<string, string | undefined>();
+  for (const d of pairs(def)) if (d.param) params.set(d.param.text, d.name);
+  const ownLog = [...bindings(def.body)].includes("log");
+  const isModule = (name: string, module: string, global: boolean) =>
+    params.has(name) ? params.get(name) === module : global && !ownLog;
+  // A script's own tag picks its engine; a library runs on its loader's, so it is
+  // reported whatever its tag (ADR 0016, libraries).
+  const reportRecordType =
+    !declaredType(call) || isTagged21(fileComments(fileRoot(call)));
+  const found: RefusedUse[] = [];
+  walkDefineBody(def, (n, always) => {
+    if (always && n.kind === "JS_STATIC_MEMBER_EXPRESSION") {
+      const [object, member] = n.children();
+      if (object?.kind === "JS_IDENTIFIER_EXPRESSION" && member) {
+        if (
+          member.text === "envType" &&
+          isModule(object.text, "N/runtime", false)
+        ) {
+          found.push({ label: `${object.text}.envType`, node: n });
+        } else if (
+          reportRecordType &&
+          member.text === "Type" &&
+          isModule(object.text, "N/record", false)
+        ) {
+          found.push({ label: `${object.text}.Type`, node: n });
+        } else if (
+          object.text === "log" &&
+          isModule("log", "N/log", true) &&
+          n.parent?.kind === "JS_CALL_EXPRESSION"
+        ) {
+          found.push({ label: `log.${member.text}()`, node: n.parent });
+        }
+      }
+    }
+  });
+  return found;
+}
+
+/** The names bound anywhere below `node` (variables, functions, parameters). */
+function* bindings(node: AnyJsAstNode | undefined): Generator<string> {
+  if (!node) return;
+  for (const child of node.children()) {
+    if (child.kind === "JS_IDENTIFIER_BINDING") yield child.text;
+    yield* bindings(child);
+  }
 }

@@ -22,6 +22,8 @@
         "logRequireTitle",
         "moduleVars",
         "noAmdName",
+        "noAmdNameInScript",
+        "noApiCallInDefine",
         "noAuthorizationHeaderInInternalRequest",
         "noBeforeSubmitRecordReload",
         "noBlockedHttpsHeader",
@@ -75,10 +77,14 @@
         "noSuiteQLLimit",
         "noSuiteQLTypeInSearch",
         "noSuiteScript1Api",
+        "noSuiteScript20SyntaxError",
+        "noSuiteScript21OnlyDependency",
         "noSuiteScript21OnlyModule",
         "noToSource",
+        "noUnknownModuleDependency",
         "noUnknownModuleMember",
         "noUnknownOptions",
+        "noUnsupportedScriptType",
         "noUnsupportedServerWidgetFieldType",
         "noUntaggedSuiteScript1",
         "noWeakHash",
@@ -97,7 +103,9 @@
         "requireArrayOption",
         "requireClientValidateReturn",
         "requireCustpagePrefix",
+        "requireDefineInScript",
         "requireEachReturn",
+        "requireEntryPoint",
         "requireLogModule",
         "requireOptions",
         "requireOrderByForPagedSuiteQL",
@@ -105,12 +113,25 @@
         "requireScriptType",
         "requireServerResponseOptions",
         "requireServerWidgetOptions",
-        "requireUtilModule"
+        "requireUtilModule",
+        "requireValidApiVersion"
       ],
-      "minimal": ["noExtraDeps", "noExtraParams", "noInvalidModules"],
+      "minimal": [
+        "noAmdNameInScript",
+        "noApiCallInDefine",
+        "noSuiteScript20SyntaxError",
+        "noSuiteScript21OnlyDependency",
+        "noUnknownModuleDependency",
+        "noUnsupportedScriptType",
+        "requireDefineInScript",
+        "requireEntryPoint",
+        "requireValidApiVersion"
+      ],
       "recommended": [
         "entryPoints",
         "noAmdName",
+        "noAmdNameInScript",
+        "noApiCallInDefine",
         "noAuthorizationHeaderInInternalRequest",
         "noBeforeSubmitRecordReload",
         "noBlockedHttpsHeader",
@@ -158,9 +179,13 @@
         "noSuiteQLLimit",
         "noSuiteQLTypeInSearch",
         "noSuiteScript1Api",
+        "noSuiteScript20SyntaxError",
+        "noSuiteScript21OnlyDependency",
         "noSuiteScript21OnlyModule",
         "noToSource",
+        "noUnknownModuleDependency",
         "noUnknownModuleMember",
+        "noUnsupportedScriptType",
         "noUnsupportedServerWidgetFieldType",
         "noUntaggedSuiteScript1",
         "noWeakHash",
@@ -171,13 +196,16 @@
         "requireArrayOption",
         "requireClientValidateReturn",
         "requireCustpagePrefix",
+        "requireDefineInScript",
         "requireEachReturn",
+        "requireEntryPoint",
         "requireOptions",
         "requireOrderByForPagedSuiteQL",
         "requireQueryOptions",
         "requireScriptType",
         "requireServerResponseOptions",
-        "requireServerWidgetOptions"
+        "requireServerWidgetOptions",
+        "requireValidApiVersion"
       ]
     },
     "rules": [
@@ -194,7 +222,13 @@
         "moduleVars": "./dist/rules/moduleVars.js"
       },
       {
-        "noAmdName": "./dist/rules/noAmdName.grit"
+        "noAmdName": "./dist/rules/noAmdName.js"
+      },
+      {
+        "noAmdNameInScript": "./dist/rules/noAmdNameInScript.js"
+      },
+      {
+        "noApiCallInDefine": "./dist/rules/noApiCallInDefine.js"
       },
       {
         "noAuthorizationHeaderInInternalRequest": "./dist/rules/noAuthorizationHeaderInInternalRequest.js"
@@ -392,10 +426,19 @@
         "noSuiteScript1Api": "./dist/rules/noSuiteScript1Api.js"
       },
       {
+        "noSuiteScript20SyntaxError": "./dist/rules/noSuiteScript20SyntaxError.js"
+      },
+      {
+        "noSuiteScript21OnlyDependency": "./dist/rules/noSuiteScript21OnlyDependency.js"
+      },
+      {
         "noSuiteScript21OnlyModule": "./dist/rules/noSuiteScript21OnlyModule.js"
       },
       {
         "noToSource": "./dist/rules/noToSource.js"
+      },
+      {
+        "noUnknownModuleDependency": "./dist/rules/noUnknownModuleDependency.js"
       },
       {
         "noUnknownModuleMember": "./dist/rules/noUnknownModuleMember.js"
@@ -405,6 +448,9 @@
       },
       {
         "noUnsafeCsp": "./dist/rules/noUnsafeCsp.js"
+      },
+      {
+        "noUnsupportedScriptType": "./dist/rules/noUnsupportedScriptType.js"
       },
       {
         "noUnsupportedServerWidgetFieldType": "./dist/rules/noUnsupportedServerWidgetFieldType.js"
@@ -467,7 +513,13 @@
         "requireCustpagePrefix": "./dist/rules/requireCustpagePrefix.js"
       },
       {
+        "requireDefineInScript": "./dist/rules/requireDefineInScript.js"
+      },
+      {
         "requireEachReturn": "./dist/rules/requireEachReturn.js"
+      },
+      {
+        "requireEntryPoint": "./dist/rules/requireEntryPoint.js"
       },
       {
         "requireLogModule": "./dist/rules/requireLogModule.js"
@@ -492,6 +544,9 @@
       },
       {
         "requireUtilModule": "./dist/rules/requireUtilModule.js"
+      },
+      {
+        "requireValidApiVersion": "./dist/rules/requireValidApiVersion.js"
       }
     ]
   },

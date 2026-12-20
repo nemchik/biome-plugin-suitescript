@@ -1,0 +1,18 @@
+{
+  "control: version 2.1, no script type": {
+    "callback": {
+      "name": "control"
+    }
+  },
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "N/doesnotexist as a define dependency": "THROWS: MODULE_DOES_NOT_EXIST: Module does not exist: N/doesnotexist.js",
+  "N/types as a define dependency": "THROWS: MODULE_DOES_NOT_EXIST: Module does not exist: N/types.js",
+  "script type tag with no value": "SAVE THROWS: FAILED_TO_VALIDATE_SCRIPT_FILE: Failed to validate script file: Unsupported script type \"\" provided for @NScriptType.  Supported script types for SuiteScript Version 2.1 are [[SCHEDULED, CLIENT, MAPREDUCE, SCRIPTLET, RESTLET, USEREVENT, SDFINSTALLATION, TESTPLUGIN, BUNDLEINSTALLATION, PORTLET, MASSUPDATE, PLUGINTYPEIMPL, ACTION, DATASETBUILDER, WORKBOOKBUILDER, RECORDACTION, EXAMPLE, SPASERVERSCRIPT, FIPARSER, FICONNECTIVITY, OCRPLUGIN, CUSTOMGLLINES, TAXCALCULATION, CUSTOMTOOL, PAYMENTGATEWAY, EVENTSUBSCRIBER]].%n%nInvalid JSDoc tag value; valid values are: @NScriptType [promotionsplugin, datasetbuilderplugin, ficonnectivityplugin, shippingpartnersplugin, fiparserplugin, plugintypeimpl, taxcalculationplugin, testplugin, customtool, example, plugintype, clientscript, webapplication, massupdatescript, bankstatementparserplugin, bankconnectivityplugin, portlet, customglplugin, ocrplugin, consolidatedrateadjustorplugin, advancedrevrecplugin, workflowactionscript, customrecordactionscript, paymentgatewayplugin, mapreducescript, workbookbuilderplugin, platformextensionplugin, restlet, emailcaptureplugin, scheduledscript, bundleinstallationscript, sdfinstallationscript, spaserverscript, suitelet, eventsubscriber, usereventscript]",
+  "script type value Bogus": "SAVE THROWS: FAILED_TO_VALIDATE_SCRIPT_FILE: Failed to validate script file: Unsupported script type \"Bogus\" provided for @NScriptType.  Supported script types for SuiteScript Version 2.1 are [[SCHEDULED, CLIENT, MAPREDUCE, SCRIPTLET, RESTLET, USEREVENT, SDFINSTALLATION, TESTPLUGIN, BUNDLEINSTALLATION, PORTLET, MASSUPDATE, PLUGINTYPEIMPL, ACTION, DATASETBUILDER, WORKBOOKBUILDER, RECORDACTION, EXAMPLE, SPASERVERSCRIPT, FIPARSER, FICONNECTIVITY, OCRPLUGIN, CUSTOMGLLINES, TAXCALCULATION, CUSTOMTOOL, PAYMENTGATEWAY, EVENTSUBSCRIBER]].%n%nInvalid JSDoc tag value; valid values are: @NScriptType [promotionsplugin, datasetbuilderplugin, ficonnectivityplugin, shippingpartnersplugin, fiparserplugin, plugintypeimpl, taxcalculationplugin, testplugin, customtool, example, plugintype, clientscript, webapplication, massupdatescript, bankstatementparserplugin, bankconnectivityplugin, portlet, customglplugin, ocrplugin, consolidatedrateadjustorplugin, advancedrevrecplugin, workflowactionscript, customrecordactionscript, paymentgatewayplugin, mapreducescript, workbookbuilderplugin, platformextensionplugin, restlet, emailcaptureplugin, scheduledscript, bundleinstallationscript, sdfinstallationscript, spaserverscript, suitelet, eventsubscriber, usereventscript]",
+  "version tag with no value": "SAVE THROWS: FAILED_TO_VALIDATE_SCRIPT_FILE: Failed to validate script file: Invalid JSDoc tag value; valid values are: @NApiVersion [2.X, 2.x, 2.0, 2.1]"
+}

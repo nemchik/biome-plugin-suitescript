@@ -7,7 +7,7 @@
 
 # `noSuiteScript21OnlyModule`
 
-No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in server scripts) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for all six).
+No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in server scripts) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for all six). A `define` dependency of a server script with `@NScriptType` is `noSuiteScript21OnlyDependency`'s.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -17,10 +17,10 @@ No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in s
 Flagged when this rule alone is enabled:
 
 ```js
-define(['N/llm', 'N/pgp', 'N/crypto/random', 'N/dataStore', 'N/documentCapture', 'N/machineTranslation', 'N/record'], function (llm, pgp, random, dataStore, documentCapture, machineTranslation, record) {
+define(['N/llm'], function (llm) {
 ```
 
-Reported as error: N/llm is SuiteScript 2.1 only, but this file is tagged @NApiVersion 2.0; change the tag to 2.1. (`noSuiteScript21OnlyModule.js`, line 5).
+Reported as error: N/llm is SuiteScript 2.1 only, but this file is tagged @NApiVersion 2.x; change the tag to 2.1. (`noSuiteScript21OnlyDependency-client.js`, line 8).
 
 ## Rule source
 

@@ -7,7 +7,7 @@
 
 # `noMultipleDefine`
 
-A script calls `define()` only once.
+A module calls `define()` only once (Oracle requires it of a script; NetSuite uses what the first returns and silently ignores what the rest return, verified).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -17,14 +17,16 @@ A script calls `define()` only once.
 Flagged when this rule alone is enabled:
 
 ```js
-define(['N/search'], (search) => search);
+define('named', ['N/record', 'N/bogus'], (record) => {
 ```
 
-Reported as error: A script can call define() only once. (`r-defines.js`, line 4).
+Reported as error: A module can call define() only once: NetSuite uses what the first returns and silently ignores what the rest return. (`minimal-second-define.js`, line 11).
 
 ## Rule source
 
 - Tier 3: [Oracle help: entry point validation](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_4527904430.html)
 - Tier 3: [Oracle help: validation errors](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4503568059.html)
+- Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
+- Verified: [library-load-define-shapes](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/library-load-define-shapes.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noMultipleDefine"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

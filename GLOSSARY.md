@@ -12,6 +12,10 @@ _Avoid_: Check, plugin (a plugin is the package or one `plugins` entry, not one 
 A named group of rules a consumer enables together (`minimal`, `recommended`, `all`). Presets nest: every `minimal` rule is in `recommended`, and every `recommended` rule is in `all`.
 _Avoid_: Config, ruleset
 
+**Unrunnable** (file):
+A file NetSuite cannot run at all, at one of three stages: NetSuite rejects it on upload or SDF deploy; NetSuite refuses to create a script record from it; or it throws while loading (evaluating the file and running its `define()` factory or top-level code), before any entry point is called. It fails every time, whatever the input, user, record or deployment. A refusal only where an account feature is off does not make a file unrunnable. A library counts as unrunnable when it makes NetSuite refuse the script record of a 2.1 script that lists it as a dependency, although a script that loads it lazily runs it.
+_Avoid_: Loud failure, broken (a broken file may fail only on some paths)
+
 **Opt-in rule**:
 A rule in no preset, which a consumer enables by name. It carries a recorded reason it is opt-in, usually that it guesses.
 _Avoid_: Optional rule, extra rule
@@ -20,8 +24,12 @@ _Avoid_: Optional rule, extra rule
 A SuiteScript file declaring its dependencies and returning its public functions, as AMD `define()` or as ES `import`/`export` syntax.
 _Avoid_: Script (a script is a module whose returned functions are entry points)
 
+**Library**:
+A module that is not a script: it declares no `@NScriptType` and returns no entry points. NetSuite runs it when a script lists it as a dependency, directly or through another library, or when a script loads it with `require` while running (lazy loading, which is rare).
+_Avoid_: Custom module (Oracle's term, which also covers scripts), utility
+
 **Entry point**:
-A function NetSuite calls by name on a module's returned object (for example `beforeLoad`, `onRequest`).
+A function NetSuite calls by name on a module's returned object, or on its `exports` or `module.exports` (for example `beforeLoad`, `onRequest`).
 _Avoid_: Handler, hook
 
 **Script type**:
@@ -37,7 +45,7 @@ The script type deduced from which entry points a module returns, used only when
 _Avoid_: Detected type
 
 **Tag check**:
-The validation of the `@NApiVersion` and `@NScriptType` comment tags, done by rules (`requireApiVersion`, `noOldApiVersion`, `requireScriptType`) since the CLI was retired.
+The validation of the `@NApiVersion` and `@NScriptType` comment tags, done by rules (`requireApiVersion`, `requireValidApiVersion`, `noOldApiVersion`, `requireScriptType`, `noUnsupportedScriptType`) since the CLI was retired.
 _Avoid_: Tag checker (the retired CLI)
 
 **Script source**:
@@ -97,5 +105,5 @@ A rule that applies to JavaScript in general rather than to SuiteScript. It is a
 _Avoid_: General rule
 
 **Config**:
-A published `extends` entry (`configs/minimal`, `recommended`, `all`) that bundles a preset with the native Biome rules a source tier asks for and the SuiteScript globals.
+A published `extends` entry (`configs/minimal`, `recommended`, `all`) that bundles a preset with the SuiteScript globals and, in `recommended` and `all`, the native Biome rules a source tier asks for.
 _Avoid_: Preset (a preset lists only this package's rules)

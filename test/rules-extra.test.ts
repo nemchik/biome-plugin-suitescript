@@ -13,11 +13,9 @@ for (const [name, fixture, expected] of CASES) {
 
 const NATIVE = "native.js";
 
-test("the minimal config keeps Biome's recommended rules and drops unused-parameter reports", () => {
+test("the minimal config turns Biome's own rules off, so it reports only unrunnable files (ADR 0016)", () => {
   const out = lint([], NATIVE, ["minimal"], false);
-  assert.match(out, /lint\/security\/noGlobalEval/);
-  assert.doesNotMatch(out, /noUnusedFunctionParameters/);
-  assert.doesNotMatch(out, /noImpliedEval|noVar|noAlert/);
+  assert.doesNotMatch(out, /lint\//);
 });
 
 test("the recommended config adds the Oracle-backed native rules", () => {
@@ -209,13 +207,20 @@ test("requireApiVersion fails the build and says what is wrong with the tag", ()
   const missing = lint(rule("requireApiVersion"), "tags-missing.ts");
   assert.match(missing, /\u00d7/);
   assert.match(missing, /Missing @NApiVersion 2\.1 tag/);
+});
+
+test("requireValidApiVersion says NetSuite refuses the tag", () => {
   assert.match(
-    lint(rule("requireApiVersion"), "requireApiVersion-empty.js"),
-    /No @NApiVersion value provided/,
+    lint(rule("requireValidApiVersion"), "requireApiVersion-empty.js"),
+    /No @NApiVersion value provided, so NetSuite refuses the file/,
   );
   assert.match(
-    lint(rule("requireApiVersion"), "requireApiVersion-invalid.js"),
+    lint(rule("requireValidApiVersion"), "requireApiVersion-invalid.js"),
     /Invalid @NApiVersion value '3\.0'/,
+  );
+  assert.match(
+    lint(rule("requireValidApiVersion"), "requireApiVersion.js"),
+    /NetSuite reads this script as SuiteScript 1\.0/,
   );
 });
 
@@ -259,16 +264,44 @@ test("requireScriptType fails the build and says what is wrong with the tag", ()
     /Missing @NScriptType tag; the returned entry points imply UserEventScript/,
   );
   assert.match(
-    lint(rule("requireScriptType"), "requireScriptType-empty.js"),
-    /No @NScriptType value provided/,
+    lint(rule("requireScriptType"), "noUnsupportedScriptType-20.js"),
+    /Invalid @NScriptType value 'Bogus'/,
+  );
+});
+
+test("noUnsupportedScriptType says NetSuite refuses the file", () => {
+  assert.match(
+    lint(rule("noUnsupportedScriptType"), "requireScriptType-empty.js"),
+    /No @NScriptType value provided, so NetSuite refuses the file/,
   );
   assert.match(
-    lint(rule("requireScriptType"), "requireScriptType-invalid.js"),
-    /Invalid @NScriptType value 'SuiteletScript'/,
+    lint(rule("noUnsupportedScriptType"), "requireScriptType-invalid.js"),
+    /NetSuite does not accept @NScriptType 'SuiteletScript'/,
   );
   assert.match(
-    lint(rule("requireScriptType"), "requireScriptType-unsupported.js"),
-    /Invalid @NScriptType value 'EmailCapturePlugin'/,
+    lint(rule("noUnsupportedScriptType"), "requireScriptType-unsupported.js"),
+    /NetSuite does not accept @NScriptType 'EmailCapturePlugin'/,
+  );
+  assert.match(
+    lint(
+      rule("noUnsupportedScriptType"),
+      "noUnsupportedScriptType-bank-parser.js",
+    ),
+    /NetSuite does not accept @NScriptType 'BankStatementParserPlugin'/,
+  );
+  assert.match(
+    lint(
+      rule("noUnsupportedScriptType"),
+      "noUnsupportedScriptType-platform-extension.js",
+    ),
+    /NetSuite does not accept @NScriptType 'PlatformExtensionPlugin'/,
+  );
+  assert.match(
+    lint(
+      rule("noUnsupportedScriptType"),
+      "noUnsupportedScriptType-bank-connectivity.js",
+    ),
+    /NetSuite does not accept @NScriptType 'BankConnectivityPlugin'/,
   );
 });
 
@@ -414,11 +447,46 @@ test("a 2.0 entry script keeps the messages about its own tag", () => {
   );
   assert.match(
     lint(
-      rule("noModernSyntaxInSuiteScript20"),
+      rule("noSuiteScript20SyntaxError"),
       "noModernSyntaxInSuiteScript20.js",
     ),
-    /this file is tagged @NApiVersion 2\.x: NetSuite cannot create a script record from it, and a script record already on it fails at run time/,
+    /this script is tagged @NApiVersion 2\.x: NetSuite cannot parse it, so it refuses the script record/,
   );
+  assert.match(
+    lint(
+      rule("noModernSyntaxInSuiteScript20"),
+      "noSuiteScript20SyntaxError-runs.js",
+    ),
+    /this file is tagged @NApiVersion 2\.0, so it fails under SuiteScript 2\.0/,
+  );
+});
+
+test("noSuiteScript20SyntaxError claims a run-time failure only for a 2.0 server script", () => {
+  assert.match(
+    lint(
+      rule("noSuiteScript20SyntaxError"),
+      "noSuiteScript20SyntaxError-more.js",
+    ),
+    /refuses the script record, and a record already on it fails at run time under SuiteScript 2\.0\./,
+  );
+  const twoX = lint(
+    rule("noSuiteScript20SyntaxError"),
+    "noModernSyntaxInSuiteScript20.js",
+  );
+  assert.match(
+    twoX,
+    /tagged @NApiVersion 2\.x: NetSuite cannot parse it, so it refuses the script record\. Change the tag to 2\.1\./,
+  );
+  assert.doesNotMatch(twoX, /fails at run time/);
+  const client = messages(
+    lint(
+      rule("noSuiteScript20SyntaxError"),
+      "noSuiteScript20SyntaxError-client.js",
+    ),
+  ).filter((line) => !line.includes("Some errors were emitted"));
+  assert.deepEqual(client, [
+    "\u00d7 An arrow function is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion 2.0: NetSuite cannot parse it, so it refuses the script record. Change the tag to 2.1.",
+  ]);
 });
 
 test("requireApiVersion reports a second @NApiVersion in a block, since SDF reads only the first", () => {

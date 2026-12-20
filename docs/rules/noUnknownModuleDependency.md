@@ -1,0 +1,37 @@
+<!--
+  This page is generated. Do not edit it by hand: manual edits will be rejected.
+  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
+  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  and `npm run docs` and commit the result. See docs/rule-priority.md.
+-->
+
+# `noUnknownModuleDependency`
+
+A file's first `define` has no `N/types`, `N/plugins/*` or `N/` module that does not exist as a dependency (NetSuite refuses the script record, client scripts included, and a library throws MODULE_DOES_NOT_EXIST as it loads, verified). The `N/plugins/*` modules the type definitions declare are reported in plug-ins too: a running Custom GL Lines plug-in that lists `N/plugins/glPlugin` fails to load (verified; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled). A module counts as existing when the type definitions declare it or Oracle's "SuiteScript 2.1 Modules" list documents it; that the list is complete is an assumption (ADR 0016), so if the rule reports a real module that NetSuite loads, open an issue so it can be added.
+
+- **Severity:** error
+- **Presets:** minimal, recommended, all
+
+## Example
+
+Flagged when this rule alone is enabled:
+
+```js
+define(['N/types', 'N/record'], (entryPoints, record) => {
+```
+
+Reported as error: N/types exists only in the type definitions, so NetSuite cannot load this file. Reference its types with a JSDoc import() instead. (`noInvalidModules-types.js`, line 8).
+
+## Rule source
+
+- Tier 0: [ADR 0016](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md)
+- Tier 2: [headintheclouddev `N/types`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/types.d.ts)
+- Tier 3: [Oracle help: SuiteScript 2.1 Modules](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_4220488571.html)
+- Tier 4: [acdvs `no-invalid-modules`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/no-invalid-modules.ts)
+- Tier 4: [btonasse `no-invalid-modules`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/no-invalid-modules.js)
+- Verified: [library-load-tags-and-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/library-load-tags-and-modules.md)
+- Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
+- Verified: [n-types-load](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/n-types-load.md)
+- Verified: [n-plugins-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/n-plugins-modules.md)
+
+Enable it with `"plugins": ["biome-plugin-suitescript/noUnknownModuleDependency"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

@@ -7,7 +7,7 @@
 
 # `requireApiVersion`
 
-A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` with a valid value, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified; a file with no tag is read as SuiteScript 1.0 and fails at run, and an invalid value is refused on upload and at script record creation, verified).
+A client script, a file whose `@NScriptType` is empty or invalid, or a script whose entry points imply a script type declares `@NApiVersion`, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified). A server script with `@NScriptType` and a missing tag, and an empty or invalid value in any file, are `requireValidApiVersion`'s.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -17,10 +17,10 @@ A script (tagged `@NScriptType`, or with entry points) declares `@NApiVersion` w
 Flagged when this rule alone is enabled:
 
 ```js
-define(["N/ui/serverWidget"], (serverWidget) => ({
+define([], () => ({
 ```
 
-Reported as error: Missing @NApiVersion 2.1 tag: an entry point script must declare its SuiteScript version. (`requireApiVersion.js`, line 5).
+Reported as error: Missing @NApiVersion 2.1 tag: an entry point script must declare its SuiteScript version. (`requireValidApiVersion-client.js`, line 6).
 
 ## Rule source
 

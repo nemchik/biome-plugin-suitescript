@@ -4,6 +4,7 @@ import {
   defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { isDefineCall } from "../lib/define.ts";
 import { callArguments, LITERAL_ARGUMENT_KINDS } from "../lib/options.ts";
 
 // A define() call has one of four shapes, and its last argument is the factory:
@@ -21,7 +22,7 @@ const wrongLiteral = (node: AnyJsAstNode | undefined, ...allowed: string[]) =>
 export const noInvalidDefine = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (node.callee?.text !== "define") return;
+    if (!isDefineCall(node)) return;
     const args = callArguments(node);
     const factory = args[args.length - 1];
     let problem: string | undefined;

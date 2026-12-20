@@ -5,7 +5,14 @@ import { inSuiteScriptModule } from "../lib/suitescript.ts";
 // Tier 0: docs/adr/0006-suitescript-globals-have-two-opposite-loading-styles.md.
 // `log` and `util` are globals in SuiteScript 2.1 ("NetSuite loads the log Object
 // by default for all script types. You do not need to load it manually."), so
-// neither needs loading. requireLogModule is the style that wants N/log loaded.
+// neither needs loading. Verified (2026.2, C-001): both globals exist and equal the
+// N/log and N/util modules in a RESTlet, a Suitelet, a Map/Reduce, a Scheduled, a User
+// Event, a Workflow Action and a client script (docs/verification/results/
+// globals-log-util.md, globals-log-util-suitelet.md, globals-log-util-mapreduce.md,
+// globals-log-util-scheduled.md, globals-log-util-userevent.md,
+// globals-log-util-entry-points.md, client-globals-and-record-id.md); C-001 treats it
+// as verified for every script type.
+// requireLogModule is the style that wants N/log loaded.
 const GLOBALS = ["log", "util"];
 const ALIASES = new Map(
   Object.entries(MODULES)

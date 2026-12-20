@@ -47,13 +47,18 @@ formatWithBiome(manifestPath);
 // One config per preset: the plugin preset plus the native rules and SuiteScript
 // globals, so a consumer extends a single entry. The define() callback gets one
 // parameter per dependency (noExtraParams), so Biome's unused-parameter check
-// would fight it.
+// would fight it. `configs/minimal` turns Biome's own rules off: `minimal` reports only
+// files NetSuite cannot run, and Biome's recommended rules (`noDoubleEquals`, ...) would
+// report working legacy code (ADR 0016). A consumer's own `preset` still wins.
 mkdirSync(new URL("configs/", root), { recursive: true });
 for (const name of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
-  const linter: Record<string, Record<string, string> | string> = {
-    correctness: { noUnusedFunctionParameters: "off" },
-    preset: "recommended",
-  };
+  const linter: Record<string, Record<string, string> | string> =
+    name === "minimal"
+      ? { preset: "none" }
+      : {
+          correctness: { noUnusedFunctionParameters: "off" },
+          preset: "recommended",
+        };
   for (const rule of NATIVE_RULES) {
     if (!(rule.presets as readonly string[]).includes(name)) continue;
     let group = linter[rule.group] as Record<string, string> | undefined;

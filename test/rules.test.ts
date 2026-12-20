@@ -8,7 +8,7 @@ test("AMD problems are reported", () => {
   const out = lint(WITH_LOG_MODULE, "bad.js");
   for (const msg of [
     "No AMD module name",
-    "Invalid NetSuite module 'N/bogus'",
+    "NetSuite has no module 'N/bogus'",
     "should not include file extension",
     "Excess module name",
     "Identifier for N/record should be 'record'",
@@ -93,8 +93,8 @@ test("a declared @NScriptType decides the modules and entry points (moved from t
   assert.match(tool, /N\/https is not supported in custom tool scripts/);
   assert.doesNotMatch(tool, /N\/record is not supported/);
   assert.match(
-    lint(rule("entryPoints"), "tags-bad.js"),
-    /@NScriptType UserEventScript does not support returned entry point execute/,
+    lint(rule("requireEntryPoint"), "tags-bad.js"),
+    /@NScriptType UserEventScript returns no UserEventScript entry point/,
   );
   assert.match(
     lint(rule("entryPoints"), "declared-mr-missing.js"),

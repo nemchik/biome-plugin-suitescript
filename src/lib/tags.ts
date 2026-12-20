@@ -11,6 +11,7 @@ import { esExportNames, importsNetSuite } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
 import { type Inferred, inferScriptType } from "./inference.ts";
+import { netSuiteRefusesScriptType } from "./script-types.ts";
 
 /** The kinds a rule queries to run once per file, on its root. */
 export const FILE_ROOTS = ["JS_MODULE", "JS_SCRIPT"] as const;
@@ -181,4 +182,21 @@ export function suiteScript20Tag(
   const tag = findTag(comments, "NApiVersion");
   const value = tag?.value?.toLowerCase();
   return value === "2.0" || value === "2.x" ? tag : undefined;
+}
+
+/**
+ * The `@NScriptType` tag of a 2.1 file when NetSuite refuses its value on every path
+ * (netSuiteRefusesScriptType): noUnsupportedScriptType reports it, requireScriptType
+ * reports only a repeated @NScriptType tag in its block. Only 2.1 files were tested.
+ */
+export function refusedScriptTypeTag(comments: TriviaPiece[]): Tag | undefined {
+  const tag = findTag(comments, "NScriptType");
+  return tag && isTagged21(comments) && netSuiteRefusesScriptType(tag.value)
+    ? tag
+    : undefined;
+}
+
+/** Whether the file's `@NApiVersion` is `2.1`, the version the `minimal` checks were verified for. */
+export function isTagged21(comments: TriviaPiece[]): boolean {
+  return findTag(comments, "NApiVersion")?.value === "2.1";
 }

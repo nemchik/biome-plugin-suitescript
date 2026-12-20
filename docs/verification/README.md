@@ -19,6 +19,8 @@ An unverified claim stays marked "unverified" in the rule's source comment and i
 
 What an unverified contradiction may block, and how a recommendation conflict or a code sample is handled, is stated once in [Contradictions](../rule-priority.md#contradictions).
 
+**Claims not yet written up.** To find what still needs a test, search `src/rules` for "unverified", "not confirmed", "not been checked" and "LOW CONFIDENCE", list the unverified contradictions (`grep -B1 'Status:\*\* unverified' contradictions.md`), and check the open issues. A claim that needs a runtime check gets its own issue when you find it.
+
 ## For agents
 
 If you can run the test yourself, do. The NetSuite connector can not execute a script, but a **probe** can run in a sandbox through the verification runner: write `verification/probes/<slug>.js` and run `npm run verify -- doctor`, then `npm run verify -- run <slug> --draft` ([`automation.md`](automation.md), [ADR 0007](../adr/0007-agents-run-probes-through-a-sandbox-runner.md), [ADR 0009](../adr/0009-the-verification-tooling-is-a-separate-package.md), [ADR 0010](../adr/0010-suitescript-verify-2-writes-the-runner-role-and-hosts-suitelet-probes.md), [ADR 0011](../adr/0011-suitescript-verify-3-runs-probes-under-execution-roles.md), [#74](https://github.com/nemchik/biome-plugin-suitescript/issues/74)). Setup is mostly the user's (browser login, role, certificate), so when the doctor fails, relay its next step and wait.

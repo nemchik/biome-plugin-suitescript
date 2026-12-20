@@ -16,6 +16,10 @@ export const GENERIC_ENTRY_POINTS = new Set([
   "reduce",
   "run",
   "render",
+  // Financial institution plug-in entry points with names a library may use.
+  "getAccounts",
+  "getTransactionData",
+  "parseData",
 ]);
 
 export function typeByName(name: string): ScriptType | undefined {

@@ -4,12 +4,15 @@ import {
   defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { modernSyntax } from "../lib/modern-syntax.ts";
+import { declaredType } from "../lib/script-side.ts";
 import {
   FILE_ROOTS,
   fileComments,
   isLibraryModule,
   suiteScript20Tag,
 } from "../lib/tags.ts";
+import { isTypeScriptSource } from "../lib/typescript-source.ts";
 
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/conversion-guide.md`,
 // step 2c, "Target 2.1 Only"): "Use `@NApiVersion 2.1` (not 2.0 or 2.x) to enable modern
@@ -21,7 +24,7 @@ import {
 // 2.1 returns a syntax error." "Troubleshooting SuiteScript 2.1 Migration Issues"
 // (article_0827015351): "SuiteScript validates the script according to its @NApiVersion
 // value." "Reserved Words as Identifiers" (subsect_158755288674) puts 2.0 at "ECMAScript
-// 5.1", so the rule reports the ECMAScript 2015 and later syntax below.
+// 5.1", so the rule reports the ECMAScript 2015 and later syntax in src/lib/modern-syntax.ts.
 // Verified at 2026.2 by hand (docs/verification/results/es2015-syntax-in-2-0-entry.md,
 // D-15): the file itself uploads, but NetSuite cannot create a script record from a 2.0
 // or 2.x entry file with this syntax (the UI's "Create Script Record" fails with "Fail to
@@ -43,82 +46,37 @@ import {
 // docs/verification/results/apiversion-tag-in-library-body.md). An entry script keeps
 // the message about its own tag, which sets its script record's API version
 // (docs/verification/results/script-record-api-version.md).
-const SYNTAX_LABEL_BY_KIND: Record<string, string> = {
-  JS_ARRAY_ASSIGNMENT_PATTERN: "Destructuring",
-  JS_ARRAY_BINDING_PATTERN: "Destructuring",
-  JS_ARROW_FUNCTION_EXPRESSION: "An arrow function",
-  JS_BIGINT_LITERAL_EXPRESSION: "A BigInt literal",
-  JS_CLASS_DECLARATION: "A class",
-  JS_CLASS_EXPRESSION: "A class",
-  JS_COMPUTED_MEMBER_NAME: "A computed property name",
-  JS_EXPORT: "An ES module export",
-  JS_FOR_OF_STATEMENT: "A for...of loop",
-  JS_IMPORT: "An ES module import",
-  JS_IMPORT_CALL_EXPRESSION: "A dynamic import()",
-  JS_IMPORT_META_EXPRESSION: "import.meta",
-  JS_METHOD_OBJECT_MEMBER: "A shorthand method",
-  JS_NEW_TARGET_EXPRESSION: "new.target",
-  JS_OBJECT_ASSIGNMENT_PATTERN: "Destructuring",
-  JS_OBJECT_BINDING_PATTERN: "Destructuring",
-  JS_REST_PARAMETER: "A rest parameter",
-  JS_SHORTHAND_PROPERTY_OBJECT_MEMBER: "A shorthand property",
-  JS_SPREAD: "Spread syntax",
-  JS_TEMPLATE_EXPRESSION: "A template literal",
-};
-
-const OPERATORS: Record<string, string> = {
-  "??": "The ?? operator",
-  "??=": "The ??= operator",
-  "?.": "Optional chaining",
-  "**": "The ** operator",
-  "**=": "The **= operator",
-  "&&=": "The &&= operator",
-  "||=": "The ||= operator",
-};
-
-/** What ECMAScript 2015+ syntax a node is, or undefined when it is ECMAScript 5.1. */
-function modernSyntax(node: AnyJsAstNode): string | undefined {
-  const byKind = SYNTAX_LABEL_BY_KIND[node.kind];
-  if (byKind) return byKind;
-  switch (node.kind) {
-    case "JS_VARIABLE_DECLARATION":
-    case "JS_FOR_VARIABLE_DECLARATION":
-      return node.kindToken === "let" ? "A let declaration" : undefined;
-    case "JS_FUNCTION_DECLARATION":
-    case "JS_FUNCTION_EXPRESSION":
-      if (node.asyncToken) return "An async function";
-      return node.starToken ? "A generator function" : undefined;
-    case "JS_FORMAL_PARAMETER":
-      return node.initializer ? "A default parameter" : undefined;
-    case "JS_STATIC_MEMBER_EXPRESSION":
-    case "JS_BINARY_EXPRESSION":
-    case "JS_LOGICAL_EXPRESSION":
-    case "JS_ASSIGNMENT_EXPRESSION":
-      return OPERATORS[node.operatorToken ?? ""];
-    case "JS_COMPUTED_MEMBER_EXPRESSION":
-    case "JS_CALL_EXPRESSION":
-      return node.optionalChainToken ? "Optional chaining" : undefined;
-    default:
-      return undefined;
-  }
-}
-
+// Destructuring itself is not reported: Rhino parses and runs array patterns and object
+// patterns written in full (`var { a: a } = o`, `({ a: a } = o)`); it refuses the
+// shorthand `{ a }` and, in a declaration's array pattern, a rest element or a default
+// value (verified 2026.2, docs/verification/results/unrunnable-entry-scripts.md, which
+// corrects es2015-syntax-in-2-0-entry.md: its destructuring case was the shorthand).
+// Split for `minimal` (#257): in a script with `@NScriptType`, the kinds NetSuite was
+// seen refusing (`refused` in src/lib/modern-syntax.ts) are noSuiteScript20SyntaxError's.
+// This rule keeps libraries, scripts with an implied type, the kinds not tested (rest
+// and default values in other patterns, unverified) and `import()` and `import.meta`,
+// which fail only when their line runs. A TypeScript source is skipped: NetSuite runs
+// the compiled file, whose syntax the build target decides (#257 review).
 export const noModernSyntaxInSuiteScript20 = defineRule({
   query: ast(...FILE_ROOTS),
-  run(root) {
+  run(root, context) {
+    if (isTypeScriptSource(context.filePath)) return;
     const comments = fileComments(root);
     const tag = suiteScript20Tag(comments);
     if (!tag) return;
     const library = isLibraryModule(root, comments);
+    const declared = !!declaredType(root);
     const visit = (node: AnyJsAstNode) => {
-      const syntax = modernSyntax(node);
+      const found = modernSyntax(node);
+      const syntax =
+        found && !(declared && found.refused) ? found.label : undefined;
       if (syntax) {
         registerDiagnostic(
           node,
           "error",
           library
             ? `${syntax} is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion ${tag.value}: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.`
-            : `${syntax} is SuiteScript 2.1 syntax, but this file is tagged @NApiVersion ${tag.value}: NetSuite cannot create a script record from it, and a script record already on it fails at run time with a syntax error. Change the tag to 2.1.`,
+            : `${syntax} is SuiteScript 2.1 syntax, but this file is tagged @NApiVersion ${tag.value}, so it fails under SuiteScript 2.0. Change the tag to 2.1.`,
         );
       }
       for (const child of node.children()) visit(child);

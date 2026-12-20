@@ -7,7 +7,7 @@
 
 # `entryPoints`
 
-Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`, never called: verified).
+Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`, never called: verified). A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s, for the types where NetSuite is verified to refuse it.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -31,5 +31,6 @@ Reported as error: MapReduceScript requires entry point map or reduce. (`mr-miss
 - Tier 4: [btonasse `entry-points`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/entry-points.js)
 - Verified: [client-recalc-entry-point](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/client-recalc-entry-point.md)
 - Verified: [client-recalc-not-called](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/client-recalc-not-called.md)
+- Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/entryPoints"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

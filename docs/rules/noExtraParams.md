@@ -10,7 +10,7 @@
 More callback parameters than dependencies (the extra parameters are always `undefined`).
 
 - **Severity:** error
-- **Presets:** minimal, recommended, all
+- **Presets:** recommended, all
 
 ## Example
 

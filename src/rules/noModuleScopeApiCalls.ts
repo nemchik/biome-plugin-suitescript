@@ -1,5 +1,10 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { isGoverned, moduleScopeCalls } from "../lib/module-scope.ts";
+import {
+  isGoverned,
+  isRefusedInDefine,
+  moduleScopeCalls,
+} from "../lib/module-scope.ts";
+import { isModuleScopeChecked } from "../lib/script-side.ts";
 
 // Tier 1, Oracle's SAFE guide, pitfall 129 in its SKILL.md: "All N/ API modules
 // are unavailable during the `define()` callback execution. Calling
@@ -14,16 +19,22 @@ import { isGoverned, moduleScopeCalls } from "../lib/module-scope.ts";
 // failed costs governance units, and every call that worked costs none: the
 // usage-limit error says the script has no units while define() runs. So this
 // rule reports a call that Oracle's governance table (Tier 3, "SuiteScript 2.1
-// API Governance") gives a cost, as `error` in `recommended` (ADR 0013). Only
-// those three calls and a RESTlet were run; the other governed calls and script
-// types follow from the same cause but are unverified. The other N/ calls at
+// API Governance") gives a cost, as `error` in `recommended` (ADR 0013). Seven
+// governed calls from seven modules were later refused at a Suitelet's script record
+// creation (unrunnable-entry-scripts.md). The other N/ calls at
 // module scope are preferEntryPointInit's (the SAFE guide's lazy-initialisation
-// advice).
+// advice), except those noApiCallInDefine reports.
+// Split for `minimal` (#257): a governed call that always runs in the first `define` of a
+// script with `@NScriptType` or of a library is noApiCallInDefine's. This rule keeps
+// calls inside `try`, a condition or after an early `return` (they still fail when they
+// run), a second `define` (not tested), and files whose type is only implied.
 export const noModuleScopeApiCalls = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
+    const checkedByMinimal = isModuleScopeChecked(node);
     for (const call of moduleScopeCalls(node)) {
       if (!isGoverned(call)) continue;
+      if (checkedByMinimal && isRefusedInDefine(call)) continue;
       registerDiagnostic(
         call.node,
         "error",

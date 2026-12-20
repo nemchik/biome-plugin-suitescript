@@ -11,11 +11,15 @@ import { parseDefine } from "../lib/define.ts";
 // word conflicts: Variables named `log`, `util`, `error` shadowing SS2.1 modules",
 // rated Medium ("code will work but is not idiomatic SS2.1"), so `warn` (ADR 0013).
 // Its breaking-changes reference adds that this "can break logging or utility
-// calls"; verifications in a RESTlet and a Suitelet show nothing fails on upload
-// or at runtime, the binding only hides the global in its scope
-// (docs/verification/results/globals-shadowing.md,
-// docs/verification/results/globals-shadowing-suitelet.md), so the message names
-// that hazard and not a failure.
+// calls"; verifications in a RESTlet, a Suitelet, a Map/Reduce (every stage), a
+// Scheduled, a User Event (every entry point), a Workflow Action and a client script
+// show nothing fails on upload or at runtime, the binding only hides the global in
+// its scope (docs/verification/results/globals-shadowing.md,
+// globals-shadowing-suitelet.md, globals-log-util-mapreduce.md,
+// globals-log-util-scheduled.md, globals-log-util-userevent.md,
+// globals-log-util-entry-points.md, globals-shadowing-client.md; C-001, which the
+// maintainer treats as verified for every script type), so the message names that
+// hazard and not a failure.
 // `log` and `util` are SuiteScript 2.1 globals. The one allowed binding is the
 // module they come from: N/log as `log`, N/util as `util`. `error` is not listed
 // because moduleVars names the N/error identifier `error`.

@@ -4,7 +4,7 @@
 - **Account type:** sandbox (account preferences: "Execute SuiteScript 2.x Server Scripts as" 2.0, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked)
 - **Date:** 2026-12-16
 - **Method:** hand check by an agent with the maintainer's authorization, not a runner probe: three Suitelet script records (tagged 2.1, 2.0 and 2.x) and 19 libraries created with SuiteCloud `project:validate` and `project:deploy` in a throwaway SDF project, each Suitelet opened with a same-origin `fetch` in the logged-in browser session; eight more files uploaded through the File Cabinet's New File page; everything deleted afterwards
-- **Script type:** Suitelet (entry), custom modules (libraries)
+- **Script type:** Suitelet (entry), libraries
 - **Contradictions settled:** none
 - **Issue:** [#237](https://github.com/nemchik/biome-plugin-suitescript/issues/237) (spec [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192))
 

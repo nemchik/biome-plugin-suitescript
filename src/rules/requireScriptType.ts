@@ -5,6 +5,7 @@ import {
   fileComments,
   findTag,
   impliedScriptTypes,
+  refusedScriptTypeTag,
   reportRepeatedTag,
   rootItems,
 } from "../lib/tags.ts";
@@ -25,15 +26,36 @@ import {
 // A file is reported for a missing tag only when its entry points imply a script
 // type, so untagged libraries and SPA client scripts (Oracle's page shows them with no
 // tags) are left alone. The valid values and the source of each are in
-// `src/lib/script-types.ts`. `SpaClientScript` is not one: no Oracle page shows it
-// as a value, the SAFE guide contradicts itself on it, and File Cabinet upload rejects
-// it as an unsupported script type, though SDF and the SPA runtime ignore it (C-022,
-// verified: docs/verification/results/spa-client-script-type.md). Nor are four values
-// the JSDoc tags page lists (`EmailCapturePlugin`, `ConsolidatedRateAdjustorPlugin`,
-// `PromotionsPlugin`, `ShippingPartnersPlugin`): NetSuite rejects them as unsupported
-// 2.1 script types (C-033, verified). `CustomGLPlugin` is valid: SDF creates a 2.1
-// Custom GL plug-in, and it runs and adds lines (C-033, verified:
-// docs/verification/results/custom-gl-plugin-21.md).
+// `src/lib/script-types.ts`: every value confirmed to exist (an Oracle skill or page
+// cites it, or a verification shows NetSuite knows it) is valid, even where the
+// sandbox refused it because its account feature is off or SDF has no object for it
+// (ADR 0016, amendment 2026-12-20). So `ConsolidatedRateAdjustorPlugin`,
+// `PromotionsPlugin`, `ShippingPartnersPlugin` (Oracle's JSDoc tags page),
+// `AdvancedRevRecPlugin`, `WebApplication` (NetSuite's tag value list),
+// `BankConnectivityPlugin` (Oracle's Bank Connectivity plug-in page; in a 2.1 file it is
+// noUnsupportedScriptType's, below), `FiConnectivityPlugin` and `FiParserPlugin` (Oracle's plug-in pages and
+// NetSuite's tag value list; SDF created a 2.1 FI Connectivity plug-in,
+// docs/verification/results/n-plugins-modules.md) are valid (C-033), as are `ocrplugin`
+// and `plugintype` (NetSuite's tag value list only).
+// `CustomGLPlugin` is valid: SDF creates a 2.1 Custom GL plug-in, and it runs and adds
+// lines (C-033, verified: docs/verification/results/custom-gl-plugin-21.md). Not valid:
+// `SpaClientScript` (no Oracle page shows it as a value, the SAFE guide contradicts
+// itself on it, and File Cabinet upload rejects it as an unsupported script type,
+// though SDF and the SPA runtime ignore it: C-022, verified:
+// docs/verification/results/spa-client-script-type.md), and `EmailCapturePlugin`,
+// `BankStatementParserPlugin` and `PlatformExtensionPlugin`, which NetSuite does not
+// support in 2.1 (refused at upload and at SDF creation with no feature involved;
+// Oracle lists Email Capture as 1.0 only), although such a plug-in may still work in
+// an older version (C-033, verified).
+//
+// Split for `minimal` (#257, docs/rule-priority.md "Splitting a rule"): in a 2.1 file,
+// a value NetSuite refuses (empty, unlisted, or `EmailCapturePlugin`,
+// `BankStatementParserPlugin`, `PlatformExtensionPlugin` or `BankConnectivityPlugin`) is
+// noUnsupportedScriptType's.
+// This rule keeps the other invalid values: those in 2.0, 2.x and untagged files,
+// `SpaClientScript`, and `example` and `testplugin`, which NetSuite's tag value list
+// names but which are internal values, not real script types (maintainer decision,
+// 2026-12-20).
 //
 // SDF reads the first `@NScriptType` in a block, even one inside the description
 // (verified: nscripttype-value-case.md), so a second one in the same block is
@@ -42,8 +64,14 @@ import {
 export const requireScriptType = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
-    const tag = findTag(fileComments(root), "NScriptType");
+    const comments = fileComments(root);
+    const tag = findTag(comments, "NScriptType");
     if (tag) {
+      // A refused value in a 2.1 file is noUnsupportedScriptType's.
+      if (refusedScriptTypeTag(comments)) {
+        reportRepeatedTag(tag, "NScriptType", "SDF uses");
+        return;
+      }
       if (!tag.value) {
         registerDiagnostic(
           tag.comment,

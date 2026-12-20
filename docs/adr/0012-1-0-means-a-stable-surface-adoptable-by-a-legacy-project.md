@@ -14,3 +14,7 @@ Consumers who pin an exact version take each change when they upgrade. ESLint ch
 
 - 1.0.0 is cut with a `Release-As: 1.0.0` footer on the last pull request in the 1.0 scope. release-please and trusted publishing are otherwise unchanged.
 - A consumer's CI can start failing after a minor upgrade. The CHANGELOG names each rule that was added to a preset or raised in severity.
+
+## Amendment (2026-12-18, #257)
+
+Removing a rule from a preset is minor too: a consumer of that preset gets fewer findings, and one who still wants the rule enables it by name. Biome moves its own rules between groups in minor releases. The CHANGELOG names each rule that left a preset.

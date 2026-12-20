@@ -1,0 +1,53 @@
+{
+  "control: define([], factory)": {
+    "callback": {
+      "name": "control"
+    },
+    "type": "object"
+  },
+  "control: define(object)": {
+    "callback": {
+      "name": "object"
+    },
+    "type": "object"
+  },
+  "define()": "callback: undefined",
+  "define(1, deps, factory)": {
+    "callback": 1,
+    "type": "number"
+  },
+  "define(1)": {
+    "callback": 1,
+    "type": "number"
+  },
+  "define(deps, factory, extra, extra)": {
+    "callback": {
+      "name": "extra-args"
+    },
+    "type": "object"
+  },
+  "define(deps, string)": {
+    "callback": "text",
+    "type": "string"
+  },
+  "define(deps) with no factory": "callback: undefined",
+  "define(null)": {
+    "callback": null,
+    "type": "object"
+  },
+  "define(string, string, factory)": "callback: undefined",
+  "define(string)": "callback: undefined",
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "top-level require and no define": "callback: undefined",
+  "two define calls": {
+    "callback": {
+      "name": "first"
+    },
+    "type": "object"
+  }
+}

@@ -46,7 +46,7 @@ function memberName(member: AnyJsAstNode): string | undefined {
   return name === undefined ? undefined : unquote(name);
 }
 
-/** Property names of an object literal; `opaque` when a spread hides some. */
+/** Property names of an object literal; `opaque` when a spread or a computed key hides some. */
 export function objectNames(object: AnyJsAstNode): {
   names: string[];
   opaque: boolean;
@@ -55,7 +55,10 @@ export function objectNames(object: AnyJsAstNode): {
   const names: string[] = [];
   let opaque = false;
   for (const m of members) {
-    if (m.kind === "JS_SPREAD") {
+    if (
+      m.kind === "JS_SPREAD" ||
+      m.children()[0]?.kind === "JS_COMPUTED_MEMBER_NAME"
+    ) {
       opaque = true;
     } else {
       const name = memberName(m);

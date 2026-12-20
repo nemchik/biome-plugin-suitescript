@@ -7,7 +7,7 @@
 
 # `preferEntryPointInit`
 
-Initialize lazily from an entry point instead of calling an ungoverned `N/` API while the `define` callback runs (`runtime.getCurrentScript()`, `search.createColumn()`; they work, but the SAFE guide recommends lazy initialization).
+Initialize lazily from an entry point instead of calling an ungoverned `N/` API while the `define` callback runs (`runtime.getCurrentScript()`, `search.createColumn()`; they work, but the SAFE guide recommends lazy initialization). An ungoverned call NetSuite refuses at a server script's record creation (`search.create`, `runtime.getCurrentUser()`, `format.format`) is `noApiCallInDefine`'s when it always runs in a script with `@NScriptType` or a library.
 
 - **Severity:** warn
 - **Presets:** all
@@ -17,10 +17,10 @@ Initialize lazily from an entry point instead of calling an ungoverned `N/` API 
 Flagged when this rule alone is enabled:
 
 ```js
-const script = runtime.getCurrentScript();
+const script = runtime.getCurrentScript(); // works
 ```
 
-Reported as warning: runtime.getCurrentScript() runs at module scope; initialize it lazily from an entry point. (`r-module-scope.js`, line 3).
+Reported as warning: runtime.getCurrentScript() runs at module scope; initialize it lazily from an entry point. (`noApiCallInDefine-library.js`, line 8).
 
 ## Rule source
 

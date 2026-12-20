@@ -6,7 +6,7 @@ import type {
   JsAstToken,
 } from "@biomejs/runtime/plugin";
 import { esExportNames } from "./biome-modules.ts";
-import { parseDefine } from "./define.ts";
+import { isDefineCall, parseDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
 import { type ScriptSide, sideOf } from "./module-script-types.ts";
@@ -53,7 +53,8 @@ let lastFile: { source: string; type: ScriptType | undefined } | undefined;
 /**
  * The script type the file declares with a valid `@NScriptType` (matched without
  * regard to case). Undefined when the tag is missing, empty or invalid:
- * requireScriptType reports those, and the rules fall back to inference.
+ * requireScriptType or noUnsupportedScriptType reports those, and the rules fall back
+ * to inference.
  */
 export function declaredType(node: AnyJsAstNode): ScriptType | undefined {
   const root = fileRoot(node);
@@ -64,6 +65,17 @@ export function declaredType(node: AnyJsAstNode): ScriptType | undefined {
     lastFile = { source, type: value ? typeByName(value) : undefined };
   }
   return lastFile.type;
+}
+
+/**
+ * The script type the file declares, when it is a server script type: the files the
+ * `minimal` rules check when a failure was verified only for server scripts. A failure
+ * verified for one server script type counts for all of them
+ * (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md).
+ */
+export function declaredServerType(node: AnyJsAstNode): ScriptType | undefined {
+  const declared = declaredType(node);
+  return declared && sideOf([declared]) === "server" ? declared : undefined;
 }
 
 /**
@@ -169,4 +181,67 @@ export function* descendants(node: AnyJsAstNode): Generator<AnyJsAstNode> {
     yield child;
     yield* descendants(child);
   }
+}
+
+/**
+ * True when `call` is the file's first `define()` call. NetSuite runs the first
+ * (verified 2026.2: docs/verification/results/unrunnable-entry-scripts.md,
+ * library-load-define-shapes.md), and nothing was verified about a later one, so the
+ * `minimal` rules look only at the first. Nodes have no stable identity, so the
+ * first is matched by its text and depth: a later `define` identical to the first
+ * also matches, and has the same problems, so the file is unrunnable either way.
+ */
+export function isFirstDefine(call: AnyJsAstNode): boolean {
+  if (!isDefineCall(call)) return false;
+  for (const n of descendants(fileRoot(call))) {
+    if (isDefineCall(n)) {
+      return (
+        n.text === call.text && n.ancestors().length === call.ancestors().length
+      );
+    }
+  }
+  return false;
+}
+
+/**
+ * True for the file's first `define()` call, which NetSuite runs, in a script
+ * that declares a server `@NScriptType`: what the `minimal` rules check when a failure
+ * was verified only for server scripts. A failure verified for one server script type
+ * counts for all (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md).
+ */
+export function isServerScriptDefine(call: AnyJsAstNode): boolean {
+  return isFirstDefine(call) && !!declaredServerType(call);
+}
+
+/**
+ * True for the file's first `define()` call in a script that declares any valid
+ * `@NScriptType`, client included: what the `minimal` rules check for a failure at
+ * script record creation, where a client script was refused the same way as a server
+ * script (docs/verification/results/client-recalc-entry-point.md,
+ * unrunnable-entry-scripts.md; ADR 0016).
+ */
+export function isScriptDefine(call: AnyJsAstNode): boolean {
+  return isFirstDefine(call) && !!declaredType(call);
+}
+
+/**
+ * True for the `define()` call whose module scope noApiCallInDefine checks: the file's
+ * first, in a script that declares its `@NScriptType` (server or client: a client script
+ * was refused the same way, unrunnable-entry-scripts.md, sixth round), or in a library
+ * (no `@NScriptType`, no returned entry point names: a file that returns them but has no
+ * tag is a script whose tag is missing, requireScriptType's, and the type is never
+ * inferred). A library's module scope runs when NetSuite creates the record of a script
+ * that lists it as a dependency, directly or through another library, and the same calls
+ * refuse that record under a 2.1 script (first, fourth and sixth rounds). Under a 2.0 or
+ * 2.x script, or loaded lazily, they run fine, but libraries are reported anyway
+ * (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md, "Libraries, as they
+ * are normally loaded"). A file whose `@NScriptType` is invalid is left out; the tag is
+ * read as NetSuite reads tags, in JSDoc blocks only, so a mention in a string or a line
+ * comment leaves a library a library (apiversion-tag-in-library-body.md).
+ */
+export function isModuleScopeChecked(call: AnyJsAstNode): boolean {
+  if (!isFirstDefine(call)) return false;
+  if (declaredType(call)) return true;
+  if (findTag(fileComments(fileRoot(call)), "NScriptType")) return false;
+  return !inferredTypes(call);
 }

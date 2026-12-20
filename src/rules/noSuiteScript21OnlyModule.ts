@@ -1,7 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { dependencies } from "../lib/biome-modules.ts";
-import { scriptSide } from "../lib/script-side.ts";
-import { fileComments, suiteScript20Tag } from "../lib/tags.ts";
+import { isServerScriptDefine } from "../lib/script-side.ts";
+import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 
 // Tier 3 (Oracle help, "SuiteScript 2.1 Modules", chapter_4220488571, "Supported Script
 // Types" column): N/dataStore, N/documentCapture, N/llm, N/machineTranslation and N/pgp
@@ -16,36 +15,19 @@ import { fileComments, suiteScript20Tag } from "../lib/tags.ts";
 // Verified by hand for all six in a 2.0 Suitelet (N/crypto/random as a server script)
 // (docs/verification/results/suitescript-2-1-only-modules.md): NetSuite refuses to create
 // the script record (MODULE_DOES_NOT_EXIST), while a 2.1 control loads each module.
-const SUITESCRIPT_21_ONLY = new Set([
-  "N/dataStore",
-  "N/documentCapture",
-  "N/llm",
-  "N/machineTranslation",
-  "N/pgp",
-]);
-const SERVER_21_ONLY = "N/crypto/random";
-
+// Split for `minimal` (#257): a `define` dependency of a server script with
+// `@NScriptType` is noSuiteScript21OnlyDependency's, since NetSuite refuses its record.
+// This rule keeps imports, libraries, client scripts and scripts with an implied type.
 export const noSuiteScript21OnlyModule = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
   run(node) {
-    const deps = dependencies(node).filter(
-      (d) =>
-        d.name &&
-        (SUITESCRIPT_21_ONLY.has(d.name) || d.name === SERVER_21_ONLY),
-    );
-    if (deps.length === 0) return;
-    const root = [...node.ancestors()].at(-1) ?? node;
-    const comments = fileComments(root);
-    const tag = suiteScript20Tag(comments);
-    if (!tag) return;
-    const client = scriptSide(node) === "client";
-    for (const { name, nameNode } of deps) {
-      if (!nameNode || (name === SERVER_21_ONLY && client)) continue;
-      const where = name === SERVER_21_ONLY ? " in server scripts" : "";
+    if (node.kind === "JS_CALL_EXPRESSION" && isServerScriptDefine(node))
+      return;
+    for (const { nameNode, message } of suiteScript21OnlyDependencies(node)) {
       registerDiagnostic(
         nameNode,
         "error",
-        `${name} is SuiteScript 2.1 only${where}, but this file is tagged @NApiVersion ${tag.value}; change the tag to 2.1.`,
+        `${message}; change the tag to 2.1.`,
       );
     }
   },

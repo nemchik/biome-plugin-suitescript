@@ -7,7 +7,7 @@
 
 # `noModuleScopeApiCalls`
 
-No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet; other calls and script types unverified); call it from an entry point.
+No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet, and for seven governed calls from seven modules at a Suitelet's script record creation (`record.create` also at a client script's and, from a library, a scheduled script's); other calls and script types unverified); call it from an entry point. An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noApiCallInDefine`'s.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -17,10 +17,10 @@ No `N/` API call that costs governance units while the `define` callback runs (i
 Flagged when this rule alone is enabled:
 
 ```js
-const loaded = record.load({ type: 'x', id: 1 });
+const draft = record.create({ type: "customer" });
 ```
 
-Reported as error: record.load() costs governance units, which a script does not have at module scope; call it from an entry point. (`r-factories.js`, line 3).
+Reported as error: record.create() costs governance units, which a script does not have at module scope; call it from an entry point. (`exports-untagged-script.js`, line 5).
 
 ## Rule source
 
@@ -29,5 +29,7 @@ Reported as error: record.load() costs governance units, which a script does not
 - Verified: [module-scope-record-calls](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-record-calls.md)
 - Verified: [module-scope-search-call](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-search-call.md)
 - Verified: [module-scope-runtime-calls](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-runtime-calls.md)
+- Verified: [module-scope-calls-lazy-library](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-calls-lazy-library.md)
+- Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noModuleScopeApiCalls"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
