@@ -64,7 +64,7 @@
     "oxc-parser": "0.163.0",
     "skills": "1.11.0",
     "suitescript-verify": "3.0.0",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "peerDependencies": {
     "@biomejs/biome": "^2.6.9"
