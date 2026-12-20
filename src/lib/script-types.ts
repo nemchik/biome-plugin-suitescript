@@ -14,11 +14,13 @@
 // table), `BankStatementParserPlugin` and `PlatformExtensionPlugin`, refused at upload
 // and at SDF script object creation (REFUSED_IN_2_1 below). `CustomGLPlugin` stays: a
 // 2.1 Custom GL Lines plug-in runs (docs/verification/results/custom-gl-plugin-21.md).
-// Four values come only from NetSuite's tag value list and keep its lower-case
-// spelling, since no Oracle page gives another (`example`, `ocrplugin`, `plugintype`,
-// `testplugin`; any case matches, C-041); their internal types (EXAMPLE, OCRPLUGIN,
-// TESTPLUGIN, PLUGINTYPEIMPL) are in NetSuite's list of types supported for 2.1. A
-// value with no known entry point names has `entryPoints: []`, so no rule checks what
+// Two values come only from NetSuite's tag value list and keep its lower-case
+// spelling, since no Oracle page gives another (`ocrplugin`, `plugintype`; any case
+// matches, C-041); their internal types (OCRPLUGIN, PLUGINTYPEIMPL) are in NetSuite's
+// list of types supported for 2.1. `example` and `testplugin` are in the same lists
+// but are left out by maintainer decision (2026-12-20): internal values, not real
+// script types, so requireScriptType reports them. A value with no known entry point
+// names has `entryPoints: []`, so no rule checks what
 // it returns.
 export interface ScriptType {
   name: string;
@@ -125,11 +127,6 @@ export const SCRIPT_TYPES: ScriptType[] = [
     sources: [JSDOC_TAGS],
   },
   {
-    entryPoints: [],
-    name: "example",
-    sources: [TAG_VALUE_LIST],
-  },
-  {
     entryPoints: [
       "getConfigurationIFrameUrl",
       "getAccounts",
@@ -231,11 +228,6 @@ export const SCRIPT_TYPES: ScriptType[] = [
     entryPoints: ["onRequest"],
     name: "Suitelet",
     sources: [JSDOC_TAGS],
-  },
-  {
-    entryPoints: [],
-    name: "testplugin",
-    sources: [TAG_VALUE_LIST],
   },
   {
     entryPoints: [],

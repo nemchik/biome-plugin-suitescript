@@ -33,8 +33,8 @@ import {
 // `PromotionsPlugin`, `ShippingPartnersPlugin` (Oracle's JSDoc tags page),
 // `AdvancedRevRecPlugin`, `BankConnectivityPlugin`, `WebApplication` (NetSuite's tag
 // value list), `FiConnectivityPlugin` and `FiParserPlugin` (Oracle's plug-in pages, and
-// NetSuite created script records from them) are valid (C-033), as are `example`,
-// `ocrplugin`, `plugintype` and `testplugin` (NetSuite's tag value list only).
+// NetSuite created script records from them) are valid (C-033), as are `ocrplugin`
+// and `plugintype` (NetSuite's tag value list only).
 // `CustomGLPlugin` is valid: SDF creates a 2.1 Custom GL plug-in, and it runs and adds
 // lines (C-033, verified: docs/verification/results/custom-gl-plugin-21.md). Not valid:
 // `SpaClientScript` (no Oracle page shows it as a value, the SAFE guide contradicts
@@ -50,7 +50,9 @@ import {
 // a value NetSuite refuses on every path (empty, unlisted, or `EmailCapturePlugin`,
 // `BankStatementParserPlugin` or `PlatformExtensionPlugin`) is noUnsupportedScriptType's.
 // This rule keeps the other invalid values: those in 2.0, 2.x and untagged files,
-// and `SpaClientScript`.
+// `SpaClientScript`, and `example` and `testplugin`, which NetSuite's tag value list
+// names but which are internal values, not real script types (maintainer decision,
+// 2026-12-20).
 //
 // SDF reads the first `@NScriptType` in a block, even one inside the description
 // (verified: nscripttype-value-case.md), so a second one in the same block is

@@ -96,10 +96,8 @@ const VALID_SCRIPT_TYPES = [
   // NetSuite's tag value list
   "AdvancedRevRecPlugin",
   "WebApplication",
-  "example",
   "ocrplugin",
   "plugintype",
-  "testplugin",
 ];
 
 test("the valid @NScriptType values are the union of the sources, each with its source", () => {
@@ -112,6 +110,8 @@ test("the valid @NScriptType values are the union of the sources, each with its 
   assert.equal(typeByName("EmailCapturePlugin"), undefined);
   assert.equal(typeByName("BankStatementParserPlugin"), undefined);
   assert.equal(typeByName("PlatformExtensionPlugin"), undefined);
+  assert.equal(typeByName("example"), undefined);
+  assert.equal(typeByName("testplugin"), undefined);
 });
 
 test("a custom record action script returns isQualified and executeAction", () => {
