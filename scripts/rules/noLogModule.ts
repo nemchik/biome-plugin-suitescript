@@ -16,4 +16,12 @@ export default {
     "0005-guessing-rules-are-in-no-preset",
     "0006-suitescript-globals-have-two-opposite-loading-styles",
   ],
+  verifications: [
+    "globals-log-util",
+    "globals-log-util-suitelet",
+    "globals-log-util-mapreduce",
+    "globals-log-util-scheduled",
+    "globals-log-util-userevent",
+    "client-globals-and-record-id",
+  ],
 } satisfies RuleData;

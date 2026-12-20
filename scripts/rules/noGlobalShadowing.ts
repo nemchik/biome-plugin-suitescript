@@ -9,5 +9,12 @@ export default {
     "No variable named `log` or `util` other than the N/log, N/util module itself",
   preset: "recommended",
   sources: [upgrade()],
-  verifications: ["globals-shadowing", "globals-shadowing-suitelet"],
+  verifications: [
+    "globals-shadowing",
+    "globals-shadowing-suitelet",
+    "globals-log-util-mapreduce",
+    "globals-log-util-scheduled",
+    "globals-log-util-userevent",
+    "globals-shadowing-client",
+  ],
 } satisfies RuleData;

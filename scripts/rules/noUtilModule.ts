@@ -11,4 +11,12 @@ export default {
     optIn: "the opposite style to `requireUtilModule`; enable only one",
   },
   sources: [help("util Object", "section_4387813290")],
+  verifications: [
+    "globals-log-util",
+    "globals-log-util-suitelet",
+    "globals-log-util-mapreduce",
+    "globals-log-util-scheduled",
+    "globals-log-util-userevent",
+    "client-globals-and-record-id",
+  ],
 } satisfies RuleData;
