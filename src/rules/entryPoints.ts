@@ -21,8 +21,9 @@ import type { ScriptType } from "../lib/script-types.ts";
 // and so is a module that lists `exports` or `module` (compiled ES modules set entry
 // points there, and NetSuite reads them: unrunnable-entry-scripts.md).
 // Split for `minimal` (#257): a `define` script that returns none of its declared
-// type's entry points is requireEntryPoint's (the first `define` only), since NetSuite
-// refuses its record.
+// type's entry points is requireEntryPoint's (the first `define` only) for the types
+// where NetSuite is verified to refuse its record (src/lib/missing-entry-point.ts); this
+// rule keeps the other types.
 export const entryPoints = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_MODULE"),
   run(node) {

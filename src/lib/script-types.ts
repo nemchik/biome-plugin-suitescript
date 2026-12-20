@@ -176,8 +176,8 @@ export const SCRIPT_TYPES: ScriptType[] = [
  * is refused on File Cabinet upload, by `N/file` save and at script record creation
  * (unrunnable-entry-scripts.md). A value in it is not
  * always accepted in a 2.1 file: the message's first list, of supported 2.1 types,
- * leaves out the types of some of these values, and upload refused five of them in a
- * 2.1 file (nscripttype-value-case.md, "The message holds two lists"; C-033).
+ * leaves out the types of some of these values, and upload refused nine of them in a
+ * 2.1 file (nscripttype-value-case.md, both rounds; C-033).
  */
 export const NETSUITE_SCRIPT_TYPE_VALUES = new Set([
   "advancedrevrecplugin",

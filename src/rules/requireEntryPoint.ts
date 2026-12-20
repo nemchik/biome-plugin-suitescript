@@ -10,16 +10,21 @@ import { typeWithNoEntryPoint } from "../lib/missing-entry-point.ts";
 // (section_4503568059) names "SuiteScript 2.x entry point scripts must implement one
 // script type function." Tier 4: acdvs and btonasse `entry-points` ("Enforces the
 // inclusion of at least one entry point based on the value provided in the `@NScriptType`
-// tag"). Verified (2026.2): NetSuite refuses the script record of a
-// client script that returns only `recalc` and of an EventSubscriber that returns only
-// `handle` (docs/verification/results/client-recalc-entry-point.md,
-// nscripttype-value-case.md), and of a 2.x Suitelet that returns none of its entry
-// points (unrunnable-entry-scripts.md, seventh round); src/lib/script-types.ts still lists `handle` as the
-// EventSubscriber entry point, so that file is not reported yet (a separate issue). So a
-// `define` script with a declared `@NScriptType` that
-// returns none of that type's entry points is reported, client scripts included. A
-// missing required entry point next to a valid one, a foreign entry point next to a
-// valid one, ES modules and inferred types stay with entryPoints.
+// tag"). Verified (2026.2): NetSuite refuses the script record of a client script that
+// returns only `recalc` (docs/verification/results/client-recalc-entry-point.md) and of
+// a Suitelet that returns none of its entry points (unrunnable-entry-scripts.md,
+// seventh round), which counts for every server script type (ADR 0016). So a `define`
+// script with a declared `@NScriptType` that returns none of that type's entry points
+// is reported, for the client and server script types whose listed entry points
+// NetSuite accepted (nscripttype-value-case.md; the list is in
+// src/lib/missing-entry-point.ts). Not reported: EventSubscriber, which NetSuite refuses
+// when it returns `handle`, the name src/lib/script-types.ts lists, so its real names
+// are unknown; CustomRecordActionScript and SpaServerScript, never made into a script
+// record; and the plug-in types, whose entry point names NetSuite may not check. A
+// returned value whose names cannot be read (a computed key, a parameter, an object
+// another statement may change) is not reported either. A missing required entry point
+// next to a valid one, a foreign entry point next to a valid one, ES modules, inferred
+// types and the types left out stay with entryPoints.
 export const requireEntryPoint = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

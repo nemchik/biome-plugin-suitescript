@@ -32,6 +32,7 @@ Reported as error: Missing @NApiVersion 2.1 tag: NetSuite reads this script as S
 - Tier 4: [btonasse `api-version`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/api-version.js)
 - Verified: [missing-apiversion-tag](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/missing-apiversion-tag.md)
 - Verified: [apiversion-invalid-value](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/apiversion-invalid-value.md)
+- Verified: [apiversion-tag-in-library-body](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/apiversion-tag-in-library-body.md)
 - Verified: [library-load-tags-and-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/library-load-tags-and-modules.md)
 - Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 

@@ -13,7 +13,9 @@ import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 // - an empty or invalid value is refused on File Cabinet upload, by `N/file` save and at
 //   script record creation, in any file, libraries included
 //   (docs/verification/results/apiversion-invalid-value.md,
-//   library-load-tags-and-modules.md, unrunnable-entry-scripts.md);
+//   library-load-tags-and-modules.md, unrunnable-entry-scripts.md); an invalid value in
+//   any JSDoc block of a library, header or body, fails its upload and its load under
+//   every entry script (apiversion-tag-in-library-body.md);
 // - a server script with `@NScriptType` and no `@NApiVersion` is read as SuiteScript 1.0,
 //   and its record throws `ReferenceError: "define" is not defined.` as the file loads
 //   (missing-apiversion-tag.md).

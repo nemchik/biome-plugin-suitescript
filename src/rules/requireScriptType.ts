@@ -40,10 +40,12 @@ import {
 // a value NetSuite refuses on every path (empty, unlisted, or one it lists but refuses
 // for 2.1 at upload and at SDF deploy: `EmailCapturePlugin`, `BankStatementParserPlugin`,
 // `PlatformExtensionPlugin`) is noUnsupportedScriptType's. This rule keeps the other
-// invalid values: those in 2.0, 2.x and untagged files, `SpaClientScript`, the three
-// other values File Cabinet upload refuses for 2.1 (SDF creation needs an account
-// feature the sandbox lacks, C-033), and values NetSuite lists that this package does
-// not know.
+// invalid values: those in 2.0, 2.x and untagged files, `SpaClientScript`, the six
+// other values File Cabinet upload refuses for 2.1 but SDF creation was not shown to
+// refuse (`ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin`, `ShippingPartnersPlugin`
+// and `AdvancedRevRecPlugin` need an account feature the sandbox lacks;
+// `BankConnectivityPlugin` and `WebApplication` have no SDF script object; C-033), and
+// values NetSuite lists that this package does not know.
 //
 // SDF reads the first `@NScriptType` in a block, even one inside the description
 // (verified: nscripttype-value-case.md), so a second one in the same block is

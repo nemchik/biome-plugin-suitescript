@@ -235,11 +235,13 @@ export function isScriptDefine(call: AnyJsAstNode): boolean {
  * refuse that record under a 2.1 script (first, fourth and sixth rounds). Under a 2.0 or
  * 2.x script, or loaded lazily, they run fine, but libraries are reported anyway
  * (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md, "Libraries, as they
- * are normally loaded"). A file whose `@NScriptType` is invalid is left out.
+ * are normally loaded"). A file whose `@NScriptType` is invalid is left out; the tag is
+ * read as NetSuite reads tags, in JSDoc blocks only, so a mention in a string or a line
+ * comment leaves a library a library (apiversion-tag-in-library-body.md).
  */
 export function isModuleScopeChecked(call: AnyJsAstNode): boolean {
   if (!isFirstDefine(call)) return false;
   if (declaredType(call)) return true;
-  if (/@NScriptType/i.test(fileSource(fileRoot(call)))) return false;
+  if (findTag(fileComments(fileRoot(call)), "NScriptType")) return false;
   return !inferredTypes(call);
 }

@@ -27,6 +27,7 @@ export default {
   verifications: [
     "missing-apiversion-tag",
     "apiversion-invalid-value",
+    "apiversion-tag-in-library-body",
     "library-load-tags-and-modules",
     "unrunnable-entry-scripts",
   ],

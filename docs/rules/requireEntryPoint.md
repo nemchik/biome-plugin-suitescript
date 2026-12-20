@@ -7,7 +7,7 @@
 
 # `requireEntryPoint`
 
-A script with `@NScriptType` returns at least one entry point of that type from its first `define` (NetSuite refuses the script record otherwise, verified).
+A client or server script with `@NScriptType` returns at least one entry point of that type from its first `define` (NetSuite refuses the script record otherwise: verified for a client script and a Suitelet, and by ADR 0016 for every server script type). EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified.
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all
