@@ -17,6 +17,7 @@ export default {
     "globals-log-util-mapreduce",
     "globals-log-util-scheduled",
     "globals-log-util-userevent",
+    "globals-log-util-entry-points",
     "client-globals-and-record-id",
   ],
 } satisfies RuleData;

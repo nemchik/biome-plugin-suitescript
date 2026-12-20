@@ -76,7 +76,7 @@ This repository uses the package defaults: the runner is the RESTlet `customscri
 
 1. **Probes are linted by CI (`biome ci --error-on-warnings`).** A probe that deliberately does what a rule forbids (`instanceof Array` in [global-tostring](results/global-tostring.md)) needs a `// biome-ignore lint/...: <why>` comment, and a probe written from a script on Windows needs `npm run format` for its line endings. Run `npx biome ci --error-on-warnings` before committing, not just `npm test`.
 
-2. **The statuses in `contradictions.md` are `unverified`, `verified` and `not testable`** and `npm test` rejects anything else. Put a caveat ("RESTlet only", "partly") in the decision text, and leave the claim's issue open if part of the claim is untested.
+2. **The statuses in `contradictions.md` are `unverified`, `verified` and `not testable`** and `npm test` rejects anything else. Put a caveat ("RESTlet only", "partly") in the decision text, and leave the claim's issue open if part of the claim is untested, unless the maintainer decides the coverage suffices: then the decision says what was and was not tested and records that decision, and the issue closes (C-001, #68).
 
 3. **A probe with volatile output has no `expect.json`, and a new probe has none until its first run.** The drift check compares the whole output, so a count that changes on every run (as in [script-note-read](results/script-note-read.md)) cannot have one, and a probe written before it has run cannot guess one. Write the file from the first run's output, or say on the results page why there is none.
 

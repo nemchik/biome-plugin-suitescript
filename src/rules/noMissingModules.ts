@@ -7,10 +7,11 @@ import { inSuiteScriptModule } from "../lib/suitescript.ts";
 // by default for all script types. You do not need to load it manually."), so
 // neither needs loading. Verified (2026.2, C-001): both globals exist and equal the
 // N/log and N/util modules in a RESTlet, a Suitelet, a Map/Reduce, a Scheduled, a User
-// Event and a client script (docs/verification/results/globals-log-util.md,
-// globals-log-util-suitelet.md, globals-log-util-mapreduce.md,
+// Event, a Workflow Action and a client script (docs/verification/results/
+// globals-log-util.md, globals-log-util-suitelet.md, globals-log-util-mapreduce.md,
 // globals-log-util-scheduled.md, globals-log-util-userevent.md,
-// client-globals-and-record-id.md); other script types were not run (#68).
+// globals-log-util-entry-points.md, client-globals-and-record-id.md); C-001 treats it
+// as verified for every script type.
 // requireLogModule is the style that wants N/log loaded.
 const GLOBALS = ["log", "util"];
 const ALIASES = new Map(

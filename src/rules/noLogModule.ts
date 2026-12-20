@@ -9,10 +9,11 @@ import { dependencies } from "../lib/biome-modules.ts";
 // says the global exists but loading is recommended, which requireLogModule
 // follows; the learning skill says it is not global and loses. Verified (2026.2, C-001):
 // the global exists and equals N/log in a RESTlet, a Suitelet, a Map/Reduce, a
-// Scheduled, a User Event and a client script (docs/verification/results/
-// globals-log-util.md, globals-log-util-suitelet.md, globals-log-util-mapreduce.md,
+// Scheduled, a User Event, a Workflow Action and a client script, and C-001 treats it
+// as verified for every script type (docs/verification/results/globals-log-util.md,
+// globals-log-util-suitelet.md, globals-log-util-mapreduce.md,
 // globals-log-util-scheduled.md, globals-log-util-userevent.md,
-// client-globals-and-record-id.md).) Logging in a client script attached to a form is
+// globals-log-util-entry-points.md, client-globals-and-record-id.md).) Logging in a client script attached to a form is
 // ignored either way; see noClientLog.
 export const noLogModule = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
