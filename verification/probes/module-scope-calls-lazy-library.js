@@ -43,7 +43,13 @@ define(["N/file", "N/record", "require"], (file, record, require) => ({
       const path = file.load({ id }).path;
       return `/${path.replace(/^\//, "").replace(/\.js$/, "")}`;
     };
-    const type = JSON.stringify(scratch.recordType);
+    /** A JavaScript literal for `value`, safe to write into generated source. */
+    const literal = (value) =>
+      JSON.stringify(value).replace(
+        /[<>/\u2028\u2029]/g,
+        (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+      );
+    const type = literal(scratch.recordType);
     const code = {
       control: () =>
         'define(["N/record"], (record) => ({ name: "control", create: typeof record.create }));\n',
