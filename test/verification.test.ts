@@ -79,11 +79,7 @@ test("a verified contradiction links its results page, an unverified one has an 
       );
     }
     if (status === "unverified") {
-      assert.match(
-        link,
-        /#\d+/,
-        `${id} is unverified without a tracking issue`,
-      );
+      assert.match(link, /#\d+/, `${id} is unverified without an issue`);
     }
   }
 });

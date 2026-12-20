@@ -10,7 +10,7 @@ Status is one of:
 
 What a contradiction may block, and how a recommendation conflict or a code sample is handled, is stated once in [Contradictions](../rule-priority.md#contradictions).
 
-An open verification has a tracking issue; the umbrella is #72.
+An unverified contradiction cites the issue that will verify it.
 
 Each contradiction is one section: a `### C-NNN` heading, then one line each for status, the contradiction, the sources, the results page or issue, and the decision. Keep every field on a single line and add a new one at the end with the next id, so a change touches only its own section. Find a status with `grep -A2 '^### C-001' contradictions.md`, or list them all with `grep -E '^(### C-|- \*\*Status)' contradictions.md`.
 
