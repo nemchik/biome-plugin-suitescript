@@ -7,7 +7,8 @@ import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 // check #3: "Missing @NApiVersion | No `@NApiVersion` in JSDoc header | Critical".
 // Tier 3, Oracle's "SuiteScript 2.1 JSDoc Tags" page: `@NApiVersion` is "Required for
 // entry point scripts"; "Entry Point Script Validation Error Reference": INVALID_API_VERSION,
-// "Valid values are: 2.0, 2.1, 2.x, and 2.X".
+// "Valid values are: 2.0, 2.1, 2.x, and 2.X". Tier 4: acdvs and btonasse `api-version`
+// ("Enforces valid `@NApiVersion` tag values"; it does not report a missing tag).
 // Verified (2026.2):
 // - an empty or invalid value is refused on File Cabinet upload, by `N/file` save and at
 //   script record creation, in any file, libraries included

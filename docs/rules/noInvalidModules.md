@@ -7,7 +7,7 @@
 
 # `noInvalidModules`
 
-Unknown `N/...` modules in an `import`, and a runtime load of `N/types` with `import` or `require`, which exists only in the type definitions (verified: it throws MODULE_DOES_NOT_EXIST). A `define` dependency is `noUnknownModuleDependency`'s.
+Unknown `N/...` modules in an `import`, and a runtime load of `N/types` with `import` or `require`, which exists only in the type definitions (verified: it throws MODULE_DOES_NOT_EXIST). A dependency of a file's first `define` is `noUnknownModuleDependency`'s (this rule keeps a later `define`'s).
 
 - **Severity:** error
 - **Presets:** recommended, all

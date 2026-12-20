@@ -6,7 +6,7 @@ export default {
     ["r-defines.js", 1],
   ],
   description:
-    "A script calls `define()` only once (Oracle requires it; NetSuite runs the first and silently ignores the rest, verified)",
+    "A module calls `define()` only once (Oracle requires it of a script; NetSuite uses what the first returns and ignores what the rest return, verified)",
   preset: "recommended",
   sources: [
     help("entry point validation", "chapter_4527904430"),

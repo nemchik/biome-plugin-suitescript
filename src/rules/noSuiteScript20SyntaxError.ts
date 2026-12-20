@@ -5,7 +5,7 @@ import {
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import { modernSyntax } from "../lib/modern-syntax.ts";
-import { declaredType } from "../lib/script-side.ts";
+import { declaredServerType, declaredType } from "../lib/script-side.ts";
 import { FILE_ROOTS, fileComments, suiteScript20Tag } from "../lib/tags.ts";
 import { isTypeScriptSource } from "../lib/typescript-source.ts";
 
@@ -31,8 +31,12 @@ import { isTypeScriptSource } from "../lib/typescript-source.ts";
 // so client scripts are reported too (maintainer decision, 2026-12-18: same parser, same
 // refusal; only the arrow function was tested in a client script). Libraries, scripts whose type
 // is only implied, and the kinds not refused stay with noModernSyntaxInSuiteScript20.
-// A TypeScript source is skipped: NetSuite parses the compiled file, which is linted on
-// its own. Tier 0, ADR 0004 names it among the rules that flag what a 2.0 or 2.x tag
+// The message says a record already on the file fails at run time only for a server
+// script: that was verified for a 2.0 Suitelet (es2015-syntax-in-2-0-entry.md, step 5),
+// and a client script runs in the user's browser, at the browser's language level
+// (ecmascript-level.md), so nothing says it fails there.
+// A TypeScript source is skipped: NetSuite parses the compiled file, whose syntax the
+// build target decides. Tier 0, ADR 0004 names it among the rules that flag what a 2.0 or 2.x tag
 // breaks.
 export const noSuiteScript20SyntaxError = defineRule({
   query: ast(...FILE_ROOTS),
@@ -40,13 +44,16 @@ export const noSuiteScript20SyntaxError = defineRule({
     if (isTypeScriptSource(context.filePath) || !declaredType(root)) return;
     const tag = suiteScript20Tag(fileComments(root));
     if (!tag) return;
+    const runTime = declaredServerType(root)
+      ? ", and a record already on it fails at run time under SuiteScript 2.0"
+      : "";
     const visit = (node: AnyJsAstNode) => {
       const syntax = modernSyntax(node);
       if (syntax?.refused) {
         registerDiagnostic(
           node,
           "error",
-          `${syntax.label} is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion ${tag.value}: NetSuite cannot parse it, so it refuses the script record, and a record already on it fails at run time under SuiteScript 2.0. Change the tag to 2.1.`,
+          `${syntax.label} is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion ${tag.value}: NetSuite cannot parse it, so it refuses the script record${runTime}. Change the tag to 2.1.`,
         );
       }
       for (const child of node.children()) visit(child);

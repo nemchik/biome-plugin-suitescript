@@ -1,4 +1,4 @@
-import { help, type RuleData } from "../sources.ts";
+import { acdvs, btonasse, help, type RuleData } from "../sources.ts";
 
 export default {
   cases: [
@@ -23,6 +23,8 @@ export default {
   sources: [
     help("JSDoc tags", "bridgehead_4387808822"),
     help("validation errors", "section_4503568059"),
+    acdvs("script-type"),
+    btonasse("script-type"),
   ],
   verifications: [
     "library-load-tags-and-modules",

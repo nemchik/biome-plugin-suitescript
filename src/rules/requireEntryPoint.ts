@@ -8,7 +8,9 @@ import { typeWithNoEntryPoint } from "../lib/missing-entry-point.ts";
 // Script Validation" (chapter_4527904430): an entry point
 // script must implement a script type function; the error reference
 // (section_4503568059) names "SuiteScript 2.x entry point scripts must implement one
-// script type function." Verified (2026.2): NetSuite refuses the script record of a
+// script type function." Tier 4: acdvs and btonasse `entry-points` ("Enforces the
+// inclusion of at least one entry point based on the value provided in the `@NScriptType`
+// tag"). Verified (2026.2): NetSuite refuses the script record of a
 // client script that returns only `recalc` and of an EventSubscriber that returns only
 // `handle` (docs/verification/results/client-recalc-entry-point.md,
 // nscripttype-value-case.md), and of a 2.x Suitelet that returns none of its entry

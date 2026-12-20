@@ -1,6 +1,7 @@
 // Native Biome rules the configs turn on because an Oracle source asks for what
 // they check (see docs/rule-priority.md). Biome's own recommended rules are enabled
-// in every config as well, but only these are listed in the README.
+// in the `recommended` and `all` configs too (`configs/minimal` turns them off, ADR
+// 0016), but only these are listed in the README.
 export const NATIVE_RULES = [
   {
     group: "security",

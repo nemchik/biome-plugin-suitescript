@@ -53,7 +53,8 @@ let lastFile: { source: string; type: ScriptType | undefined } | undefined;
 /**
  * The script type the file declares with a valid `@NScriptType` (matched without
  * regard to case). Undefined when the tag is missing, empty or invalid:
- * requireScriptType reports those, and the rules fall back to inference.
+ * requireScriptType or noUnsupportedScriptType reports those, and the rules fall back
+ * to inference.
  */
 export function declaredType(node: AnyJsAstNode): ScriptType | undefined {
   const root = fileRoot(node);
@@ -183,7 +184,7 @@ export function* descendants(node: AnyJsAstNode): Generator<AnyJsAstNode> {
 }
 
 /**
- * True when `call` is the file's first `define()` call. NetSuite runs only the first
+ * True when `call` is the file's first `define()` call. NetSuite runs the first
  * (verified 2026.2: docs/verification/results/unrunnable-entry-scripts.md,
  * library-load-define-shapes.md), and nothing was verified about a later one, so the
  * `minimal` rules look only at the first. Nodes have no stable identity, so the
@@ -205,7 +206,7 @@ export function isFirstDefine(call: AnyJsAstNode): boolean {
 }
 
 /**
- * True for the file's first `define()` call (NetSuite runs only that one) in a script
+ * True for the file's first `define()` call (the one NetSuite runs) in a script
  * that declares a server `@NScriptType`: what the `minimal` rules check when a failure
  * was verified only for server scripts. A failure verified for one server script type
  * counts for all (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md).

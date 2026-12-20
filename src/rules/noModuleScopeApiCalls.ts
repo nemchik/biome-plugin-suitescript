@@ -23,7 +23,7 @@ import { isModuleScopeChecked } from "../lib/script-side.ts";
 // governed calls from seven modules were later refused at a Suitelet's script record
 // creation (unrunnable-entry-scripts.md). The other N/ calls at
 // module scope are preferEntryPointInit's (the SAFE guide's lazy-initialisation
-// advice).
+// advice), except those noApiCallInDefine reports.
 // Split for `minimal` (#257): a governed call that always runs in the first `define` of a
 // script with `@NScriptType` or of a library is noApiCallInDefine's. This rule keeps
 // calls inside `try`, a condition or after an early `return` (they still fail when they

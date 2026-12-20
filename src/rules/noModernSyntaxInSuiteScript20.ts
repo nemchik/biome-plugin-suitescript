@@ -24,7 +24,7 @@ import { isTypeScriptSource } from "../lib/typescript-source.ts";
 // 2.1 returns a syntax error." "Troubleshooting SuiteScript 2.1 Migration Issues"
 // (article_0827015351): "SuiteScript validates the script according to its @NApiVersion
 // value." "Reserved Words as Identifiers" (subsect_158755288674) puts 2.0 at "ECMAScript
-// 5.1", so the rule reports the ECMAScript 2015 and later syntax below.
+// 5.1", so the rule reports the ECMAScript 2015 and later syntax in src/lib/modern-syntax.ts.
 // Verified at 2026.2 by hand (docs/verification/results/es2015-syntax-in-2-0-entry.md,
 // D-15): the file itself uploads, but NetSuite cannot create a script record from a 2.0
 // or 2.x entry file with this syntax (the UI's "Create Script Record" fails with "Fail to
@@ -56,7 +56,7 @@ import { isTypeScriptSource } from "../lib/typescript-source.ts";
 // This rule keeps libraries, scripts with an implied type, the kinds not tested (rest
 // and default values in other patterns, unverified) and `import()` and `import.meta`,
 // which fail only when their line runs. A TypeScript source is skipped: NetSuite runs
-// the compiled file, which is linted on its own (#257 review).
+// the compiled file, whose syntax the build target decides (#257 review).
 export const noModernSyntaxInSuiteScript20 = defineRule({
   query: ast(...FILE_ROOTS),
   run(root, context) {

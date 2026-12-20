@@ -440,6 +440,25 @@ test("a 2.0 entry script keeps the messages about its own tag", () => {
   );
 });
 
+test("noSuiteScript20SyntaxError claims a run-time failure only for a server script", () => {
+  assert.match(
+    lint(
+      rule("noSuiteScript20SyntaxError"),
+      "noModernSyntaxInSuiteScript20.js",
+    ),
+    /refuses the script record, and a record already on it fails at run time under SuiteScript 2\.0\./,
+  );
+  const client = messages(
+    lint(
+      rule("noSuiteScript20SyntaxError"),
+      "noSuiteScript20SyntaxError-client.js",
+    ),
+  ).filter((line) => !line.includes("Some errors were emitted"));
+  assert.deepEqual(client, [
+    "\u00d7 An arrow function is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion 2.0: NetSuite cannot parse it, so it refuses the script record. Change the tag to 2.1.",
+  ]);
+});
+
 test("requireApiVersion reports a second @NApiVersion in a block, since SDF reads only the first", () => {
   const differ = lint(
     rule("requireApiVersion"),

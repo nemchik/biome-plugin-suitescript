@@ -25,8 +25,8 @@ import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 // 2.0 Server Scripts as 2.1" checked, 2.0 runs as 2.1
 // (docs/verification/results/engine-20-to-21-switch.md). So a module's tag never picks
 // its engine. That only informs the docs, not what this rule reports. Scope it to
-// SuiteScript sources with Biome's `includes`. It overlaps `requireApiVersion` and `noOldApiVersion` on scripts by
-// design. Tag names match without regard to case, as in `requireApiVersion`.
+// SuiteScript sources with Biome's `includes`. It overlaps `requireApiVersion`, `requireValidApiVersion` and
+// `noOldApiVersion` on scripts by design. Tag names match without regard to case, as in `requireApiVersion`.
 export const requireApiVersion21 = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {

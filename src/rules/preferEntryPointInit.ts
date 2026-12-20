@@ -9,12 +9,13 @@ import { isModuleScopeChecked } from "../lib/script-side.ts";
 // Tier 1, Oracle's SAFE guide, pitfall 129 in its SKILL.md: "Use lazy
 // initialization. Declare as `null` at module scope, initialize on first access
 // from an entry point function." Its reason, that "any N/ API at module scope
-// causes deployment failure", is disproved for the calls this rule reports:
+// causes deployment failure", is disproved for some of the calls this rule reports:
 // `runtime.getCurrentScript()` and `search.createColumn()` work while define()
 // runs (C-011, docs/verification/results/module-scope-runtime-calls.md). The
 // recommendation stands (docs/rule-priority.md, "Verified facts"), so this is a
 // convention: `warn`, and in `all` because the guide recommends it rather than
-// requiring it. Governed calls, which do fail, are noModuleScopeApiCalls'. Only a
+// requiring it. Governed calls, which do fail, are noModuleScopeApiCalls' or
+// noApiCallInDefine's. Only a
 // call on the module itself is reported (`search.create()`, not the `.run()`
 // chained on it). A call NetSuite refuses at a server script's script record creation
 // (`search.create`, `runtime.getCurrentUser()`, `format.format`) is noApiCallInDefine's

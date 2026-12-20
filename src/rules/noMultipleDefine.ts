@@ -21,7 +21,7 @@ export const noMultipleDefine = defineRule({
       registerDiagnostic(
         extra,
         "error",
-        "A script can call define() only once: NetSuite runs the first and silently ignores the rest.",
+        "A module can call define() only once: NetSuite uses what the first returns and silently ignores what the rest return.",
       );
     }
   },

@@ -187,7 +187,7 @@ export function suiteScript20Tag(
 /**
  * The `@NScriptType` tag of a 2.1 file when NetSuite refuses its value on every path
  * (netSuiteRefusesScriptType): noUnsupportedScriptType reports it, requireScriptType
- * leaves it alone. Only 2.1 files were tested.
+ * reports only a repeated @NScriptType tag in its block. Only 2.1 files were tested.
  */
 export function refusedScriptTypeTag(comments: TriviaPiece[]): Tag | undefined {
   const tag = findTag(comments, "NScriptType");

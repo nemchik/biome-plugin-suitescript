@@ -50,7 +50,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `server-promise-members.ts`: which module functions carry `.promise` on the server.
 - `strings.ts`: what makes a string at run time (literals, templates, `+`).
 - `suiteql.ts`: recognise `runSuiteQL` calls and read their query.
-- `suitescript-21-only.ts`: the `define` dependencies a 2.0 or 2.x file lists that exist only in SuiteScript 2.1.
+- `suitescript-21-only.ts`: the `define` dependencies and imports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1.
 - `suitescript.ts`: whether a node is in a SuiteScript module, static strings, SuiteScript 1.0 names and the equality operators.
 - `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file.
 - `typescript-source.ts`: whether the linted file is a TypeScript source.

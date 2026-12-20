@@ -6,7 +6,7 @@ Every config on this page was run on Biome 2.6.11 (the version this repo pins) i
 
 ## 0. Start with `configs/minimal`
 
-`minimal` reports only files NetSuite cannot run: it refuses the upload or deploy, refuses to create a script record, or the file throws while it loads ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). Each of its rules rests on a sandbox verification. `configs/minimal` turns Biome's own rules off too (`noDoubleEquals` alone would report most legacy code), so a project whose scripts work gets close to no findings. It can turn `minimal` on in CI on day one and stop a new or changed file that NetSuite would refuse:
+`minimal` reports only files NetSuite cannot run: it refuses the upload or deploy, refuses to create a script record, or the file throws while it loads ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). Each of its rules rests on a sandbox verification. The one exception is a library that `noApiCallInDefine` reports although it can run, when a script loads it lazily with `require` inside an entry point: suppress that report with `// biome-ignore lint/plugin: loaded lazily`. `configs/minimal` turns Biome's own rules off too (`noDoubleEquals` alone would report most legacy code), so a project whose scripts work gets close to no findings. It can turn `minimal` on in CI on day one and stop a new or changed file that NetSuite would refuse:
 
 ```jsonc
 {
@@ -147,7 +147,7 @@ That first batch is an inventory of the old code:
 - `noSuiteScript1Api` reports `nlapi*`/`nlobj*` calls and methods that only exist on 1.0 objects (`error`).
 - `noUntaggedSuiteScript1` reports a file with no tag, no `define`, `require` or `import`, and 1.0 calls: an untagged 1.0 script (`warn`).
 - `noOldApiVersion` reports `@NApiVersion` 1.0, 2.0 or 2.x and points to Oracle's [upgrade skill](https://github.com/oracle/netsuite-suitecloud-sdk/tree/master/packages/agent-skills/netsuite-suitescript-upgrade) (`warn`).
-- `requireApiVersion`, `requireValidApiVersion`, `requireScriptType` and `noUnsupportedScriptType` report a script whose tags are missing or invalid (`error`).
+- `requireApiVersion`, `requireValidApiVersion`, `requireScriptType` and `noUnsupportedScriptType` report a script whose tags are missing or invalid, and any file whose `@NApiVersion` value is empty or invalid (`error`).
 
 When the batches cover most of a preset, switch to `configs/recommended` (or `configs/all`) and drop the hand-written list. A rule's severity is fixed: Biome does not let you change it or drop one rule from a preset ([Choosing what to enforce](../README.md#choosing-what-to-enforce)).
 
@@ -164,8 +164,8 @@ The rules in `recommended` report the 2.0/2.1 differences a retag can expose: `n
 What this repo verified, and what it did not:
 
 - With "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, a 2.0 server script and the modules it loads ran exactly like 2.1 ([engine-20-to-21-switch](verification/results/engine-20-to-21-switch.md)). With "Execute SuiteScript 2.x Server Scripts as" set to 2.1, a 2.x Suitelet ran on the 2.1 engine, and a `record.Type` read in its `define` callback still worked, though NetSuite refuses a 2.1 script for one ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md), eighth and fifth rounds; `noApiCallInDefine` reports it once the file is tagged 2.1).
-- A file tagged 2.0 or 2.x is still parsed as 2.0 when NetSuite creates its script record. With 2.1-only syntax in it, the file uploads, but NetSuite cannot create a script record from it (Create Script Record and SDF deploy both fail), and a script record already on it fails at run time with a syntax error, until you retag it ([es2015-syntax-in-2-0-entry](verification/results/es2015-syntax-in-2-0-entry.md); `noSuiteScript20SyntaxError` reports it). `const` alone is accepted under 2.0, but it is function-scoped and a reassignment is silently ignored. That was checked with both preferences off. Oracle's page says the preferences do not change how NetSuite parses the file for its record, and record creation was still refused with each one changed: an arrow function with "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, and an arrow function and `let` in a 2.x file with "Execute SuiteScript 2.x Server Scripts as" set to 2.1 ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md)).
-- Client scripts are not affected: they run in the user's browser (Oracle's page).
+- A file tagged 2.0 or 2.x is still parsed as 2.0 when NetSuite creates its script record. With 2.1-only syntax in it, the file uploads, but NetSuite cannot create a script record from it (Create Script Record and SDF deploy both fail), and a server script record already on it fails at run time with a syntax error, until you retag it ([es2015-syntax-in-2-0-entry](verification/results/es2015-syntax-in-2-0-entry.md); `noSuiteScript20SyntaxError` reports it). `const` alone is accepted under 2.0, but it is function-scoped and a reassignment is silently ignored. That was checked with both preferences off. Oracle's page says that "when the preferences are set to 2.1, scripts annotated with @NApiVersion 2.x or 2.0 still use SuiteScript 2.0 syntax rules when uploaded"; the file itself uploads, and it is record creation that was still refused with each preference changed: an arrow function with "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, and an arrow function and `let` in a 2.x file with "Execute SuiteScript 2.x Server Scripts as" set to 2.1 ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md)).
+- "Client scripts are not affected by the server-script preference" ([Troubleshooting SuiteScript 2.1 Migration Issues](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_0827015351.html)): they run in the user's browser ([ecmascript-level](verification/results/ecmascript-level.md)). Their script record is still refused for 2.1-only syntax under a 2.0 or 2.x tag: a 2.0 and a 2.x client script with an arrow function were refused ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md); `noSuiteScript20SyntaxError` reports it).
 - A custom module runs on the engine of the script that loads it, whatever its own tag says ([engine-untagged](verification/results/engine-untagged.md), [engine-tagged-2-0](verification/results/engine-tagged-2-0.md)). The opt-in `requireApiVersion21` reports every file, library modules included, without `@NApiVersion 2.1`, if you want the tag everywhere.
 
 ## 5. Choose one log style and one util style
@@ -274,7 +274,7 @@ Raise or lower its `entropyThreshold` option (`{ "level": "error", "options": { 
 
 ## 8. Lint TypeScript sources, not the compiled AMD
 
-If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and exclude the compiled output. The rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote:
+If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and exclude the compiled output. The rules read both `define()` and `import`, so they work on the source (except `noModernSyntaxInSuiteScript20` and `noSuiteScript20SyntaxError`, which skip `.ts` files: NetSuite parses the compiled JavaScript, whose syntax the build target decides), and the line numbers point at the code you wrote:
 
 ```jsonc
 {

@@ -1,4 +1,4 @@
-// requireApiVersion: a script with @NScriptType but no @NApiVersion.
+// requireValidApiVersion: a server script with @NScriptType but no @NApiVersion.
 /**
  * @NScriptType Suitelet
  */

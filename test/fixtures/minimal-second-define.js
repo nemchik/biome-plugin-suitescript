@@ -1,4 +1,4 @@
-// NetSuite runs only the first define (docs/verification/results/unrunnable-entry-scripts.md).
+// NetSuite runs the first define (docs/verification/results/unrunnable-entry-scripts.md).
 // Nothing was verified about the second, so the minimal rules leave it to the originals.
 /**
  * @NApiVersion 2.1

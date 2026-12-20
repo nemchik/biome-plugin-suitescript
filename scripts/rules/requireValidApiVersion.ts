@@ -1,4 +1,4 @@
-import { help, type RuleData, upgrade } from "../sources.ts";
+import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
@@ -20,6 +20,8 @@ export default {
     upgrade(),
     help("JSDoc tags", "bridgehead_4387808822"),
     help("validation errors", "section_4503568059"),
+    acdvs("api-version"),
+    btonasse("api-version"),
   ],
   verifications: [
     "missing-apiversion-tag",

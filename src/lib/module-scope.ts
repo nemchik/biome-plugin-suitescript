@@ -264,7 +264,8 @@ export function isGoverned(call: ModuleScopeCall): boolean {
 // Ungoverned uses NetSuite refused while it ran a Suitelet's `define` callback at script
 // record creation (SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE, verified 2026.2:
 // docs/verification/results/unrunnable-entry-scripts.md). `runtime.getCurrentScript()`
-// and `search.createColumn()` were accepted; no other ungoverned call was tested.
+// and `search.createColumn()` were accepted, as was `error.create()` in a library (fifth
+// round); the refused `log` calls are refusedUsesInDefine's.
 const REFUSED_CALLS: Record<string, string[]> = {
   "N/format": ["format"],
   "N/runtime": ["getCurrentUser"],
@@ -277,8 +278,8 @@ const REFUSED_CALLS: Record<string, string[]> = {
  * modules, refused at script record creation: unrunnable-entry-scripts.md) or one of
  * the ungoverned calls above. Only when nothing keeps it from running: inside `try` it
  * was caught and the record was created. `checked` is isModuleScopeChecked for the
- * `define()` call: a server script or a library (ADR 0016, "Libraries, as they are
- * normally loaded").
+ * `define()` call: a script with `@NScriptType`, server or client, or a library (ADR
+ * 0016, "Libraries, as they are normally loaded").
  */
 export function isRefusedInDefine(
   call: ModuleScopeCall,

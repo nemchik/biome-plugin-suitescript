@@ -13,7 +13,7 @@ A named group of rules a consumer enables together (`minimal`, `recommended`, `a
 _Avoid_: Config, ruleset
 
 **Unrunnable** (file):
-A file NetSuite cannot run at all, at one of three stages: NetSuite rejects it on upload or SDF deploy; NetSuite refuses to create a script record from it; or it throws while loading (evaluating the file and running its `define()` factory or top-level code), before any entry point is called. It fails every time, whatever the input, user, record or deployment.
+A file NetSuite cannot run at all, at one of three stages: NetSuite rejects it on upload or SDF deploy; NetSuite refuses to create a script record from it; or it throws while loading (evaluating the file and running its `define()` factory or top-level code), before any entry point is called. It fails every time, whatever the input, user, record or deployment. A library counts as unrunnable when it makes NetSuite refuse the script record of a script that lists it as a dependency, although a script that loads it lazily runs it.
 _Avoid_: Loud failure, broken (a broken file may fail only on some paths)
 
 **Opt-in rule**:
@@ -105,5 +105,5 @@ A rule that applies to JavaScript in general rather than to SuiteScript. It is a
 _Avoid_: General rule
 
 **Config**:
-A published `extends` entry (`configs/minimal`, `recommended`, `all`) that bundles a preset with the native Biome rules a source tier asks for and the SuiteScript globals.
+A published `extends` entry (`configs/minimal`, `recommended`, `all`) that bundles a preset with the SuiteScript globals and, in `recommended` and `all`, the native Biome rules a source tier asks for.
 _Avoid_: Preset (a preset lists only this package's rules)

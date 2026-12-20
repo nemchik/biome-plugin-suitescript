@@ -4,7 +4,8 @@ import { FILE_ROOTS, fileComments, refusedScriptTypeTag } from "../lib/tags.ts";
 // The part of requireScriptType that makes a file unrunnable, for `minimal` (ADR 0016).
 // No Tier 1 source speaks to the values. Tier 3, Oracle's "SuiteScript 2.1 JSDoc Tags"
 // page lists them in a table (no sentence to quote), and its "Entry Point Script
-// Validation Error Reference" names the validation errors. The list this rule uses is
+// Validation Error Reference" names the validation errors. Tier 4: acdvs and btonasse
+// `script-type` ("Enforces valid `@NScriptType` tag values"). The list this rule uses is
 // NetSuite's own, from its FAILED_TO_VALIDATE_SCRIPT_FILE message for a 2.1 file
 // (quoted in docs/verification/results/library-load-tags-and-modules.md).
 // Verified (2026.2): in a 2.1 file, an empty value or one NetSuite does not list is refused
@@ -15,7 +16,7 @@ import { FILE_ROOTS, fileComments, refusedScriptTypeTag } from "../lib/tags.ts";
 // C-033). Values match without regard to case (C-041). Only 2.1 files were tested, so a
 // 2.0, 2.x or untagged file stays with requireScriptType, as do `SpaClientScript`
 // (SDF accepts it, C-022), the other values NetSuite lists but refuses for 2.1 (refused at
-// upload only), and the values this package does not know.
+// upload only), and the values NetSuite lists that this package does not know.
 export const noUnsupportedScriptType = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {

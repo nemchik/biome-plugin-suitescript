@@ -1,4 +1,4 @@
-import { help, type RuleData, upgrade } from "../sources.ts";
+import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
@@ -23,6 +23,8 @@ export default {
     upgrade("upgrade skill", "references/script-type-changes.md"),
     help("entry point validation", "chapter_4527904430"),
     help("validation errors", "section_4503568059"),
+    acdvs("entry-points"),
+    btonasse("entry-points"),
   ],
   verifications: [
     "client-recalc-entry-point",
