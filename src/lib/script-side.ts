@@ -206,7 +206,7 @@ export function isFirstDefine(call: AnyJsAstNode): boolean {
 }
 
 /**
- * True for the file's first `define()` call (the one NetSuite runs) in a script
+ * True for the file's first `define()` call, which NetSuite runs, in a script
  * that declares a server `@NScriptType`: what the `minimal` rules check when a failure
  * was verified only for server scripts. A failure verified for one server script type
  * counts for all (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md).

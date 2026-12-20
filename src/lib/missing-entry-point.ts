@@ -10,7 +10,7 @@ import type { ScriptType } from "./script-types.ts";
  * must implement one script type function.", verified 2026.2 for a client script and an
  * EventSubscriber: docs/verification/results/client-recalc-entry-point.md,
  * nscripttype-value-case.md). Undefined when the names cannot be read statically, and
- * for any `define()` but the file's first, the only one NetSuite runs, and for a module
+ * for any `define()` but the file's first, which NetSuite runs, and for a module
  * that may set its entry points on `exports` or `module.exports`.
  */
 export function typeWithNoEntryPoint(

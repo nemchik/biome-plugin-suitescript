@@ -11,7 +11,7 @@ import { unknownModules } from "../lib/unknown-modules.ts";
 // (docs/verification/results/unrunnable-entry-scripts.md,
 // library-load-tags-and-modules.md), and a 2.1 client script with `N/bogus` as a
 // dependency was refused the same way. So it is reported in any file, in its first
-// `define` (the only one NetSuite runs). ES imports, `require` calls and a second
+// `define`, which NetSuite runs. ES imports, `require` calls and a second
 // `define` were not tested this way and stay with noInvalidModules.
 export const noUnknownModuleDependency = defineRule({
   query: ast("JS_CALL_EXPRESSION"),

@@ -15,11 +15,13 @@ import { isModuleScopeChecked } from "../lib/script-side.ts";
 // recommendation stands (docs/rule-priority.md, "Verified facts"), so this is a
 // convention: `warn`, and in `all` because the guide recommends it rather than
 // requiring it. Governed calls, which do fail, are noModuleScopeApiCalls' or
-// noApiCallInDefine's. Only a
-// call on the module itself is reported (`search.create()`, not the `.run()`
-// chained on it). A call NetSuite refuses at a server script's script record creation
-// (`search.create`, `runtime.getCurrentUser()`, `format.format`) is noApiCallInDefine's
-// when it always runs in a script with `@NScriptType` or a library (#257).
+// noApiCallInDefine's. Only a call on the module itself is reported
+// (`search.create()`, not the `.run()` chained on it). A call NetSuite refuses at a
+// server script's script record creation (`search.create`, `runtime.getCurrentUser()`,
+// `format.format`) is noApiCallInDefine's when it always runs in a script with
+// `@NScriptType` or a library (#257). In a condition, a loop or after an early return
+// it stays here as `warn`, as before #257 (C-011), although it fails if it runs while
+// NetSuite creates the record.
 export const preferEntryPointInit = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

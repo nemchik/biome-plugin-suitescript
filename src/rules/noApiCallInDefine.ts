@@ -23,7 +23,7 @@ import { declaredType, isModuleScopeChecked } from "../lib/script-side.ts";
 // governed call is reported (maintainer decision, 2026-12-18, after the seven sampled
 // from seven modules were all refused). Only outside `try`, conditions and loops, and
 // before any `return` or `throw`: inside `try` the record is created. Only the first
-// `define` (the one NetSuite runs) of a script with `@NScriptType` (a failure
+// `define`, which NetSuite runs, of a script with `@NScriptType` (a failure
 // verified for one server script type counts for all, and a client script was refused
 // the same way: sixth round) or of a library: the same calls in a library refuse the
 // record of a 2.1 script that lists it as a dependency, directly or through another

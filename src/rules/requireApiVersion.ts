@@ -28,8 +28,9 @@ import {
 // breaks, though not on upload: this is `error`, in `recommended`.
 // Split for `minimal` (#257, docs/rule-priority.md "Splitting a rule"): an empty or
 // invalid value, in any file, and a missing tag in a server script with `@NScriptType`,
-// are requireValidApiVersion's. This rule keeps a missing tag in a script whose entry
-// points imply a type, and in a client script (no client script record without the tag was tested).
+// are requireValidApiVersion's. This rule keeps a missing tag in a client script (no
+// client script record without the tag was tested), in a file whose `@NScriptType` is
+// empty or invalid, and in a script whose entry points imply a type.
 //
 // A script is a file with an `@NScriptType` tag, or whose entry points imply a script
 // type. Untagged libraries are left alone (the opt-in rule for them is separate). Tag

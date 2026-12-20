@@ -7,7 +7,7 @@
 
 # `noMultipleDefine`
 
-A module calls `define()` only once (Oracle requires it of a script; NetSuite uses what the first returns and ignores what the rest return, verified).
+A module calls `define()` only once (Oracle requires it of a script; NetSuite uses what the first returns and silently ignores what the rest return, verified).
 
 - **Severity:** error
 - **Presets:** recommended, all

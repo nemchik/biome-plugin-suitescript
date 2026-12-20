@@ -273,13 +273,14 @@ const REFUSED_CALLS: Record<string, string[]> = {
 };
 
 /**
- * True for a call that makes a server script unrunnable while its `define` callback
- * runs: a governed call (verified 2026.2 for seven calls, one from each of seven
- * modules, refused at script record creation: unrunnable-entry-scripts.md) or one of
- * the ungoverned calls above. Only when nothing keeps it from running: inside `try` it
- * was caught and the record was created. `checked` is isModuleScopeChecked for the
- * `define()` call: a script with `@NScriptType`, server or client, or a library (ADR
- * 0016, "Libraries, as they are normally loaded").
+ * True for a call that makes a script unrunnable while its `define` callback runs (in
+ * a library, a 2.1 script that lists it): a governed call (verified 2026.2 for seven
+ * calls, one from each of seven modules, refused at script record creation:
+ * unrunnable-entry-scripts.md) or one of the ungoverned calls above. Only when nothing
+ * keeps it from running: inside `try` it was caught and the record was created.
+ * `checked` is isModuleScopeChecked for the `define()` call: a script with
+ * `@NScriptType`, server or client, or a library (ADR 0016, "Libraries, as they are
+ * normally loaded").
  */
 export function isRefusedInDefine(
   call: ModuleScopeCall,
