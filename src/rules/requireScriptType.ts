@@ -31,8 +31,9 @@ import {
 // sandbox refused it because its account feature is off or SDF has no object for it
 // (ADR 0016, amendment 2026-12-20). So `ConsolidatedRateAdjustorPlugin`,
 // `PromotionsPlugin`, `ShippingPartnersPlugin` (Oracle's JSDoc tags page),
-// `AdvancedRevRecPlugin`, `BankConnectivityPlugin`, `WebApplication` (NetSuite's tag
-// value list), `FiConnectivityPlugin` and `FiParserPlugin` (Oracle's plug-in pages and
+// `AdvancedRevRecPlugin`, `WebApplication` (NetSuite's tag value list),
+// `BankConnectivityPlugin` (Oracle's Bank Connectivity plug-in page; in a 2.1 file it is
+// noUnsupportedScriptType's, below), `FiConnectivityPlugin` and `FiParserPlugin` (Oracle's plug-in pages and
 // NetSuite's tag value list; SDF created a 2.1 FI Connectivity plug-in,
 // docs/verification/results/n-plugins-modules.md) are valid (C-033), as are `ocrplugin`
 // and `plugintype` (NetSuite's tag value list only).
@@ -48,8 +49,9 @@ import {
 // an older version (C-033, verified).
 //
 // Split for `minimal` (#257, docs/rule-priority.md "Splitting a rule"): in a 2.1 file,
-// a value NetSuite refuses on every path (empty, unlisted, or `EmailCapturePlugin`,
-// `BankStatementParserPlugin` or `PlatformExtensionPlugin`) is noUnsupportedScriptType's.
+// a value NetSuite refuses (empty, unlisted, or `EmailCapturePlugin`,
+// `BankStatementParserPlugin`, `PlatformExtensionPlugin` or `BankConnectivityPlugin`) is
+// noUnsupportedScriptType's.
 // This rule keeps the other invalid values: those in 2.0, 2.x and untagged files,
 // `SpaClientScript`, and `example` and `testplugin`, which NetSuite's tag value list
 // names but which are internal values, not real script types (maintainer decision,

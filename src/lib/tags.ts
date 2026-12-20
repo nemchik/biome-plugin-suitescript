@@ -191,9 +191,12 @@ export function suiteScript20Tag(
  */
 export function refusedScriptTypeTag(comments: TriviaPiece[]): Tag | undefined {
   const tag = findTag(comments, "NScriptType");
-  return tag &&
-    findTag(comments, "NApiVersion")?.value === "2.1" &&
-    netSuiteRefusesScriptType(tag.value)
+  return tag && isTagged21(comments) && netSuiteRefusesScriptType(tag.value)
     ? tag
     : undefined;
+}
+
+/** Whether the file's `@NApiVersion` is `2.1`, the version the `minimal` checks were verified for. */
+export function isTagged21(comments: TriviaPiece[]): boolean {
+  return findTag(comments, "NApiVersion")?.value === "2.1";
 }

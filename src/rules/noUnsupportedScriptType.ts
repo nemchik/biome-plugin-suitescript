@@ -16,7 +16,9 @@ import { FILE_ROOTS, fileComments, refusedScriptTypeTag } from "../lib/tags.ts";
 // (docs/verification/results/library-load-tags-and-modules.md, unrunnable-entry-scripts.md);
 // `EmailCapturePlugin`, `BankStatementParserPlugin` and `PlatformExtensionPlugin` are in
 // that list but refused as unsupported 2.1 types at upload and at SDF deploy
-// (nscripttype-value-case.md, C-033). Values match without regard to case (C-041). Only
+// (nscripttype-value-case.md, C-033), and `BankConnectivityPlugin`, refused at upload
+// with Server SuiteScript, the one feature Oracle says it needs, on (it has no SDF
+// object; Oracle's only sample is 2.0). Values match without regard to case (C-041). Only
 // 2.1 files were tested, so a 2.0, 2.x or untagged file stays with requireScriptType
 // (Tier 0, ADR 0004 names it among the `minimal` rules that read the tag only to stay
 // within what was verified), as does `SpaClientScript` (SDF accepts it, C-022). The
@@ -26,9 +28,9 @@ import { FILE_ROOTS, fileComments, refusedScriptTypeTag } from "../lib/tags.ts";
 // from it), and a refusal where the type's account feature is off, or for a type SDF
 // has no script object for, is not evidence against it, so they are allowed (ADR 0016,
 // amendment 2026-12-20; C-033): `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin`,
-// `ShippingPartnersPlugin`, `AdvancedRevRecPlugin`, `BankConnectivityPlugin` and
-// `WebApplication`. The three this rule reports are not supported in 2.1 with no feature
-// involved; a legacy plug-in of such a type that still works in an older version is
+// `ShippingPartnersPlugin`, `AdvancedRevRecPlugin` and `WebApplication` (no feature
+// for it could be identified, so a refusal is not evidence against it). The four this
+// rule reports are refused in 2.1 with no feature off; a legacy plug-in of such a type that still works in an older version is
 // reported all the same, and has to be updated, replaced or retired.
 export const noUnsupportedScriptType = defineRule({
   query: ast(...FILE_ROOTS),

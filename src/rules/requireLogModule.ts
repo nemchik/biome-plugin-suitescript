@@ -8,8 +8,14 @@ import { inSuiteScriptModule } from "../lib/suitescript.ts";
 // "NetSuite loads the log Object by default for all script types. You do not need
 // to load it manually" is why noMissingModules leaves `log` alone. The learning
 // skill's "not globally available" loses: the documentation and the higher-ranked
-// upgrade skill both say it is global. This is the opposite style to noLogModule,
-// so enable only one of them.
+// upgrade skill both say it is global. Verified (2026.2, C-001): the global exists and
+// equals N/log in a RESTlet, a Suitelet, a Map/Reduce, a Scheduled, a User Event and a
+// client script (docs/verification/results/globals-log-util.md,
+// globals-log-util-suitelet.md, globals-log-util-mapreduce.md,
+// globals-log-util-scheduled.md, globals-log-util-userevent.md,
+// client-globals-and-record-id.md); other script types were not run (#68). So this
+// rule enforces a style, not a fix. This is the opposite style to noLogModule, so
+// enable only one of them.
 export const requireLogModule = defineRule({
   query: ast("JS_REFERENCE_IDENTIFIER", { semantic: true }),
   run(node, { model }) {

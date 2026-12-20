@@ -21,8 +21,11 @@ import { declaredType, isModuleScopeChecked } from "../lib/script-side.ts";
 // ADR 0004 names this rule among the `minimal` rules that read the tag only to stay within
 // what was verified) or in any library, while `runtime.getCurrentScript()`,
 // `search.createColumn()`, `error.create()` and the other enums tested work. Every
-// governed call is reported (maintainer decision, 2026-12-18, after the seven sampled
-// from seven modules were all refused). Only outside `try`, conditions, loops and
+// governed call is reported, not only the seven tried (one from each of seven modules):
+// each was refused with the same SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE, whichever module,
+// so the refusal comes from one mechanism, NetSuite's guard on API use while `define`
+// runs, not from the member, and what worked is not governed (ADR 0016, amendment
+// "one mechanism covers every case it reaches"; maintainer decision, 2026-12-18). Only outside `try`, conditions, loops and
 // defaults in destructuring, and before any `return` or `throw`: inside `try` the record
 // is created. Code in a function, a constructor, a getter, a setter or a class field
 // without `static` runs later, so it is left out. Only the first `define`, which

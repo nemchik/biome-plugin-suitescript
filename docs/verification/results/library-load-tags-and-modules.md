@@ -4,7 +4,7 @@
 - **Account type:** sandbox
 - **Date:** 2026-12-18
 - **Method:** deployed RESTlet (the suitescript-verify runner)
-- **Script type:** RESTlet (entry), custom modules (libraries)
+- **Script type:** RESTlet (entry), libraries
 - **Probe:** [verification/probes/library-load-tags-and-modules.js](../../../verification/probes/library-load-tags-and-modules.js)
 - **Contradictions settled:** none
 - **Issue:** [#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)
@@ -195,3 +195,5 @@ An SDF deploy is the one path not tested here: it uploaded a library with a bogu
 ## Decision
 
 An empty `@NApiVersion`, an empty `@NScriptType` and an unsupported `@NScriptType` value are unrunnable in any file, libraries included, so they go in `minimal`: `requireValidApiVersion` reports an empty or invalid version in every file, and `noUnsupportedScriptType` an empty or unsupported script type in every 2.1 file (only 2.1 files were tested). `noUnknownModuleDependency` reports `N/types` and unknown `N/` modules as `define` dependencies in every file, in `minimal`. `noUnsupportedScriptType` takes its list of values from the second list in this message, so it accepts `FiConnectivityPlugin` and `FiParserPlugin`; the same false report in `requireScriptType` is a separate issue. The expected output is in `library-load-tags-and-modules.expect.json`.
+
+**What "unknown" means (note added 2026-12-20, #265).** The test tried only made-up names (`N/bogus`, `N/doesnotexist`), so it shows that a module NetSuite lacks makes the file unrunnable, not which modules NetSuite has. `noUnknownModuleDependency` assumes the known list is complete: the modules `@hitc/netsuite-types` declares plus those Oracle documents ("SuiteScript 2.1 Modules" and "N/commerce Modules", read in full on 2026-12-20; every module there was already in the typings). A real module missing from both, or newer than both, would be reported in error. Whoever finds one opens an issue, and the module goes into `ORACLE_MODULES` in `scripts/sync-modules.ts`, then `npm run sync-modules`.

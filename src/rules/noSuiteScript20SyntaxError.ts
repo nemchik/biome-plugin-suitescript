@@ -20,8 +20,11 @@ import { isTypeScriptSource } from "../lib/typescript-source.ts";
 // refuses the script record of a 2.0 Suitelet with each kind marked `refused` in
 // src/lib/modern-syntax.ts, tested one at a time, with "SuiteScript 2.0 entry point
 // scripts must implement one script type function.", and of a 2.x Suitelet with an
-// arrow function or `let` (the other kinds were not tried one at a time under 2.x, whose
-// record is read the same way). An arrow function was still refused with "Execute
+// arrow function or `let`. The other kinds were not tried one at a time under 2.x, and
+// are reported there too: NetSuite reads a 2.0 and a 2.x file with the same parser,
+// Rhino, to create the record, so a kind refused under 2.0 is refused by the same
+// mechanism under 2.x (ADR 0016, amendment "one mechanism covers every case it
+// reaches"). An arrow function was still refused with "Execute
 // SuiteScript 2.0 Server Scripts as 2.1" checked, and an arrow function and `let` with
 // "Execute SuiteScript 2.x Server Scripts as" set to 2.1: NetSuite reads the file with
 // Rhino to create the record, whatever engine runs it

@@ -7,4 +7,12 @@ export default {
   preset: "all",
   sources: [upgrade(), learning()],
   tierZero: ["0006-suitescript-globals-have-two-opposite-loading-styles"],
+  verifications: [
+    "globals-log-util",
+    "globals-log-util-suitelet",
+    "globals-log-util-mapreduce",
+    "globals-log-util-scheduled",
+    "globals-log-util-userevent",
+    "client-globals-and-record-id",
+  ],
 } satisfies RuleData;

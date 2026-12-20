@@ -11,7 +11,12 @@ import { unknownModules } from "../lib/unknown-modules.ts";
 // (docs/verification/results/unrunnable-entry-scripts.md,
 // library-load-tags-and-modules.md), and a 2.1 client script with `N/bogus` as a
 // dependency was refused the same way. So it is reported in any file, in its first
-// `define`, which NetSuite runs. ES imports, `require` calls and a second
+// `define`, which NetSuite runs. Only made-up names were tried, so "does not exist" rests
+// on an assumption: the known list (src/lib/modules.ts) is the modules the type
+// definitions declare plus those Oracle's "SuiteScript 2.1 Modules" list documents
+// (scripts/sync-modules.ts, checked 2026-12-20: Oracle lists none the typings lack). A
+// real module missing from both is reported in error; the rule's page says to open an
+// issue. ES imports, `require` calls and a second
 // `define` were not tested this way and stay with noInvalidModules.
 //
 // The type definitions also declare `N/plugins/glPlugin`, `N/plugins/fiConnectivityPlugin`

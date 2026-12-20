@@ -6,7 +6,11 @@ import {
   inferScriptType,
   typeByName,
 } from "../src/lib/inference.ts";
-import { SCRIPT_TYPES } from "../src/lib/script-types.ts";
+import {
+  NETSUITE_SCRIPT_TYPE_VALUES,
+  netSuiteRefusesScriptType,
+  SCRIPT_TYPES,
+} from "../src/lib/script-types.ts";
 
 test("generic names alone never imply a script", () => {
   assert.equal(
@@ -112,6 +116,40 @@ test("the valid @NScriptType values are the union of the sources, each with its 
   assert.equal(typeByName("PlatformExtensionPlugin"), undefined);
   assert.equal(typeByName("example"), undefined);
   assert.equal(typeByName("testplugin"), undefined);
+});
+
+// NETSUITE_SCRIPT_TYPE_VALUES (NetSuite's tag value list) and SCRIPT_TYPES (the values
+// rules accept) are kept by hand; this keeps them in step. Every accepted value is one
+// NetSuite knows, and the values NetSuite knows that are not accepted are exactly the
+// ones left out on purpose: three refused in a 2.1 file with no feature off, and two
+// internal values (maintainer decision, 2026-12-20). A new value in either list fails
+// here until it is added to the other or to this list of exceptions.
+test("NetSuite's tag value list and the accepted script types stay in step", () => {
+  const accepted = new Set(SCRIPT_TYPES.map((t) => t.name.toLowerCase()));
+  assert.deepEqual(
+    [...accepted].filter((name) => !NETSUITE_SCRIPT_TYPE_VALUES.has(name)),
+    [],
+  );
+  const refusedIn21 = [
+    "bankstatementparserplugin",
+    "emailcaptureplugin",
+    "platformextensionplugin",
+  ];
+  const internal = ["example", "testplugin"];
+  assert.deepEqual(
+    [...NETSUITE_SCRIPT_TYPE_VALUES]
+      .filter((name) => !accepted.has(name))
+      .sort(),
+    [...refusedIn21, ...internal].sort(),
+  );
+  for (const name of refusedIn21)
+    assert.ok(netSuiteRefusesScriptType(name), name);
+  for (const name of internal) {
+    assert.ok(!netSuiteRefusesScriptType(name), name);
+  }
+  // Accepted, but refused in a 2.1 file: Oracle's only sample is 2.0.
+  assert.ok(accepted.has("bankconnectivityplugin"));
+  assert.ok(netSuiteRefusesScriptType("BankConnectivityPlugin"));
 });
 
 test("a custom record action script returns isQualified and executeAction", () => {

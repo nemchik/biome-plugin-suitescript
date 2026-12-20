@@ -1,7 +1,7 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { type ParsedDefine, pairs, parseDefine } from "./define.ts";
 import { declaredType, fileRoot } from "./script-side.ts";
-import { fileComments, findTag } from "./tags.ts";
+import { fileComments, isTagged21 } from "./tags.ts";
 
 // Code that runs only when it is called: functions, methods, constructors (on `new`),
 // and getters and setters (when their property is used).
@@ -343,8 +343,7 @@ export function refusedUsesInDefine(call: JsCallExpression): RefusedUse[] {
   // A script's own tag picks its engine; a library runs on its loader's, so it is
   // reported whatever its tag (ADR 0016, libraries).
   const reportRecordType =
-    !declaredType(call) ||
-    findTag(fileComments(fileRoot(call)), "NApiVersion")?.value === "2.1";
+    !declaredType(call) || isTagged21(fileComments(fileRoot(call)));
   const found: RefusedUse[] = [];
   walkDefineBody(def, (n, always) => {
     if (always && n.kind === "JS_STATIC_MEMBER_EXPRESSION") {

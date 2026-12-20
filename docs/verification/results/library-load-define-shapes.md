@@ -4,7 +4,7 @@
 - **Account type:** sandbox
 - **Date:** 2026-12-18
 - **Method:** deployed RESTlet (the suitescript-verify runner)
-- **Script type:** RESTlet (entry), custom modules (libraries)
+- **Script type:** RESTlet (entry), libraries
 - **Probe:** [verification/probes/library-load-define-shapes.js](../../../verification/probes/library-load-define-shapes.js)
 - **Contradictions settled:** none
 - **Issue:** [#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)

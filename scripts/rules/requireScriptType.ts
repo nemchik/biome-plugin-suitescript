@@ -13,6 +13,8 @@ export default {
     ["requireScriptType-unsupported.js", 0],
     ["noUnsupportedScriptType-bank-parser.js", 0],
     ["noUnsupportedScriptType-platform-extension.js", 0],
+    ["noUnsupportedScriptType-bank-connectivity.js", 0],
+    ["requireScriptType-bank-connectivity-20.js", 0],
     ["noUnsupportedScriptType-fi.js", 0],
     ["requireScriptType-fi-parser.js", 0],
     ["requireScriptType-promotions.js", 0],

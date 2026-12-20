@@ -6,9 +6,11 @@
 // a type SDF has no script object for, is not evidence against a value: no account
 // has every feature on (ADR 0016, amendment 2026-12-20). So
 // `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin`, `ShippingPartnersPlugin`,
-// `AdvancedRevRecPlugin`, `BankConnectivityPlugin` and `WebApplication` are valid,
-// though File Cabinet upload refused each in a 2.1 file in the sandbox
-// (docs/verification/results/nscripttype-value-case.md, C-033). Three
+// `AdvancedRevRecPlugin` and `WebApplication` are valid, though File Cabinet upload
+// refused each in a 2.1 file in the sandbox
+// (docs/verification/results/nscripttype-value-case.md, C-033). `BankConnectivityPlugin`
+// is valid too, but refused in a 2.1 file (REFUSED_IN_2_1 below): upload refused it with
+// the one feature Oracle says it needs on, and Oracle's only sample is 2.0. Three
 // values are left out because NetSuite does not support them in 2.1 with no feature
 // involved: `EmailCapturePlugin` (1.0 only in Oracle's "Available Core Plug-ins"
 // table), `BankStatementParserPlugin` and `PlatformExtensionPlugin`, refused at upload
@@ -266,7 +268,7 @@ export const SCRIPT_TYPES: ScriptType[] = [
  * always accepted in a 2.1 file: the message's first list, of supported 2.1 types,
  * leaves out the types of some of these values, and upload refused nine of them in a
  * 2.1 file in the sandbox (nscripttype-value-case.md, both rounds; C-033). Only the
- * three in REFUSED_IN_2_1 are refused on every path with no account feature involved.
+ * four in REFUSED_IN_2_1 are refused with no account feature off.
  */
 export const NETSUITE_SCRIPT_TYPE_VALUES = new Set([
   "advancedrevrecplugin",
@@ -311,11 +313,14 @@ export const NETSUITE_SCRIPT_TYPE_VALUES = new Set([
  * The values NetSuite lists but refuses as unsupported 2.1 script types both on File
  * Cabinet upload and at SDF script object creation, with no account feature involved
  * (C-033, nscripttype-value-case.md): NetSuite does not support them in 2.1, and
- * Oracle's "Available Core Plug-ins" table lists Email Capture as 1.0 only. They are
- * reported although such a plug-in may still work in an older version (ADR 0016,
- * amendment 2026-12-20).
+ * Oracle's "Available Core Plug-ins" table lists Email Capture as 1.0 only. Also
+ * `bankconnectivityplugin`, which has no SDF object: upload refused it with Server
+ * SuiteScript, the one feature Oracle says it needs, on, and Oracle's only sample is
+ * 2.0. They are reported although such a plug-in may still work in an older version
+ * (ADR 0016, amendment 2026-12-20).
  */
 const REFUSED_IN_2_1 = new Set([
+  "bankconnectivityplugin",
   "bankstatementparserplugin",
   "emailcaptureplugin",
   "platformextensionplugin",

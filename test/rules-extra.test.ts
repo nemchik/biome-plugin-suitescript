@@ -296,6 +296,13 @@ test("noUnsupportedScriptType says NetSuite refuses the file", () => {
     ),
     /NetSuite does not accept @NScriptType 'PlatformExtensionPlugin'/,
   );
+  assert.match(
+    lint(
+      rule("noUnsupportedScriptType"),
+      "noUnsupportedScriptType-bank-connectivity.js",
+    ),
+    /NetSuite does not accept @NScriptType 'BankConnectivityPlugin'/,
+  );
 });
 
 test("requireScriptType reports a second @NScriptType in a block, since SDF reads only the first", () => {

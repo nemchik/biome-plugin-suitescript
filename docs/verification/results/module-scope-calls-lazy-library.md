@@ -4,7 +4,7 @@
 - **Account type:** sandbox
 - **Date:** 2026-12-18
 - **Method:** deployed RESTlet (the suitescript-verify runner, through the RESTlet host), once per `case`
-- **Script type:** RESTlet (entry), custom modules (libraries)
+- **Script type:** RESTlet (entry), libraries
 - **Probe:** [verification/probes/module-scope-calls-lazy-library.js](../../../verification/probes/module-scope-calls-lazy-library.js)
 - **Contradictions settled:** C-011 (extended to libraries)
 - **Issue:** [#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)
