@@ -347,8 +347,9 @@ These rules leave files with no tags and no implied entry points (libraries) alo
 `noOldApiVersion`, `noModernSyntaxInSuiteScript20`, `noSuiteScript21OnlyModule` and the opt-in `requireApiVersion21`
 read a library's `@NApiVersion` too, and `requireApiVersion` reports a second one in a library's JSDoc block. To
 check only your **script sources**
-(files deployed to the file cabinet, or the sources they are transpiled from; not the transpiled output, and not
-build files such as `swc.mts`), scope Biome with its `includes`. The plugin does not guess them from `deploy.xml`.
+(files deployed to the file cabinet, or the sources they are transpiled from; never the transpiled output, see
+[ADR 0017](docs/adr/0017-lint-script-sources-never-build-output.md), and not build files such as `swc.mts`), scope
+Biome with its `includes`. The plugin does not guess them from `deploy.xml`.
 
 ## Development
 

@@ -21,7 +21,7 @@ npm test
 
 ## Changing or adding a rule
 
-Read [docs/rule-priority.md](docs/rule-priority.md) first. It says which sources a rule may come from, which wins when they disagree, and what severity and preset the rule gets. Assume SuiteScript 2.1 only. Do not add a generic JavaScript rule unless it has a SuiteScript-specific justification and Biome does not already cover it.
+Read [docs/rule-priority.md](docs/rule-priority.md) first. It says which sources a rule may come from, which wins when they disagree, and what severity and preset the rule gets. Assume SuiteScript 2.1 only. Do not add a generic JavaScript rule unless it has a SuiteScript-specific justification and Biome does not already cover it. A rule reads script sources, never build output ([ADR 0017](docs/adr/0017-lint-script-sources-never-build-output.md)): do not change a rule only so that it works on compiled code.
 
 Before writing a rule, know where its building blocks are. The JS plugin API types are in `node_modules/@biomejs/runtime/` (`plugin.d.ts`, `js_ast.d.ts`, `semantic.d.ts`). Shared helpers live in `src/lib/`, so reuse one before writing your own (`test/rule-helper-duplicates.test.ts` fails when a rule redeclares a `src/lib` export or another rule's top-level name, or two `src/lib` modules declare the same name):
 
