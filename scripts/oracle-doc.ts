@@ -2,8 +2,14 @@
 // WebFetch summarises, so it can not satisfy "read Oracle docs in full".
 //
 //   npm run oracle-doc -- section_4387799721
-//   npm run oracle-doc -- 4387799721
-//   npm run oracle-doc -- https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4387799721.html
+//   npm run oracle-doc -- 4387799721              (a bare number is a section id)
+//   npm run oracle-doc -- chapter_N2545000        (any page id: section_, chapter_,
+//   npm run oracle-doc -- article_7161922360       article_, part_, book_, bridgehead_ ...)
+//   npm run oracle-doc -- https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/part_4563537633.html
+//
+// The same command works in Git Bash, cmd and PowerShell 7 on Windows. A second
+// `--` (`npm run oracle-doc -- -- <id>`) reaches the script as a literal `--` in Git
+// Bash and cmd, so the script skips a leading `--`.
 
 const HELP_BASE =
   "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/";
@@ -17,7 +23,11 @@ const ENTITIES: Record<string, string> = {
   quot: '"',
 };
 
-/** Turns a section id (`section_123` or `123`) or an Oracle docs URL into a page URL. */
+/**
+ * Turns an Oracle help page id (`section_123`, `chapter_N2545000`, `article_123`,
+ * `part_123` or any other `<kind>_<id>`; a bare number is a section id) or an Oracle
+ * docs URL into a page URL.
+ */
 export function resolveUrl(input: string): string {
   const value = input.trim();
   if (/^https?:\/\//i.test(value)) {
@@ -29,13 +39,14 @@ export function resolveUrl(input: string): string {
     }
     return url.href;
   }
-  const id = /^(?:section_)?(\d+)(?:\.html)?$/.exec(value);
+  if (/^\d+$/.test(value)) return `${HELP_BASE}section_${value}.html`;
+  const id = /^([a-z]+_[a-z0-9]+)(?:\.html)?$/i.exec(value);
   if (!id) {
     throw new Error(
-      `Expected a section id (section_123 or 123) or a docs.oracle.com URL, got: ${value}`,
+      `Expected a page id (section_123, chapter_N123, article_123, part_123 ... or a bare section number) or a docs.oracle.com URL, got: ${value}`,
     );
   }
-  return `${HELP_BASE}section_${id[1]}.html`;
+  return `${HELP_BASE}${id[1]}.html`;
 }
 
 /** A comment, a whole script-like element, or any single tag, matched in one alternation. */
@@ -100,10 +111,13 @@ export function htmlToText(html: string): string {
 }
 
 async function main(): Promise<void> {
-  const input = process.argv[2];
+  const args = process.argv.slice(2);
+  // `npm run oracle-doc -- -- <id>` passes the second `--` through in Git Bash and cmd.
+  if (args[0] === "--") args.shift();
+  const input = args[0];
   if (!input) {
     console.error(
-      "Usage: npm run oracle-doc -- <section id | docs.oracle.com URL>",
+      "Usage: npm run oracle-doc -- <page id (section_123, chapter_N123, article_123, part_123 ...) | docs.oracle.com URL>",
     );
     process.exitCode = 2;
     return;
