@@ -28,7 +28,7 @@ The same page adds: "If a feature or product area still requires an older SuiteS
 }
 ```
 
-This config was run on a copy of a working SDF project: it reported nothing on the 287 files in `src/FileCabinet/SuiteScripts/`. It also reported nothing on the project's 48 TypeScript sources with `"includes": ["src/**"]`, but that shows only that `minimal` does not misfire on TypeScript, not that those sources are runnable: the rules that read a `define` call skip a source written with `import` and `export`, so most of `minimal` has nothing to check there. Keep linting the sources, not the compiled output ([step 8](#8-lint-typescript-sources-not-the-compiled-amd)); the `recommended` rules that read `import` check more of them.
+This config was run on a copy of a working SDF project: it reported nothing on the 287 files in `src/FileCabinet/SuiteScripts/`. It also reported nothing on the project's 48 TypeScript sources with `"includes": ["src/**"]`, but that shows only that `minimal` does not misfire on TypeScript, not that those sources are runnable: the rules that read a `define` call skip a source written with `import` and `export`, so on a TypeScript source `minimal` checks only the tags until [#271](https://github.com/nemchik/biome-plugin-suitescript/issues/271) ships. Lint the sources anyway, never the compiled output ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md), [step 8](#8-lint-typescript-sources-not-the-compiled-amd)); the `recommended` rules that read `import` check more of them.
 
 A finding from `minimal` on a file you already deploy usually means a dead file, or one whose script record was created before the mistake. Then move to `recommended` with the steps below.
 
@@ -36,7 +36,7 @@ One finding can come from a script that still works. `noUnsupportedScriptType` r
 
 ## 1. Decide what Biome lints
 
-Lint your **script sources**: the files you deploy to the File Cabinet, or the TypeScript they are compiled from. Do not lint build scripts, tests or compiled output with this plugin: its rules assume NetSuite's runtime, so a build script that uses `document` is reported for no reason.
+Lint your **script sources**: the files you deploy to the File Cabinet, or the TypeScript they are compiled from. Never lint build output: it loses what the rules look for and misleads Biome's own rules, and a problem belongs where you edit, before the build ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). Do not lint build scripts or tests with this plugin either: its rules assume NetSuite's runtime, so a build script that uses `document` is reported for no reason.
 
 **Only script sources.** If Biome lints nothing else in the repo, limit the linter with `linter.includes` and keep the config the README recommends:
 
@@ -287,7 +287,11 @@ Raise or lower its `entropyThreshold` option (`{ "level": "error", "options": { 
 
 ## 8. Lint TypeScript sources, not the compiled AMD
 
-If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and exclude the compiled output. Most rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote. Two kinds of rule do not: the rules the [README](../README.md#rules) lists as looking only at `define()` and `require()` calls report nothing in an `import`/`export` source (among them `minimal`'s `noApiCallInDefine`, `noUnknownModuleDependency`, `noSuiteScript21OnlyDependency` and `requireEntryPoint`, and `noModuleScopeApiCalls`), and `noModernSyntaxInSuiteScript20` and `noSuiteScript20SyntaxError` skip `.ts` files (NetSuite parses the compiled JavaScript, whose syntax the build target decides). A config for the sources:
+If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and never the compiled output, not even to cover what the rules below miss on the sources ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). The compiler renames what the rules look for (`log` becomes `_log`, `record.create()` becomes `(0, _record.create)()`), Biome's own rules misfire on the output, and a finding there points at a line nobody edits. Most rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote. Two kinds of rule do not: the rules the [README](../README.md#rules) lists as looking only at `define()` and `require()` calls report nothing in an `import`/`export` source (among them `noModuleScopeApiCalls`), and `noModernSyntaxInSuiteScript20` and `noSuiteScript20SyntaxError` skip `.ts` files (NetSuite parses the compiled JavaScript, whose syntax the build target decides).
+
+**What `minimal` covers on a TypeScript source today.** Only the tags: `requireValidApiVersion` and `noUnsupportedScriptType`. Its other rules read only `define()` and `require()` (`noApiCallInDefine`, `requireEntryPoint`, `noUnknownModuleDependency`, `noSuiteScript21OnlyDependency`, `noAmdNameInScript`, `requireDefineInScript`) or skip `.ts` (`noSuiteScript20SyntaxError`), so an API call at module scope or a misnamed entry point in a TypeScript source is not reported yet. [#271](https://github.com/nemchik/biome-plugin-suitescript/issues/271) makes those rules read ES modules: top-level statements as the `define` callback, value imports as its dependencies and runtime exports as the entry points. Until it ships, `tsc` reports most unknown modules (TS2307), and the rest is left to review and a sandbox deploy.
+
+A config for the sources:
 
 ```jsonc
 {
@@ -302,4 +306,4 @@ Keep the `@NApiVersion` and `@NScriptType` block at the top of each `.ts` file, 
 
 **The build target.** A 2.1 server script ran every ECMAScript 2015 to 2025 feature this repo sampled, syntax and built-ins, and SDF validated and deployed ES2024 and ES2025 syntax written in a 2.1 file; ES2026's `Error.isError` and `Math.sumPrecise` are missing ([ecmascript-level](verification/results/ecmascript-level.md), [ecmascript-2025-sdf](verification/results/ecmascript-2025-sdf.md), NetSuite 2026.2). Oracle's page states ECMAScript 2023. So target ES2023, which Oracle promises, or up to ES2025, which this repo verified for server scripts; do not use an open-ended "latest" target, which can pass newer syntax through. A compiler does not add missing built-ins, so a target does not make ES2026 methods available. Client scripts run in the user's browser, so their level is the browser's.
 
-**The compiler.** TypeScript 7 removed `"module": "amd"` (`tsc` 7.0.2: "Option 'module=AMD' has been removed"). To emit AMD, use a TypeScript version that still has it, or a compiler with an AMD output such as swc. Either way, lint the sources.
+**The compiler.** TypeScript 7 removed `"module": "amd"` (`tsc` 7.0.2: "Option 'module=AMD' has been removed"). To emit AMD, use a TypeScript version that still has it, or a compiler with an AMD output such as swc. Either way, lint the sources, and keep the output folder out of Biome's `includes`.
