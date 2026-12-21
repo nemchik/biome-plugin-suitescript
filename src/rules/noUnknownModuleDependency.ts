@@ -1,7 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { dependencies } from "../lib/biome-modules.ts";
-import { isFirstDefine } from "../lib/script-side.ts";
-import { unknownModules } from "../lib/unknown-modules.ts";
+import { invalidModules } from "../lib/unknown-modules.ts";
 
 // The part of noInvalidModules that makes a file unrunnable, for `minimal` (ADR 0016).
 // Tier 2: `N/types` is a module only the type definitions declare. Verified (2026.2):
@@ -31,11 +29,10 @@ import { unknownModules } from "../lib/unknown-modules.ts";
 // Custom GL Lines and Server SuiteScript were enabled.
 export const noUnknownModuleDependency = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
-    if (!isFirstDefine(node)) return;
-    for (const { nameNode, name, types } of unknownModules(
-      dependencies(node),
-    )) {
+  run(node, context) {
+    for (const found of invalidModules(node, context.filePath)) {
+      if (!found.unrunnable) continue;
+      const { node: nameNode, name, types } = found;
       if (types) {
         registerDiagnostic(
           nameNode,

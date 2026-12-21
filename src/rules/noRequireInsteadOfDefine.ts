@@ -1,6 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { requiresInsteadOfDefine } from "../lib/require-instead-of-define.ts";
-import { declaredType } from "../lib/script-side.ts";
 
 // Oracle (entry point script validation): "The following script is invalid
 // because it uses a require statement instead of a define statement. If you try
@@ -18,10 +17,10 @@ import { declaredType } from "../lib/script-side.ts";
 export const noRequireInsteadOfDefine = defineRule({
   query: ast("JS_MODULE", "JS_SCRIPT"),
   run(node) {
-    if (declaredType(node)) return;
     for (const call of requiresInsteadOfDefine(node)) {
+      if (call.unrunnable) continue;
       registerDiagnostic(
-        call,
+        call.node,
         "error",
         "Use define() instead of require(); NetSuite rejects an entry point script without a define call, and a library loads as undefined.",
       );

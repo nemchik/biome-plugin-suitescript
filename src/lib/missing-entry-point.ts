@@ -1,8 +1,11 @@
-import type { JsCallExpression } from "@biomejs/runtime/plugin";
+import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
+import { esExportNames, importsNetSuite } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
 import { amdReturnedNames, mayExportEntryPoints } from "./entry-points.ts";
+import { declaredProblems, inferredProblems } from "./inference.ts";
 import { declaredType, isFirstDefine } from "./script-side.ts";
 import type { ScriptType } from "./script-types.ts";
+import type { SplitFinding } from "./split.ts";
 
 /**
  * The script types whose script record NetSuite is verified to refuse when the file
@@ -48,9 +51,7 @@ const VERIFIED_TYPES = new Set([
  * file's first, which NetSuite runs, and for a module that may set its entry points on
  * `exports` or `module.exports`.
  */
-export function typeWithNoEntryPoint(
-  call: JsCallExpression,
-): ScriptType | undefined {
+function typeWithNoEntryPoint(call: JsCallExpression): ScriptType | undefined {
   const def = parseDefine(call);
   if (!def || !isFirstDefine(call) || mayExportEntryPoints(def))
     return undefined;
@@ -61,4 +62,65 @@ export function typeWithNoEntryPoint(
   return names.some((n) => declared.entryPoints.includes(n))
     ? undefined
     : declared;
+}
+
+/** A script that returns none of its declared type's entry points: unrunnable. */
+interface NoEntryPoint extends SplitFinding {
+  node: AnyJsAstNode;
+  unrunnable: true;
+  type: ScriptType;
+}
+
+/** Any other entry point problem: not unrunnable, or not verified to be. */
+interface EntryPointProblem extends SplitFinding {
+  node: AnyJsAstNode;
+  unrunnable: false;
+  message: string;
+}
+
+/** A problem with a module's entry points: entryPoints', or requireEntryPoint's when unrunnable. */
+export type EntryPointFinding = NoEntryPoint | EntryPointProblem;
+
+/**
+ * The entry points a `define()` call's module or an ES module returns, checked against
+ * its script type. With a valid `@NScriptType` the declared type wins: entry points it
+ * does not support, or a missing required one, are problems. Without one, the type is
+ * inferred from the entry points, which must belong to one type and include its
+ * required ones; a module that returns no distinctive entry point (a library) has no
+ * finding. Entry points that cannot be read statically are skipped, and so is a module
+ * that lists `exports` or `module` (compiled ES modules set entry points there, and
+ * NetSuite reads them: unrunnable-entry-scripts.md). Without a declared type, only an
+ * ES module that imports `N/` modules is a script. Unrunnable: the first `define` of a
+ * script whose declared type is in VERIFIED_TYPES and that returns none of its entry
+ * points (typeWithNoEntryPoint); that is the module's only finding.
+ */
+export function entryPointFindings(node: AnyJsAstNode): EntryPointFinding[] {
+  let names: string[] | undefined;
+  let reportOn = node;
+  let declared: ScriptType | undefined;
+  if (node.kind === "JS_CALL_EXPRESSION") {
+    const missing = typeWithNoEntryPoint(node);
+    if (missing) return [{ node, type: missing, unrunnable: true }];
+    const def = parseDefine(node);
+    if (!def || mayExportEntryPoints(def)) return [];
+    names = amdReturnedNames(def);
+    declared = declaredType(node);
+  } else if (node.kind === "JS_MODULE") {
+    // AMD files parse as modules too, and export nothing; so do ES modules with
+    // only a default export, which can't be read statically.
+    names = esExportNames(node);
+    declared = names.length ? declaredType(node) : undefined;
+    if (!names.length || (!declared && !importsNetSuite(node))) return [];
+    reportOn =
+      node.children().find((c) => c.kind === "JS_MODULE_ITEM_LIST") ?? node;
+  }
+  if (!names) return [];
+  const problems = declared
+    ? declaredProblems(declared.name, names)
+    : inferredProblems(names);
+  return problems.map((message) => ({
+    message,
+    node: reportOn,
+    unrunnable: false,
+  }));
 }

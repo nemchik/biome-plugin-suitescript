@@ -1,22 +1,5 @@
-import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { dependencies } from "../lib/biome-modules.ts";
-import { callArguments, stringValue } from "../lib/options.ts";
-import { isFirstDefine } from "../lib/script-side.ts";
-import { isTypeScriptSource } from "../lib/typescript-source.ts";
-import { isTypeOnlyModule, unknownModules } from "../lib/unknown-modules.ts";
-
-/** The module name literals a `require('x')` or `require(['x', ...], cb)` call loads. */
-function requireNames(node: AnyJsAstNode): AnyJsAstNode[] {
-  if (node.kind !== "JS_CALL_EXPRESSION" || node.callee?.text !== "require") {
-    return [];
-  }
-  const first = callArguments(node)[0];
-  if (!first) return [];
-  return first.kind === "JS_ARRAY_EXPRESSION"
-    ? [...(first.children()[0]?.children() ?? [])]
-    : [first];
-}
+import { invalidModules } from "../lib/unknown-modules.ts";
 
 // Unknown `N/...` modules are almost always typos; custom modules are fine.
 //
@@ -36,34 +19,23 @@ function requireNames(node: AnyJsAstNode): AnyJsAstNode[] {
 // `N/plugins/glPlugin` (docs/verification/results/n-plugins-modules.md).
 // Split for `minimal` (#257): a `define` dependency that is `N/types` or an unknown
 // `N/` module in the file's first `define` is noUnknownModuleDependency's. This rule keeps
-// imports, `require` and a second `define` (not tested).
+// imports, `require` and a second `define` (not tested). The split is decided once, in
+// src/lib/unknown-modules.ts.
 export const noInvalidModules = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
   run(node, context) {
-    const typesNodes: [AnyJsAstNode, string][] = [];
-    // The first define() call's dependencies are noUnknownModuleDependency's.
-    const deps = isFirstDefine(node) ? [] : dependencies(node);
-    for (const { nameNode, name, types } of unknownModules(deps)) {
-      if (types) {
-        if (node.kind === "JS_IMPORT" && isTypeScriptSource(context.filePath)) {
-          continue;
-        }
-        typesNodes.push([nameNode, name]);
-      } else {
-        registerDiagnostic(
-          nameNode,
-          "error",
-          `Invalid NetSuite module '${name}'.`,
-        );
-      }
+    const kept = invalidModules(node, context.filePath).filter(
+      (m) => !m.unrunnable,
+    );
+    // Unknown modules first, then type-only ones, as this rule always reported them.
+    for (const { node: nameNode, name } of kept.filter((m) => !m.types)) {
+      registerDiagnostic(
+        nameNode,
+        "error",
+        `Invalid NetSuite module '${name}'.`,
+      );
     }
-    for (const nameNode of requireNames(node)) {
-      const name = stringValue(nameNode);
-      if (name && isTypeOnlyModule(name)) {
-        typesNodes.push([nameNode, name]);
-      }
-    }
-    for (const [nameNode, name] of typesNodes) {
+    for (const { node: nameNode, name } of kept.filter((m) => m.types)) {
       registerDiagnostic(
         nameNode,
         "error",

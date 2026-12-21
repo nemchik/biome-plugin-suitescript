@@ -1,13 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { declaredServerType } from "../lib/script-side.ts";
-import {
-  FILE_ROOTS,
-  fileComments,
-  findTag,
-  impliesScriptType,
-  reportRepeatedTag,
-  rootItems,
-} from "../lib/tags.ts";
+import { apiVersionFindings } from "../lib/api-version-tag.ts";
+import { FILE_ROOTS } from "../lib/tags.ts";
 
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/SKILL.md`), validation
 // check #3: "Missing @NApiVersion | No `@NApiVersion` in JSDoc header | Critical".
@@ -30,7 +23,8 @@ import {
 // invalid value, in any file, and a missing tag in a server script with `@NScriptType`,
 // are requireValidApiVersion's. This rule keeps a missing tag in a client script (no
 // client script record without the tag was tested), in a file whose `@NScriptType` is
-// empty or invalid, and in a script whose entry points imply a type.
+// empty or invalid, and in a script whose entry points imply a type. The split is
+// decided once, in src/lib/api-version-tag.ts.
 //
 // A script is a file with an `@NScriptType` tag, or whose entry points imply a script
 // type. Untagged libraries are left alone (the opt-in rule for them is separate). Tag
@@ -50,19 +44,17 @@ import {
 export const requireApiVersion = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
-    const comments = fileComments(root);
-    const tag = findTag(comments, "NApiVersion");
-    if (tag) {
-      reportRepeatedTag(tag, "NApiVersion", "SDF and NetSuite use");
-      return;
+    for (const found of apiVersionFindings(root)) {
+      if (found.unrunnable) continue;
+      if (found.kind === "repeated") {
+        registerDiagnostic(found.node, found.severity, found.message);
+      } else if (found.kind === "missing") {
+        registerDiagnostic(
+          found.node,
+          "error",
+          "Missing @NApiVersion 2.1 tag: an entry point script must declare its SuiteScript version.",
+        );
+      }
     }
-    if (!findTag(comments, "NScriptType") && !impliesScriptType(root)) return;
-    if (declaredServerType(root)) return;
-    const first = rootItems(root)[0];
-    registerDiagnostic(
-      first ?? root,
-      "error",
-      "Missing @NApiVersion 2.1 tag: an entry point script must declare its SuiteScript version.",
-    );
   },
 });

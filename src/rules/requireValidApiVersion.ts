@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { declaredServerType } from "../lib/script-side.ts";
-import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
+import { apiVersionFindings } from "../lib/api-version-tag.ts";
+import { FILE_ROOTS } from "../lib/tags.ts";
 
 // The part of requireApiVersion that makes a file unrunnable, for `minimal` (ADR 0016).
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/SKILL.md`), validation
@@ -22,34 +22,31 @@ import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 // A script whose type is only implied by its entry points, a client script (not tested)
 // and a second tag in the block stay with requireApiVersion. `1.0` is a valid value here:
 // SDF reads it as SuiteScript 1.0, not INVALID_API_VERSION (C-034, verified), and
-// noOldApiVersion reports it.
-const VALID = new Set(["1.0", "2.0", "2.x", "2.1"]);
-
+// noOldApiVersion reports it. The split is decided once, in src/lib/api-version-tag.ts.
 export const requireValidApiVersion = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
-    const tag = findTag(fileComments(root), "NApiVersion");
-    if (tag) {
-      if (!tag.value) {
+    for (const found of apiVersionFindings(root)) {
+      if (!found.unrunnable) continue;
+      if (found.kind === "empty") {
         registerDiagnostic(
-          tag.comment,
+          found.node,
           "error",
           "No @NApiVersion value provided, so NetSuite refuses the file; use @NApiVersion 2.1.",
         );
-      } else if (!VALID.has(tag.value.toLowerCase())) {
+      } else if (found.kind === "invalid") {
         registerDiagnostic(
-          tag.comment,
+          found.node,
           "error",
-          `Invalid @NApiVersion value '${tag.value}', so NetSuite refuses the file; use @NApiVersion 2.1.`,
+          `Invalid @NApiVersion value '${found.value}', so NetSuite refuses the file; use @NApiVersion 2.1.`,
+        );
+      } else if (found.kind === "missing") {
+        registerDiagnostic(
+          found.node,
+          "error",
+          "Missing @NApiVersion 2.1 tag: NetSuite reads this script as SuiteScript 1.0, and it fails as it loads.",
         );
       }
-      return;
     }
-    if (!declaredServerType(root)) return;
-    registerDiagnostic(
-      rootItems(root)[0] ?? root,
-      "error",
-      "Missing @NApiVersion 2.1 tag: NetSuite reads this script as SuiteScript 1.0, and it fails as it loads.",
-    );
   },
 });

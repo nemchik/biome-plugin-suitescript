@@ -1,6 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { amdName } from "../lib/amd-name.ts";
-import { isScriptDefine } from "../lib/script-side.ts";
 
 // The part of noAmdName that makes a file unrunnable, for `minimal` (ADR 0016).
 // Tier 4: btonasse `no-amd-name`, eslint-plugin-amd `no-name`. Verified (2026.2,
@@ -14,10 +13,10 @@ import { isScriptDefine } from "../lib/script-side.ts";
 export const noAmdNameInScript = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    const id = amdName(node);
-    if (!id || !isScriptDefine(node)) return;
+    const found = amdName(node);
+    if (!found?.unrunnable) return;
     registerDiagnostic(
-      id,
+      found.node,
       "error",
       "No AMD module name in a script: NetSuite refuses its script record. Delete the name.",
     );

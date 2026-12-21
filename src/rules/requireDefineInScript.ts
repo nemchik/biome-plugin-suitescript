@@ -1,6 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { requiresInsteadOfDefine } from "../lib/require-instead-of-define.ts";
-import { declaredType } from "../lib/script-side.ts";
 
 // The part of noRequireInsteadOfDefine that makes a file unrunnable, for `minimal`
 // (ADR 0016). Tier 3, Oracle (entry point script validation): a script that uses a
@@ -17,10 +16,10 @@ import { declaredType } from "../lib/script-side.ts";
 export const requireDefineInScript = defineRule({
   query: ast("JS_MODULE", "JS_SCRIPT"),
   run(node) {
-    if (!declaredType(node)) return;
     for (const call of requiresInsteadOfDefine(node)) {
+      if (!call.unrunnable) continue;
       registerDiagnostic(
-        call,
+        call.node,
         "error",
         "Use define() instead of require(): NetSuite refuses the script record of a script without a define call.",
       );

@@ -1,13 +1,7 @@
-import {
-  type AnyJsAstNode,
-  ast,
-  defineRule,
-  registerDiagnostic,
-} from "@biomejs/runtime/plugin";
-import { modernSyntax } from "../lib/modern-syntax.ts";
-import { declaredServerType, declaredType } from "../lib/script-side.ts";
-import { FILE_ROOTS, fileComments, suiteScript20Tag } from "../lib/tags.ts";
-import { isTypeScriptSource } from "../lib/typescript-source.ts";
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { modernSyntaxFindings } from "../lib/modern-syntax.ts";
+import { declaredServerType } from "../lib/script-side.ts";
+import { FILE_ROOTS } from "../lib/tags.ts";
 
 // The part of noModernSyntaxInSuiteScript20 that makes a file unrunnable, for `minimal`
 // (ADR 0016). Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/
@@ -41,28 +35,24 @@ import { isTypeScriptSource } from "../lib/typescript-source.ts";
 // (ecmascript-level.md), so nothing says either fails there.
 // A TypeScript source is skipped: NetSuite parses the compiled file, whose syntax the
 // build target decides. Tier 0, ADR 0004 names it among the rules that flag what a 2.0
-// or 2.x tag breaks.
+// or 2.x tag breaks. The split is decided once, in src/lib/modern-syntax.ts.
 export const noSuiteScript20SyntaxError = defineRule({
   query: ast(...FILE_ROOTS),
   run(root, context) {
-    if (isTypeScriptSource(context.filePath) || !declaredType(root)) return;
-    const tag = suiteScript20Tag(fileComments(root));
-    if (!tag) return;
+    const found = modernSyntaxFindings(root, context.filePath);
+    if (!found) return;
+    const { tag } = found;
     const runTime =
       declaredServerType(root) && tag.value === "2.0"
         ? ", and a record already on it fails at run time under SuiteScript 2.0"
         : "";
-    const visit = (node: AnyJsAstNode) => {
-      const syntax = modernSyntax(node);
-      if (syntax?.refused) {
-        registerDiagnostic(
-          node,
-          "error",
-          `${syntax.label} is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion ${tag.value}: NetSuite cannot parse it, so it refuses the script record${runTime}. Change the tag to 2.1.`,
-        );
-      }
-      for (const child of node.children()) visit(child);
-    };
-    visit(root);
+    for (const { node, label, unrunnable } of found.findings) {
+      if (!unrunnable) continue;
+      registerDiagnostic(
+        node,
+        "error",
+        `${label} is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion ${tag.value}: NetSuite cannot parse it, so it refuses the script record${runTime}. Change the tag to 2.1.`,
+      );
+    }
   },
 });

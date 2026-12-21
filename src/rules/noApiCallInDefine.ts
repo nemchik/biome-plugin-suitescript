@@ -1,10 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import {
-  isRefusedInDefine,
-  moduleScopeCalls,
-  refusedUsesInDefine,
-} from "../lib/module-scope.ts";
-import { declaredType, isModuleScopeChecked } from "../lib/script-side.ts";
+import { moduleScopeApiFindings } from "../lib/module-scope.ts";
+import { declaredType } from "../lib/script-side.ts";
 
 // The part of noModuleScopeApiCalls (and preferEntryPointInit) that makes a file
 // unrunnable, for `minimal` (ADR 0016). Tier 1, Oracle's SAFE guide, pitfall 129: "All N/
@@ -40,18 +36,17 @@ import { declaredType, isModuleScopeChecked } from "../lib/script-side.ts";
 export const noApiCallInDefine = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!isModuleScopeChecked(node)) return;
-    const message = (label: string) =>
-      declaredType(node)
-        ? `${label} cannot be used while the define callback runs, so NetSuite refuses the script record; call it from an entry point.`
-        : `${label} cannot be used while the define callback runs, so NetSuite refuses the record of a script that lists this library as a dependency; call it from a function.`;
-    for (const call of moduleScopeCalls(node)) {
-      if (isRefusedInDefine(call)) {
-        registerDiagnostic(call.node, "error", message(call.label));
-      }
-    }
-    for (const use of refusedUsesInDefine(node)) {
-      registerDiagnostic(use.node, "error", message(use.label));
+    const found = moduleScopeApiFindings(node).filter((f) => f.unrunnable);
+    if (found.length === 0) return;
+    const script = !!declaredType(node);
+    for (const { node: use, label } of found) {
+      registerDiagnostic(
+        use,
+        "error",
+        script
+          ? `${label} cannot be used while the define callback runs, so NetSuite refuses the script record; call it from an entry point.`
+          : `${label} cannot be used while the define callback runs, so NetSuite refuses the record of a script that lists this library as a dependency; call it from a function.`,
+      );
     }
   },
 });

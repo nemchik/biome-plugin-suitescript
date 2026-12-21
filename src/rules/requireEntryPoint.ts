@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { typeWithNoEntryPoint } from "../lib/missing-entry-point.ts";
+import { entryPointFindings } from "../lib/missing-entry-point.ts";
 
 // The part of entryPoints that makes a file unrunnable, for `minimal` (ADR 0016).
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/
@@ -28,12 +28,14 @@ import { typeWithNoEntryPoint } from "../lib/missing-entry-point.ts";
 export const requireEntryPoint = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    const type = typeWithNoEntryPoint(node);
-    if (!type) return;
-    registerDiagnostic(
-      node,
-      "error",
-      `@NScriptType ${type.name} returns no ${type.name} entry point, so NetSuite refuses the script record; return one of ${type.entryPoints.join(", ")}.`,
-    );
+    for (const found of entryPointFindings(node)) {
+      if (!found.unrunnable) continue;
+      const { type } = found;
+      registerDiagnostic(
+        found.node,
+        "error",
+        `@NScriptType ${type.name} returns no ${type.name} entry point, so NetSuite refuses the script record; return one of ${type.entryPoints.join(", ")}.`,
+      );
+    }
   },
 });

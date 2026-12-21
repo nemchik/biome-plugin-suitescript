@@ -1,4 +1,8 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { declaredType } from "./script-side.ts";
+import type { SplitFinding } from "./split.ts";
+import { fileComments, suiteScript20Tag, type Tag } from "./tags.ts";
+import { isTypeScriptSource } from "./typescript-source.ts";
 
 /** ECMAScript 2015+ syntax in a file tagged 2.0 or 2.x. */
 export interface ModernSyntax {
@@ -77,6 +81,48 @@ const OPERATORS: Record<string, string> = {
   "&&=": "The &&= operator",
   "||=": "The ||= operator",
 };
+
+/**
+ * ECMAScript 2015+ syntax in a file tagged 2.0 or 2.x: noModernSyntaxInSuiteScript20's,
+ * or noSuiteScript20SyntaxError's when unrunnable.
+ */
+export interface ModernSyntaxFinding extends SplitFinding {
+  node: AnyJsAstNode;
+  label: string;
+}
+
+/**
+ * The file's 2.0 or 2.x `@NApiVersion` tag and the ECMAScript 2015+ syntax below `root`,
+ * in source order; undefined when the file is not tagged 2.0 or 2.x, or is a TypeScript
+ * source (NetSuite runs the compiled file, whose syntax the build target decides).
+ * Unrunnable: a kind marked `refused` in a script with a valid `@NScriptType`, server or
+ * client, since NetSuite cannot parse it to create the script record (2.x included: the
+ * same Rhino parser reads both, ADR 0016). Not: libraries, scripts whose type is only
+ * implied, and the kinds not refused.
+ */
+export function modernSyntaxFindings(
+  root: AnyJsAstNode,
+  filePath: string,
+): { tag: Tag; findings: ModernSyntaxFinding[] } | undefined {
+  if (isTypeScriptSource(filePath)) return undefined;
+  const tag = suiteScript20Tag(fileComments(root));
+  if (!tag) return undefined;
+  const declared = !!declaredType(root);
+  const findings: ModernSyntaxFinding[] = [];
+  const visit = (node: AnyJsAstNode) => {
+    const found = modernSyntax(node);
+    if (found) {
+      findings.push({
+        label: found.label,
+        node,
+        unrunnable: declared && found.refused,
+      });
+    }
+    for (const child of node.children()) visit(child);
+  };
+  visit(root);
+  return { findings, tag };
+}
 
 /** What ECMAScript 2015+ syntax a node is, or undefined when it is ECMAScript 5.1. */
 export function modernSyntax(node: AnyJsAstNode): ModernSyntax | undefined {
