@@ -29,7 +29,7 @@ A SuiteScript file declaring its dependencies and returning its public functions
 _Avoid_: Script (a script is a module whose returned functions are entry points)
 
 **Library**:
-A module that is not a script: it declares no `@NScriptType` and returns no entry points. NetSuite runs it when a script lists it as a dependency, directly or through another library, or when a script loads it with `require` while running (lazy loading, which is rare).
+A module that is not a script: it declares no `@NScriptType` and returns no entry points. When a file calls `define()` more than once, what it returns is what the first call returns, the one NetSuite uses. NetSuite runs it when a script lists it as a dependency, directly or through another library, or when a script loads it with `require` while running (lazy loading, which is rare).
 _Avoid_: Custom module (Oracle's term, which also covers scripts), utility
 
 **Entry point**:
@@ -45,7 +45,7 @@ The script type a file names in a valid `@NScriptType` tag. Rules that depend on
 _Avoid_: Tagged type
 
 **Inferred script type**:
-The script type deduced from which entry points a module returns, used only when a file declares no valid `@NScriptType`.
+The script type deduced from which entry points a module returns, used only when a file declares no valid `@NScriptType`. Rules that must not guess, such as those in `minimal`, never use it.
 _Avoid_: Detected type
 
 **Tag check**:

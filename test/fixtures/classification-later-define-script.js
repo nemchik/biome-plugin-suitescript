@@ -1,7 +1,7 @@
 // Two defines: the first returns no entry point, a later one returns onRequest.
 // NetSuite uses what the first define returns (noMultipleDefine, verified), so the file is
-// a library. noApiCallInDefine already read it so; requireScriptType and the library
-// messages of noOldApiVersion and noModernSyntaxInSuiteScript20 read the later define.
+// a library for every rule. requireScriptType, noOldApiVersion and
+// noModernSyntaxInSuiteScript20 once read the later define, unlike noApiCallInDefine.
 /**
  * @NApiVersion 2.0
  */
