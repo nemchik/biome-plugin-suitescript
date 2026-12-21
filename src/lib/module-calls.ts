@@ -6,10 +6,10 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { isFunction } from "./ast.ts";
 import { dependencies } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
 import { stringValue } from "./options.ts";
-import { isFunction } from "./script-side.ts";
 import type { Alternative, ModuleTypings } from "./typings.ts";
 import { TYPINGS } from "./typings-data.ts";
 

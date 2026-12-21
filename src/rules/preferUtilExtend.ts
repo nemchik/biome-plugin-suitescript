@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { classify } from "../lib/classify.ts";
 import { callArguments } from "../lib/options.ts";
-import { inSuiteScriptModule } from "../lib/suitescript.ts";
 
 // Tier 4 (SuiteScript-specific, opinionated): prefer `util.extend(receiver, contributor)`
 // to `Object.assign(receiver, contributor)`. Oracle's util.extend page: "Copies the
@@ -18,7 +18,7 @@ export const preferUtilExtend = defineRule({
     if (node.callee?.text !== "Object.assign") return;
     const args = callArguments(node);
     if (args.length !== 2 || args.some((a) => a.kind === "JS_SPREAD")) return;
-    if (!inSuiteScriptModule(node)) return;
+    if (!classify(node).inSuiteScriptModule) return;
     registerDiagnostic(
       node,
       "warning",

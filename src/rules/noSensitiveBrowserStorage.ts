@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { classify } from "../lib/classify.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
-import { scriptSide } from "../lib/script-side.ts";
 
 const SENSITIVE = /token|password|secret|api[_-]?key|ssn|credit|card|auth/i;
 
@@ -18,7 +18,7 @@ export const noSensitiveBrowserStorage = defineRule({
       !/^(localStorage|sessionStorage)\.setItem$/.test(node.callee?.text ?? "")
     )
       return;
-    if (scriptSide(node) === "server") return;
+    if (classify(node).side === "server") return;
     const key = callArguments(node)[0];
     const name = stringValue(key);
     if (name && SENSITIVE.test(name)) {

@@ -25,11 +25,11 @@ Two **Rules** made from one: the original, which keeps its name, and the rule sp
 _Avoid_: Rule split, sibling rules, minimal twin
 
 **Module** (SuiteScript):
-A SuiteScript file declaring its dependencies and returning its public functions, as AMD `define()` or as ES `import`/`export` syntax.
+A SuiteScript file declaring its dependencies and returning its public functions, as AMD `define()` or as ES `import`/`export` syntax. A file that calls `define()` is read by its first `define`, whatever ES syntax it also has; an ES module that calls no `define()` is SuiteScript when it imports an `N/` module or has a valid `@NScriptType` tag.
 _Avoid_: Script (a script is a module whose returned functions are entry points)
 
 **Library**:
-A module that is not a script: it declares no `@NScriptType` and returns no entry points. NetSuite runs it when a script lists it as a dependency, directly or through another library, or when a script loads it with `require` while running (lazy loading, which is rare).
+A module that is not a script: it declares no `@NScriptType` and returns no entry points. When a file calls `define()` more than once, what it returns is what the first call returns, the one NetSuite uses. NetSuite runs it when a script lists it as a dependency, directly or through another library, or when a script loads it with `require` while running (lazy loading, which is rare).
 _Avoid_: Custom module (Oracle's term, which also covers scripts), utility
 
 **Entry point**:
@@ -45,7 +45,7 @@ The script type a file names in a valid `@NScriptType` tag. Rules that depend on
 _Avoid_: Tagged type
 
 **Inferred script type**:
-The script type deduced from which entry points a module returns, used only when a file declares no valid `@NScriptType`.
+The script type deduced from which entry points a module returns, used only when a file declares no valid `@NScriptType`. Rules that must not guess, such as those in `minimal`, never take a script type from it.
 _Avoid_: Detected type
 
 **Tag check**:

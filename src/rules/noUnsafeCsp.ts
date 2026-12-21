@@ -5,8 +5,8 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { descendants } from "../lib/ast.ts";
 import { headerCall } from "../lib/headers.ts";
-import { descendants } from "../lib/script-side.ts";
 
 // A source that lets any script run: inline or eval'd code, any host (`*`) or any
 // host over a scheme (`https:`).

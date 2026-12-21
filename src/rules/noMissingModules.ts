@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { classify } from "../lib/classify.ts";
 import { MODULES } from "../lib/modules.ts";
-import { inSuiteScriptModule } from "../lib/suitescript.ts";
 
 // Tier 0: docs/adr/0006-suitescript-globals-have-two-opposite-loading-styles.md.
 // `log` and `util` are globals in SuiteScript 2.1 ("NetSuite loads the log Object
@@ -34,7 +34,7 @@ export const noMissingModules = defineRule({
       member.children()[0]?.text !== node.text
     )
       return;
-    if (!inSuiteScriptModule(node)) return;
+    if (!classify(node).inSuiteScriptModule) return;
     registerDiagnostic(
       node,
       "error",

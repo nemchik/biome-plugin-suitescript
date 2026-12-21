@@ -6,6 +6,7 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { descendants, functionName, isFunction } from "../lib/ast.ts";
 import {
   constInitializer,
   declarationOf,
@@ -15,7 +16,6 @@ import {
 } from "../lib/bindings.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
 import { firstParameter, firstParameterOwner } from "../lib/parameters.ts";
-import { descendants, functionName, isFunction } from "../lib/script-side.ts";
 import { EQUALITY } from "../lib/suitescript.ts";
 
 // Oracle's OWASP skill (SKILL.md, OSCP-038 "Wildcard postMessage Origins", High):

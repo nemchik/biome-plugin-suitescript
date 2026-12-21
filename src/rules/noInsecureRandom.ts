@@ -5,8 +5,8 @@ import {
   type JsCallExpression,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { functionName, isFunction } from "../lib/ast.ts";
 import { propertyKeyName } from "../lib/options.ts";
-import { functionName, isFunction } from "../lib/script-side.ts";
 import {
   carriesValue,
   isStringConcatenation,

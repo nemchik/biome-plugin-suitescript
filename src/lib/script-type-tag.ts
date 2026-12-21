@@ -1,11 +1,11 @@
 import type { AnyJsAstNode, TriviaPiece } from "@biomejs/runtime/plugin";
+import { classify } from "./classify.ts";
 import { typeByName } from "./inference.ts";
 import type { ScriptType } from "./script-types.ts";
 import type { SplitFinding } from "./split.ts";
 import {
   fileComments,
   findTag,
-  impliedScriptTypes,
   type RepeatedTag,
   refusedScriptTypeTag,
   repeatedTag,
@@ -55,7 +55,7 @@ export function scriptTypeFindings(root: AnyJsAstNode): ScriptTypeFinding[] {
   const comments = fileComments(root);
   const tag = findTag(comments, "NScriptType");
   if (!tag) {
-    const implied = impliedScriptTypes(root);
+    const implied = classify(root).impliedTypes;
     if (!implied) return [];
     return [
       {

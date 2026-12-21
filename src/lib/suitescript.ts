@@ -1,16 +1,6 @@
-// Helpers shared by rules that need to know a node sits in a SuiteScript module,
-// plus SuiteScript-wide constants (1.0 API names, equality operators).
+// SuiteScript-wide helpers and constants: static strings, 1.0 API names, equality
+// operators. Whether a node sits in a SuiteScript module is src/lib/classify.ts's.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { importsNetSuite } from "./biome-modules.ts";
-import { parseDefine } from "./define.ts";
-
-/** Whether a node is inside an AMD `define([...], fn)` or an ES module importing `N/` modules. */
-export function inSuiteScriptModule(node: AnyJsAstNode): boolean {
-  return node.ancestors().some((a) => {
-    if (a.kind === "JS_CALL_EXPRESSION") return !!parseDefine(a);
-    return a.kind === "JS_MODULE" && importsNetSuite(a);
-  });
-}
 
 /** Whether an expression is built only from string literals (and `+`). */
 export function isStaticString(node: AnyJsAstNode | undefined): boolean {

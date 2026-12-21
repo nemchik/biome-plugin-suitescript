@@ -1,9 +1,9 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { descendants } from "../lib/ast.ts";
 import { isCallOrBoundCall, unwrap } from "../lib/bindings.ts";
+import { classify } from "../lib/classify.ts";
 import { unquote } from "../lib/options.ts";
-import { descendants } from "../lib/script-side.ts";
-import { inSuiteScriptModule } from "../lib/suitescript.ts";
 
 const LINE_COUNT = /\.getLineCount$/;
 
@@ -42,7 +42,7 @@ export const noOneBasedSublistLoop = defineRule({
           : undefined;
     if (!bound || !isCallOrBoundCall(bound, LINE_COUNT, model)) return;
     if (!node.body || !passesAsLine(node.body, counter)) return;
-    if (!inSuiteScriptModule(node)) return;
+    if (!classify(node).inSuiteScriptModule) return;
     registerDiagnostic(
       test,
       "error",

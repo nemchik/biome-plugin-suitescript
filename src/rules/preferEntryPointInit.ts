@@ -1,10 +1,10 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import {
   isGoverned,
+  isModuleScopeChecked,
   isRefusedInDefine,
   moduleScopeCalls,
 } from "../lib/module-scope.ts";
-import { isModuleScopeChecked } from "../lib/script-side.ts";
 
 // Tier 1, Oracle's SAFE guide, pitfall 129 in its SKILL.md: "Use lazy
 // initialization. Declare as `null` at module scope, initialize on first access

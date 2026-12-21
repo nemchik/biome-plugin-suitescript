@@ -1,11 +1,11 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { dependencies } from "../lib/biome-modules.ts";
+import { classify } from "../lib/classify.ts";
 import {
   misplacedModule,
   sideOf,
   unsupportedModule,
 } from "../lib/module-script-types.ts";
-import { scriptTypes } from "../lib/script-side.ts";
 
 // Loading a client-only module in a server script (or the reverse), or a module
 // a script type does not support, fails at runtime. The type is the declared
@@ -19,7 +19,7 @@ export const noWrongScriptTypeModules = defineRule({
   run(node) {
     const deps = dependencies(node);
     if (deps.length === 0) return;
-    const types = scriptTypes(node);
+    const types = classify(node).scriptTypes;
     if (!types) return;
     const side = sideOf(types);
     const single = types.length === 1 ? types[0]?.name : undefined;

@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { classify } from "../lib/classify.ts";
 import { modernSyntaxFindings } from "../lib/modern-syntax.ts";
-import { declaredServerType } from "../lib/script-side.ts";
 import { FILE_ROOTS } from "../lib/tags.ts";
 
 // The part of noModernSyntaxInSuiteScript20 that makes a file unrunnable, for `minimal`
@@ -43,7 +43,7 @@ export const noSuiteScript20SyntaxError = defineRule({
     if (!found) return;
     const { tag } = found;
     const runTime =
-      declaredServerType(root) && tag.value === "2.0"
+      classify(root).declaredServerType && tag.value === "2.0"
         ? ", and a record already on it fails at run time under SuiteScript 2.0"
         : "";
     for (const { node, label, unrunnable } of found.findings) {

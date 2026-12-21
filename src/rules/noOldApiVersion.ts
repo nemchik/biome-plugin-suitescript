@@ -1,10 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import {
-  FILE_ROOTS,
-  fileComments,
-  findTag,
-  isLibraryModule,
-} from "../lib/tags.ts";
+import { classify } from "../lib/classify.ts";
+import { FILE_ROOTS, fileComments, findTag } from "../lib/tags.ts";
 
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/SKILL.md`), validation
 // check #20: "@NApiVersion 2.0 or 2.x | Target version is not SS2.1 | Critical", and its
@@ -50,7 +46,7 @@ export const noOldApiVersion = defineRule({
     const comments = fileComments(root);
     const tag = findTag(comments, "NApiVersion");
     if (!tag?.value || !OLD.has(tag.value.toLowerCase())) return;
-    if (tag.value !== "1.0" && isLibraryModule(root, comments)) {
+    if (tag.value !== "1.0" && classify(root).library) {
       registerDiagnostic(
         tag.comment,
         "warning",

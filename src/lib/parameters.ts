@@ -1,7 +1,7 @@
 // A function's first parameter: finding it, and finding the function a binding is the first parameter of.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { descendants, isFunction } from "./ast.ts";
 import { sameKindAndText } from "./bindings.ts";
-import { descendants, isFunction } from "./script-side.ts";
 
 /** A function's first parameter binding: an identifier or a destructuring pattern. */
 export function firstParameter(fn: AnyJsAstNode): AnyJsAstNode | undefined {

@@ -4,8 +4,9 @@ import {
   defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { classify } from "../lib/classify.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
-import { EQUALITY, inSuiteScriptModule } from "../lib/suitescript.ts";
+import { EQUALITY } from "../lib/suitescript.ts";
 
 // Tier 4 (SuiteScript-specific, opinionated): prefer the `util` type checks to the
 // native patterns that do the same job. N/util offers isArray, isString, isNumber,
@@ -112,7 +113,7 @@ export const preferUtilTypeChecks = defineRule({
         method = "isArray";
       }
     }
-    if (!method || !inSuiteScriptModule(node)) return;
+    if (!method || !classify(node).inSuiteScriptModule) return;
     const shown = node.text.replace(/\s+/g, " ");
     registerDiagnostic(
       node,

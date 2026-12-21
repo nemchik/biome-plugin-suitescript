@@ -3,7 +3,8 @@ import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 export default {
   cases: [
     ["entry-points-module-exports.js", 0],
-    ["minimal-second-define.js", 1],
+    // NetSuite ignores what a later define returns; noMultipleDefine reports it.
+    ["minimal-second-define.js", 0],
     ["entry-recalc.js", 1],
     ["entry-recalc-library.js", 0],
     ["tags-bad.js", 0],
@@ -16,6 +17,19 @@ export default {
     ["declared-invalid.js", 0],
     ["declared-es.ts", 1],
     ["entry-points-exports.js", 0],
+    // The classification matrix: tagged and untagged; AMD at top level, in the first
+    // and a later define; ES modules with and without an N/ import; .js and .cjs.
+    ["matrix-es-and-define.js", 0],
+    ["matrix-tagged-client-es.js", 0],
+    ["matrix-tagged-client-es-netsuite.js", 0],
+    ["matrix-tagged-client-no-define.cjs", 0],
+    ["matrix-tagged-client.cjs", 0],
+    ["matrix-tagged-server-amd.js", 0],
+    ["matrix-tagged-server-es.js", 0],
+    ["matrix-untagged-amd.js", 0],
+    ["matrix-untagged-client-es.js", 0],
+    ["matrix-untagged-client-es-netsuite.js", 0],
+    ["matrix-untagged.cjs", 0],
   ],
   description:
     "Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`, never called: verified). A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s, for the types where NetSuite is verified to refuse it",

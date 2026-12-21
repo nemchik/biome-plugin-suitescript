@@ -3,7 +3,8 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { type Dependency, pairs, parseDefine } from "./define.ts";
 import { unquote } from "./options.ts";
 
-function moduleItems(moduleNode: AnyJsAstNode): readonly AnyJsAstNode[] {
+/** The top-level items of an ES module (or of an AMD file parsed as one). */
+export function moduleItems(moduleNode: AnyJsAstNode): readonly AnyJsAstNode[] {
   return (
     moduleNode
       .children()
@@ -32,13 +33,6 @@ export function dependencies(node: AnyJsAstNode): Dependency[] {
         .find((c) => c.kind === "JS_IDENTIFIER_BINDING")
     : undefined;
   return [{ name: source.text.slice(1, -1), nameNode: source, param }];
-}
-
-/** Whether an ES module imports at least one `N/` module (so it is SuiteScript). */
-export function importsNetSuite(moduleNode: AnyJsAstNode): boolean {
-  return moduleItems(moduleNode).some((item) =>
-    dependencies(item).some((d) => d.name === "N" || d.name?.startsWith("N/")),
-  );
 }
 
 function memberName(member: AnyJsAstNode): string | undefined {

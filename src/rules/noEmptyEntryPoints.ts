@@ -1,10 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { functionName } from "../lib/ast.ts";
+import { classify } from "../lib/classify.ts";
 import { ALL_ENTRY_POINTS, GENERIC_ENTRY_POINTS } from "../lib/inference.ts";
-import {
-  functionName,
-  mayBeEntryPoint,
-  scriptSide,
-} from "../lib/script-side.ts";
 
 // Oracle: "Do not deploy scripts with blank entry functions. They still load and
 // may affect performance without doing any work." Only modules whose script type
@@ -24,7 +21,9 @@ export const noEmptyEntryPoints = defineRule({
       return;
     const body = node.children().find((c) => c.kind === "JS_FUNCTION_BODY");
     const empty = body?.children().every((c) => c.children().length === 0);
-    if (!empty || !scriptSide(node) || !mayBeEntryPoint(node, name)) return;
+    if (!empty) return;
+    const file = classify(node);
+    if (!file.side || !file.mayBeEntryPoint(name)) return;
     registerDiagnostic(node, "warning", `Entry point '${name}' is empty.`);
   },
 });

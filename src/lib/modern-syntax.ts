@@ -1,5 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { declaredType } from "./script-side.ts";
+import { classify } from "./classify.ts";
 import type { SplitFinding } from "./split.ts";
 import { fileComments, suiteScript20Tag, type Tag } from "./tags.ts";
 import { isTypeScriptSource } from "./typescript-source.ts";
@@ -107,7 +107,7 @@ export function modernSyntaxFindings(
   if (isTypeScriptSource(filePath)) return undefined;
   const tag = suiteScript20Tag(fileComments(root));
   if (!tag) return undefined;
-  const declared = !!declaredType(root);
+  const declared = !!classify(root).declaredType;
   const findings: ModernSyntaxFinding[] = [];
   const visit = (node: AnyJsAstNode) => {
     const found = modernSyntax(node);

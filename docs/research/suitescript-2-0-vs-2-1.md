@@ -53,7 +53,7 @@ Read on 2026-12-16 with `npm run oracle-doc`, so every page is the full text, no
 
 - **Throws in 2.1 (D-01 to D-08, D-13, D-14, D-15):** a bug in any version going forward, so a rule reports it whatever the file's tag.
 - **Silently changes behaviour in 2.1 (D-09, D-10, D-11):** what a 2.1 author sees is already the 2.1 behaviour. Report these only in files tagged `@NApiVersion 2.0` or `2.x` (the retag and 2028.1 risk), or the rule keeps reporting correct 2.1 code after the upgrade. D-09 is the exception if the probe shows 2.1 ignores the locale and options: then the call is wrong in 2.1 too.
-- **Server-side only:** D-02 to D-04, D-08 to D-10 and D-13 apply to server execution. Use the repo's script-side detection (`src/lib/script-side.ts`) to stay silent in client scripts.
+- **Server-side only:** D-02 to D-04, D-08 to D-10 and D-13 apply to server execution. Use the repo's script-side detection (`src/lib/classify.ts`) to stay silent in client scripts.
 
 ### Candidates outside Oracle's list (unverified)
 

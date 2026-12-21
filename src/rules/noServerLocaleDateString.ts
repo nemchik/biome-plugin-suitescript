@@ -1,7 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { resolveConst } from "../lib/bindings.ts";
+import { classify } from "../lib/classify.ts";
 import { callArguments, hasSpread, propertyValue } from "../lib/options.ts";
-import { scriptSide } from "../lib/script-side.ts";
 
 // Tier 3 (Oracle help, "Formats for Converting Dates to Local Date Strings",
 // subsect_159526522746, under "Differences Between SuiteScript 2.0 and SuiteScript 2.1"):
@@ -50,7 +50,7 @@ export const noServerLocaleDateString = defineRule({
       if (options.kind !== "JS_OBJECT_EXPRESSION") return;
       if (hasSpread(options) || propertyValue(options, "timeZone")) return;
     }
-    if (scriptSide(node) !== "server") return;
+    if (classify(node).side !== "server") return;
     registerDiagnostic(
       node,
       "warning",

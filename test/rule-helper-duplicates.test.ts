@@ -69,7 +69,7 @@ type Duplicate = { kind: Kind; name: string; files: string[]; message: string };
 const ALLOWED: { name: string; kind: Kind; files: string[]; reason: string }[] =
   [
     {
-      files: ["define.ts", "script-side.ts"],
+      files: ["ast.ts", "define.ts"],
       kind: "lib-vs-lib",
       name: "FUNCTION_KINDS",
       reason: "a different set of function node kinds in each module",

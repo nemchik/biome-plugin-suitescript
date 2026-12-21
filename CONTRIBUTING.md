@@ -27,8 +27,10 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 
 - `amd-name.ts`: the module id a `define('id', ...)` call names, and whether it makes the file unrunnable (a split pair's shared module).
 - `api-version-tag.ts`: what is wrong with a file's `@NApiVersion` tag (empty, invalid, missing or repeated), and which is unrunnable (a split pair's shared module).
+- `ast.ts`: the file root, every node below one, and the functions around a node and their names.
 - `bindings.ts`: follow an identifier to its declaration, initializer or constant value.
 - `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST.
+- `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports `N/`, whether a node is its first `define` or inside a SuiteScript module, and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
 - `define.ts`: parse a `define([...], fn)` call into its dependencies and function.
 - `entry-point-findings.ts`: the entry points a module returns checked against its declared or inferred script type, and whether a first `define` returning none of its declared type's entry points makes the file unrunnable (a split pair's shared module).
 - `entry-points.ts`: the names a module returns from its `define()`.
@@ -38,7 +40,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `log.ts`: recognise `log.*` calls and read their arguments.
 - `modern-syntax.ts`: recognise ECMAScript 2015+ syntax, and whether NetSuite was seen refusing it under 2.0 (a split pair's shared module).
 - `module-calls.ts`: resolve `module.method(...)` and `module.Enum.X` to an `N/` module and its typings.
-- `module-scope.ts`: find API calls made at module scope, whether they are governed, and the uses NetSuite refuses while a `define` callback runs (a split pair's shared module).
+- `module-scope.ts`: find API calls made at module scope, whether they are governed, whether a `define`'s module scope is checked (a script with `@NScriptType`, or a library), and the uses NetSuite refuses while a `define` callback runs (a split pair's shared module).
 - `module-script-types.ts`: which script sides each `N/` module works on.
 - `modules.ts`: valid module names and identifiers (generated; `npm run sync-modules`).
 - `options.ts`: read a call's arguments and options object, unquote keys, and the node kinds a literal argument can have.
@@ -46,7 +48,6 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `record-mode.ts`: the standard or dynamic mode of a record a call returns.
 - `require-instead-of-define.ts`: top-level `require(...)` calls a script makes in place of `define` (a split pair's shared module).
 - `required-options.ts`: the options an object literal defines, and spreads.
-- `script-side.ts`: classify the module around a node by script type and side, find a file's first `define`, and whether its module scope is checked (a script with `@NScriptType`, or a library).
 - `script-type-tag.ts`: what is wrong with a file's `@NScriptType` tag (a bad value, missing or repeated), and which is unrunnable (a split pair's shared module).
 - `script-types.ts`: script types, valid `@NScriptType` values and their entry points.
 - `server-promise-members.ts`: which module functions carry `.promise` on the server.
@@ -54,7 +55,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `strings.ts`: what makes a string at run time (literals, templates, `+`).
 - `suiteql.ts`: recognise `runSuiteQL` calls and read their query.
 - `suitescript-21-only.ts`: the `define` dependencies and imports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
-- `suitescript.ts`: whether a node is in a SuiteScript module, static strings, SuiteScript 1.0 names and the equality operators.
+- `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
 - `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file.
 - `typescript-source.ts`: whether the linted file is a TypeScript source.
 - `typings.ts`, `typings-data.ts`: the shape of the type-definition data, and the data itself (generated; `npm run sync-typings`).

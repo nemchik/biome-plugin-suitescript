@@ -1,9 +1,9 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
-import { esExportNames, importsNetSuite } from "./biome-modules.ts";
+import { esExportNames } from "./biome-modules.ts";
+import { classify } from "./classify.ts";
 import { parseDefine } from "./define.ts";
 import { amdReturnedNames, mayExportEntryPoints } from "./entry-points.ts";
 import { declaredProblems, inferredProblems } from "./inference.ts";
-import { declaredType, isFirstDefine } from "./script-side.ts";
 import type { ScriptType } from "./script-types.ts";
 import type { SplitFinding } from "./split.ts";
 
@@ -53,9 +53,9 @@ const VERIFIED_TYPES = new Set([
  */
 function typeWithNoEntryPoint(call: JsCallExpression): ScriptType | undefined {
   const def = parseDefine(call);
-  if (!def || !isFirstDefine(call) || mayExportEntryPoints(def))
-    return undefined;
-  const declared = declaredType(call);
+  const file = classify(call);
+  if (!def || !file.firstDefine || mayExportEntryPoints(def)) return undefined;
+  const declared = file.declaredType;
   if (!declared || !VERIFIED_TYPES.has(declared.name)) return undefined;
   const names = amdReturnedNames(def);
   if (!names) return undefined;
@@ -89,8 +89,10 @@ export type EntryPointFinding = NoEntryPoint | EntryPointProblem;
  * required ones; a module that returns no distinctive entry point (a library) has no
  * finding. Entry points that cannot be read statically are skipped, and so is a module
  * that lists `exports` or `module` (compiled ES modules set entry points there, and
- * NetSuite reads them: unrunnable-entry-scripts.md). Without a declared type, only an
- * ES module that imports `N/` modules is a script. Unrunnable: the first `define` of a
+ * NetSuite reads them: unrunnable-entry-scripts.md). Only the file's first `define` is
+ * checked, with or without a declared type: NetSuite uses it alone, and a file that
+ * calls `define` is never read as an ES module. Without a declared type, only an ES
+ * module that imports `N/` modules is a script. Unrunnable: the first `define` of a
  * script whose declared type is in VERIFIED_TYPES and that returns none of its entry
  * points (typeWithNoEntryPoint); that is the module's only finding.
  */
@@ -102,15 +104,20 @@ export function entryPointFindings(node: AnyJsAstNode): EntryPointFinding[] {
     const missing = typeWithNoEntryPoint(node);
     if (missing) return [{ node, type: missing, unrunnable: true }];
     const def = parseDefine(node);
-    if (!def || mayExportEntryPoints(def)) return [];
+    const file = classify(node);
+    // NetSuite uses only the first `define`; noMultipleDefine reports the rest.
+    if (!def || !file.firstDefine || mayExportEntryPoints(def)) return [];
     names = amdReturnedNames(def);
-    declared = declaredType(node);
+    declared = file.declaredType;
   } else if (node.kind === "JS_MODULE") {
     // AMD files parse as modules too, and export nothing; so do ES modules with
     // only a default export, which can't be read statically.
     names = esExportNames(node);
-    declared = names.length ? declaredType(node) : undefined;
-    if (!names.length || (!declared && !importsNetSuite(node))) return [];
+    const file = classify(node);
+    declared = names.length ? file.declaredType : undefined;
+    // A file that calls `define` is read by its first `define`, ES syntax or not.
+    if (!names.length || file.callsDefine) return [];
+    if (!declared && !file.netSuiteEsModule) return [];
     reportOn =
       node.children().find((c) => c.kind === "JS_MODULE_ITEM_LIST") ?? node;
   }

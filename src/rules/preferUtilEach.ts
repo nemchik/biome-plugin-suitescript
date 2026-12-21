@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { classify } from "../lib/classify.ts";
 import { callArguments } from "../lib/options.ts";
-import { inSuiteScriptModule } from "../lib/suitescript.ts";
 
 const OBJECT_ITERATORS = /^Object\.(keys|values|entries)$/;
 
@@ -34,7 +34,7 @@ export const preferUtilEach = defineRule({
       if (!target) return;
       message = `Use util.each(${target}, (value, key) => ...) instead of ${receiver.callee?.text}().forEach(); util.each passes the value first and the key second.`;
     }
-    if (!message || !inSuiteScriptModule(node)) return;
+    if (!message || !classify(node).inSuiteScriptModule) return;
     registerDiagnostic(node, "warning", message);
   },
 });

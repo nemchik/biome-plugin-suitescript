@@ -1,7 +1,7 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isCallOrBoundCall } from "../lib/bindings.ts";
-import { inSuiteScriptModule } from "../lib/suitescript.ts";
+import { classify } from "../lib/classify.ts";
 
 const FIND_LINE = /\.findSublistLineWithValue$/;
 
@@ -42,7 +42,7 @@ export const noFindLineGreaterThanZero = defineRule({
     const fix =
       compared(left, operator, right, model) ??
       compared(right, FLIPPED[operator] ?? "", left, model);
-    if (!fix || !inSuiteScriptModule(node)) return;
+    if (!fix || !classify(node).inSuiteScriptModule) return;
     registerDiagnostic(
       node,
       "error",
