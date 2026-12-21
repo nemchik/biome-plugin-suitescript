@@ -7,7 +7,7 @@
 
 # `noMultipleDefine`
 
-A module calls `define()` only once (Oracle requires it of a script; NetSuite uses what the first returns and silently ignores what the rest return, verified).
+A module calls `define()` only once (Oracle requires it of a script; NetSuite uses what the first returns and ignores what the rest return, and a nested one can make every run fail, verified).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 define('named', ['N/record', 'N/bogus'], (record) => {
 ```
 
-Reported as error: A module can call define() only once: NetSuite uses what the first returns and silently ignores what the rest return. (`minimal-second-define.js`, line 11).
+Reported as error: A module can call define() only once: NetSuite uses what the first returns and ignores what the rest return, and a nested one can make every run fail. (`minimal-second-define.js`, line 11).
 
 ## Rule source
 
@@ -28,5 +28,6 @@ Reported as error: A module can call define() only once: NetSuite uses what the 
 - Tier 3: [Oracle help: validation errors](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4503568059.html)
 - Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 - Verified: [library-load-define-shapes](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/library-load-define-shapes.md)
+- Verified: [compiled-entry-point-shapes](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/compiled-entry-point-shapes.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noMultipleDefine"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

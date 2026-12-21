@@ -1,6 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { descendants } from "../lib/ast.ts";
-import { isDefineCall } from "../lib/define.ts";
+import { extraDefines } from "../lib/extra-defines.ts";
 
 // Oracle (entry point script validation): "The script must include one, and only
 // one, properly structured define statement. The script can't include multiple
@@ -8,19 +7,24 @@ import { isDefineCall } from "../lib/define.ts";
 // MULTIPLE_DEFINE_CALLS, but it does not (verified 2026.2: the File Cabinet, `N/file` and
 // SDF accept a file with two `define` calls, NetSuite creates its script record, and it
 // runs the first one: docs/verification/results/unrunnable-entry-scripts.md,
-// library-load-define-shapes.md). The file runs, so this is not in `minimal` (ADR 0016),
-// but NetSuite ignores what the second `define` returns, which ADR 0013 counts as
-// silently doing nothing, so it is `error` in `recommended` (maintainer decision, #257
-// review). Whether the second `define`'s callback runs was not tested.
+// library-load-define-shapes.md). That covers two top-level `define` calls: the file
+// runs, so they are not in `minimal` (ADR 0016), but NetSuite ignores what the second
+// returns, which ADR 0013 counts as silently doing nothing, so this is `error` in
+// `recommended` (maintainer decision, #257 review). Whether the second `define`'s
+// callback runs was not tested. A `define([], ...)` nested in a factory that returns the
+// entry point makes every run fail (compiled-entry-point-shapes.md, q3b):
+// noNestedDefineInScript reports that shape, for `minimal`, and this rule every other
+// later `define` (src/lib/extra-defines.ts). A call to a `define` the file
+// declares itself is no AMD `define`, and neither rule reports it.
 export const noMultipleDefine = defineRule({
-  query: ast("JS_MODULE", "JS_SCRIPT"),
-  run(node) {
-    const defines = [...descendants(node)].filter(isDefineCall);
-    for (const extra of defines.slice(1)) {
+  query: ast("JS_MODULE", "JS_SCRIPT", { semantic: true }),
+  run(node, { model }) {
+    for (const extra of extraDefines(node, model)) {
+      if (extra.unrunnable) continue;
       registerDiagnostic(
-        extra,
+        extra.node,
         "error",
-        "A module can call define() only once: NetSuite uses what the first returns and silently ignores what the rest return.",
+        "A module can call define() only once: NetSuite uses what the first returns and ignores what the rest return, and a nested one can make every run fail.",
       );
     }
   },

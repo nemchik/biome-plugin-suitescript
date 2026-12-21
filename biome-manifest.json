@@ -58,6 +58,7 @@
         "noModuleExtensions",
         "noModuleScopeApiCalls",
         "noMultipleDefine",
+        "noNestedDefineInScript",
         "noOldApiVersion",
         "noOneBasedSublistLoop",
         "noPositionalOptions",
@@ -119,6 +120,7 @@
       "minimal": [
         "noAmdNameInScript",
         "noApiCallInDefine",
+        "noNestedDefineInScript",
         "noSuiteScript20SyntaxError",
         "noSuiteScript21OnlyDependency",
         "noUnknownModuleDependency",
@@ -161,6 +163,7 @@
         "noModernSyntaxInSuiteScript20",
         "noModuleScopeApiCalls",
         "noMultipleDefine",
+        "noNestedDefineInScript",
         "noOldApiVersion",
         "noOneBasedSublistLoop",
         "noPositionalOptions",
@@ -349,6 +352,9 @@
       },
       {
         "noMultipleDefine": "./dist/rules/noMultipleDefine.js"
+      },
+      {
+        "noNestedDefineInScript": "./dist/rules/noNestedDefineInScript.js"
       },
       {
         "noOldApiVersion": "./dist/rules/noOldApiVersion.js"
