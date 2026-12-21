@@ -1,5 +1,5 @@
 // Writes one page per plugin rule to docs/rules/ from the rule data in scripts/rules/<name>.ts, the
-// manifest and a real run of the rule on a test fixture. Run `npm run build` first, then `npm run docs`.
+// manifest and a real run of the rule on its case fixtures. Run `npm run build` first, then `npm run docs`.
 import {
   mkdirSync,
   readdirSync,
@@ -8,7 +8,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { lint, rule } from "../test/helpers.ts";
 import {
   ADR,
   EXAMPLES,
@@ -20,7 +19,7 @@ import {
   VERIFICATION,
   VERIFICATIONS,
 } from "./rule-sources.ts";
-import { severityOf } from "./rules-table.ts";
+import { caseDiagnostics, severityOf } from "./rules-table.ts";
 import { PRESET_NAMES } from "./sources.ts";
 
 const root = new URL("../", import.meta.url);
@@ -41,27 +40,21 @@ function example(name: string): string {
     throw new Error(
       `${name} has no example: give scripts/rules/${name}.ts a case that reports it, or an \`example\``,
     );
-  const out = lint(rule(name), fixture);
-  const head = new RegExp(
-    `^${fixture.replace(".", "\\.")}:(\\d+):\\d+ plugin`,
-    "m",
-  ).exec(out);
-  if (!head) throw new Error(`${name} reports nothing on ${fixture}`);
-  const line = Number(head[1]);
-  const after = out.slice(head.index);
-  const message = /^\s+([!\u00d7]) (.+)$/m.exec(after);
+  const first = caseDiagnostics(name).find((d) => d.file === fixture);
+  if (!first) throw new Error(`${name} reports nothing on ${fixture}`);
+  const { line } = first;
   const source = readFileSync(new URL(`test/fixtures/${fixture}`, root), "utf8")
     .split(/\r?\n/)
     [line - 1]?.replace(/\t/g, "  ")
     .trim();
   const lang = fixture.endsWith(".ts") ? "ts" : "js";
-  const level = message?.[1] === "\u00d7" ? "error" : "warning";
+  const level = first.severity;
   return [
     `\`\`\`${lang}`,
     source ?? "",
     "```",
     "",
-    `Reported as ${level}: ${message?.[2]} (\`${fixture}\`, line ${line}).`,
+    `Reported as ${level}: ${first.message} (\`${fixture}\`, line ${line}).`,
   ].join("\n");
 }
 
