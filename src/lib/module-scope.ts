@@ -1,6 +1,7 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { type ParsedDefine, pairs, parseDefine } from "./define.ts";
-import { declaredType, fileRoot } from "./script-side.ts";
+import { declaredType, fileRoot, isModuleScopeChecked } from "./script-side.ts";
+import type { SplitFinding } from "./split.ts";
 import { fileComments, isTagged21 } from "./tags.ts";
 
 // Code that runs only when it is called: functions, methods, constructors (on `new`),
@@ -370,6 +371,43 @@ export function refusedUsesInDefine(call: JsCallExpression): RefusedUse[] {
       }
     }
   });
+  return found;
+}
+
+/**
+ * An API use while a `define()` callback runs: noModuleScopeApiCalls', or
+ * noApiCallInDefine's when unrunnable.
+ */
+export interface ModuleScopeApiFinding extends SplitFinding {
+  node: AnyJsAstNode;
+  label: string;
+}
+
+/**
+ * The governed calls and the uses refused while `call`'s `define` callback runs: the
+ * module calls first, in source order, then the other refused uses. Unrunnable: a call
+ * or use isRefusedInDefine or refusedUsesInDefine finds, in the `define` that
+ * isModuleScopeChecked (the first `define` of a script with `@NScriptType`, or of a
+ * library): NetSuite refuses the script record (unrunnable-entry-scripts.md). Not: a
+ * governed call that may not run (inside `try`, a condition, a loop or after an early
+ * `return`), in a second `define`, or in a file whose type is only implied; it still
+ * fails when it runs. preferEntryPointInit reports the ungoverned calls left over.
+ */
+export function moduleScopeApiFindings(
+  call: JsCallExpression,
+): ModuleScopeApiFinding[] {
+  const checked = isModuleScopeChecked(call);
+  const found: ModuleScopeApiFinding[] = [];
+  for (const c of moduleScopeCalls(call)) {
+    const unrunnable = checked && isRefusedInDefine(c);
+    if (unrunnable || isGoverned(c)) {
+      found.push({ label: c.label, node: c.node, unrunnable });
+    }
+  }
+  if (!checked) return found;
+  for (const use of refusedUsesInDefine(call)) {
+    found.push({ ...use, unrunnable: true });
+  }
   return found;
 }
 

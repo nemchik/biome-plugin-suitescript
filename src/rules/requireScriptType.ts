@@ -1,14 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { typeByName } from "../lib/inference.ts";
-import {
-  FILE_ROOTS,
-  fileComments,
-  findTag,
-  impliedScriptTypes,
-  refusedScriptTypeTag,
-  reportRepeatedTag,
-  rootItems,
-} from "../lib/tags.ts";
+import { scriptTypeFindings } from "../lib/script-type-tag.ts";
+import { FILE_ROOTS } from "../lib/tags.ts";
 
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/SKILL.md`), validation
 // check #4: "Missing @NScriptType | No `@NScriptType` in JSDoc header | Critical".
@@ -55,7 +47,7 @@ import {
 // This rule keeps the other invalid values: those in 2.0, 2.x and untagged files,
 // `SpaClientScript`, and `example` and `testplugin`, which NetSuite's tag value list
 // names but which are internal values, not real script types (maintainer decision,
-// 2026-12-20).
+// 2026-12-20). The split is decided once, in src/lib/script-type-tag.ts.
 //
 // SDF reads the first `@NScriptType` in a block, even one inside the description
 // (verified: nscripttype-value-case.md), so a second one in the same block is
@@ -64,39 +56,28 @@ import {
 export const requireScriptType = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
-    const comments = fileComments(root);
-    const tag = findTag(comments, "NScriptType");
-    if (tag) {
-      // A refused value in a 2.1 file is noUnsupportedScriptType's.
-      if (refusedScriptTypeTag(comments)) {
-        reportRepeatedTag(tag, "NScriptType", "SDF uses");
-        return;
-      }
-      if (!tag.value) {
+    for (const found of scriptTypeFindings(root)) {
+      if (found.unrunnable) continue;
+      if (found.kind === "value") {
         registerDiagnostic(
-          tag.comment,
+          found.node,
           "error",
-          "No @NScriptType value provided; name the script type, for example @NScriptType Suitelet.",
+          found.value
+            ? `Invalid @NScriptType value '${found.value}'; use a script type from Oracle's SuiteScript 2.1 JSDoc Tags page.`
+            : "No @NScriptType value provided; name the script type, for example @NScriptType Suitelet.",
         );
-      } else if (!typeByName(tag.value)) {
+      } else if (found.kind === "repeated") {
+        registerDiagnostic(found.node, found.severity, found.message);
+      } else {
+        const names = found.implied.map((t) => t.name).join(" or ");
         registerDiagnostic(
-          tag.comment,
+          found.node,
           "error",
-          `Invalid @NScriptType value '${tag.value}'; use a script type from Oracle's SuiteScript 2.1 JSDoc Tags page.`,
+          names
+            ? `Missing @NScriptType tag; the returned entry points imply ${names}.`
+            : "Missing @NScriptType tag: an entry point script must declare its script type.",
         );
       }
-      reportRepeatedTag(tag, "NScriptType", "SDF uses");
-      return;
     }
-    const implied = impliedScriptTypes(root);
-    if (!implied) return;
-    const names = implied.map((t) => t.name).join(" or ");
-    registerDiagnostic(
-      rootItems(root)[0] ?? root,
-      "error",
-      names
-        ? `Missing @NScriptType tag; the returned entry points imply ${names}.`
-        : "Missing @NScriptType tag: an entry point script must declare its script type.",
-    );
   },
 });

@@ -29,6 +29,8 @@ export const PRESETS = registry.PRESETS;
 export const CASES = registry.CASES;
 /** The fixture `npm run docs` shows for each rule. */
 export const EXAMPLES = registry.EXAMPLES;
+/** [original, split]: each rule split for `minimal` and the rule it was split from. */
+export const SPLITS = registry.SPLITS;
 /** Rules shaped by a Tier 0 decision (an ADR in docs/adr), by rule name. */
 export const TIER_ZERO = registry.TIER_ZERO;
 /** Rules whose behavior claims rest on a verification (a page in docs/verification/results), by rule name. */

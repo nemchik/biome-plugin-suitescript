@@ -23,6 +23,7 @@ export default {
     ["lib.ts", 0],
     ["requireApiVersion-second-tag.js", 1],
     ["requireApiVersion-same-tag.js", 1],
+    ["requireApiVersion-invalid-second-tag.js", 1],
     ["tags-plain-block.js", 1],
   ],
   description:

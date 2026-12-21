@@ -20,7 +20,7 @@ test("a GritQL rule's diagnostic carries its file, position, severity and messag
 });
 
 test("a TypeScript rule's severity is what it reported, even when passed as a variable", () => {
-  // reportRepeatedTag (src/lib/tags.ts) passes `same ? "warning" : "error"`.
+  // repeatedTag (src/lib/tags.ts) gives `same ? "warning" : "error"`, and the rule passes it on.
   const found = lint(rule("requireScriptType"), [
     "requireScriptType-second-tag.js",
     "requireScriptType-same-tag.js",

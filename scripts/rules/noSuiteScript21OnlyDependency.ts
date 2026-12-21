@@ -16,6 +16,7 @@ export default {
     help("SuiteScript 2.1 Modules", "chapter_4220488571"),
     suitescriptCompat("no-2-1-modules-in-2-0"),
   ],
+  splitFrom: "noSuiteScript21OnlyModule",
   tierZero: [
     "0004-assume-suitescript-2-1-only",
     "0016-minimal-reports-only-verified-unrunnable-files",

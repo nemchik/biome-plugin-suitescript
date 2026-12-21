@@ -1,5 +1,4 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { isServerScriptDefine } from "../lib/script-side.ts";
 import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 
 // Tier 3 (Oracle help, "SuiteScript 2.1 Modules", chapter_4220488571, "Supported Script
@@ -21,13 +20,12 @@ import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 export const noSuiteScript21OnlyModule = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
   run(node) {
-    if (node.kind === "JS_CALL_EXPRESSION" && isServerScriptDefine(node))
-      return;
-    for (const { nameNode, message } of suiteScript21OnlyDependencies(node)) {
+    for (const found of suiteScript21OnlyDependencies(node)) {
+      if (found.unrunnable) continue;
       registerDiagnostic(
-        nameNode,
+        found.node,
         "error",
-        `${message}; change the tag to 2.1.`,
+        `${found.message}; change the tag to 2.1.`,
       );
     }
   },

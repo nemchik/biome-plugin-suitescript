@@ -16,6 +16,8 @@ export interface Registry {
   PRESETS: Record<Preset, string[]>;
   /** [rule, fixture, expected diagnostics] */
   CASES: [string, string, number][];
+  /** [original, split]: each rule split for `minimal` and the rule it was split from. */
+  SPLITS: [string, string][];
   /** The fixture `npm run docs` shows for each rule: its `example`, else its first case that reports it. */
   EXAMPLES: Record<string, string>;
   TIER_ZERO: Record<string, string[]>;
@@ -63,6 +65,7 @@ export async function collect({
     EXAMPLES: {},
     PRESETS: { all: [], minimal: [], recommended: [] },
     RULES: {},
+    SPLITS: [],
     TIER_ZERO: {},
     UNCONFIRMED: {},
     VERIFICATIONS: {},
@@ -112,6 +115,14 @@ export async function collect({
     if (rule.tierZero) registry.TIER_ZERO[name] = rule.tierZero;
     if (rule.verifications) registry.VERIFICATIONS[name] = rule.verifications;
     if (rule.unconfirmed) registry.UNCONFIRMED[name] = rule.unconfirmed;
+    if (rule.splitFrom !== undefined) {
+      if (!rules.includes(rule.splitFrom) || rule.splitFrom === name) {
+        throw new Error(
+          `${name} is split from "${rule.splitFrom}", which is not another rule in src/rules.`,
+        );
+      }
+      registry.SPLITS.push([rule.splitFrom, name]);
+    }
   }
   return registry;
 }

@@ -1,5 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { FILE_ROOTS, fileComments, refusedScriptTypeTag } from "../lib/tags.ts";
+import { scriptTypeFindings } from "../lib/script-type-tag.ts";
+import { FILE_ROOTS } from "../lib/tags.ts";
 
 // The part of requireScriptType that makes a file unrunnable, for `minimal` (ADR 0016).
 // No Tier 1 source speaks to the values. Tier 3, Oracle's "SuiteScript 2.1 JSDoc Tags"
@@ -35,14 +36,16 @@ import { FILE_ROOTS, fileComments, refusedScriptTypeTag } from "../lib/tags.ts";
 export const noUnsupportedScriptType = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
-    const tag = refusedScriptTypeTag(fileComments(root));
-    if (!tag) return;
-    registerDiagnostic(
-      tag.comment,
-      "error",
-      tag.value
-        ? `NetSuite does not accept @NScriptType '${tag.value}' and refuses the file; use a script type from Oracle's SuiteScript 2.1 JSDoc Tags page.`
-        : "No @NScriptType value provided, so NetSuite refuses the file; name the script type, for example @NScriptType Suitelet.",
-    );
+    for (const found of scriptTypeFindings(root)) {
+      // Only a value is ever unrunnable (ScriptTypeFinding), so this narrows to one.
+      if (!found.unrunnable) continue;
+      registerDiagnostic(
+        found.node,
+        "error",
+        found.value
+          ? `NetSuite does not accept @NScriptType '${found.value}' and refuses the file; use a script type from Oracle's SuiteScript 2.1 JSDoc Tags page.`
+          : "No @NScriptType value provided, so NetSuite refuses the file; name the script type, for example @NScriptType Suitelet.",
+      );
+    }
   },
 });

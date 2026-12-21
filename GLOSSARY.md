@@ -20,6 +20,10 @@ _Avoid_: Loud failure, broken (a broken file may fail only on some paths)
 A rule in no preset, which a consumer enables by name. It carries a recorded reason it is opt-in, usually that it guesses.
 _Avoid_: Optional rule, extra rule
 
+**Split pair**:
+Two **Rules** made from one: the original, which keeps its name, and the rule split off for the `minimal` **Preset**, which reports only the findings that make a file **Unrunnable**. Each finding the original reported is reported by exactly one of the two.
+_Avoid_: Rule split, sibling rules, minimal twin
+
 **Module** (SuiteScript):
 A SuiteScript file declaring its dependencies and returning its public functions, as AMD `define()` or as ES `import`/`export` syntax.
 _Avoid_: Script (a script is a module whose returned functions are entry points)

@@ -1,18 +1,6 @@
-import {
-  type AnyJsAstNode,
-  ast,
-  defineRule,
-  registerDiagnostic,
-} from "@biomejs/runtime/plugin";
-import { modernSyntax } from "../lib/modern-syntax.ts";
-import { declaredType } from "../lib/script-side.ts";
-import {
-  FILE_ROOTS,
-  fileComments,
-  isLibraryModule,
-  suiteScript20Tag,
-} from "../lib/tags.ts";
-import { isTypeScriptSource } from "../lib/typescript-source.ts";
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { modernSyntaxFindings } from "../lib/modern-syntax.ts";
+import { FILE_ROOTS, fileComments, isLibraryModule } from "../lib/tags.ts";
 
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/conversion-guide.md`,
 // step 2c, "Target 2.1 Only"): "Use `@NApiVersion 2.1` (not 2.0 or 2.x) to enable modern
@@ -56,31 +44,24 @@ import { isTypeScriptSource } from "../lib/typescript-source.ts";
 // This rule keeps libraries, scripts with an implied type, the kinds not tested (rest
 // and default values in other patterns, unverified) and `import()` and `import.meta`,
 // which fail only when their line runs. A TypeScript source is skipped: NetSuite runs
-// the compiled file, whose syntax the build target decides (#257 review).
+// the compiled file, whose syntax the build target decides (#257 review). The split is
+// decided once, in src/lib/modern-syntax.ts.
 export const noModernSyntaxInSuiteScript20 = defineRule({
   query: ast(...FILE_ROOTS),
   run(root, context) {
-    if (isTypeScriptSource(context.filePath)) return;
-    const comments = fileComments(root);
-    const tag = suiteScript20Tag(comments);
-    if (!tag) return;
-    const library = isLibraryModule(root, comments);
-    const declared = !!declaredType(root);
-    const visit = (node: AnyJsAstNode) => {
-      const found = modernSyntax(node);
-      const syntax =
-        found && !(declared && found.refused) ? found.label : undefined;
-      if (syntax) {
-        registerDiagnostic(
-          node,
-          "error",
-          library
-            ? `${syntax} is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion ${tag.value}: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.`
-            : `${syntax} is SuiteScript 2.1 syntax, but this file is tagged @NApiVersion ${tag.value}, so it fails under SuiteScript 2.0. Change the tag to 2.1.`,
-        );
-      }
-      for (const child of node.children()) visit(child);
-    };
-    visit(root);
+    const found = modernSyntaxFindings(root, context.filePath);
+    if (!found) return;
+    const { tag } = found;
+    const library = isLibraryModule(root, fileComments(root));
+    for (const { node, label, unrunnable } of found.findings) {
+      if (unrunnable) continue;
+      registerDiagnostic(
+        node,
+        "error",
+        library
+          ? `${label} is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion ${tag.value}: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.`
+          : `${label} is SuiteScript 2.1 syntax, but this file is tagged @NApiVersion ${tag.value}, so it fails under SuiteScript 2.0. Change the tag to 2.1.`,
+      );
+    }
   },
 });

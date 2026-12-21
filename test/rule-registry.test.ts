@@ -112,3 +112,24 @@ test("a missing or unknown preset, or a data file with no default export, fails 
   );
   await assert.rejects(collect(dirs), /noA's data file has no default export/);
 });
+
+test("a split rule names the rule it was split from, which must exist", async () => {
+  const registry = await collect(
+    folders(["noA.ts", "noAInScript.ts"], {
+      noA: entry('"recommended"'),
+      noAInScript: entry('"minimal"', ', splitFrom: "noA"'),
+    }),
+  );
+  assert.deepEqual(registry.SPLITS, [["noA", "noAInScript"]]);
+  for (const from of ['"noB"', '"noAInScript"']) {
+    await assert.rejects(
+      collect(
+        folders(["noA.ts", "noAInScript.ts"], {
+          noA: entry('"recommended"'),
+          noAInScript: entry('"minimal"', `, splitFrom: ${from}`),
+        }),
+      ),
+      /noAInScript is split from "(noB|noAInScript)", which is not another rule/,
+    );
+  }
+});

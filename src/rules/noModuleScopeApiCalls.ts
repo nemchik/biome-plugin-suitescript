@@ -1,10 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import {
-  isGoverned,
-  isRefusedInDefine,
-  moduleScopeCalls,
-} from "../lib/module-scope.ts";
-import { isModuleScopeChecked } from "../lib/script-side.ts";
+import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 
 // Tier 1, Oracle's SAFE guide, pitfall 129 in its SKILL.md: "All N/ API modules
 // are unavailable during the `define()` callback execution. Calling
@@ -27,14 +22,13 @@ import { isModuleScopeChecked } from "../lib/script-side.ts";
 // Split for `minimal` (#257): a governed call that always runs in the first `define` of a
 // script with `@NScriptType` or of a library is noApiCallInDefine's. This rule keeps
 // calls inside `try`, a condition or after an early `return` (they still fail when they
-// run), a second `define` (not tested), and files whose type is only implied.
+// run), a second `define` (not tested), and files whose type is only implied. The split
+// is decided once, in src/lib/module-scope.ts.
 export const noModuleScopeApiCalls = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    const checkedByMinimal = isModuleScopeChecked(node);
-    for (const call of moduleScopeCalls(node)) {
-      if (!isGoverned(call)) continue;
-      if (checkedByMinimal && isRefusedInDefine(call)) continue;
+    for (const call of moduleScopeApiFindings(node)) {
+      if (call.unrunnable) continue;
       registerDiagnostic(
         call.node,
         "error",

@@ -1,11 +1,10 @@
 // Reads the SuiteScript JSDoc tags (`@NApiVersion`, `@NScriptType`, ...) from a
 // file's comments, through the trivia API Biome 2.6.9 gave JS plugins.
-import {
-  type AnyJsAstNode,
-  type JsAstElement,
-  type JsAstToken,
-  registerDiagnostic,
-  type TriviaPiece,
+import type {
+  AnyJsAstNode,
+  JsAstElement,
+  JsAstToken,
+  TriviaPiece,
 } from "@biomejs/runtime/plugin";
 import { esExportNames, importsNetSuite } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
@@ -91,29 +90,37 @@ export function allTags(comment: TriviaPiece, name: string): Tag[] {
   }));
 }
 
+/** A second `@<name>` in one JSDoc block, as `repeatedTag` finds it. */
+export interface RepeatedTag {
+  /** The block comment, to report on. */
+  comment: TriviaPiece;
+  severity: "error" | "warning";
+  message: string;
+}
+
 /**
- * Reports a second `@<name>` in the block that holds `tag` (the first one), since
- * SDF reads only the first, even one mid-sentence in a description
+ * A second `@<name>` in the block that holds `tag` (the first one), since SDF reads
+ * only the first, even one mid-sentence in a description
  * (docs/verification/results/nscripttype-value-case.md,
  * docs/verification/results/script-record-api-version.md): `error` when a value
  * differs from the first, `warn` when every one repeats it. Values compare without
  * regard to case. `name` is the tag's canonical spelling and `readers` names who
  * uses the first one, for the message.
  */
-export function reportRepeatedTag(
+export function repeatedTag(
   tag: Tag,
   name: string,
   readers: string,
-): void {
+): RepeatedTag | undefined {
   const values = allTags(tag.comment, name).map((t) => t.value);
-  if (values.length < 2) return;
+  if (values.length < 2) return undefined;
   const first = tag.value?.toLowerCase();
   const same = values.every((v) => v?.toLowerCase() === first);
-  registerDiagnostic(
-    tag.comment,
-    same ? "warning" : "error",
-    `This JSDoc block has ${values.length} @${name} tags; ${readers} the first one ('${tag.value ?? ""}'), so keep only that one${same ? "" : " or move the right value first"}.`,
-  );
+  return {
+    comment: tag.comment,
+    message: `This JSDoc block has ${values.length} @${name} tags; ${readers} the first one ('${tag.value ?? ""}'), so keep only that one${same ? "" : " or move the right value first"}.`,
+    severity: same ? "warning" : "error",
+  };
 }
 
 /** The top-level statements of a file root. */
@@ -186,8 +193,8 @@ export function suiteScript20Tag(
 
 /**
  * The `@NScriptType` tag of a 2.1 file when NetSuite refuses its value on every path
- * (netSuiteRefusesScriptType): noUnsupportedScriptType reports it, requireScriptType
- * reports only a repeated @NScriptType tag in its block. Only 2.1 files were tested.
+ * (netSuiteRefusesScriptType): the unrunnable side of scriptTypeFindings
+ * (src/lib/script-type-tag.ts). Only 2.1 files were tested.
  */
 export function refusedScriptTypeTag(comments: TriviaPiece[]): Tag | undefined {
   const tag = findTag(comments, "NScriptType");

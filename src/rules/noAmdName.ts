@@ -1,6 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { amdName } from "../lib/amd-name.ts";
-import { isScriptDefine } from "../lib/script-side.ts";
 
 // Anonymous AMD modules only: NetSuite/bundlers assign the module ID.
 // Tier 4: btonasse `no-amd-name`, eslint-plugin-amd `no-name`.
@@ -15,10 +14,10 @@ import { isScriptDefine } from "../lib/script-side.ts";
 export const noAmdName = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    const id = amdName(node);
-    if (!id || isScriptDefine(node)) return;
+    const found = amdName(node);
+    if (!found || found.unrunnable) return;
     registerDiagnostic(
-      id,
+      found.node,
       "error",
       "No AMD module name should be provided; delete it, and NetSuite names the module by its path.",
     );

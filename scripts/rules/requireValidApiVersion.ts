@@ -12,6 +12,7 @@ export default {
     ["requireApiVersion.js", 1],
     ["requireApiVersion-empty.js", 1],
     ["requireApiVersion-invalid.js", 1],
+    ["requireApiVersion-invalid-second-tag.js", 1],
     ["requireValidApiVersion-library.js", 1],
     ["requireValidApiVersion-client.js", 0],
     ["requireApiVersion-case.js", 0],
@@ -31,6 +32,7 @@ export default {
     btonasse("api-version"),
     suitescriptCompat("require-entrypoint-jsdoc"),
   ],
+  splitFrom: "requireApiVersion",
   tierZero: ["0016-minimal-reports-only-verified-unrunnable-files"],
   verifications: [
     "missing-apiversion-tag",
