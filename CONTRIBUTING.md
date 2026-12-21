@@ -97,6 +97,8 @@ A pull request maps every acceptance criterion of every issue it closes to evide
 
 A reviewer, human or `/code-review`, treats a criterion with neither evidence nor a deviation as a finding.
 
+Maintainers: see [docs/maintaining.md](docs/maintaining.md) for the scheduled workflows. Agents: see [AGENTS.md](AGENTS.md).
+
 ## Before a release
 
 These are recommendations, not requirements. Before a minor or major release, and before a patch that changes what a rule reports, run the release's built plugin (from `npm pack`) on a real SDF project:
@@ -106,6 +108,4 @@ These are recommendations, not requirements. Before a minor or major release, an
 - **`configs/recommended`:** every error is a real break.
 - **`configs/all` plus the opt-in rules:** compare the count of each rule with the last release's run, and explain every change by the [CHANGELOG](CHANGELOG.md).
 
-Every false positive gets a fix and a fixture before the release. A finding whose truth is unclear gets a probe ([docs/verification/README.md](docs/verification/README.md)) or a recorded maintainer decision. Public text, such as a pull request or a results page, gives counts by rule only: no file names, code or project names. Optionally, also run the public sample files (Oracle's SDK samples and the type definitions' examples).
-
-Maintainers: see [docs/maintaining.md](docs/maintaining.md) for the scheduled workflows. Agents: see [AGENTS.md](AGENTS.md).
+Every false positive gets a fix and a fixture before the release. A finding whose truth is unclear gets a probe ([docs/verification/README.md](docs/verification/README.md)) or a recorded maintainer decision. Public text, such as a pull request or a results page, gives counts by rule only: no file names, code or project names. Optionally, also run the public sample files (Oracle's SDK samples, the type definitions' examples and this plugin's example repository).
