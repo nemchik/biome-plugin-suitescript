@@ -34,6 +34,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `define.ts`: parse a `define([...], fn)` call into its dependencies and function.
 - `entry-point-findings.ts`: the entry points a module returns checked against its declared or inferred script type, and whether a first `define` returning, or an ES module exporting, none of its declared type's entry points makes the file unrunnable (a split pair's shared module).
 - `entry-points.ts`: the names a module returns from its `define()`.
+- `extra-defines.ts`: the `define()` calls after a file's first, and whether one nested in a server script's factory makes the file unrunnable (a split pair's shared module).
 - `headers.ts`: recognise a header-setting call on a request or response.
 - `inference.ts`: infer a script type from returned entry-point names, and report mismatches.
 - `loaded-record.ts`: what a script calls on a record it loaded.
