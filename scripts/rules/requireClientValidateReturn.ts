@@ -25,6 +25,8 @@ export default {
     ["matrix-untagged-client-es.js", 0],
     ["matrix-untagged-client-es-netsuite.js", 2],
     ["matrix-untagged.cjs", 0],
+    // Only a valid @NScriptType makes an ES module with no N/ import a script.
+    ["matrix-invalid-tag-es.js", 0],
   ],
   description:
     "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged; it blocks the save or the change, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified)",

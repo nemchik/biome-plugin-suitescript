@@ -30,6 +30,8 @@ export default {
     ["tags-event-subscriber.js", 0],
     ["tags-ok.js", 0],
     ["lib.ts", 0],
+    // An ES module with no N/ import and an invalid @NScriptType.
+    ["matrix-invalid-tag-es.js", 1],
   ],
   description:
     "In a 2.1 file, `@NScriptType` has a value NetSuite accepts (an empty or unknown value is refused on upload, on save and at script record creation, and four values NetSuite lists for plug-ins it does not support in 2.1 are refused, verified: `EmailCapturePlugin`, `BankStatementParserPlugin` and `PlatformExtensionPlugin` on upload and at SDF deploy, and `BankConnectivityPlugin`, which has no SDF object, on upload with the one feature Oracle says it needs turned on). A legacy plug-in of one of those four types that still works must be updated, replaced or retired. A plug-in type refused only where its account feature is off, or whose feature is unknown, is not reported",
