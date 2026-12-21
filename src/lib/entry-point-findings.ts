@@ -90,7 +90,9 @@ export type EntryPointFinding = NoEntryPoint | EntryPointProblem;
  * finding. Entry points that cannot be read statically are skipped, and so is a module
  * that lists `exports` or `module` (compiled ES modules set entry points there, and
  * NetSuite reads them: unrunnable-entry-scripts.md). Without a declared type, only an
- * ES module that imports `N/` modules is a script. Unrunnable: the first `define` of a
+ * ES module that imports `N/` modules is a script, and only the file's first `define`
+ * is checked: NetSuite uses it alone, and a file that calls `define` is never read as
+ * an ES module. Unrunnable: the first `define` of a
  * script whose declared type is in VERIFIED_TYPES and that returns none of its entry
  * points (typeWithNoEntryPoint); that is the module's only finding.
  */
@@ -102,16 +104,20 @@ export function entryPointFindings(node: AnyJsAstNode): EntryPointFinding[] {
     const missing = typeWithNoEntryPoint(node);
     if (missing) return [{ node, type: missing, unrunnable: true }];
     const def = parseDefine(node);
-    if (!def || mayExportEntryPoints(def)) return [];
+    const file = classify(node);
+    // NetSuite uses only the first `define`; noMultipleDefine reports the rest.
+    if (!def || !file.firstDefine || mayExportEntryPoints(def)) return [];
     names = amdReturnedNames(def);
-    declared = classify(node).declaredType;
+    declared = file.declaredType;
   } else if (node.kind === "JS_MODULE") {
     // AMD files parse as modules too, and export nothing; so do ES modules with
     // only a default export, which can't be read statically.
     names = esExportNames(node);
     const file = classify(node);
     declared = names.length ? file.declaredType : undefined;
-    if (!names.length || (!declared && !file.netSuiteEsModule)) return [];
+    // A file that calls `define` is read by its first `define`, ES syntax or not.
+    if (!names.length || file.callsDefine) return [];
+    if (!declared && !file.netSuiteEsModule) return [];
     reportOn =
       node.children().find((c) => c.kind === "JS_MODULE_ITEM_LIST") ?? node;
   }

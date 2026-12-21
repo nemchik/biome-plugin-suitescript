@@ -30,7 +30,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `ast.ts`: the file root, every node below one, and the functions around a node and their names.
 - `bindings.ts`: follow an identifier to its declaration, initializer or constant value.
 - `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST.
-- `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports `N/`, whether a node is its first `define` or inside a SuiteScript module, and the names the module around a node returns. Use it rather than reading tags or returned names yourself.
+- `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports `N/`, whether a node is its first `define` or inside a SuiteScript module, and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
 - `define.ts`: parse a `define([...], fn)` call into its dependencies and function.
 - `entry-point-findings.ts`: the entry points a module returns checked against its declared or inferred script type, and whether a first `define` returning none of its declared type's entry points makes the file unrunnable (a split pair's shared module).
 - `entry-points.ts`: the names a module returns from its `define()`.

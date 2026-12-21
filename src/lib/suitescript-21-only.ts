@@ -48,11 +48,7 @@ export function suiteScript21OnlyDependencies(
   if (!tag) return [];
   const file = classify(node);
   const client = file.side === "client";
-  // The first `define` of a script that declares a server `@NScriptType`.
-  const unrunnable =
-    node.kind === "JS_CALL_EXPRESSION" &&
-    file.scriptDefine &&
-    !!file.declaredServerType;
+  const unrunnable = file.serverScriptDefine;
   const found: TooNewDependency[] = [];
   for (const { name, nameNode } of deps) {
     if (!nameNode || (name === SERVER_21_ONLY && client)) continue;

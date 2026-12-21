@@ -76,27 +76,37 @@ export interface Classification {
    * as first too, unverified.
    */
   readonly firstDefine: boolean;
+  /** Whether the file calls `define()` anywhere, so it is read by its first `define`. */
+  readonly callsDefine: boolean;
   /**
    * `firstDefine` in a file with a `declaredType`: the `define` the `minimal` rules
    * check for a script (server or client) that declares its `@NScriptType`.
    */
   readonly scriptDefine: boolean;
   /**
+   * `scriptDefine` in a file whose `declaredType` is a server script type: the
+   * `define` the `minimal` rules check when a failure was verified only for server
+   * scripts.
+   */
+  readonly serverScriptDefine: boolean;
+  /**
    * Whether the node is inside an AMD `define([...], fn)`, or in a file that is
    * `netSuiteEsModule`.
    */
   readonly inSuiteScriptModule: boolean;
   /**
-   * The names the module around the node returns (its `define()` callback) or exports
-   * (when the file is a `netSuiteEsModule`). Undefined when there is no such module or
-   * the names cannot be read statically.
+   * The names the module around the node returns: its `define()` callback when that is
+   * the file's first `define`, or the file's exports when it is a `netSuiteEsModule`.
+   * Undefined in a later `define` (NetSuite uses only the first), outside any such
+   * module, and when the names cannot be read statically.
    */
   readonly returnedNames: string[] | undefined;
   /**
    * The inferred script types of the module around the node, judged from
-   * `returnedNames`. Undefined for a library and for names that cannot be read.
-   * Unlike `impliedTypes`, which is the file's, this is the nearest module's: in a
-   * file with two `define` calls, a node in the second gets the second's.
+   * `returnedNames`. Undefined for a library, for names that cannot be read, and for a
+   * node in a later `define` or outside any module. Where `impliedTypes` answers for the
+   * whole file, this answers for the node: code outside the first `define` (top-level
+   * helpers, a later `define`) has none.
    */
   readonly inferredTypes: ScriptType[] | undefined;
   /**
@@ -174,6 +184,7 @@ function findFirstDefine(root: AnyJsAstNode): JsCallExpression | undefined {
  * the call that first asks for it.
  */
 interface FileFacts {
+  /** The root's kind and the file's source: the cache key. */
   source: string;
   declaredType?: ScriptType | undefined;
   tagged?: boolean;
@@ -183,8 +194,9 @@ interface FileFacts {
   impliedTypes?: ScriptType[] | undefined;
 }
 
-// Nodes have no stable identity, so the last file's answers are kept by its source:
-// the rules ask once per node, and reading the comments walks every token.
+// Nodes have no stable identity, so the last file's answers are kept by its root kind
+// and source (a script and a module can share a source and parse differently): the
+// rules ask once per node, and reading the comments walks every token.
 let lastFile: FileFacts | undefined;
 
 /** The cached facts for `root`'s source, `key` worked out with `compute(root)` when missing. */
@@ -201,7 +213,7 @@ function fileFact<K extends Exclude<keyof FileFacts, "source">>(
 
 /** The file-level answers for `root`, each computed once per source. */
 function fileFacts(root: AnyJsAstNode) {
-  const source = lazy(() => fileSource(root));
+  const source = lazy(() => `${root.kind}\n${fileSource(root)}`);
   const fact = <K extends Exclude<keyof FileFacts, "source">>(
     key: K,
     compute: (root: AnyJsAstNode) => FileFacts[K],
@@ -243,16 +255,20 @@ function fileFacts(root: AnyJsAstNode) {
   };
 }
 
-/** The names the `define()` callback or ES module nearest `node` returns. */
+/**
+ * The names the `define()` callback or ES module nearest `node` returns, when it is
+ * the file's first `define` or a `netSuiteEsModule`.
+ */
 function moduleReturnedNames(
   node: AnyJsAstNode,
+  isFirstDefine: (call: AnyJsAstNode) => boolean,
   netSuiteEsModule: () => boolean,
 ): string[] | undefined {
   for (const candidate of [node, ...node.ancestors()]) {
     if (candidate.kind === "JS_CALL_EXPRESSION") {
       const def = parseDefine(candidate);
       if (!def) continue;
-      return amdReturnedNames(def);
+      return isFirstDefine(candidate) ? amdReturnedNames(def) : undefined;
     }
     if (candidate.kind === "JS_MODULE")
       return netSuiteEsModule() ? esExportNames(candidate) : undefined;
@@ -264,8 +280,17 @@ function moduleReturnedNames(
 export function classify(node: AnyJsAstNode): Classification {
   const root = fileRoot(node);
   const file = lazy(() => fileFacts(root));
+  const isFirstDefine = (call: AnyJsAstNode) => {
+    if (!isDefineCall(call)) return false;
+    const first = file().firstDefine();
+    return (
+      !!first &&
+      first.text === call.text &&
+      first.depth === call.ancestors().length
+    );
+  };
   const returnedNames = lazy(() =>
-    moduleReturnedNames(node, () => file().netSuiteEsModule()),
+    moduleReturnedNames(node, isFirstDefine, () => file().netSuiteEsModule()),
   );
   const inferredTypes = lazy(() => {
     const names = returnedNames();
@@ -276,6 +301,9 @@ export function classify(node: AnyJsAstNode): Classification {
     return declared ? [declared] : inferredTypes();
   });
   return {
+    get callsDefine() {
+      return !!file().firstDefine();
+    },
     get declaredServerType() {
       const declared = file().declaredType();
       return declared && sideOf([declared]) === "server" ? declared : undefined;
@@ -284,13 +312,7 @@ export function classify(node: AnyJsAstNode): Classification {
       return file().declaredType();
     },
     get firstDefine() {
-      if (!isDefineCall(node)) return false;
-      const first = file().firstDefine();
-      return (
-        !!first &&
-        first.text === node.text &&
-        first.depth === node.ancestors().length
-      );
+      return isFirstDefine(node);
     },
     get impliedTypes() {
       return file().impliedTypes();
@@ -322,6 +344,9 @@ export function classify(node: AnyJsAstNode): Classification {
     },
     get scriptTypes() {
       return scriptTypes();
+    },
+    get serverScriptDefine() {
+      return this.scriptDefine && !!this.declaredServerType;
     },
     get side() {
       const types = scriptTypes();

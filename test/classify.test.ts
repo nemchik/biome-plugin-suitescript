@@ -5,6 +5,7 @@ import { lint } from "../scripts/diagnostics.ts";
 import { assertNotReports, assertReports, rule } from "./helpers.ts";
 
 const CLASSIFIED = rule(
+  "entryPoints",
   "noApiCallInDefine",
   "noModuleScopeApiCalls",
   "noModernSyntaxInSuiteScript20",
@@ -20,6 +21,13 @@ test("a file whose first define returns no entry point is a library, whatever a 
   assertReports(out, /@NApiVersion 2\.0 on a library/, "warning");
   assertReports(out, /but this library is tagged @NApiVersion 2\.0/, "error");
   assertNotReports(out, /Missing @NScriptType/);
+  // Code in the later define has no script side: the file is a library.
+  assertNotReports(out, /in server scripts/);
+});
+
+test("only the first define's entry points are checked", () => {
+  const out = lint(CLASSIFIED, "classification-later-define-entry-points.js");
+  assertNotReports(out, /does not support|single script type/);
 });
 
 test("a first define that is not a top-level statement still makes the file a script", () => {

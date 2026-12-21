@@ -50,6 +50,7 @@ export function enclosingFunctionNames(node: AnyJsAstNode): string[] {
     .filter((n): n is string => !!n);
 }
 
+/** Whether `node` is a function: a declaration, expression, arrow function or method. */
 export function isFunction(node: AnyJsAstNode): boolean {
   return FUNCTION_KINDS.includes(node.kind);
 }
