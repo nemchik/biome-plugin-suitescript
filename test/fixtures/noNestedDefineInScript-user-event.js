@@ -1,5 +1,5 @@
-// Another server script type, with function expressions: a failure while loading
-// verified for one server script type counts for every one (ADR 0016).
+// An inner define with a non-empty dependency array: q3b's was empty, so this waits on
+// a hand check and noMultipleDefine reports it.
 /**
  * @NApiVersion 2.1
  * @NScriptType UserEventScript

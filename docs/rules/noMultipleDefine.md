@@ -7,7 +7,7 @@
 
 # `noMultipleDefine`
 
-A module calls `define()` only once (Oracle requires it of a script; NetSuite uses what the first returns and silently ignores what the rest return, verified).
+A module calls `define()` only once (Oracle requires it of a script; NetSuite ignores what a second top-level `define` returns, and a nested one fails or is refused in the shapes tried, verified).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 define('named', ['N/record', 'N/bogus'], (record) => {
 ```
 
-Reported as error: A module can call define() only once: NetSuite uses what the first returns and silently ignores what the rest return. (`minimal-second-define.js`, line 11).
+Reported as error: A module can call define() only once: NetSuite runs only the first, so a second top-level define() is ignored and a nested one can make every run fail. (`minimal-second-define.js`, line 11).
 
 ## Rule source
 

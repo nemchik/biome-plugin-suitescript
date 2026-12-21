@@ -1,8 +1,13 @@
-import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
-import { descendants, isFunction } from "./ast.ts";
+import type {
+  AnyJsAstNode,
+  JsCallExpression,
+  SemanticModel,
+} from "@biomejs/runtime/plugin";
+import { descendants } from "./ast.ts";
 import { classify } from "./classify.ts";
 import { isDefineCall, parseDefine } from "./define.ts";
 import { entryPointFindings } from "./entry-point-findings.ts";
+import { mayExit } from "./module-scope.ts";
 import type { SplitFinding } from "./split.ts";
 import { rootItems } from "./tags.ts";
 
@@ -57,59 +62,38 @@ function outerDefine(call: JsCallExpression): JsCallExpression | undefined {
   return isDefineCall(outer) ? outer : undefined;
 }
 
-/** Function-like nodes besides isFunction's: a `return` or `throw` in one leaves only it. */
-const OWN_SCOPE = /^JS_(GETTER|SETTER)_OBJECT_MEMBER$|_CLASS_MEMBER$/;
-
-/**
- * Whether `node` can end its function early: a `return` or `throw` of its own, outside
- * any function, getter, setter or class member below it.
- */
-function endsEarly(node: AnyJsAstNode): boolean {
-  if (
-    node.kind === "JS_RETURN_STATEMENT" ||
-    node.kind === "JS_THROW_STATEMENT"
-  ) {
-    return true;
-  }
-  if (isFunction(node) || OWN_SCOPE.test(node.kind)) return false;
-  return node.children().some(endsEarly);
-}
-
 /**
  * Whether the factory statement around a nested `define()` always runs when the
- * factory does: no statement before it can return or throw. Nodes have no stable identity, so
- * the statement is found among its siblings by its text; an identical statement
- * earlier in the body is the same `define`, and stops the search as early.
+ * factory does: no statement before it can return or throw. Nodes have no stable
+ * identity, so the statement is found among its siblings by its text; an identical
+ * statement earlier in the body is the same `define`, and stops the search as early.
  */
 function alwaysRuns(statement: AnyJsAstNode): boolean {
   for (const sibling of statement.parent?.children() ?? []) {
     if (sibling.text === statement.text) return true;
-    if (endsEarly(sibling)) return false;
+    if (mayExit(sibling)) return false;
   }
   return false;
 }
 
 /**
- * Whether a later `define()` makes the file unrunnable. Verified in
- * docs/verification/results/compiled-entry-point-shapes.md (q3b, 2026.2): the file
- * declares a server `@NScriptType`; the later `define` is an anonymous (no module id)
- * `define([...], factory)` written as a statement directly in the function body of
- * the file's first `define`, a top-level statement, with no statement before it that
- * can return or throw, so it runs every time that factory runs. NetSuite creates the
- * script record, and every run fails with "Mismatched anonymous define() module"
- * before the entry point is called. The page names the mechanism: the request loader
- * meets an anonymous `define` that is not the file's own. So the shape is generalised
- * to what does not change that (ADR 0016, "one mechanism"): a `function` factory as
- * well as an arrow, any dependency array, and any server script type, since a failure
- * while loading verified for one counts for all of them. When requireEntryPoint
- * reports the first `define` (it returns none of its type's entry points, so NetSuite
- * refuses the record), the later `define` is left to noMultipleDefine, so `minimal`
- * reports the file once; a return whose names cannot be read is not such a report.
+ * Whether a later `define()` makes the file unrunnable: the shape verified in
+ * docs/verification/results/compiled-entry-point-shapes.md (q3b, 2026.2), where
+ * NetSuite creates the record and every run fails with "Mismatched anonymous define()
+ * module". The file declares a server `@NScriptType` (a failure while loading counts
+ * for every server type, ADR 0016); the later call is `define([], factory)`, with an
+ * empty dependency array and an arrow or `function` factory, written as a statement
+ * directly in the body of the file's first `define`, a top-level statement, after no
+ * statement that can return or throw. A non-empty inner array waits on a hand check.
+ * When requireEntryPoint reports the first `define` (NetSuite refuses the record), the
+ * later one stays with noMultipleDefine, so `minimal` reports the file once.
  */
 function unrunnable(call: JsCallExpression, esModule: boolean): boolean {
   if (esModule) return false;
   const def = parseDefine(call);
-  if (!def || def.id) return false;
+  if (!def || def.id || def.elements.length) return false;
+  // A variable holding the array is not the verified literal `[]`.
+  if (def.deps.parent?.kind !== "JS_CALL_ARGUMENT_LIST") return false;
   const outer = outerDefine(call);
   if (!outer || !parseDefine(outer)) return false;
   const statement = call.parent;
@@ -123,17 +107,34 @@ function unrunnable(call: JsCallExpression, esModule: boolean): boolean {
 }
 
 /**
- * Every `define()` call after the file's first, in source order, and whether it makes
- * the file unrunnable (`unrunnable`). The others stay with noMultipleDefine, since
- * none is verified to: a client script or a script with an implied type; a library
- * (never tested); a later `define` inside a function (it runs only if called, never
- * tested), inside an `if` or any other statement, after a statement that can return
- * or throw, or with a module id; a second top-level `define` (NetSuite runs the file,
- * unrunnable-entry-scripts.md); and any `define` in a source whose build wraps the
- * file in a `define` of its own (MODULE_SYNTAX), a shape not deployed.
+ * Whether `call` calls a `define` the file declares (a parameter, function, variable or
+ * class named `define` in scope), not RequireJS's global: such a call is no AMD
+ * `define`, and neither rule of the pair reports it.
  */
-export function extraDefines(root: AnyJsAstNode): ExtraDefine[] {
-  const defines = [...descendants(root)].filter(isDefineCall);
+function callsLocalDefine(
+  call: JsCallExpression,
+  model: SemanticModel,
+): boolean {
+  const callee = call.callee;
+  if (callee?.kind !== "JS_IDENTIFIER_EXPRESSION") return false;
+  const reference = callee.children()[0];
+  return (
+    reference?.kind === "JS_REFERENCE_IDENTIFIER" && !!model.binding(reference)
+  );
+}
+
+/**
+ * Every global `define()` call after the file's first, in source order, and whether it
+ * makes the file unrunnable (`unrunnable`, the verified shape above). Every other one
+ * stays with noMultipleDefine: none is verified to make the file unrunnable.
+ */
+export function extraDefines(
+  root: AnyJsAstNode,
+  model: SemanticModel,
+): ExtraDefine[] {
+  const defines = [...descendants(root)].filter(
+    (n) => isDefineCall(n) && !callsLocalDefine(n, model),
+  ) as JsCallExpression[];
   if (defines.length < 2) return [];
   const esModule = rootItems(root).some((i) => MODULE_SYNTAX.includes(i.kind));
   return defines

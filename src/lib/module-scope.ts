@@ -169,7 +169,7 @@ const MAYBE = [
 ];
 
 /** True when `node` holds a `return` or `throw` outside the functions it declares. */
-function mayExit(node: AnyJsAstNode): boolean {
+export function mayExit(node: AnyJsAstNode): boolean {
   if (FUNCTIONS.includes(node.kind)) return false;
   if (
     node.kind === "JS_RETURN_STATEMENT" ||
