@@ -1,6 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { classify } from "../lib/classify.ts";
 import { modernSyntaxFindings } from "../lib/modern-syntax.ts";
-import { FILE_ROOTS, fileComments, isLibraryModule } from "../lib/tags.ts";
+import { FILE_ROOTS } from "../lib/tags.ts";
 
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/conversion-guide.md`,
 // step 2c, "Target 2.1 Only"): "Use `@NApiVersion 2.1` (not 2.0 or 2.x) to enable modern
@@ -52,7 +53,7 @@ export const noModernSyntaxInSuiteScript20 = defineRule({
     const found = modernSyntaxFindings(root, context.filePath);
     if (!found) return;
     const { tag } = found;
-    const library = isLibraryModule(root, fileComments(root));
+    const library = classify(root).library;
     for (const { node, label, unrunnable } of found.findings) {
       if (unrunnable) continue;
       registerDiagnostic(

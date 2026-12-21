@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { classify } from "../lib/classify.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
-import { scriptSide } from "../lib/script-side.ts";
 import { SERVER_PROMISE_MEMBERS } from "../lib/server-promise-members.ts";
 
 // Tier 3 (Oracle help, "Promises in SuiteScript 2.1 Server Scripts", subsect_24165317531,
@@ -57,7 +57,7 @@ export const noServerPromiseUnsupported = defineRule({
       return;
     const members = SERVER_PROMISE_MEMBERS[module] ?? [];
     if (members.includes(fn.text)) return;
-    if (scriptSide(node) !== "server") return;
+    if (classify(node).side !== "server") return;
     const membersText = members.length
       ? `${module} has module-level .promise only on ${members.join(", ")}`
       : `${module} has no module-level promise members`;

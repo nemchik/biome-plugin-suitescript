@@ -6,10 +6,6 @@ import type {
   JsAstToken,
   TriviaPiece,
 } from "@biomejs/runtime/plugin";
-import { esExportNames, importsNetSuite } from "./biome-modules.ts";
-import { parseDefine } from "./define.ts";
-import { amdReturnedNames } from "./entry-points.ts";
-import { type Inferred, inferScriptType } from "./inference.ts";
 import { netSuiteRefusesScriptType } from "./script-types.ts";
 
 /** The kinds a rule queries to run once per file, on its root. */
@@ -134,49 +130,6 @@ export function rootItems(root: AnyJsAstNode): readonly AnyJsAstNode[] {
       )
       ?.children() ?? []
   );
-}
-
-/**
- * The script types the file's entry points imply: a top-level `define()` or an
- * ES module importing `N/` modules that returns or exports a distinctive entry
- * point. Empty when the entry points are mixed; undefined when nothing implies a
- * script (libraries, and callbacks that can't be analysed statically).
- */
-export function impliedScriptTypes(
-  root: AnyJsAstNode,
-): Inferred["types"] | undefined {
-  if (root.kind === "JS_MODULE" && importsNetSuite(root)) {
-    const inferred = inferScriptType(esExportNames(root));
-    if (inferred) return inferred.types;
-  }
-  for (const item of rootItems(root)) {
-    if (item.kind !== "JS_EXPRESSION_STATEMENT") continue;
-    const call = item.children()[0];
-    if (call?.kind !== "JS_CALL_EXPRESSION") continue;
-    const def = parseDefine(call);
-    const names = def && amdReturnedNames(def);
-    const inferred = names && inferScriptType(names);
-    if (inferred) return inferred.types;
-  }
-  return undefined;
-}
-
-/** Whether the file's entry points imply a script type (see `impliedScriptTypes`). */
-export function impliesScriptType(root: AnyJsAstNode): boolean {
-  return impliedScriptTypes(root) !== undefined;
-}
-
-/**
- * Whether the file is a library module: it has no `@NScriptType` tag and its
- * entry points imply no script type (the files requireScriptType leaves alone).
- * A library's own `@NApiVersion` does not choose its engine; the entry script
- * that loads it does (docs/verification/results/apiversion-tag-in-library-body.md).
- */
-export function isLibraryModule(
-  root: AnyJsAstNode,
-  comments: readonly TriviaPiece[],
-): boolean {
-  return !findTag(comments, "NScriptType") && !impliesScriptType(root);
 }
 
 /**

@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { descendants } from "../lib/ast.ts";
 import { isDefineCall } from "../lib/define.ts";
-import { descendants } from "../lib/script-side.ts";
 
 // Oracle (entry point script validation): "The script must include one, and only
 // one, properly structured define statement. The script can't include multiple

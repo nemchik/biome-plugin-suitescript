@@ -1,6 +1,7 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { fileRoot } from "./ast.ts";
 import { dependencies } from "./biome-modules.ts";
-import { fileRoot, isServerScriptDefine, scriptSide } from "./script-side.ts";
+import { classify } from "./classify.ts";
 import type { SplitFinding } from "./split.ts";
 import { fileComments, suiteScript20Tag } from "./tags.ts";
 
@@ -45,9 +46,13 @@ export function suiteScript21OnlyDependencies(
   const root = fileRoot(node);
   const tag = suiteScript20Tag(fileComments(root));
   if (!tag) return [];
-  const client = scriptSide(node) === "client";
+  const file = classify(node);
+  const client = file.side === "client";
+  // The first `define` of a script that declares a server `@NScriptType`.
   const unrunnable =
-    node.kind === "JS_CALL_EXPRESSION" && isServerScriptDefine(node);
+    node.kind === "JS_CALL_EXPRESSION" &&
+    file.firstDefine &&
+    !!file.declaredServerType;
   const found: TooNewDependency[] = [];
   for (const { name, nameNode } of deps) {
     if (!nameNode || (name === SERVER_21_ONLY && client)) continue;

@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { enclosingFunctionNames } from "../lib/script-side.ts";
+import { enclosingFunctionNames } from "../lib/ast.ts";
 
 const RECORD_CALLS = ["record.load", "record.submitFields", "record.delete"];
 

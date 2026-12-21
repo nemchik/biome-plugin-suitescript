@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { scriptSide } from "../lib/script-side.ts";
+import { classify } from "../lib/classify.ts";
 
 // Tier 1 (SAFE guide, quick-reference.md, pitfall 107): "Use `log.debug()` only for
 // server-side scripts", with `console.log()` for client scripts.
@@ -21,7 +21,7 @@ export const noServerConsole = defineRule({
     if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return;
     const [object, member] = callee.children();
     if (object?.text !== "console" || !member) return;
-    if (scriptSide(node) !== "server") return;
+    if (classify(node).side !== "server") return;
     const level = LOG_LEVEL[member.text] ?? "debug";
     registerDiagnostic(
       node,

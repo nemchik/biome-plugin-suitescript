@@ -1,7 +1,7 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { isFunction } from "../lib/ast.ts";
 import { callArguments } from "../lib/options.ts";
-import { isFunction } from "../lib/script-side.ts";
 
 const EACH = /\.(run|iterator)\(\)\.each(\.promise)?$/;
 

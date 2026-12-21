@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { classify } from "../lib/classify.ts";
 import { logCall } from "../lib/log.ts";
-import { scriptSide } from "../lib/script-side.ts";
 
 // Oracle (N/log): in a client script attached to a form, "calls to any log
 // function ... are ignored". It cannot tell whether a form is attached.
@@ -14,7 +14,7 @@ export const noClientLog = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
     const info = logCall(node, model);
-    if (!info || scriptSide(node) !== "client") return;
+    if (!info || classify(node).side !== "client") return;
     registerDiagnostic(
       node,
       "error",

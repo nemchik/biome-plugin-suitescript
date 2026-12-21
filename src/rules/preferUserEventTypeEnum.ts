@@ -1,8 +1,9 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { functionName, isFunction } from "../lib/ast.ts";
 import { unwrap } from "../lib/bindings.ts";
+import { classify } from "../lib/classify.ts";
 import { stringValue, unquote } from "../lib/options.ts";
-import { functionName, isFunction, scriptTypes } from "../lib/script-side.ts";
 import { EQUALITY } from "../lib/suitescript.ts";
 
 const ENTRY_POINTS = new Set(["afterSubmit", "beforeLoad", "beforeSubmit"]);
@@ -88,7 +89,9 @@ export const preferUserEventTypeEnum = defineRule({
 
 /** Whether the file declares a valid `@NScriptType UserEventScript`, or declares no valid type and returns user event entry points. */
 function isUserEventScript(node: AnyJsAstNode): boolean {
-  return !!scriptTypes(node)?.some((t) => t.name === "UserEventScript");
+  return !!classify(node).scriptTypes?.some(
+    (t) => t.name === "UserEventScript",
+  );
 }
 
 /** The entry point name when `node` reads its context's `type`, else undefined. */

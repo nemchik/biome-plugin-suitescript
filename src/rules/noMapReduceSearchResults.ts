@@ -1,9 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import {
-  descendants,
-  enclosingFunctionNames,
-  isFunction,
-} from "../lib/script-side.ts";
+import { descendants, enclosingFunctionNames, isFunction } from "../lib/ast.ts";
 
 const RESULTS = /\.getRange\(/;
 

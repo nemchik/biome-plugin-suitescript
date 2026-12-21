@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { classify } from "../lib/classify.ts";
 import { moduleScopeApiFindings } from "../lib/module-scope.ts";
-import { declaredType } from "../lib/script-side.ts";
 
 // The part of noModuleScopeApiCalls (and preferEntryPointInit) that makes a file
 // unrunnable, for `minimal` (ADR 0016). Tier 1, Oracle's SAFE guide, pitfall 129: "All N/
@@ -38,7 +38,7 @@ export const noApiCallInDefine = defineRule({
   run(node) {
     const found = moduleScopeApiFindings(node).filter((f) => f.unrunnable);
     if (found.length === 0) return;
-    const script = !!declaredType(node);
+    const script = !!classify(node).declaredType;
     for (const { node: use, label } of found) {
       registerDiagnostic(
         use,

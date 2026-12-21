@@ -1,6 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { isFunction } from "../lib/script-side.ts";
+import { isFunction } from "../lib/ast.ts";
 
 // Oracle (Form.clientScriptModulePath and clientScriptFileId): PROPERTY_VALUE_CONFLICT,
 // "You attempted to set this value when the Form.clientScriptFileId property value

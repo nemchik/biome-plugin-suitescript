@@ -1,7 +1,7 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
+import { classify } from "./classify.ts";
 import { isDefineCall } from "./define.ts";
 import { callArguments } from "./options.ts";
-import { isScriptDefine } from "./script-side.ts";
 import type { SplitFinding } from "./split.ts";
 
 /** A module id given to `define`: noAmdName's, or noAmdNameInScript's when unrunnable. */
@@ -20,7 +20,8 @@ export function amdName(call: JsCallExpression): AmdName | undefined {
   if (!isDefineCall(call)) return undefined;
   const args = callArguments(call);
   const [id] = args;
-  return args.length === 3 && id?.kind === "JS_STRING_LITERAL_EXPRESSION"
-    ? { node: id, unrunnable: isScriptDefine(call) }
-    : undefined;
+  if (args.length !== 3 || id?.kind !== "JS_STRING_LITERAL_EXPRESSION")
+    return undefined;
+  const file = classify(call);
+  return { node: id, unrunnable: file.firstDefine && !!file.declaredType };
 }

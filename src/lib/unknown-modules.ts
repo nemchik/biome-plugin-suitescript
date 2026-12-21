@@ -1,9 +1,9 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { dependencies } from "./biome-modules.ts";
+import { classify } from "./classify.ts";
 import type { Dependency } from "./define.ts";
 import { MODULES } from "./modules.ts";
 import { callArguments, stringValue } from "./options.ts";
-import { isFirstDefine } from "./script-side.ts";
 import type { SplitFinding } from "./split.ts";
 import { isTypeScriptSource } from "./typescript-source.ts";
 
@@ -82,7 +82,8 @@ export function invalidModules(
   node: AnyJsAstNode,
   filePath: string,
 ): InvalidModule[] {
-  if (isFirstDefine(node)) return unknownModules(dependencies(node), true);
+  if (classify(node).firstDefine)
+    return unknownModules(dependencies(node), true);
   const found = unknownModules(dependencies(node), false).filter(
     (m) =>
       !(m.types && node.kind === "JS_IMPORT" && isTypeScriptSource(filePath)),

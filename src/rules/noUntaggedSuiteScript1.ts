@@ -4,7 +4,7 @@ import {
   defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
-import { descendants } from "../lib/script-side.ts";
+import { descendants } from "../lib/ast.ts";
 import { V1_NAME } from "../lib/suitescript.ts";
 import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 

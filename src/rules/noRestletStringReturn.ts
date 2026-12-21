@@ -1,11 +1,7 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import {
-  declaredType,
-  fileRoot,
-  functionName,
-  isFunction,
-} from "../lib/script-side.ts";
+import { fileRoot, functionName, isFunction } from "../lib/ast.ts";
+import { classify } from "../lib/classify.ts";
 import { fileComments, suiteScript20Tag } from "../lib/tags.ts";
 
 /** Whether `node` is an expression that is a string: a literal, an untagged template or `JSON.stringify(...)`. */
@@ -46,7 +42,7 @@ export const noRestletStringReturn = defineRule({
     if (!value || !isString(value)) return;
     const fn = node.ancestors().find(isFunction);
     const name = fn && functionName(fn);
-    const type = declaredType(node);
+    const type = classify(node).declaredType;
     if (type?.name !== "Restlet" || !name || !type.entryPoints.includes(name))
       return;
     const tag = suiteScript20Tag(fileComments(fileRoot(node)));

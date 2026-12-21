@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isCaughtValue } from "../lib/bindings.ts";
-import { inSuiteScriptModule } from "../lib/suitescript.ts";
+import { classify } from "../lib/classify.ts";
 
 // Tier 1: Oracle's upgrade skill, `references/conversion-guide.md` ("Step 7: Error
 // Handling Conversion", "Property Mapping"): "`e instanceof nlobjError` |
@@ -36,7 +36,8 @@ export const noErrorInstanceof = defineRule({
       return;
     if (left?.kind !== "JS_IDENTIFIER_EXPRESSION") return;
     const name = left.text.trim();
-    if (!isCaughtValue(node, name) || !inSuiteScriptModule(node)) return;
+    if (!isCaughtValue(node, name) || !classify(node).inSuiteScriptModule)
+      return;
     registerDiagnostic(
       node,
       "warning",

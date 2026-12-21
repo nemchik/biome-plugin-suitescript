@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { inSuiteScriptModule } from "../lib/suitescript.ts";
+import { classify } from "../lib/classify.ts";
 
 // Tier 0: docs/adr/0006-suitescript-globals-have-two-opposite-loading-styles.md.
 // Load N/util when you call util.*. Oracle's upgrade skill (references/conversion-guide.md)
@@ -21,7 +21,7 @@ export const requireUtilModule = defineRule({
       member.children()[0]?.text !== "util"
     )
       return;
-    if (!inSuiteScriptModule(node)) return;
+    if (!classify(node).inSuiteScriptModule) return;
     registerDiagnostic(
       node,
       "warning",

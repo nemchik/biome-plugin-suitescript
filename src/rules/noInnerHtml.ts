@@ -1,7 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { constInitializer, declarationOf } from "../lib/bindings.ts";
+import { classify } from "../lib/classify.ts";
 import { callArguments } from "../lib/options.ts";
-import { scriptSide } from "../lib/script-side.ts";
 import { isStaticString } from "../lib/suitescript.ts";
 
 const SINKS = ["innerHTML", "outerHTML"];
@@ -47,7 +47,7 @@ export const noInnerHtml = defineRule({
       return;
     if (value.kind === "JS_CALL_EXPRESSION" && SANITIZED.test(value.text))
       return;
-    if (scriptSide(node) === "server") return;
+    if (classify(node).side === "server") return;
     registerDiagnostic(
       value,
       "error",

@@ -5,8 +5,8 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { classify } from "../lib/classify.ts";
 import { callArguments } from "../lib/options.ts";
-import { scriptSide } from "../lib/script-side.ts";
 
 // Tier 3 (Oracle help, "Error Object Properties", subsect_158755291553, under "Differences
 // Between SuiteScript 2.0 and SuiteScript 2.1"): "If you pass an argument to the Error
@@ -61,7 +61,7 @@ export const noErrorStringify = defineRule({
     if (!first) return;
     const error = initializer(first, model) ?? first;
     if (!ERROR_WITH_ARGUMENT.test(error.text)) return;
-    if (scriptSide(node) === "client") return;
+    if (classify(node).side === "client") return;
     registerDiagnostic(
       first,
       "error",

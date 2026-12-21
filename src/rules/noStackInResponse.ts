@@ -1,8 +1,9 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { functionName, isFunction } from "../lib/ast.ts";
 import { isCaughtValue } from "../lib/bindings.ts";
+import { classify } from "../lib/classify.ts";
 import { callArguments } from "../lib/options.ts";
-import { declaredType, functionName, isFunction } from "../lib/script-side.ts";
 
 const WRITE = /response\.(write|writeLine)$/i;
 
@@ -108,7 +109,7 @@ export const noStackInResponse = defineRule({
       node.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
       node.children()[1]?.text === "stack";
     if (!serialised && !stringified && !stack) return;
-    const type = declaredType(node);
+    const type = classify(node).declaredType;
     if (type?.name !== "Suitelet" && type?.name !== "Restlet") return;
     const restletReturn =
       !stringified &&

@@ -1,10 +1,9 @@
 import type { AnyJsAstNode, TriviaPiece } from "@biomejs/runtime/plugin";
-import { declaredServerType } from "./script-side.ts";
+import { classify } from "./classify.ts";
 import type { SplitFinding } from "./split.ts";
 import {
   fileComments,
   findTag,
-  impliesScriptType,
   type RepeatedTag,
   repeatedTag,
   rootItems,
@@ -57,14 +56,14 @@ export function apiVersionFindings(root: AnyJsAstNode): ApiVersionFinding[] {
   const comments = fileComments(root);
   const tag = findTag(comments, "NApiVersion");
   if (!tag) {
-    if (!findTag(comments, "NScriptType") && !impliesScriptType(root)) {
+    if (classify(root).library) {
       return [];
     }
     return [
       {
         kind: "missing",
         node: rootItems(root)[0] ?? root,
-        unrunnable: !!declaredServerType(root),
+        unrunnable: !!classify(root).declaredServerType,
       },
     ];
   }

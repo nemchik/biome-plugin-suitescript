@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { scriptSide } from "../lib/script-side.ts";
+import { classify } from "../lib/classify.ts";
 
 // Tier 3 (Oracle help, "The toSource Method", subsect_159526567170, under "Differences
 // Between SuiteScript 2.0 and SuiteScript 2.1"): "In SuiteScript 2.0, a script that
@@ -18,7 +18,7 @@ export const noToSource = defineRule({
     const callee = node.callee;
     if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return;
     if (callee.children()[1]?.text !== "toSource") return;
-    if (scriptSide(node) === "client") return;
+    if (classify(node).side === "client") return;
     registerDiagnostic(
       node,
       "error",

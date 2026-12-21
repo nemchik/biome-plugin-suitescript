@@ -5,6 +5,7 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { descendants, functionName } from "../lib/ast.ts";
 import {
   constInitializer,
   declarationOf,
@@ -16,7 +17,6 @@ import { ALL_ENTRY_POINTS } from "../lib/inference.ts";
 import { logCall } from "../lib/log.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
 import { firstParameterOwner } from "../lib/parameters.ts";
-import { descendants, functionName } from "../lib/script-side.ts";
 
 /** N/https calls that return a ClientResponse. */
 const REQUESTS = [

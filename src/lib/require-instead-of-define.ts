@@ -1,7 +1,8 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { descendants } from "./ast.ts";
+import { classify } from "./classify.ts";
 import { isDefineCall } from "./define.ts";
 import { callArguments } from "./options.ts";
-import { declaredType, descendants } from "./script-side.ts";
 import type { SplitFinding } from "./split.ts";
 import { rootItems } from "./tags.ts";
 
@@ -33,7 +34,7 @@ export function requiresInsteadOfDefine(
   }
   const callsDefine = [...descendants(root)].some(isDefineCall);
   if (callsDefine) return [];
-  const unrunnable = !!declaredType(root);
+  const unrunnable = !!classify(root).declaredType;
   return items.flatMap((item): RequireInsteadOfDefine[] => {
     if (item.kind !== "JS_EXPRESSION_STATEMENT") return [];
     const call = item.children()[0];

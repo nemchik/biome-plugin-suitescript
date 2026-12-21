@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { inSuiteScriptModule } from "../lib/suitescript.ts";
+import { classify } from "../lib/classify.ts";
 
 // Tier 0: docs/adr/0006-suitescript-globals-have-two-opposite-loading-styles.md.
 // Load N/log when you call log.*. Oracle's upgrade skill says `log` is global but
@@ -27,7 +27,7 @@ export const requireLogModule = defineRule({
       member.children()[0]?.text !== "log"
     )
       return;
-    if (!inSuiteScriptModule(node)) return;
+    if (!classify(node).inSuiteScriptModule) return;
     registerDiagnostic(
       node,
       "warning",

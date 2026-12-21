@@ -7,7 +7,9 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { descendants, functionName, isFunction } from "../lib/ast.ts";
 import { sameKindAndText } from "../lib/bindings.ts";
+import { classify } from "../lib/classify.ts";
 import { moduleCall } from "../lib/module-calls.ts";
 import {
   callArguments,
@@ -15,12 +17,6 @@ import {
   optionsObject,
   unquote,
 } from "../lib/options.ts";
-import {
-  descendants,
-  scriptTypes as fileScriptTypes,
-  functionName,
-  isFunction,
-} from "../lib/script-side.ts";
 import { carriesValue, isPlus, isUntaggedTemplate } from "../lib/strings.ts";
 
 // The options that pick which record, saved search, query or file a call acts on.
@@ -75,7 +71,7 @@ function targetOptions(
  * entry points are generic, so an untagged RESTlet is not recognised).
  */
 function scriptTypeNames(fn: AnyJsAstNode): string[] {
-  return fileScriptTypes(fn)?.map((t) => t.name.toLowerCase()) ?? [];
+  return classify(fn).scriptTypes?.map((t) => t.name.toLowerCase()) ?? [];
 }
 
 // Casts that change a value's type but not who chose it: `Number(p.folder)` is still

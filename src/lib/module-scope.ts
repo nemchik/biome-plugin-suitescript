@@ -1,6 +1,7 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
+import { fileRoot } from "./ast.ts";
+import { classify } from "./classify.ts";
 import { type ParsedDefine, pairs, parseDefine } from "./define.ts";
-import { declaredType, fileRoot, isModuleScopeChecked } from "./script-side.ts";
 import type { SplitFinding } from "./split.ts";
 import { fileComments, isTagged21 } from "./tags.ts";
 
@@ -18,6 +19,35 @@ const FUNCTIONS = [
   "JS_SETTER_OBJECT_MEMBER",
   "JS_SETTER_CLASS_MEMBER",
 ];
+
+/**
+ * True for the `define()` call whose module scope noApiCallInDefine checks: the file's
+ * first, in a script that declares its `@NScriptType` (server or client: a client script
+ * was refused the same way, unrunnable-entry-scripts.md, sixth round), or in a library
+ * (no `@NScriptType`, and the `define` returns no entry point names: a file that returns
+ * them but has no tag is a script whose tag is missing, requireScriptType's, and the type
+ * is never inferred). A library's module scope runs when NetSuite creates the record of a
+ * script that lists it as a dependency, directly or through another library, and the same
+ * calls refuse that record under a 2.1 script (first, fourth and sixth rounds). Under a
+ * 2.0 or 2.x script, or loaded lazily, they run fine, but libraries are reported anyway
+ * (docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md, "Libraries, as they
+ * are normally loaded"). A file whose `@NScriptType` is invalid is left out; the tag is
+ * read as NetSuite reads tags, in JSDoc blocks only, so a mention in a string or a line
+ * comment leaves a library a library (apiversion-tag-in-library-body.md).
+ *
+ * The library test reads what this `define` returns (`inferredTypes`), not the file's
+ * `library`, which reads an ES module's exports first when the file imports an `N/`
+ * module. The two differ only for a file that is an ES module and also calls `define`
+ * (test/fixtures/classification-es-and-define.js).
+ */
+export function isModuleScopeChecked(call: JsCallExpression): boolean {
+  // Members are worked out when read, so the cheap test goes first.
+  const file = classify(call);
+  return (
+    file.firstDefine &&
+    (!!file.declaredType || (!file.tagged && !file.inferredTypes))
+  );
+}
 
 /** True for code that does not run while the callback runs: a function, or a class field without `static`, which `new` sets. */
 function deferred(node: AnyJsAstNode): boolean {
@@ -344,7 +374,7 @@ export function refusedUsesInDefine(call: JsCallExpression): RefusedUse[] {
   // A script's own tag picks its engine; a library runs on its loader's, so it is
   // reported whatever its tag (ADR 0016, libraries).
   const reportRecordType =
-    !declaredType(call) || isTagged21(fileComments(fileRoot(call)));
+    !classify(call).declaredType || isTagged21(fileComments(fileRoot(call)));
   const found: RefusedUse[] = [];
   walkDefineBody(def, (n, always) => {
     if (always && n.kind === "JS_STATIC_MEMBER_EXPRESSION") {

@@ -34,13 +34,6 @@ export function dependencies(node: AnyJsAstNode): Dependency[] {
   return [{ name: source.text.slice(1, -1), nameNode: source, param }];
 }
 
-/** Whether an ES module imports at least one `N/` module (so it is SuiteScript). */
-export function importsNetSuite(moduleNode: AnyJsAstNode): boolean {
-  return moduleItems(moduleNode).some((item) =>
-    dependencies(item).some((d) => d.name === "N" || d.name?.startsWith("N/")),
-  );
-}
-
 function memberName(member: AnyJsAstNode): string | undefined {
   const name = member.children()[0]?.text;
   return name === undefined ? undefined : unquote(name);
