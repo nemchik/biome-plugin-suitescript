@@ -56,14 +56,13 @@ export function apiVersionFindings(root: AnyJsAstNode): ApiVersionFinding[] {
   const comments = fileComments(root);
   const tag = findTag(comments, "NApiVersion");
   if (!tag) {
-    if (classify(root).library) {
-      return [];
-    }
+    const file = classify(root);
+    if (file.library) return [];
     return [
       {
         kind: "missing",
         node: rootItems(root)[0] ?? root,
-        unrunnable: !!classify(root).declaredServerType,
+        unrunnable: !!file.declaredServerType,
       },
     ];
   }

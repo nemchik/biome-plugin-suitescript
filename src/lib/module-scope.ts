@@ -34,19 +34,12 @@ const FUNCTIONS = [
  * are normally loaded"). A file whose `@NScriptType` is invalid is left out; the tag is
  * read as NetSuite reads tags, in JSDoc blocks only, so a mention in a string or a line
  * comment leaves a library a library (apiversion-tag-in-library-body.md).
- *
- * The library test reads what this `define` returns (`inferredTypes`), not the file's
- * `library`, which reads an ES module's exports first when the file imports an `N/`
- * module. The two differ only for a file that is an ES module and also calls `define`
+ * A file that also has ES `import` or `export` syntax is read by this `define` too
  * (test/fixtures/classification-es-and-define.js).
  */
 export function isModuleScopeChecked(call: JsCallExpression): boolean {
-  // Members are worked out when read, so the cheap test goes first.
   const file = classify(call);
-  return (
-    file.firstDefine &&
-    (!!file.declaredType || (!file.tagged && !file.inferredTypes))
-  );
+  return file.scriptDefine || (file.firstDefine && file.library);
 }
 
 /** True for code that does not run while the callback runs: a function, or a class field without `static`, which `new` sets. */

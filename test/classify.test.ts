@@ -1,5 +1,5 @@
 // What a file is (src/lib/classify.ts), seen through the rules that read it: each
-// fixture is one the rules once disagreed on, or still do.
+// fixture is one the rules once disagreed on.
 import { test } from "node:test";
 import { lint } from "../scripts/diagnostics.ts";
 import { assertNotReports, assertReports, rule } from "./helpers.ts";
@@ -30,21 +30,23 @@ test("a first define that is not a top-level statement still makes the file a sc
   assertNotReports(out, /lists this library as a dependency/);
 });
 
-// Still divergent, kept as it was until the maintainer decides: the file's implied
-// type reads the ES module's exports first, while noApiCallInDefine reads what the
-// define returns.
-test("an ES module that also calls define: the ES exports imply a script, the define is a library", () => {
+test("only the first define is read, even when its returned names cannot be read", () => {
+  const out = lint(CLASSIFIED, "classification-unreadable-first-define.js");
+  assertNotReports(out, /Missing @NScriptType|Missing @NApiVersion/);
+});
+
+test("an ES module that also calls define is read by its first define: a library", () => {
   const out = lint(CLASSIFIED, "classification-es-and-define.js");
-  assertReports(out, /Missing @NScriptType tag; .* imply Suitelet/, "error");
+  assertNotReports(out, /Missing @NScriptType/);
   assertReports(out, /record\.create\(\) .* lists this library/, "error");
 });
 
-// Still divergent, kept as it was until the maintainer decides: the script side reads
-// any ES module's exports; the tag rules count an ES module only when it imports N/.
-test("an untagged ES module without an N/ import has a script side but no implied type", () => {
+test("an untagged ES module is SuiteScript only when it imports N/", () => {
   const without = lint(CLASSIFIED, "classification-es-no-netsuite-import.js");
-  assertReports(without, /console is not defined in server scripts/, "error");
-  assertNotReports(without, /Missing @NScriptType|Missing @NApiVersion/);
+  assertNotReports(
+    without,
+    /in server scripts|Missing @NScriptType|Missing @NApiVersion/,
+  );
   const withImport = lint(CLASSIFIED, "classification-es-netsuite-import.js");
   assertReports(withImport, /console is not defined in server scripts/);
   assertReports(withImport, /Missing @NScriptType tag; .* ScheduledScript/);

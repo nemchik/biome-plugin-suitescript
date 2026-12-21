@@ -45,7 +45,7 @@ The script type a file names in a valid `@NScriptType` tag. Rules that depend on
 _Avoid_: Tagged type
 
 **Inferred script type**:
-The script type deduced from which entry points a module returns, used only when a file declares no valid `@NScriptType`. Rules that must not guess, such as those in `minimal`, never use it.
+The script type deduced from which entry points a module returns, used only when a file declares no valid `@NScriptType`. Rules that must not guess, such as those in `minimal`, never take a script type from it.
 _Avoid_: Detected type
 
 **Tag check**:

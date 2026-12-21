@@ -53,9 +53,9 @@ const VERIFIED_TYPES = new Set([
  */
 function typeWithNoEntryPoint(call: JsCallExpression): ScriptType | undefined {
   const def = parseDefine(call);
-  if (!def || !classify(call).firstDefine || mayExportEntryPoints(def))
-    return undefined;
-  const declared = classify(call).declaredType;
+  const file = classify(call);
+  if (!def || !file.firstDefine || mayExportEntryPoints(def)) return undefined;
+  const declared = file.declaredType;
   if (!declared || !VERIFIED_TYPES.has(declared.name)) return undefined;
   const names = amdReturnedNames(def);
   if (!names) return undefined;
@@ -109,9 +109,9 @@ export function entryPointFindings(node: AnyJsAstNode): EntryPointFinding[] {
     // AMD files parse as modules too, and export nothing; so do ES modules with
     // only a default export, which can't be read statically.
     names = esExportNames(node);
-    declared = names.length ? classify(node).declaredType : undefined;
-    if (!names.length || (!declared && !classify(node).netSuiteEsModule))
-      return [];
+    const file = classify(node);
+    declared = names.length ? file.declaredType : undefined;
+    if (!names.length || (!declared && !file.netSuiteEsModule)) return [];
     reportOn =
       node.children().find((c) => c.kind === "JS_MODULE_ITEM_LIST") ?? node;
   }

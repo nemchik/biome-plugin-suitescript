@@ -21,8 +21,9 @@ export const noEmptyEntryPoints = defineRule({
       return;
     const body = node.children().find((c) => c.kind === "JS_FUNCTION_BODY");
     const empty = body?.children().every((c) => c.children().length === 0);
-    if (!empty || !classify(node).side || !classify(node).mayBeEntryPoint(name))
-      return;
+    if (!empty) return;
+    const file = classify(node);
+    if (!file.side || !file.mayBeEntryPoint(name)) return;
     registerDiagnostic(node, "warning", `Entry point '${name}' is empty.`);
   },
 });

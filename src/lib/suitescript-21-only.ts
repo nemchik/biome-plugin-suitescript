@@ -51,7 +51,7 @@ export function suiteScript21OnlyDependencies(
   // The first `define` of a script that declares a server `@NScriptType`.
   const unrunnable =
     node.kind === "JS_CALL_EXPRESSION" &&
-    file.firstDefine &&
+    file.scriptDefine &&
     !!file.declaredServerType;
   const found: TooNewDependency[] = [];
   for (const { name, nameNode } of deps) {

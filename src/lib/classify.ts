@@ -5,9 +5,10 @@ import type {
   AnyJsAstNode,
   JsAstElement,
   JsAstToken,
+  JsCallExpression,
 } from "@biomejs/runtime/plugin";
 import { descendants, fileRoot } from "./ast.ts";
-import { dependencies, esExportNames } from "./biome-modules.ts";
+import { dependencies, esExportNames, moduleItems } from "./biome-modules.ts";
 import { isDefineCall, parseDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
@@ -40,12 +41,14 @@ export interface Classification {
   /** Whether the file has an `@NScriptType` tag, valid or not. */
   readonly tagged: boolean;
   /**
-   * The script types the file's entry points imply, whatever its tag says: what an
-   * ES module that imports an `N/` module exports, else what the file's first
-   * `define()` returns, which is what NetSuite uses (noMultipleDefine,
-   * docs/verification/results/unrunnable-entry-scripts.md). Empty when the entry
-   * points are mixed; undefined when nothing distinctive is returned, or the names
-   * cannot be read statically.
+   * The script types the file's entry points imply, whatever its tag says: what the
+   * file's first `define()` returns, and no later one, even when the first's names
+   * cannot be read; in a file with no `define`, what a `netSuiteEsModule` exports.
+   * NetSuite uses the first of two top-level `define` calls (noMultipleDefine,
+   * docs/verification/results/unrunnable-entry-scripts.md); a first `define` that is
+   * not a top-level statement (inside an `if`, say) is taken the same way, unverified.
+   * Empty when the entry points are mixed; undefined when nothing distinctive is
+   * returned, or the names cannot be read statically.
    */
   readonly impliedTypes: ScriptType[] | undefined;
   /**
@@ -55,9 +58,11 @@ export interface Classification {
    */
   readonly library: boolean;
   /**
-   * Whether the file is an ES module that imports an `N/` module: what makes an ES
-   * module with no `@NScriptType` SuiteScript for `impliedTypes`,
-   * `inSuiteScriptModule` and entryPoints.
+   * Whether the file is an ES module that imports an `N/` module and calls no
+   * `define()`: the only ES module that is SuiteScript, for `impliedTypes`,
+   * `returnedNames` (so `inferredTypes` and `side`), `inSuiteScriptModule` and the
+   * entryPoints rule (src/lib/entry-point-findings.ts). A file that calls `define` is
+   * read by its first `define`, whatever ES syntax it also has.
    */
   readonly netSuiteEsModule: boolean;
   /**
@@ -67,8 +72,15 @@ export interface Classification {
    * `minimal` rules look only at the first. Nodes have no stable identity, so the
    * first is matched by its text and depth: a later `define` identical to the first
    * also matches, and has the same problems, so the file is unrunnable either way.
+   * The pages cover top-level `define` calls; a first one nested in a statement counts
+   * as first too, unverified.
    */
   readonly firstDefine: boolean;
+  /**
+   * `firstDefine` in a file with a `declaredType`: the `define` the `minimal` rules
+   * check for a script (server or client) that declares its `@NScriptType`.
+   */
+  readonly scriptDefine: boolean;
   /**
    * Whether the node is inside an AMD `define([...], fn)`, or in a file that is
    * `netSuiteEsModule`.
@@ -76,15 +88,15 @@ export interface Classification {
   readonly inSuiteScriptModule: boolean;
   /**
    * The names the module around the node returns (its `define()` callback) or exports
-   * (an ES module, whether or not it imports an `N/` module). Undefined when there is
-   * no module or the names cannot be read statically.
+   * (when the file is a `netSuiteEsModule`). Undefined when there is no such module or
+   * the names cannot be read statically.
    */
   readonly returnedNames: string[] | undefined;
   /**
    * The inferred script types of the module around the node, judged from
    * `returnedNames`. Undefined for a library and for names that cannot be read.
-   * Unlike `impliedTypes`, an ES module counts here even when it imports no `N/`
-   * module.
+   * Unlike `impliedTypes`, which is the file's, this is the nearest module's: in a
+   * file with two `define` calls, a node in the second gets the second's.
    */
   readonly inferredTypes: ScriptType[] | undefined;
   /**
@@ -145,77 +157,105 @@ function fileSource(root: AnyJsAstNode): string {
 /** Whether an ES module imports at least one `N/` module (so it is SuiteScript). */
 function importsNetSuite(root: AnyJsAstNode): boolean {
   if (root.kind !== "JS_MODULE") return false;
-  const items =
-    root
-      .children()
-      .find((c) => c.kind === "JS_MODULE_ITEM_LIST")
-      ?.children() ?? [];
-  return items.some((item) =>
+  return moduleItems(root).some((item) =>
     dependencies(item).some((d) => d.name === "N" || d.name?.startsWith("N/")),
   );
 }
 
-/** What depends only on the file's source. */
-interface FileFacts {
-  source: string;
-  declaredType: () => ScriptType | undefined;
-  tagged: () => boolean;
-  netSuiteEsModule: () => boolean;
-  firstDefine: () => AnyJsAstNode | undefined;
-  impliedTypes: () => ScriptType[] | undefined;
+/** The file's first `define()` call, in source order, at any depth. */
+function findFirstDefine(root: AnyJsAstNode): JsCallExpression | undefined {
+  for (const n of descendants(root)) if (isDefineCall(n)) return n;
+  return undefined;
 }
 
-function fileFacts(root: AnyJsAstNode, source: string): FileFacts {
-  const mentionsScriptType = /@NScriptType/i.test(source);
-  const tag = lazy(() =>
-    mentionsScriptType ? findTag(fileComments(root), "NScriptType") : undefined,
-  );
-  const netSuiteEsModule = lazy(() => importsNetSuite(root));
-  const firstDefine = lazy(() => {
-    for (const n of descendants(root)) if (isDefineCall(n)) return n;
-    return undefined;
-  });
-  return {
-    declaredType: lazy(() => {
-      const value = tag()?.value;
-      return value ? typeByName(value) : undefined;
-    }),
-    firstDefine,
-    impliedTypes: lazy(() => {
-      if (netSuiteEsModule()) {
-        const inferred = inferScriptType(esExportNames(root));
-        if (inferred) return inferred.types;
-      }
-      const first = firstDefine();
-      const def = first && parseDefine(first);
-      const names = def && amdReturnedNames(def);
-      return (names && inferScriptType(names))?.types;
-    }),
-    netSuiteEsModule,
-    source,
-    tagged: () => !!tag(),
-  };
+/**
+ * What depends only on the file's source, as plain data: never an AST node, since
+ * the same source can come from another tree. Each is worked out from the root of
+ * the call that first asks for it.
+ */
+interface FileFacts {
+  source: string;
+  declaredType?: ScriptType | undefined;
+  tagged?: boolean;
+  netSuiteEsModule?: boolean;
+  /** The first `define()`'s text and depth (ancestor count); null when there is none. */
+  firstDefine?: { text: string; depth: number } | null;
+  impliedTypes?: ScriptType[] | undefined;
 }
 
 // Nodes have no stable identity, so the last file's answers are kept by its source:
 // the rules ask once per node, and reading the comments walks every token.
 let lastFile: FileFacts | undefined;
 
-function factsOf(root: AnyJsAstNode): FileFacts {
-  const source = fileSource(root);
-  if (lastFile?.source !== source) lastFile = fileFacts(root, source);
-  return lastFile;
+/** The cached facts for `root`'s source, `key` worked out with `compute(root)` when missing. */
+function fileFact<K extends Exclude<keyof FileFacts, "source">>(
+  root: AnyJsAstNode,
+  source: string,
+  key: K,
+  compute: (root: AnyJsAstNode) => FileFacts[K],
+): FileFacts[K] {
+  if (lastFile?.source !== source) lastFile = { source };
+  if (!(key in lastFile)) lastFile[key] = compute(root);
+  return lastFile[key];
+}
+
+/** The file-level answers for `root`, each computed once per source. */
+function fileFacts(root: AnyJsAstNode) {
+  const source = lazy(() => fileSource(root));
+  const fact = <K extends Exclude<keyof FileFacts, "source">>(
+    key: K,
+    compute: (root: AnyJsAstNode) => FileFacts[K],
+  ) => fileFact(root, source(), key, compute);
+  const scriptTypeTag = (r: AnyJsAstNode) =>
+    /@NScriptType/i.test(source())
+      ? findTag(fileComments(r), "NScriptType")
+      : undefined;
+  const netSuiteEsModule = () =>
+    fact(
+      "netSuiteEsModule",
+      (r) => importsNetSuite(r) && !findFirstDefine(r),
+    ) ?? false;
+  return {
+    declaredType: () =>
+      fact("declaredType", (r) => {
+        const value = scriptTypeTag(r)?.value;
+        return value ? typeByName(value) : undefined;
+      }),
+    firstDefine: () =>
+      fact("firstDefine", (r) => {
+        const first = findFirstDefine(r);
+        return first
+          ? { depth: first.ancestors().length, text: first.text }
+          : null;
+      }),
+    impliedTypes: () =>
+      fact("impliedTypes", (r) => {
+        if (netSuiteEsModule()) return inferScriptType(esExportNames(r))?.types;
+        // The first `define` only, as NetSuite uses it: a later one is not read even
+        // when the first's names cannot be read or imply nothing.
+        const first = findFirstDefine(r);
+        const def = first && parseDefine(first);
+        const names = def && amdReturnedNames(def);
+        return (names && inferScriptType(names))?.types;
+      }),
+    netSuiteEsModule,
+    tagged: () => fact("tagged", (r) => !!scriptTypeTag(r)) ?? false,
+  };
 }
 
 /** The names the `define()` callback or ES module nearest `node` returns. */
-function moduleReturnedNames(node: AnyJsAstNode): string[] | undefined {
+function moduleReturnedNames(
+  node: AnyJsAstNode,
+  netSuiteEsModule: () => boolean,
+): string[] | undefined {
   for (const candidate of [node, ...node.ancestors()]) {
     if (candidate.kind === "JS_CALL_EXPRESSION") {
       const def = parseDefine(candidate);
       if (!def) continue;
       return amdReturnedNames(def);
     }
-    if (candidate.kind === "JS_MODULE") return esExportNames(candidate);
+    if (candidate.kind === "JS_MODULE")
+      return netSuiteEsModule() ? esExportNames(candidate) : undefined;
   }
   return undefined;
 }
@@ -223,8 +263,10 @@ function moduleReturnedNames(node: AnyJsAstNode): string[] | undefined {
 /** What the file around `node` is, and what the module around `node` returns. */
 export function classify(node: AnyJsAstNode): Classification {
   const root = fileRoot(node);
-  const file = lazy(() => factsOf(root));
-  const returnedNames = lazy(() => moduleReturnedNames(node));
+  const file = lazy(() => fileFacts(root));
+  const returnedNames = lazy(() =>
+    moduleReturnedNames(node, () => file().netSuiteEsModule()),
+  );
   const inferredTypes = lazy(() => {
     const names = returnedNames();
     return (names && inferScriptType(names))?.types;
@@ -247,7 +289,7 @@ export function classify(node: AnyJsAstNode): Classification {
       return (
         !!first &&
         first.text === node.text &&
-        first.ancestors().length === node.ancestors().length
+        first.depth === node.ancestors().length
       );
     },
     get impliedTypes() {
@@ -274,6 +316,9 @@ export function classify(node: AnyJsAstNode): Classification {
     },
     get returnedNames() {
       return returnedNames();
+    },
+    get scriptDefine() {
+      return this.firstDefine && !!file().declaredType();
     },
     get scriptTypes() {
       return scriptTypes();

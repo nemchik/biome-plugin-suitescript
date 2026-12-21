@@ -1,5 +1,5 @@
-// An ES module that imports an N/ module and exports onRequest, and also calls define
-// with a callback that returns no entry point.
+// ES syntax that imports N/ and exports onRequest, plus a define returning no entry
+// point. The first define wins, so every rule reads the file as a library.
 /**
  * @NApiVersion 2.1
  */

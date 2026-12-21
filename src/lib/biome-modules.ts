@@ -3,7 +3,8 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { type Dependency, pairs, parseDefine } from "./define.ts";
 import { unquote } from "./options.ts";
 
-function moduleItems(moduleNode: AnyJsAstNode): readonly AnyJsAstNode[] {
+/** The top-level items of an ES module (or of an AMD file parsed as one). */
+export function moduleItems(moduleNode: AnyJsAstNode): readonly AnyJsAstNode[] {
   return (
     moduleNode
       .children()

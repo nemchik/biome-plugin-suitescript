@@ -22,6 +22,5 @@ export function amdName(call: JsCallExpression): AmdName | undefined {
   const [id] = args;
   if (args.length !== 3 || id?.kind !== "JS_STRING_LITERAL_EXPRESSION")
     return undefined;
-  const file = classify(call);
-  return { node: id, unrunnable: file.firstDefine && !!file.declaredType };
+  return { node: id, unrunnable: classify(call).scriptDefine };
 }
