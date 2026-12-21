@@ -30,6 +30,7 @@ Reported as error: Missing @NScriptType tag; the returned entry points imply Sui
 - Tier 3: [Oracle help: validation errors](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4503568059.html)
 - Tier 4: [acdvs `script-type`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/script-type.ts)
 - Tier 4: [btonasse `script-type`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/script-type.js)
+- Tier 4: [hannasdev `require-entrypoint-jsdoc` (overlap)](https://github.com/hannasdev/eslint-plugin-suitescript-compat/blob/919917617728f9bb185daaef93915139ae902beb/packages/eslint-plugin-suitescript-compat/src/rules/require-entrypoint-jsdoc.js)
 - Verified: [sdf-validate-tags](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/sdf-validate-tags.md)
 - Verified: [nscripttype-value-case](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/nscripttype-value-case.md)
 - Verified: [spa-client-script-type](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/spa-client-script-type.md)

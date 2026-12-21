@@ -1,4 +1,4 @@
-import { help, type RuleData, upgrade } from "../sources.ts";
+import { help, type RuleData, suitescriptCompat, upgrade } from "../sources.ts";
 
 export default {
   cases: [
@@ -22,6 +22,10 @@ export default {
     help(
       "Enabling SuiteScript 2.1 at the Account Level",
       "section_157960966997",
+    ),
+    suitescriptCompat(
+      "no-2-1-syntax-in-2-0",
+      "it reports all destructuring; this rule reports only the shorthand `{ a }` and a rest element or default value in a declaration's array pattern, which unrunnable-entry-scripts showed NetSuite refuses under 2.0, and not array destructuring or object destructuring written in full, which it runs",
     ),
   ],
   tierZero: [

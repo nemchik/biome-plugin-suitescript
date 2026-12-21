@@ -1,4 +1,11 @@
-import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
+import {
+  acdvs,
+  btonasse,
+  help,
+  type RuleData,
+  suitescriptCompat,
+  upgrade,
+} from "../sources.ts";
 
 export default {
   cases: [
@@ -20,6 +27,10 @@ export default {
     help("Transitioning To SuiteScript 2.1", "article_7161922360"),
     acdvs("api-version"),
     btonasse("api-version"),
+    suitescriptCompat(
+      "require-explicit-api-version",
+      "it reports only `2.x`, as an option, and accepts `2.0`; this rule reports 1.0, 2.0 and 2.x",
+    ),
   ],
   tierZero: [
     "0004-assume-suitescript-2-1-only",

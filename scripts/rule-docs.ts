@@ -32,7 +32,8 @@ const NOTICE = `<!--
   and \`npm run docs\` and commit the result. See docs/rule-priority.md.
 -->`;
 
-const link = (source: Source) => `[${source.label}](${source.url})`;
+const link = (source: Source) =>
+  `[${source.label}](${source.url})${source.note ? ` (${source.note})` : ""}`;
 
 /** The first diagnostic the rule reports on its example fixture, as the flagged line and message. */
 function example(name: string): string {

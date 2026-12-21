@@ -1,4 +1,4 @@
-import { help, type RuleData } from "../sources.ts";
+import { help, type RuleData, suitescriptCompat } from "../sources.ts";
 
 export default {
   cases: [
@@ -11,7 +11,10 @@ export default {
   description:
     "No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in server scripts) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for all six). A `define` dependency of a server script with `@NScriptType` is `noSuiteScript21OnlyDependency`'s",
   preset: "recommended",
-  sources: [help("SuiteScript 2.1 Modules", "chapter_4220488571")],
+  sources: [
+    help("SuiteScript 2.1 Modules", "chapter_4220488571"),
+    suitescriptCompat("no-2-1-modules-in-2-0"),
+  ],
   tierZero: ["0004-assume-suitescript-2-1-only"],
   verifications: ["suitescript-2-1-only-modules"],
 } satisfies RuleData;

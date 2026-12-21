@@ -10,14 +10,17 @@ export interface Source {
   /** Link text, for example `Oracle help: N/https` or `` btonasse `no-amd-name` ``. */
   label: string;
   url: string;
-  /** Set for rules ported from an ESLint plugin; `scripts/migration-table.ts` reads it. */
+  /** Set for an ESLint rule a rule here was ported from or overlaps; `scripts/migration-table.ts` reads it. */
   eslint?: { plugin: EslintPlugin; rule: string };
+  /** Shown after the link on the rule's page: how the source differs from the rule here. */
+  note?: string;
 }
 
 export type EslintPlugin =
   | "eslint-plugin-suitescript (acdvs)"
   | "eslint-plugin-suitescript (btonasse)"
-  | "eslint-plugin-amd";
+  | "eslint-plugin-amd"
+  | "eslint-plugin-suitescript-compat (hannasdev, overlap)";
 
 /** A rule's description and sources, and why it is in no preset (set only for opt-in rules). */
 export type RuleInfo = Pick<RuleData, "description" | "sources"> & {
@@ -51,6 +54,9 @@ const ACDVS =
 const BTONASSE =
   "https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/";
 const AMD = "https://github.com/acdvs/eslint-plugin-amd/blob/main/lib/rules/";
+/** hannasdev/eslint-plugin-suitescript-compat at the commit compared against (v0.2.6), so every link is a permalink. */
+const COMPAT =
+  "https://github.com/hannasdev/eslint-plugin-suitescript-compat/blob/919917617728f9bb185daaef93915139ae902beb/packages/eslint-plugin-suitescript-compat/src/rules/";
 const SKILLS =
   "https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/";
 const HELP = "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/";
@@ -93,6 +99,20 @@ export const amd = (name: string): Source => ({
   label: `amd \`${name}\``,
   tier: 4,
   url: `${AMD}${name}.ts`,
+});
+/**
+ * A rule of hannasdev's eslint-plugin-suitescript-compat that overlaps the rule here. The rules
+ * here were written independently, not ported from it: it is credited, not the origin.
+ */
+export const suitescriptCompat = (name: string, note?: string): Source => ({
+  eslint: {
+    plugin: "eslint-plugin-suitescript-compat (hannasdev, overlap)",
+    rule: name,
+  },
+  label: `hannasdev \`${name}\` (overlap)`,
+  tier: 4,
+  url: `${COMPAT}${name}.js`,
+  ...(note === undefined ? {} : { note }),
 });
 export const help = (label: string, page: string): Source => ({
   label: `Oracle help: ${label}`,

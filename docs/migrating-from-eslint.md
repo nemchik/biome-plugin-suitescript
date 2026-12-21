@@ -29,7 +29,7 @@ To turn the rules on gradually in a large existing project, one folder, file or 
 
 ## Rule mapping
 
-Every ESLint rule that a rule here was ported from. Rules here are broader than the ESLint rules they came from in places; each page names its sources.
+Every ESLint rule that a rule here was ported from, and the rules of [hannasdev/eslint-plugin-suitescript-compat](https://github.com/hannasdev/eslint-plugin-suitescript-compat) that overlap rules here (marked "overlap": the rules here were written independently, not ported from it). Rules here are broader than the ESLint rules they came from in places; each page names its sources and how an overlapping rule differs.
 
 <!-- BEGIN GENERATED TABLE -->
 
@@ -58,6 +58,10 @@ Every ESLint rule that a rule here was ported from. Rules here are broader than 
 | eslint-plugin-suitescript (btonasse) | `no-log-module` | [`noLogModule`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noLogModule.md) |
 | eslint-plugin-suitescript (btonasse) | `no-module-extensions` | [`noModuleExtensions`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noModuleExtensions.md) |
 | eslint-plugin-suitescript (btonasse) | `script-type` | [`noUnsupportedScriptType`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noUnsupportedScriptType.md), [`requireScriptType`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/requireScriptType.md) |
+| eslint-plugin-suitescript-compat (hannasdev, overlap) | `no-2-1-modules-in-2-0` | [`noSuiteScript21OnlyDependency`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noSuiteScript21OnlyDependency.md), [`noSuiteScript21OnlyModule`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noSuiteScript21OnlyModule.md) |
+| eslint-plugin-suitescript-compat (hannasdev, overlap) | `no-2-1-syntax-in-2-0` | [`noModernSyntaxInSuiteScript20`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noModernSyntaxInSuiteScript20.md), [`noSuiteScript20SyntaxError`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noSuiteScript20SyntaxError.md) |
+| eslint-plugin-suitescript-compat (hannasdev, overlap) | `require-entrypoint-jsdoc` | [`requireApiVersion`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/requireApiVersion.md), [`requireScriptType`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/requireScriptType.md), [`requireValidApiVersion`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/requireValidApiVersion.md) |
+| eslint-plugin-suitescript-compat (hannasdev, overlap) | `require-explicit-api-version` | [`noOldApiVersion`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/noOldApiVersion.md) |
 
 <!-- END GENERATED TABLE -->
 
