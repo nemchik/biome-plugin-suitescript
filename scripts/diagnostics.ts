@@ -179,6 +179,7 @@ export function sortDiagnostics(
   diagnostics: readonly Diagnostic[],
   files: readonly string[],
 ): Diagnostic[] {
+  // By code unit, not localeCompare: the order must not depend on the machine's locale.
   const text = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   return diagnostics.toSorted(
     (a, b) =>

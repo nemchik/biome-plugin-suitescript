@@ -41,8 +41,7 @@ test("a TypeScript rule's severity is what it reported, even when passed as a va
 });
 
 test("diagnostics come grouped by fixture in the order given, each by position", () => {
-  // noDeprecatedMember finds the option uses (lines 18-24) before requestSuitelet's
-  // external (lines 15 and 16); the report is by position all the same.
+  // By position, whatever order the rule finds them in and Biome reports them.
   const found = lint(rule("noDeprecatedMember", "noModuleExtensions"), [
     "noDeprecatedMember.js",
     "bad.js",
