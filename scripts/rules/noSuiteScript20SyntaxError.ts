@@ -25,7 +25,7 @@ export default {
     ),
     suitescriptCompat(
       "no-2-1-syntax-in-2-0",
-      "it reports all destructuring; this rule does not, since unrunnable-entry-scripts verified that NetSuite runs array destructuring and object destructuring written in full under 2.0",
+      "it reports all destructuring; this rule reports only the shorthand `{ a }` and a rest element or default value in a declaration's array pattern, which unrunnable-entry-scripts showed NetSuite refuses under 2.0, and not array destructuring or object destructuring written in full, which it runs",
     ),
   ],
   tierZero: [
