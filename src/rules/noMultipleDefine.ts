@@ -1,6 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { descendants } from "../lib/ast.ts";
-import { isDefineCall } from "../lib/define.ts";
+import { extraDefines } from "../lib/extra-defines.ts";
 
 // Oracle (entry point script validation): "The script must include one, and only
 // one, properly structured define statement. The script can't include multiple
@@ -12,13 +11,17 @@ import { isDefineCall } from "../lib/define.ts";
 // but NetSuite ignores what the second `define` returns, which ADR 0013 counts as
 // silently doing nothing, so it is `error` in `recommended` (maintainer decision, #257
 // review). Whether the second `define`'s callback runs was not tested.
+// An anonymous `define` written directly in the factory of a server script's first
+// `define` makes every run fail (compiled-entry-point-shapes.md, q3b):
+// noNestedDefineInScript reports it, for `minimal`, and this rule the rest
+// (src/lib/extra-defines.ts).
 export const noMultipleDefine = defineRule({
   query: ast("JS_MODULE", "JS_SCRIPT"),
   run(node) {
-    const defines = [...descendants(node)].filter(isDefineCall);
-    for (const extra of defines.slice(1)) {
+    for (const extra of extraDefines(node)) {
+      if (extra.unrunnable) continue;
       registerDiagnostic(
-        extra,
+        extra.node,
         "error",
         "A module can call define() only once: NetSuite uses what the first returns and silently ignores what the rest return.",
       );
