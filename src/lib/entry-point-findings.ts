@@ -74,7 +74,9 @@ function typeWithNoEntryPoint(call: JsCallExpression): ScriptType | undefined {
  * types in VERIFIED_TYPES only; undefined when an export's name cannot be read
  * (`export *` from another module, `export =`).
  */
-function esTypeWithNoEntryPoint(root: AnyJsAstNode): ScriptType | undefined {
+function esTypeWithNoEntryPoint(
+  root: AnyJsAstNode,
+): { type: ScriptType; exportsDefault: boolean } | undefined {
   const file = classify(root);
   if (!file.esScript) return undefined;
   const declared = file.declaredType;
@@ -83,7 +85,7 @@ function esTypeWithNoEntryPoint(root: AnyJsAstNode): ScriptType | undefined {
   if (!names) return undefined;
   return names.some((n) => declared.entryPoints.includes(n))
     ? undefined
-    : declared;
+    : { exportsDefault: names.includes("default"), type: declared };
 }
 
 /** The node an ES module's entry point finding is reported on: its items. */
@@ -96,6 +98,8 @@ interface NoEntryPoint extends SplitFinding {
   node: AnyJsAstNode;
   unrunnable: true;
   type: ScriptType;
+  /** An ES module that has a default export, which NetSuite does not read. */
+  exportsDefault?: boolean;
 }
 
 /** Any other entry point problem: not unrunnable, or not verified to be. */
@@ -140,8 +144,11 @@ export function entryPointFindings(node: AnyJsAstNode): EntryPointFinding[] {
   } else if (node.kind === "JS_MODULE") {
     const missing = esTypeWithNoEntryPoint(node);
     if (missing) {
-      return [{ node: esReportNode(node), type: missing, unrunnable: true }];
+      return [{ ...missing, node: esReportNode(node), unrunnable: true }];
     }
+    // An export whose name cannot be read (a destructuring declaration, `export *`
+    // from another module, `export =`) may hold an entry point.
+    if (!esRuntimeExports(node)) return [];
     // AMD files parse as modules too, and export nothing; so do ES modules with
     // only a default export, which can't be read statically.
     names = esExportNames(node);

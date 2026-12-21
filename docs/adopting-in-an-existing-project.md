@@ -293,7 +293,7 @@ If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.t
 
 - `noApiCallInDefine`: a call NetSuite refuses while the `define` callback runs, at the top level of the file, through a namespace, default or named import (`create()` from `N/record` compiles to `(0, _record.create)()`). This is the risk TypeScript does not remove: the compiler moves the top-level code of every library you import into a `define` callback too.
 - `requireEntryPoint`: a script that exports none of its type's entry points by name. A misnamed export (`handleRequest`) and `export default { onRequest }` are both refused at script record creation: NetSuite reads the compiled `exports` object and does not unwrap `default` ([compiled-entry-point-shapes](verification/results/compiled-entry-point-shapes.md)).
-- `noUnknownModuleDependency` and `noSuiteScript21OnlyDependency`: a module the build keeps as a `define` dependency. In TypeScript that is a side-effect `import "N/types"` or an `export * from "N/types"`, which pass `tsc`; an import with bindings is left to the `recommended` rules, because a compiler drops it when the bindings are used only as types. `tsc` reports most other unknown modules (TS2307).
+- `noUnknownModuleDependency` and `noSuiteScript21OnlyDependency`: a module the build keeps as a `define` dependency. In TypeScript that is a side-effect import, such as `import "N/types"`, and for `noUnknownModuleDependency` an `export * from "N/types"` too; both pass `tsc`. Re-exports are not read for 2.1-only modules. An import with bindings is left to the `recommended` rules, because a compiler drops it when the bindings are used only as types. `tsc` reports most other unknown modules (TS2307).
 - `requireValidApiVersion` and `noUnsupportedScriptType`: the tags, as in JavaScript.
 
 `noAmdNameInScript` and `requireDefineInScript` have nothing to read in an ES module (the build writes the `define`), and `noSuiteScript20SyntaxError` skips `.ts` files.
@@ -302,7 +302,7 @@ If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.t
 
 - `"noUnusedLocals": true` reports an entry point you wrote but forgot to `export`.
 - `"erasableSyntaxOnly": true` rejects `enum` and `namespace`, which compile to code that runs at module scope.
-- Keep the `@NApiVersion` and `@NScriptType` block first in the file, above every `import`. swc drops a tag block that sits after the imports, and the editor's "Add import" quick fix can put an import above it; no rule reports that yet.
+- Keep the `@NApiVersion` and `@NScriptType` block first in the file, above every `import`. swc drops a tag block that sits after the imports, and the editor's "Add import" quick fix can put an import above it ([#271](https://github.com/nemchik/biome-plugin-suitescript/issues/271)); no rule reports that yet. tsc 5.9.3 dropped a tag block that sat directly above the first `import` ([compiled-entry-point-shapes](verification/results/compiled-entry-point-shapes.md)), so check that your compiled files keep it.
 
 A config for the sources:
 
@@ -310,7 +310,7 @@ A config for the sources:
 {
     "extends": ["biome-plugin-suitescript/configs/recommended"],
     "linter": {
-        "includes": ["src/TypeScripts/**/*.ts"]
+        "includes": ["src/TypeScripts/**/*.ts", "!**/*.test.ts"]
     }
 }
 ```

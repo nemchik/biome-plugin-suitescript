@@ -16,11 +16,11 @@ A script with `@NScriptType` (server or client), or a library, makes no call Net
 
 Flagged when this rule alone is enabled:
 
-```js
-const rec = load({ type: 'salesorder', id: 1 });
+```ts
+lookupFields({ type: 'customer', id: 1, columns: ['email'] });
 ```
 
-Reported as error: load() from N/record cannot be used at module scope, which the build puts in the define callback, so NetSuite refuses the script record; call it from an entry point. (`esm-tagged-client-named.js`, line 9).
+Reported as error: lookupFields() from N/search cannot be used at module scope, which the build puts in the define callback, so NetSuite refuses the script record; call it from an entry point. (`esm-static-block.ts`, line 10).
 
 ## Rule source
 

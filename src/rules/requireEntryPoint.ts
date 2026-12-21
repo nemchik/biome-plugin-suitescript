@@ -39,12 +39,15 @@ export const requireEntryPoint = defineRule({
     for (const found of entryPointFindings(node)) {
       if (!found.unrunnable) continue;
       const { type } = found;
+      const unread = found.exportsDefault
+        ? " (NetSuite does not read a default export)"
+        : "";
       registerDiagnostic(
         found.node,
         "error",
         found.node.kind === "JS_CALL_EXPRESSION"
           ? `@NScriptType ${type.name} returns no ${type.name} entry point, so NetSuite refuses the script record; return one of ${type.entryPoints.join(", ")}.`
-          : `@NScriptType ${type.name} exports no ${type.name} entry point by name (NetSuite does not read a default export), so NetSuite refuses the script record; export one of ${type.entryPoints.join(", ")}.`,
+          : `@NScriptType ${type.name} exports no ${type.name} entry point by name${unread}, so NetSuite refuses the script record; export one of ${type.entryPoints.join(", ")}.`,
       );
     }
   },

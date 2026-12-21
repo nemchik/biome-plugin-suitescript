@@ -4,6 +4,7 @@ export default {
   cases: [
     ["esm-2x-new-module.js", 0],
     ["esm-2x-new-module.ts", 1],
+    ["esm-2x-reexport.ts", 0],
     ["noSuiteScript21OnlyModule.js", 0],
     ["noSuiteScript21OnlyDependency-client.js", 1],
     ["noSuiteScript21OnlyModule-2x.js", 1],

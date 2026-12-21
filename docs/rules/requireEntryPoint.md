@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 import * as runtime from 'N/runtime';
 ```
 
-Reported as error: @NScriptType Suitelet exports no Suitelet entry point by name (NetSuite does not read a default export), so NetSuite refuses the script record; export one of onRequest. (`esm-export-default.ts`, line 8).
+Reported as error: @NScriptType Suitelet exports no Suitelet entry point by name (NetSuite does not read a default export), so NetSuite refuses the script record; export one of onRequest. (`esm-export-default-function.ts`, line 7).
 
 ## Rule source
 

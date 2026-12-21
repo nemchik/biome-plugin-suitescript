@@ -65,8 +65,14 @@ export interface ModuleSource {
    * so every compiler keeps it (swc 1.16.31 keeps both as `define` dependencies, #271).
    */
   alwaysKept: boolean;
-  /** The binding of a default or namespace import, which holds the whole module. */
-  whole: AnyJsAstNode[];
+  /** The binding of a namespace import (`* as record`), which holds the whole module. */
+  namespace: AnyJsAstNode[];
+  /**
+   * The binding of a default import. What it holds depends on the build: the module
+   * with interop, its `default` member without (swc's `noInterop`), so it is not read
+   * as the module.
+   */
+  defaultImport: AnyJsAstNode[];
   /** The named value imports. */
   named: NamedImport[];
 }
@@ -77,7 +83,8 @@ export function moduleSource(item: AnyJsAstNode): ModuleSource | undefined {
   const clause = item.children().find((c) => c.kind !== "JS_DECORATOR_LIST");
   const source = clause?.children().find((c) => c.kind === "JS_MODULE_SOURCE");
   if (!clause || !source) return undefined;
-  const whole: AnyJsAstNode[] = [];
+  const namespace: AnyJsAstNode[] = [];
+  const defaultImport: AnyJsAstNode[] = [];
   const named: NamedImport[] = [];
   let specifiers = 0;
   let typeSpecifiers = 0;
@@ -89,7 +96,12 @@ export function moduleSource(item: AnyJsAstNode): ModuleSource | undefined {
       const binding = part
         .children()
         .find((c) => c.kind === "JS_IDENTIFIER_BINDING");
-      if (binding) whole.push(binding);
+      if (binding) {
+        (part.kind === "JS_NAMESPACE_IMPORT_SPECIFIER"
+          ? namespace
+          : defaultImport
+        ).push(binding);
+      }
     } else if (
       part.kind === "JS_NAMED_IMPORT_SPECIFIERS" ||
       part.kind === "JS_EXPORT_NAMED_FROM_SPECIFIER_LIST"
@@ -128,11 +140,12 @@ export function moduleSource(item: AnyJsAstNode): ModuleSource | undefined {
         !clause.children().some((c) => c.kind === "JS_EXPORT_AS_CLAUSE")));
   return {
     alwaysKept,
+    defaultImport,
     name: source.text.slice(1, -1),
     named,
     nameNode: source,
+    namespace,
     typeOnly,
-    whole,
   };
 }
 

@@ -236,7 +236,7 @@ Tier 1, 2 or 3 source asks for; Biome's other recommended rules are enabled by t
 only look at `define()` and `require()` calls: an ES module has none, and its build writes the `define`. The rest cover
 `import` too. In an ES module with no `define` that declares `@NScriptType` or imports an `N/` module,
 `noApiCallInDefine` and `noModuleScopeApiCalls` read the top-level statements as the `define` callback,
-`noUnknownModuleDependency` and `noSuiteScript21OnlyDependency` the imports the build keeps as its dependencies, and
+`noUnknownModuleDependency` and `noSuiteScript21OnlyDependency` the imports (and for `noUnknownModuleDependency` the re-exports) the build keeps as its dependencies, and
 `entryPoints` and `requireEntryPoint` the runtime exports as the entry points.
 
 Suppress a diagnostic with `// biome-ignore lint/plugin: reason`.

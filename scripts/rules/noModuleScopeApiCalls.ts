@@ -3,6 +3,9 @@ import { help, type RuleData, safe } from "../sources.ts";
 export default {
   cases: [
     ["esm-good.ts", 0],
+    ["esm-local-log.js", 0],
+    ["esm-shadowed-import.ts", 0],
+    ["esm-static-block.ts", 0],
     ["esm-tagged-default-call.js", 0],
     ["esm-tagged-exports-run.ts", 0],
     ["esm-tagged-guarded.ts", 2],

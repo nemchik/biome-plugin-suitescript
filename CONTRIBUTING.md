@@ -32,7 +32,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST, including which imports a build keeps as `define` dependencies (`moduleSource`, `isCompiledDependency`) and the names an ES module exports at run time (`esRuntimeExports`).
 - `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports `N/`, whether it is an ES module NetSuite reads through the `define` its build makes (`esScript`), whether a node is its first `define` or inside a SuiteScript module, and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
 - `define.ts`: parse a `define([...], fn)` call into its dependencies and function.
-- `entry-point-findings.ts`: the entry points a module returns checked against its declared or inferred script type, and whether a first `define` returning none of its declared type's entry points makes the file unrunnable (a split pair's shared module).
+- `entry-point-findings.ts`: the entry points a module returns checked against its declared or inferred script type, and whether a first `define` returning, or an ES module exporting, none of its declared type's entry points makes the file unrunnable (a split pair's shared module).
 - `entry-points.ts`: the names a module returns from its `define()`.
 - `headers.ts`: recognise a header-setting call on a request or response.
 - `inference.ts`: infer a script type from returned entry-point names, and report mismatches.
@@ -40,7 +40,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `log.ts`: recognise `log.*` calls and read their arguments.
 - `modern-syntax.ts`: recognise ECMAScript 2015+ syntax, and whether NetSuite was seen refusing it under 2.0 (a split pair's shared module).
 - `module-calls.ts`: resolve `module.method(...)` and `module.Enum.X` to an `N/` module and its typings.
-- `module-scope.ts`: find API calls made at module scope, whether they are governed, whether a `define`'s module scope is checked (a script with `@NScriptType`, or a library), and the uses NetSuite refuses while a `define` callback runs (a split pair's shared module).
+- `module-scope.ts`: find API calls made at module scope, whether they are governed, whether a `define`'s module scope is checked (a script with `@NScriptType`, or a library), and the uses NetSuite refuses while a `define` callback runs; an ES module's top level counts as that callback (a split pair's shared module).
 - `module-script-types.ts`: which script sides each `N/` module works on.
 - `modules.ts`: valid module names and identifiers (generated; `npm run sync-modules`).
 - `options.ts`: read a call's arguments and options object, unquote keys, and the node kinds a literal argument can have.
@@ -54,12 +54,12 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `split.ts`: `SplitFinding`, the finding with an `unrunnable` verdict that each split pair's shared module returns ([docs/rule-priority.md](docs/rule-priority.md#splitting-a-rule)).
 - `strings.ts`: what makes a string at run time (literals, templates, `+`).
 - `suiteql.ts`: recognise `runSuiteQL` calls and read their query.
-- `suitescript-21-only.ts`: the `define` dependencies and imports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
+- `suitescript-21-only.ts`: the `define` dependencies and imports (an ES module's, when its build keeps them) a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
 - `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file.
 - `typescript-source.ts`: whether the linted file is a TypeScript source.
 - `typings.ts`, `typings-data.ts`: the shape of the type-definition data, and the data itself (generated; `npm run sync-typings`).
-- `unknown-modules.ts`: the `N/` modules a `define`, `require` or `import` names that NetSuite cannot load (type-only or unknown), and which are unrunnable (a split pair's shared module).
+- `unknown-modules.ts`: the `N/` modules a `define`, `require`, `import` or `export ... from` names that NetSuite cannot load (type-only or unknown), and which are unrunnable (a split pair's shared module).
 
 Start a new rule with the scaffold, giving it the tier of its source (1 Oracle agent skill, 2 type definitions, 3 Oracle documentation, 4 SuiteScript-specific, which may be opinionated, 5 generic JavaScript):
 
