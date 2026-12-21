@@ -34,7 +34,7 @@ const NOTICE = `<!--
 const link = (source: Source) =>
   `[${source.label}](${source.url})${source.note ? ` (${source.note})` : ""}`;
 
-/** The first diagnostic the rule reports on its example fixture, as the flagged line and message. */
+/** The rule's first diagnostic by position on its example fixture, as the flagged line and message. */
 function example(name: string): string {
   const fixture = EXAMPLES[name];
   if (!fixture)
