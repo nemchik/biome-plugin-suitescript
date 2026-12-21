@@ -17,10 +17,10 @@ A script with `@NScriptType`, tagged `@NApiVersion` 2.0 or 2.x, has none of the 
 Flagged when this rule alone is enabled:
 
 ```js
-var K = class {};
+import * as llm from 'N/llm';
 ```
 
-Reported as error: A class is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion 2.0: NetSuite cannot parse it, so it refuses the script record, and a record already on it fails at run time under SuiteScript 2.0. Change the tag to 2.1. (`noSuiteScript20SyntaxError-more.js`, line 9).
+Reported as error: An ES module import is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion 2.x: NetSuite cannot parse it, so it refuses the script record. Change the tag to 2.1. (`esm-2x-new-module.js`, line 6).
 
 ## Rule source
 

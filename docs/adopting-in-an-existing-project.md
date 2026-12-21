@@ -28,7 +28,7 @@ The same page adds: "If a feature or product area still requires an older SuiteS
 }
 ```
 
-This config was run on a copy of a working SDF project: it reported nothing on the 287 files in `src/FileCabinet/SuiteScripts/`. It also reported nothing on the project's 48 TypeScript sources with `"includes": ["src/**"]`, but that shows only that `minimal` does not misfire on TypeScript, not that those sources are runnable: the rules that read a `define` call skip a source written with `import` and `export`, so on a TypeScript source `minimal` checks only the tags until [#271](https://github.com/nemchik/biome-plugin-suitescript/issues/271) ships. Lint the sources anyway, never the compiled output ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md), [step 8](#8-lint-typescript-sources-not-the-compiled-amd)); the `recommended` rules that read `import` check more of them.
+This config was run on a copy of a working SDF project: it reported nothing on the 287 files in `src/FileCabinet/SuiteScripts/`. `minimal` reads TypeScript and other ES-module sources too, as the `define` their build makes: top-level statements as the `define` callback, imports as its dependencies and runtime exports as the entry points ([step 8](#8-lint-typescript-sources-not-the-compiled-amd)). Lint those sources, never the compiled output ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)).
 
 A finding from `minimal` on a file you already deploy usually means a dead file, or one whose script record was created before the mistake. Then move to `recommended` with the steps below.
 
@@ -91,7 +91,7 @@ The native rules above are the ones `configs/recommended` sets today; compare wi
 
 The `@NApiVersion` and `@NScriptType` rules (`requireApiVersion`, `requireValidApiVersion`, `noOldApiVersion`, `requireScriptType`, `noUnsupportedScriptType`) are plugin rules like the rest, so the same `includes` scope them. A file with no tags and no entry points is a library module and is not reported by them.
 
-**`.js` files that use `import`.** Biome reads `"type"` in the nearest `package.json`. With `"type": "commonjs"` (what `npm init -y` writes), Biome parses `.js` files as scripts, and a file that uses `import` fails with "Illegal use of an import declaration outside of a module". AMD `define()` files parse either way. Remove the field, or set it to `"module"`, if your `.js` sources use `import`.
+**`.js` files that use `import`.** Biome reads `"type"` in the nearest `package.json`. With `"type": "commonjs"` (what `npm init -y` writes), Biome parses `.js` files as scripts, and a file that uses `import` fails with "Illegal use of an import declaration outside of a module". AMD `define()` files parse either way. Remove the field, or set it to `"module"`, if your `.js` sources use `import`. Such a source is read as an ES module, like a TypeScript one ([step 8](#8-lint-typescript-sources-not-the-compiled-amd)).
 
 ## 2. Roll out one file or folder at a time
 
@@ -287,9 +287,22 @@ Raise or lower its `entropyThreshold` option (`{ "level": "error", "options": { 
 
 ## 8. Lint TypeScript sources, not the compiled AMD
 
-If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and never the compiled output, not even to cover what the rules below miss on the sources ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). The compiler renames what the rules look for (`log` becomes `_log`, `record.create()` becomes `(0, _record.create)()`), Biome's own rules misfire on the output, and a finding there points at a line nobody edits. Most rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote. Two kinds of rule do not: the rules the [README](../README.md#rules) lists as looking only at `define()` and `require()` calls report nothing in an `import`/`export` source (among them `noModuleScopeApiCalls`), and `noModernSyntaxInSuiteScript20` and `noSuiteScript20SyntaxError` skip `.ts` files (NetSuite parses the compiled JavaScript, whose syntax the build target decides).
+If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and never the compiled output, not even to cover what the rules below miss on the sources ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). The compiler renames what the rules look for (`log` becomes `_log`, `record.create()` becomes `(0, _record.create)()`), Biome's own rules misfire on the output, and a finding there points at a line nobody edits. Most rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote. Two kinds of rule do not: the rules the [README](../README.md#rules) lists as looking only at `define()` and `require()` calls report nothing in an `import`/`export` source, which has no `define` of its own, and `noModernSyntaxInSuiteScript20` and `noSuiteScript20SyntaxError` skip `.ts` files (NetSuite parses the compiled JavaScript, whose syntax the build target decides).
 
-**What `minimal` covers on a TypeScript source today.** Only the tags: `requireValidApiVersion` and `noUnsupportedScriptType`. Its other rules read only `define()` and `require()` (`noApiCallInDefine`, `requireEntryPoint`, `noUnknownModuleDependency`, `noSuiteScript21OnlyDependency`, `noAmdNameInScript`, `requireDefineInScript`) or skip `.ts` (`noSuiteScript20SyntaxError`), so an API call at module scope or a misnamed entry point in a TypeScript source is not reported yet. [#271](https://github.com/nemchik/biome-plugin-suitescript/issues/271) makes those rules read ES modules: top-level statements as the `define` callback, value imports as its dependencies and runtime exports as the entry points. Until it ships, `tsc` reports most unknown modules (TS2307), and the rest is left to review and a sandbox deploy.
+**What `minimal` checks in a TypeScript source.** A source with no `define()` that declares its `@NScriptType` or imports an `N/` module is read as the `define` its build makes (swc and tsc put every top-level statement in the `define` callback; [#271](https://github.com/nemchik/biome-plugin-suitescript/issues/271)):
+
+- `noApiCallInDefine`: a call NetSuite refuses while the `define` callback runs, at the top level of the file, through a namespace, default or named import (`create()` from `N/record` compiles to `(0, _record.create)()`). This is the risk TypeScript does not remove: the compiler moves the top-level code of every library you import into a `define` callback too.
+- `requireEntryPoint`: a script that exports none of its type's entry points by name. A misnamed export (`handleRequest`) and `export default { onRequest }` are both refused at script record creation: NetSuite reads the compiled `exports` object and does not unwrap `default` ([compiled-entry-point-shapes](verification/results/compiled-entry-point-shapes.md)).
+- `noUnknownModuleDependency` and `noSuiteScript21OnlyDependency`: a module the build keeps as a `define` dependency. In TypeScript that is a side-effect `import "N/types"` or an `export * from "N/types"`, which pass `tsc`; an import with bindings is left to the `recommended` rules, because a compiler drops it when the bindings are used only as types. `tsc` reports most other unknown modules (TS2307).
+- `requireValidApiVersion` and `noUnsupportedScriptType`: the tags, as in JavaScript.
+
+`noAmdNameInScript` and `requireDefineInScript` have nothing to read in an ES module (the build writes the `define`), and `noSuiteScript20SyntaxError` skips `.ts` files.
+
+**Guards on the TypeScript side.** A few compiler settings and habits cover what a lint rule cannot:
+
+- `"noUnusedLocals": true` reports an entry point you wrote but forgot to `export`.
+- `"erasableSyntaxOnly": true` rejects `enum` and `namespace`, which compile to code that runs at module scope.
+- Keep the `@NApiVersion` and `@NScriptType` block first in the file, above every `import`. swc drops a tag block that sits after the imports, and the editor's "Add import" quick fix can put an import above it; no rule reports that yet.
 
 A config for the sources:
 
@@ -302,7 +315,7 @@ A config for the sources:
 }
 ```
 
-Keep the `@NApiVersion` and `@NScriptType` block at the top of each `.ts` file, as you would in JavaScript. `import type` from `N/types` is fine; a runtime load of `N/types` is reported by `noInvalidModules`, because the module exists only in the type definitions.
+`import type` and `export type` from `N/types` are fine. The module exists only in the type definitions, so a runtime load of it is reported: a side-effect `import "N/types"` and an `export * from "N/types"` by `noUnknownModuleDependency` (`minimal`), and `export * as ns from` and `export { X } from` without `type` by `noInvalidModules`. A plain `import { X } from "N/types"` is left to Biome's `useImportType`, which turns it into `import type`.
 
 **The build target.** A 2.1 server script ran every ECMAScript 2015 to 2025 feature this repo sampled, syntax and built-ins, and SDF validated and deployed ES2024 and ES2025 syntax written in a 2.1 file; ES2026's `Error.isError` and `Math.sumPrecise` are missing ([ecmascript-level](verification/results/ecmascript-level.md), [ecmascript-2025-sdf](verification/results/ecmascript-2025-sdf.md), NetSuite 2026.2). Oracle's page states ECMAScript 2023. So target ES2023, which Oracle promises, or up to ES2025, which this repo verified for server scripts; do not use an open-ended "latest" target, which can pass newer syntax through. A compiler does not add missing built-ins, so a target does not make ES2026 methods available. Client scripts run in the user's browser, so their level is the browser's.
 

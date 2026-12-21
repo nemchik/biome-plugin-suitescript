@@ -16,11 +16,13 @@ import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 // the script record (MODULE_DOES_NOT_EXIST), while a 2.1 control loads each module.
 // Split for `minimal` (#257): a `define` dependency of a server script with
 // `@NScriptType` is noSuiteScript21OnlyDependency's, since NetSuite refuses its record.
-// This rule keeps imports, libraries, client scripts and scripts with an implied type.
+// So is an import its build lists as a dependency in an ES module source of such a
+// script (#271). This rule keeps the other imports, libraries, client scripts and
+// scripts with an implied type.
 export const noSuiteScript21OnlyModule = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
-  run(node) {
-    for (const found of suiteScript21OnlyDependencies(node)) {
+  run(node, context) {
+    for (const found of suiteScript21OnlyDependencies(node, context.filePath)) {
       if (found.unrunnable) continue;
       registerDiagnostic(
         found.node,

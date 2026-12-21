@@ -16,11 +16,11 @@ No `N/` API call that costs governance units while the `define` callback runs (i
 
 Flagged when this rule alone is enabled:
 
-```js
-const draft = record.create({ type: "customer" });
+```ts
+record.create({ type: 'salesorder' });
 ```
 
-Reported as error: record.create() costs governance units, which a script does not have at module scope; call it from an entry point. (`exports-untagged-script.js`, line 5).
+Reported as error: record.create() costs governance units, which a script does not have at module scope; call it from an entry point. (`esm-tagged-guarded.ts`, line 11).
 
 ## Rule source
 

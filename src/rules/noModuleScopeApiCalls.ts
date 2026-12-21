@@ -23,9 +23,11 @@ import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 // script with `@NScriptType` or of a library is noApiCallInDefine's. This rule keeps
 // calls inside `try`, a condition or after an early `return` (they still fail when they
 // run), a second `define` (not tested), and files whose type is only implied. The split
-// is decided once, in src/lib/module-scope.ts.
+// is decided once, in src/lib/module-scope.ts. An ES module source NetSuite reads
+// (`esScript`, src/lib/classify.ts) is read the same way, its top-level statements as
+// the `define` factory its build makes (#271).
 export const noModuleScopeApiCalls = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
+  query: ast("JS_CALL_EXPRESSION", "JS_MODULE"),
   run(node) {
     for (const call of moduleScopeApiFindings(node)) {
       if (call.unrunnable) continue;

@@ -1,9 +1,14 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { fileRoot } from "./ast.ts";
-import { dependencies } from "./biome-modules.ts";
+import {
+  dependencies,
+  isCompiledDependency,
+  moduleSource,
+} from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import type { SplitFinding } from "./split.ts";
 import { fileComments, suiteScript20Tag } from "./tags.ts";
+import { isTypeScriptSource } from "./typescript-source.ts";
 
 // Tier 3 (Oracle help, "SuiteScript 2.1 Modules", chapter_4220488571, "Supported Script
 // Types" column): these are "SuiteScript 2.1 only", and N/crypto/random is for "Client
@@ -32,11 +37,15 @@ export interface TooNewDependency extends SplitFinding {
  * alone in a client script. Unrunnable as a dependency of the first `define` of a
  * server script with `@NScriptType`: NetSuite refuses its script record
  * (docs/verification/results/suitescript-2-1-only-modules.md,
- * unrunnable-entry-scripts.md, eighth round). Imports, libraries, client scripts,
- * scripts with an implied type and a second `define` are not.
+ * unrunnable-entry-scripts.md, eighth round), and as an import of an ES module source
+ * of such a script that its build lists as a `define` dependency (isCompiledDependency:
+ * in TypeScript only a side-effect import, since a compiler drops an import whose
+ * bindings are used only as types). Other imports, libraries, client scripts, scripts
+ * with an implied type and a second `define` are not.
  */
 export function suiteScript21OnlyDependencies(
   node: AnyJsAstNode,
+  filePath: string,
 ): TooNewDependency[] {
   const deps = dependencies(node).filter(
     (d) =>
@@ -48,7 +57,12 @@ export function suiteScript21OnlyDependencies(
   if (!tag) return [];
   const file = classify(node);
   const client = file.side === "client";
-  const unrunnable = file.serverScriptDefine;
+  const source = node.kind === "JS_IMPORT" ? moduleSource(node) : undefined;
+  const unrunnable = source
+    ? !!file.declaredServerType &&
+      file.esScript &&
+      isCompiledDependency(source, isTypeScriptSource(filePath))
+    : file.serverScriptDefine;
   const found: TooNewDependency[] = [];
   for (const { name, nameNode } of deps) {
     if (!nameNode || (name === SERVER_21_ONLY && client)) continue;

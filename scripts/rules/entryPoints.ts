@@ -2,6 +2,14 @@ import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
+    ["esm-export-default.ts", 0],
+    ["esm-good.ts", 0],
+    ["esm-misnamed-export.js", 0],
+    ["esm-misnamed-export.ts", 0],
+    ["esm-no-exports.js", 0],
+    ["esm-reexport-entry.ts", 0],
+    ["esm-reexport-star.ts", 0],
+    ["esm-tagged-exports-run.ts", 0],
     ["entry-points-module-exports.js", 0],
     // NetSuite ignores what a later define returns; noMultipleDefine reports it.
     ["minimal-second-define.js", 0],
@@ -15,7 +23,7 @@ export default {
     ["declared-mismatch.js", 0],
     ["declared-mr-missing.js", 1],
     ["declared-invalid.js", 0],
-    ["declared-es.ts", 1],
+    ["declared-es.ts", 0],
     ["entry-points-exports.js", 0],
     // The classification matrix: tagged and untagged; AMD at top level, in the first
     // and a later define; ES modules with and without an N/ import; .js and .cjs.

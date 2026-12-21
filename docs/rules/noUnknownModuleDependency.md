@@ -7,7 +7,7 @@
 
 # `noUnknownModuleDependency`
 
-A file's first `define` has no `N/types`, `N/plugins/*` or `N/` module that does not exist as a dependency (NetSuite refuses the script record, client scripts included, and a library throws MODULE_DOES_NOT_EXIST as it loads, verified). The `N/plugins/*` modules the type definitions declare are reported in plug-ins too: a running Custom GL Lines plug-in that lists `N/plugins/glPlugin` fails to load (verified; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled). A module counts as existing when the type definitions declare it or Oracle's "SuiteScript 2.1 Modules" list documents it; that the list is complete is an assumption (ADR 0016), so if the rule reports a real module that NetSuite loads, open an issue so it can be added.
+A file's first `define` has no `N/types`, `N/plugins/*` or `N/` module that does not exist as a dependency (NetSuite refuses the script record, client scripts included, and a library throws MODULE_DOES_NOT_EXIST as it loads, verified). The `N/plugins/*` modules the type definitions declare are reported in plug-ins too: a running Custom GL Lines plug-in that lists `N/plugins/glPlugin` fails to load (verified; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled). A module counts as existing when the type definitions declare it or Oracle's "SuiteScript 2.1 Modules" list documents it; that the list is complete is an assumption (ADR 0016), so if the rule reports a real module that NetSuite loads, open an issue so it can be added. In an ES module source with no `define` that declares `@NScriptType` or imports an `N/` module, the imports and re-exports its build keeps as dependencies count: every one in JavaScript, and in TypeScript a side-effect import or an `export *` (a compiler drops an import used only as a type).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all
@@ -17,10 +17,10 @@ A file's first `define` has no `N/types`, `N/plugins/*` or `N/` module that does
 Flagged when this rule alone is enabled:
 
 ```js
-define(['N/types', 'N/record'], (entryPoints, record) => {
+import 'N/types';
 ```
 
-Reported as error: N/types exists only in the type definitions, so NetSuite cannot load this file. Reference its types with a JSDoc import() instead. (`noInvalidModules-types.js`, line 8).
+Reported as error: N/types exists only in the type definitions, so NetSuite cannot load this file. Use import type or export type for its types instead. (`esm-types-loads.js`, line 7).
 
 ## Rule source
 

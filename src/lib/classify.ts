@@ -84,6 +84,15 @@ export interface Classification {
   /** Whether the file calls `define()` anywhere, so it is read by its first `define`. */
   readonly callsDefine: boolean;
   /**
+   * Whether the file is an ES module NetSuite reads, through the `define` its build
+   * makes, by its imports and exports: it calls no `define()`, has a top-level `import`
+   * or `export`, and declares its `@NScriptType` or is a `netSuiteEsModule`. Its
+   * top-level statements are that `define`'s factory, its value imports the factory's
+   * dependencies, and its runtime exports the entry points (#271). A file with neither
+   * `define` nor ES syntax is not one: it has no module at all (requireDefineInScript).
+   */
+  readonly esScript: boolean;
+  /**
    * `firstDefine` in a file with a `declaredType`: the `define` the `minimal` rules
    * check for a script (server or client) that declares its `@NScriptType`.
    */
@@ -198,6 +207,7 @@ interface FileFacts {
   declaredType?: ScriptType | undefined;
   tagged?: boolean;
   netSuiteEsModule?: boolean;
+  readByExports?: boolean;
   esScript?: boolean;
   /** The first `define()`'s text and depth (ancestor count); null when there is none. */
   firstDefine?: { text: string; depth: number } | null;
@@ -242,15 +252,24 @@ function fileFacts(root: AnyJsAstNode) {
       const value = scriptTypeTag(r)?.value;
       return value ? typeByName(value) : undefined;
     });
-  // An ES module NetSuite reads by its exports: no `define`, and a declared
-  // `@NScriptType` or an `N/` import.
-  const esScript = () =>
+  // A file read by its exports: no `define`, and a declared `@NScriptType` or an `N/`
+  // import. `esScript` also needs a top-level `import` or `export`.
+  const readByExports = () =>
     fact(
-      "esScript",
+      "readByExports",
       (r) =>
         r.kind === "JS_MODULE" &&
         !findFirstDefine(r) &&
         (!!declaredType() || netSuiteEsModule()),
+    ) ?? false;
+  const esScript = () =>
+    fact(
+      "esScript",
+      (r) =>
+        readByExports() &&
+        moduleItems(r).some(
+          (i) => i.kind === "JS_IMPORT" || i.kind === "JS_EXPORT",
+        ),
     ) ?? false;
   return {
     declaredType,
@@ -264,7 +283,7 @@ function fileFacts(root: AnyJsAstNode) {
       }),
     impliedTypes: () =>
       fact("impliedTypes", (r) => {
-        if (esScript()) return inferScriptType(esExportNames(r))?.types;
+        if (readByExports()) return inferScriptType(esExportNames(r))?.types;
         // The first `define` only, as NetSuite uses it: a later one is not read even
         // when the first's names cannot be read or imply nothing.
         const first = findFirstDefine(r);
@@ -273,6 +292,7 @@ function fileFacts(root: AnyJsAstNode) {
         return (names && inferScriptType(names))?.types;
       }),
     netSuiteEsModule,
+    readByExports,
     tagged: () => fact("tagged", (r) => !!scriptTypeTag(r)) ?? false,
   };
 }
@@ -288,7 +308,7 @@ const OUTSIDE = Symbol("outside");
 function moduleReturnedNames(
   node: AnyJsAstNode,
   isFirstDefine: (call: AnyJsAstNode) => boolean,
-  esScript: () => boolean,
+  readByExports: () => boolean,
 ): string[] | undefined | typeof OUTSIDE {
   for (const candidate of [node, ...node.ancestors()]) {
     if (candidate.kind === "JS_CALL_EXPRESSION") {
@@ -297,7 +317,7 @@ function moduleReturnedNames(
       return isFirstDefine(candidate) ? amdReturnedNames(def) : OUTSIDE;
     }
   }
-  return esScript() ? esExportNames(fileRoot(node)) : OUTSIDE;
+  return readByExports() ? esExportNames(fileRoot(node)) : OUTSIDE;
 }
 
 /** What the file around `node` is, and what the module around `node` returns. */
@@ -314,7 +334,7 @@ export function classify(node: AnyJsAstNode): Classification {
     );
   };
   const moduleNames = lazy(() =>
-    moduleReturnedNames(node, isFirstDefine, () => file().esScript()),
+    moduleReturnedNames(node, isFirstDefine, () => file().readByExports()),
   );
   const returnedNames = () => {
     const names = moduleNames();
@@ -342,6 +362,9 @@ export function classify(node: AnyJsAstNode): Classification {
     get declaredType() {
       return file().declaredType();
     },
+    get esScript() {
+      return file().esScript();
+    },
     get firstDefine() {
       return isFirstDefine(node);
     },
@@ -354,7 +377,7 @@ export function classify(node: AnyJsAstNode): Classification {
     get inSuiteScriptModule() {
       return node.ancestors().some((a) => {
         if (a.kind === "JS_CALL_EXPRESSION") return !!parseDefine(a);
-        return a.kind === "JS_MODULE" && file().esScript();
+        return a.kind === "JS_MODULE" && file().readByExports();
       });
     },
     get library() {

@@ -2,6 +2,7 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { type Dependency, pairs, parseDefine } from "./define.ts";
 import { unquote } from "./options.ts";
+import { isToken } from "./tags.ts";
 
 /** The top-level items of an ES module (or of an AMD file parsed as one). */
 export function moduleItems(moduleNode: AnyJsAstNode): readonly AnyJsAstNode[] {
@@ -33,6 +34,119 @@ export function dependencies(node: AnyJsAstNode): Dependency[] {
         .find((c) => c.kind === "JS_IDENTIFIER_BINDING")
     : undefined;
   return [{ name: source.text.slice(1, -1), nameNode: source, param }];
+}
+
+/** Whether a node has the `type` keyword among its own tokens (`import type`, `{ type A }`). */
+function hasTypeKeyword(node: AnyJsAstNode): boolean {
+  return node
+    .childrenWithTokens()
+    .some((c) => isToken(c) && c.kind === "TYPE_KW");
+}
+
+/** A named value import: the local binding and the module member it reads. */
+export interface NamedImport {
+  binding: AnyJsAstNode;
+  member: string;
+}
+
+/**
+ * A module an ES `import` or `export ... from` names, as a compiler sees it. The
+ * compiled `define` lists the module only when `typeOnly` is false, and even then a
+ * TypeScript compiler drops an import whose bindings are used only as types; it keeps
+ * one that is `alwaysKept`.
+ */
+export interface ModuleSource {
+  name: string;
+  nameNode: AnyJsAstNode;
+  /** `import type`, `export type`, or named specifiers that are each `type`: never loaded. */
+  typeOnly: boolean;
+  /**
+   * A side-effect `import "x"` or an `export * from "x"`: loaded whatever the file uses,
+   * so every compiler keeps it (swc 1.16.31 keeps both as `define` dependencies, #271).
+   */
+  alwaysKept: boolean;
+  /** The binding of a default or namespace import, which holds the whole module. */
+  whole: AnyJsAstNode[];
+  /** The named value imports. */
+  named: NamedImport[];
+}
+
+/** The module an `import` or an `export ... from` item names; undefined for any other item. */
+export function moduleSource(item: AnyJsAstNode): ModuleSource | undefined {
+  if (item.kind !== "JS_IMPORT" && item.kind !== "JS_EXPORT") return undefined;
+  const clause = item.children().find((c) => c.kind !== "JS_DECORATOR_LIST");
+  const source = clause?.children().find((c) => c.kind === "JS_MODULE_SOURCE");
+  if (!clause || !source) return undefined;
+  const whole: AnyJsAstNode[] = [];
+  const named: NamedImport[] = [];
+  let specifiers = 0;
+  let typeSpecifiers = 0;
+  for (const part of clause.children()) {
+    if (
+      part.kind === "JS_DEFAULT_IMPORT_SPECIFIER" ||
+      part.kind === "JS_NAMESPACE_IMPORT_SPECIFIER"
+    ) {
+      const binding = part
+        .children()
+        .find((c) => c.kind === "JS_IDENTIFIER_BINDING");
+      if (binding) whole.push(binding);
+    } else if (
+      part.kind === "JS_NAMED_IMPORT_SPECIFIERS" ||
+      part.kind === "JS_EXPORT_NAMED_FROM_SPECIFIER_LIST"
+    ) {
+      const list =
+        part.kind === "JS_NAMED_IMPORT_SPECIFIERS"
+          ? (part.children()[0]?.children() ?? [])
+          : part.children();
+      for (const specifier of list) {
+        specifiers++;
+        if (hasTypeKeyword(specifier)) {
+          typeSpecifiers++;
+          continue;
+        }
+        const binding = specifier
+          .children()
+          .find((c) => c.kind === "JS_IDENTIFIER_BINDING");
+        const member = specifier
+          .children()
+          .find((c) => c.kind === "JS_LITERAL_EXPORT_NAME");
+        if (binding && item.kind === "JS_IMPORT") {
+          named.push({
+            binding,
+            member: member ? unquote(member.text) : binding.text,
+          });
+        }
+      }
+    }
+  }
+  const typeOnly =
+    hasTypeKeyword(clause) || (specifiers > 0 && typeSpecifiers === specifiers);
+  const alwaysKept =
+    !typeOnly &&
+    (clause.kind === "JS_IMPORT_BARE_CLAUSE" ||
+      (clause.kind === "JS_EXPORT_FROM_CLAUSE" &&
+        !clause.children().some((c) => c.kind === "JS_EXPORT_AS_CLAUSE")));
+  return {
+    alwaysKept,
+    name: source.text.slice(1, -1),
+    named,
+    nameNode: source,
+    typeOnly,
+    whole,
+  };
+}
+
+/**
+ * Whether the compiled `define` of an ES module lists `source` as a dependency, read
+ * without guessing: a value import or re-export in JavaScript, where nothing is
+ * dropped; in a TypeScript source only one that is `alwaysKept`, since a compiler
+ * drops an import whose bindings are used only as types, which the plugin cannot see.
+ */
+export function isCompiledDependency(
+  source: ModuleSource,
+  typescript: boolean,
+): boolean {
+  return !source.typeOnly && (!typescript || source.alwaysKept);
 }
 
 function memberName(member: AnyJsAstNode): string | undefined {
@@ -90,6 +204,117 @@ export function esExportNames(moduleNode: AnyJsAstNode): string[] {
           : specifier.children()[0]?.text;
         if (name) names.push(name);
       }
+    }
+  }
+  return names;
+}
+
+// Exported declarations that exist only as types: nothing at run time.
+const TYPE_ONLY_EXPORTS = new Set([
+  "TS_DECLARE_FUNCTION_DECLARATION",
+  "TS_EXPORT_DECLARE_CLAUSE",
+  "TS_INTERFACE_DECLARATION",
+  "TS_TYPE_ALIAS_DECLARATION",
+]);
+
+/** The name bound by a declaration (`function x`, `class X`, `enum E`, `namespace N`). */
+function declaredName(declaration: AnyJsAstNode): string | undefined {
+  return declaration
+    .children()
+    .find(
+      (c) =>
+        c.kind === "JS_IDENTIFIER_BINDING" ||
+        c.kind === "TS_IDENTIFIER_BINDING",
+    )?.text;
+}
+
+/**
+ * The names an ES module exports at run time, which its compiled `define` sets on
+ * `exports`: what NetSuite reads as the entry points (verified 2026.2,
+ * docs/verification/results/compiled-entry-point-shapes.md). `default` is one of them
+ * when the module has a default export: NetSuite does not unwrap it. Type-only exports
+ * are left out. Undefined when a name cannot be read: `export *` from another module,
+ * TypeScript's `export =`, or a destructuring declaration.
+ */
+export function esRuntimeExports(
+  moduleNode: AnyJsAstNode,
+): string[] | undefined {
+  const names: string[] = [];
+  for (const item of moduleItems(moduleNode)) {
+    if (item.kind !== "JS_EXPORT") continue;
+    const clause = item.children().find((c) => c.kind !== "JS_DECORATOR_LIST");
+    if (!clause || TYPE_ONLY_EXPORTS.has(clause.kind)) continue;
+    switch (clause.kind) {
+      case "JS_EXPORT_DEFAULT_DECLARATION_CLAUSE":
+      case "JS_EXPORT_DEFAULT_EXPRESSION_CLAUSE":
+        names.push("default");
+        break;
+      case "JS_FUNCTION_DECLARATION":
+      case "JS_CLASS_DECLARATION":
+      case "TS_ENUM_DECLARATION":
+      case "TS_MODULE_DECLARATION": {
+        const name = declaredName(clause);
+        if (name === undefined) return undefined;
+        names.push(name);
+        break;
+      }
+      case "JS_VARIABLE_DECLARATION_CLAUSE": {
+        const declarators =
+          clause.children()[0]?.children()[0]?.children() ?? [];
+        for (const d of declarators) {
+          const id = d.children()[0];
+          if (id?.kind !== "JS_IDENTIFIER_BINDING") return undefined;
+          names.push(id.text);
+        }
+        break;
+      }
+      case "JS_EXPORT_NAMED_CLAUSE":
+      case "JS_EXPORT_NAMED_FROM_CLAUSE": {
+        if (hasTypeKeyword(clause)) break;
+        const list =
+          clause
+            .children()
+            .find(
+              (c) =>
+                c.kind === "JS_EXPORT_NAMED_SPECIFIER_LIST" ||
+                c.kind === "JS_EXPORT_NAMED_FROM_SPECIFIER_LIST",
+            )
+            ?.children() ?? [];
+        for (const specifier of list) {
+          if (hasTypeKeyword(specifier)) continue;
+          // The exported name is the last name: `a`, `a as b`.
+          const exported = [
+            ...specifier.children(),
+            ...(specifier
+              .children()
+              .find((c) => c.kind === "JS_EXPORT_AS_CLAUSE")
+              ?.children() ?? []),
+          ]
+            .filter(
+              (c) =>
+                c.kind === "JS_LITERAL_EXPORT_NAME" ||
+                c.kind === "JS_REFERENCE_IDENTIFIER",
+            )
+            .at(-1);
+          if (!exported) return undefined;
+          names.push(unquote(exported.text));
+        }
+        break;
+      }
+      case "JS_EXPORT_FROM_CLAUSE": {
+        if (hasTypeKeyword(clause)) break;
+        const as = clause
+          .children()
+          .find((c) => c.kind === "JS_EXPORT_AS_CLAUSE");
+        const name = as
+          ?.children()
+          .find((c) => c.kind === "JS_LITERAL_EXPORT_NAME")?.text;
+        if (name === undefined) return undefined;
+        names.push(unquote(name));
+        break;
+      }
+      default:
+        return undefined;
     }
   }
   return names;

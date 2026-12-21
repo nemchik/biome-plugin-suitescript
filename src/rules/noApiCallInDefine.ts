@@ -33,19 +33,30 @@ import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 // an entry point, a library runs them fine (module-scope-calls-lazy-library.md), but
 // that is rare, and 2.0 or 2.x loaders are out of scope (ADR 0004), so libraries are
 // reported (ADR 0016, "Libraries, as they are normally loaded").
+// An ES module source with no `define` (TypeScript, or JavaScript with `import` and
+// `export`) that declares its `@NScriptType` or imports an `N/` module is read the same
+// way: its build wraps every top-level statement in the `define` factory (swc 1.16.31
+// and tsc, #271), so its module scope is that factory, its imports the factory's
+// parameters, and a call through a named import (`create()` from N/record, compiled to
+// `(0, _record.create)()`) a call on its module. Lint the source, never the build
+// output (ADR 0017).
 export const noApiCallInDefine = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
+  query: ast("JS_CALL_EXPRESSION", "JS_MODULE"),
   run(node) {
     const found = moduleScopeApiFindings(node).filter((f) => f.unrunnable);
     if (found.length === 0) return;
     const script = !!classify(node).declaredType;
+    const where =
+      node.kind === "JS_MODULE"
+        ? "at module scope, which the build puts in the define callback"
+        : "while the define callback runs";
     for (const { node: use, label } of found) {
       registerDiagnostic(
         use,
         "error",
         script
-          ? `${label} cannot be used while the define callback runs, so NetSuite refuses the script record; call it from an entry point.`
-          : `${label} cannot be used while the define callback runs, so NetSuite refuses the record of a script that lists this library as a dependency; call it from a function.`,
+          ? `${label} cannot be used ${where}, so NetSuite refuses the script record; call it from an entry point.`
+          : `${label} cannot be used ${where}, so NetSuite refuses the record of a script that lists this library as a dependency; call it from a function.`,
       );
     }
   },

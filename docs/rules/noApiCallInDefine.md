@@ -7,7 +7,7 @@
 
 # `noApiCallInDefine`
 
-A script with `@NScriptType` (server or client), or a library, makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`, `record.Type` in a 2.1 script or any library), outside `try`, conditions, loops, defaults in destructuring and early returns, and outside functions, constructors, getters, setters and class fields without `static`: NetSuite refuses the record of the script, or of any 2.1 script that lists the library as a dependency. Verified for the calls named and for one governed call from each of seven modules (`record.create`, `search.lookupFields`, `query.runSuiteQL`, `https.get`, `file.load`, `config.load`, `currency.exchangeRate`); every other governed call is reported too, since all seven were refused with the same error whichever module, one mechanism that does not depend on the call (ADR 0016, amendment 2026-12-20). A library loaded only lazily, with `require` inside an entry point, runs these calls fine (ADR 0016): suppress the report with `// biome-ignore lint/plugin: loaded lazily`.
+A script with `@NScriptType` (server or client), or a library, makes no call NetSuite refuses while its `define` callback runs (a governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`, `record.Type` in a 2.1 script or any library), outside `try`, conditions, loops, defaults in destructuring and early returns, and outside functions, constructors, getters, setters and class fields without `static`: NetSuite refuses the record of the script, or of any 2.1 script that lists the library as a dependency. Verified for the calls named and for one governed call from each of seven modules (`record.create`, `search.lookupFields`, `query.runSuiteQL`, `https.get`, `file.load`, `config.load`, `currency.exchangeRate`); every other governed call is reported too, since all seven were refused with the same error whichever module, one mechanism that does not depend on the call (ADR 0016, amendment 2026-12-20). A library loaded only lazily, with `require` inside an entry point, runs these calls fine (ADR 0016): suppress the report with `// biome-ignore lint/plugin: loaded lazily`. An ES module source with no `define` (TypeScript, or JavaScript with `import` and `export`) that declares `@NScriptType` or imports an `N/` module is read as the `define` its build makes: its top-level statements are the callback, and calls through namespace, default and named imports count.
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all
@@ -17,10 +17,10 @@ A script with `@NScriptType` (server or client), or a library, makes no call Net
 Flagged when this rule alone is enabled:
 
 ```js
-const draft = _record.create({ type: "customer" });
+const rec = load({ type: 'salesorder', id: 1 });
 ```
 
-Reported as error: _record.create() cannot be used while the define callback runs, so NetSuite refuses the record of a script that lists this library as a dependency; call it from a function. (`noApiCallInDefine-library-swc.js`, line 14).
+Reported as error: load() from N/record cannot be used at module scope, which the build puts in the define callback, so NetSuite refuses the script record; call it from an entry point. (`esm-tagged-client-named.js`, line 9).
 
 ## Rule source
 

@@ -23,10 +23,18 @@ import { entryPointFindings } from "../lib/entry-point-findings.ts";
 // record; and the plug-in types, whose entry point names NetSuite may not check. A
 // returned value whose names cannot be read (a computed key, a parameter, an object
 // another statement may change) is not reported either. A missing required entry point
-// next to a valid one, a foreign entry point next to a valid one, ES modules, inferred
-// types and the types left out stay with entryPoints.
+// next to a valid one, a foreign entry point next to a valid one, inferred types and the
+// types left out stay with entryPoints.
+// An ES module source with no `define` and a declared `@NScriptType` is read by its
+// runtime exports, which its build sets on `exports`: NetSuite reads entry points there
+// (unrunnable-entry-scripts.md, fourth round), and refuses the record of a Suitelet
+// that exports only a misnamed function (`handleRequest`), or only `export default {
+// onRequest }`, compiled by swc and by tsc: NetSuite does not unwrap `default`
+// (verified 2026.2, docs/verification/results/compiled-entry-point-shapes.md). So an
+// ES module that exports none of its type's entry points by name is reported; one whose
+// exports cannot all be read (`export *` from another module, `export =`) is not.
 export const requireEntryPoint = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
+  query: ast("JS_CALL_EXPRESSION", "JS_MODULE"),
   run(node) {
     for (const found of entryPointFindings(node)) {
       if (!found.unrunnable) continue;
@@ -34,7 +42,9 @@ export const requireEntryPoint = defineRule({
       registerDiagnostic(
         found.node,
         "error",
-        `@NScriptType ${type.name} returns no ${type.name} entry point, so NetSuite refuses the script record; return one of ${type.entryPoints.join(", ")}.`,
+        found.node.kind === "JS_CALL_EXPRESSION"
+          ? `@NScriptType ${type.name} returns no ${type.name} entry point, so NetSuite refuses the script record; return one of ${type.entryPoints.join(", ")}.`
+          : `@NScriptType ${type.name} exports no ${type.name} entry point by name (NetSuite does not read a default export), so NetSuite refuses the script record; export one of ${type.entryPoints.join(", ")}.`,
       );
     }
   },
