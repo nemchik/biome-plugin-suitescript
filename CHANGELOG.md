@@ -1,5 +1,37 @@
 # Changelog
 
+## [1.1.0](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v1.0.0...biome-plugin-suitescript-v1.1.0) (2026-12-21)
+
+
+### Features
+
+* **minimal:** add noAmdNameInScript, noApiCallInDefine, noSuiteScript20SyntaxError, noSuiteScript21OnlyDependency, noUnknownModuleDependency, noUnsupportedScriptType, requireDefineInScript, requireEntryPoint and requireValidApiVersion (all error); each can fail CI on dead or broken files ([#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+* **minimal:** configs/minimal sets "preset": "none", so Biome's own recommended rules are off in it ([#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+* **minimal:** remove noExtraDeps and noExtraParams (both stay in recommended) and noInvalidModules (its minimal part is now noUnknownModuleDependency) ([#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+* **minimal:** report only files NetSuite cannot run, each failure verified in the sandbox (ADR 0016) ([#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+* **noAmdName:** the rule moved from Grit to TypeScript to read @NScriptType and no longer offers a safe fix ([#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+* **noApiCallInDefine:** reports more than noModuleScopeApiCalls did: search.create, runtime.getCurrentUser(), runtime.envType, format.format, log.*, and record.Type in 2.1 scripts and libraries, and it checks libraries and client scripts ([#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+* **rules:** read ES-module sources in the minimal rules that read define ([#285](https://github.com/nemchik/biome-plugin-suitescript/issues/285)) ([6ed8258](https://github.com/nemchik/biome-plugin-suitescript/commit/6ed8258be28905e806d30317663832dc3bac8ac3))
+* **rules:** report a nested define in a server script's factory in minimal ([#291](https://github.com/nemchik/biome-plugin-suitescript/issues/291)) ([8f144a5](https://github.com/nemchik/biome-plugin-suitescript/commit/8f144a5a334719ace8de7d1e7b98902c7baf61c6))
+* **rules:** split rules move findings to a new rule; if you enable the old rule by name, enable the new one too: noInvalidModules to noUnknownModuleDependency, requireApiVersion to requireValidApiVersion, requireScriptType to noUnsupportedScriptType, noModernSyntaxInSuiteScript20 to noSuiteScript20SyntaxError, noSuiteScript21OnlyModule to noSuiteScript21OnlyDependency, entryPoints to requireEntryPoint, noModuleScopeApiCalls and preferEntryPointInit to noApiCallInDefine, noAmdName to noAmdNameInScript, noRequireInsteadOfDefine to requireDefineInScript ([#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+
+
+### Bug Fixes
+
+* **lib:** read each file by its first define, in one classify module ([#283](https://github.com/nemchik/biome-plugin-suitescript/issues/283)) ([1ecaff0](https://github.com/nemchik/biome-plugin-suitescript/commit/1ecaff08f59c116dfb98c8fcad50decb16ae2627))
+* **noInvalidModules:** the N/plugins modules get the same type-only message, and a plain import of one in a .ts file is left to Biome's useImportType ([#265](https://github.com/nemchik/biome-plugin-suitescript/issues/265)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+* **noModernSyntaxInSuiteScript20:** no longer reports destructuring written in full, which a 2.0 script runs (verified) ([#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+* **noModuleScopeApiCalls:** no longer reports calls in class constructors, instance fields, getters, setters or destructuring defaults, which do not run while the define callback runs ([#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+* **noUnknownModuleDependency:** N/plugins/glPlugin, N/plugins/fiConnectivityPlugin and N/plugins/fiParserPlugin are reported as type-only modules in every file (verified refused in a Suitelet, a library and a running Custom GL Lines plug-in) ([#265](https://github.com/nemchik/biome-plugin-suitescript/issues/265)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+* **noUnsupportedScriptType:** a 2.1 file tagged EmailCapturePlugin, BankStatementParserPlugin, PlatformExtensionPlugin or BankConnectivityPlugin fails minimal even if an older version of the plug-in still runs; update, replace or retire it (see the adoption guide) ([#265](https://github.com/nemchik/biome-plugin-suitescript/issues/265)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+* **oracle-doc:** accept any Oracle help page id ([#278](https://github.com/nemchik/biome-plugin-suitescript/issues/278)) ([ad6c899](https://github.com/nemchik/biome-plugin-suitescript/commit/ad6c899e97bf0a12ddd55b3ab409e719706fd6a3))
+* **requireScriptType:** accept every script type an Oracle source or a verification shows to exist, even one that needs an account feature: ConsolidatedRateAdjustorPlugin, PromotionsPlugin, ShippingPartnersPlugin, AdvancedRevRecPlugin, WebApplication, FiConnectivityPlugin, FiParserPlugin, ocrplugin and plugintype (example and testplugin are still reported) ([#265](https://github.com/nemchik/biome-plugin-suitescript/issues/265)) ([c169b82](https://github.com/nemchik/biome-plugin-suitescript/commit/c169b82fd79c844750b9404fc7ab15ecec74c45c))
+
+
+### Reverts
+
+* undo [#260](https://github.com/nemchik/biome-plugin-suitescript/issues/260) (per-rule rule data), merged by accident ([#261](https://github.com/nemchik/biome-plugin-suitescript/issues/261)) ([54824db](https://github.com/nemchik/biome-plugin-suitescript/commit/54824db3a0a71636507978c1fedcfb16d92cfc23))
+
 ## [1.0.0](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v0.6.0...biome-plugin-suitescript-v1.0.0) (2026-12-18)
 
 
