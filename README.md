@@ -19,6 +19,23 @@ Adding it to an existing SDF project with legacy code? See [Adopting the plugin 
 for rolling it out one folder, file or feature at a time.
 Want to see it run first? Open the [example project](https://github.com/nemchik/biome-plugin-suitescript-example) in GitHub Codespaces, or use it as a template for your own.
 
+## Oracle's move to SuiteScript 2.1
+
+Oracle's [Transitioning To SuiteScript 2.1](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_7161922360.html) (read 2026-12-20) says support for SuiteScript 1.0, SuiteScript 2.0
+and scripts annotated `@NApiVersion 2.0` or `2.x` "is expected to be removed in NetSuite 2028.2", in phases:
+
+- **2026.2:** "SuiteScript 2.1 becomes the standard scripting model for new and existing scripts."
+- **2027.1:** "SuiteScript 1.0 enters end-of-life support, covering critical issues only. Other problems will require you to convert scripts to SuiteScript 2.1 first."
+- **2028.1:** "SuiteScript 1.0 scripts can no longer be deployed in new accounts but remain deployable in existing accounts. SuiteScript 2.0/2.x scripts run as SuiteScript 2.1 by default."
+- **2028.2:** "All new and existing scripts must use SuiteScript 2.1."
+
+The same page adds: "If a feature or product area still requires an older SuiteScript version, follow the version requirements documented for that feature until related help content is updated."
+
+`configs/minimal` can run in CI on a legacy project from day one: it reports only files NetSuite cannot run, so a new or
+changed file it would refuse is stopped while the rest waits for its upgrade. `configs/recommended` adds `noOldApiVersion`
+and `noUntaggedSuiteScript1`, which list every 1.0, 2.0 and 2.x file still to move, and the rules for the 2.0/2.1
+differences a retag can expose. See [Adopting the plugin in an existing SDF project](docs/adopting-in-an-existing-project.md).
+
 ## Install
 
 ```sh

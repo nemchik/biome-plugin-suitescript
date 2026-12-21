@@ -6,6 +6,17 @@ Every config on this page was run on Biome 2.6.11 (the version this repo pins) i
 
 ## 0. Start with `configs/minimal`
 
+Oracle's [Transitioning To SuiteScript 2.1](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_7161922360.html) (read 2026-12-20) says support for SuiteScript 1.0, SuiteScript 2.0 and scripts annotated `@NApiVersion 2.0` or `2.x` "is expected to be removed in NetSuite 2028.2", in phases:
+
+- **2026.2:** "SuiteScript 2.1 becomes the standard scripting model for new and existing scripts."
+- **2027.1:** "SuiteScript 1.0 enters end-of-life support, covering critical issues only. Other problems will require you to convert scripts to SuiteScript 2.1 first."
+- **2028.1:** "SuiteScript 1.0 scripts can no longer be deployed in new accounts but remain deployable in existing accounts. SuiteScript 2.0/2.x scripts run as SuiteScript 2.1 by default."
+- **2028.2:** "All new and existing scripts must use SuiteScript 2.1."
+
+The same page adds: "If a feature or product area still requires an older SuiteScript version, follow the version requirements documented for that feature until related help content is updated."
+
+`minimal` lets you lint a legacy project before any of it is upgraded: it stops a new or changed file NetSuite would refuse and leaves working 1.0, 2.0 and 2.x scripts alone. `recommended` then lists every file still to move (`noOldApiVersion`, `noUntaggedSuiteScript1`) and the 2.0/2.1 differences a retag can expose ([step 4](#4-upgrade-20-and-2x-scripts-to-21)).
+
 `minimal` reports only files NetSuite cannot run: it refuses the upload or deploy, refuses to create a script record, or the file throws while it loads ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). Each of its rules rests on a sandbox verification, with the limits [ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md) records. Where one refusal comes from a mechanism that does not depend on the member, a rule reports the cases not tried too: every governed call while `define` runs, and every refused syntax kind and 2.1-only module in a 2.x file. Two reports can name a file that runs. `noApiCallInDefine` reports a library although a script that loads it lazily, with `require` inside an entry point, runs it: suppress that report with `// biome-ignore lint/plugin: loaded lazily`. `noUnknownModuleDependency` assumes its list of modules (the type definitions plus Oracle's module list) is complete: if it reports a real `N/` module that NetSuite loads, open an issue so the module is added. `configs/minimal` turns Biome's own rules off too (`noDoubleEquals` alone would report most legacy code), so a project whose scripts work gets close to no findings. It can turn `minimal` on in CI on day one and stop a new or changed file that NetSuite would refuse:
 
 ```jsonc
