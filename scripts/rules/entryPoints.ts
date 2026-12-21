@@ -3,7 +3,8 @@ import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 export default {
   cases: [
     ["entry-points-module-exports.js", 0],
-    ["minimal-second-define.js", 1],
+    // NetSuite ignores what a later define returns; noMultipleDefine reports it.
+    ["minimal-second-define.js", 0],
     ["entry-recalc.js", 1],
     ["entry-recalc-library.js", 0],
     ["tags-bad.js", 0],
