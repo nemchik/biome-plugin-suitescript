@@ -25,7 +25,7 @@ Two **Rules** made from one: the original, which keeps its name, and the rule sp
 _Avoid_: Rule split, sibling rules, minimal twin
 
 **Module** (SuiteScript):
-A SuiteScript file declaring its dependencies and returning its public functions, as AMD `define()` or as ES `import`/`export` syntax.
+A SuiteScript file declaring its dependencies and returning its public functions, as AMD `define()` or as ES `import`/`export` syntax. A file that calls `define()` is read by its first `define`, whatever ES syntax it also has; an ES module that calls no `define()` is SuiteScript when it imports an `N/` module or has a valid `@NScriptType` tag.
 _Avoid_: Script (a script is a module whose returned functions are entry points)
 
 **Library**:
