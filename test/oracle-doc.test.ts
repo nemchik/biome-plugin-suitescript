@@ -16,10 +16,35 @@ test("resolveUrl accepts section ids and docs.oracle.com URLs", () => {
   assert.equal(resolveUrl(expected), expected);
 });
 
+test("resolveUrl accepts any Oracle page id", () => {
+  const base = "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/";
+  for (const id of [
+    "section_N2545233",
+    "chapter_N2545000",
+    "chapter_1557396965",
+    "article_7161922360",
+    "part_4563537633",
+    "book_1559132836",
+    "bridgehead_3994865673",
+  ]) {
+    assert.equal(resolveUrl(id), `${base}${id}.html`);
+    assert.equal(resolveUrl(`${id}.html`), `${base}${id}.html`);
+  }
+  assert.equal(
+    resolveUrl(`${base}part_4563537633.html`),
+    `${base}part_4563537633.html`,
+  );
+});
+
 test("resolveUrl rejects other hosts and malformed ids", () => {
   assert.throws(() => resolveUrl("https://example.com/x.html"));
   assert.throws(() => resolveUrl("http://docs.oracle.com/x.html"));
   assert.throws(() => resolveUrl("not an id"));
+  assert.throws(() => resolveUrl("section_"));
+  assert.throws(() => resolveUrl("_123"));
+  assert.throws(() => resolveUrl("../section_1"));
+  assert.throws(() => resolveUrl("section_1/../x"));
+  assert.throws(() => resolveUrl("N2545233"));
 });
 
 test("htmlToText strips tags and scripts, keeps blocks and decodes entities", () => {
@@ -35,6 +60,14 @@ test("a bad argument exits non-zero with a message", () => {
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /oracle-doc failed/);
+});
+
+test("a leading -- is skipped, as npm passes it through in Git Bash and cmd", () => {
+  const result = spawnSync(process.execPath, [script, "--", "not an id"], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /got: not an id/);
 });
 
 test("no argument exits non-zero with usage", () => {
