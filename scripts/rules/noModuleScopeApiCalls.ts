@@ -2,6 +2,18 @@ import { help, type RuleData, safe } from "../sources.ts";
 
 export default {
   cases: [
+    ["esm-good.ts", 0],
+    ["esm-local-log.js", 0],
+    ["esm-shadowed-import.ts", 0],
+    ["esm-static-block.ts", 0],
+    ["esm-tagged-default-call.js", 0],
+    ["esm-tagged-exports-run.ts", 0],
+    ["esm-tagged-guarded.ts", 2],
+    ["esm-tagged-named-call.ts", 0],
+    ["esm-tagged-namespace-call.ts", 0],
+    ["esm-tagged-refused-uses.ts", 0],
+    ["esm-untagged-implied-script.js", 1],
+    ["esm-untagged-library-call.ts", 0],
     ["exports-untagged-script.js", 1],
     ["noApiCallInDefine-library-swc.js", 0],
     ["noApiCallInDefine-library-guarded.js", 3],

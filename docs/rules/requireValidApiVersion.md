@@ -16,11 +16,11 @@ A server script with `@NScriptType` declares `@NApiVersion`, and no file gives t
 
 Flagged when this rule alone is enabled:
 
-```js
-define(["N/ui/serverWidget"], (serverWidget) => ({
+```ts
+/**
 ```
 
-Reported as error: Missing @NApiVersion 2.1 tag: NetSuite reads this script as SuiteScript 1.0, and it fails as it loads. (`requireApiVersion.js`, line 5).
+Reported as error: Invalid @NApiVersion value '3.0', so NetSuite refuses the file; use @NApiVersion 2.1. (`esm-invalid-api-version.ts`, line 2).
 
 ## Rule source
 

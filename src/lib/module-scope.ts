@@ -1,7 +1,8 @@
-import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
+import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { fileRoot } from "./ast.ts";
+import { moduleItems, moduleSource } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
-import { type ParsedDefine, pairs, parseDefine } from "./define.ts";
+import { pairs, parseDefine } from "./define.ts";
 import type { SplitFinding } from "./split.ts";
 import { fileComments, isTagged21 } from "./tags.ts";
 
@@ -11,6 +12,7 @@ const FUNCTIONS = [
   "JS_FUNCTION_EXPRESSION",
   "JS_ARROW_FUNCTION_EXPRESSION",
   "JS_FUNCTION_DECLARATION",
+  "JS_FUNCTION_EXPORT_DEFAULT_DECLARATION",
   "JS_METHOD_OBJECT_MEMBER",
   "JS_METHOD_CLASS_MEMBER",
   "JS_CONSTRUCTOR_CLASS_MEMBER",
@@ -35,12 +37,90 @@ const FUNCTIONS = [
  * read as NetSuite reads tags, in JSDoc blocks only, so a mention in a string or a line
  * comment leaves a library a library (apiversion-tag-in-library-body.md).
  * A file that also has ES `import` or `export` syntax is read by this `define` too
- * (test/fixtures/classification-es-and-define.js).
+ * (test/fixtures/classification-es-and-define.js). For an ES module with no `define`,
+ * NetSuite runs the `define` its build makes, whose factory holds every top-level
+ * statement (swc 1.16.31 and tsc, #271), so `node` is then the module's root: checked
+ * when it is an `esScript` that declares its `@NScriptType` or is a library.
  */
-export function isModuleScopeChecked(call: JsCallExpression): boolean {
-  const file = classify(call);
+export function isModuleScopeChecked(node: AnyJsAstNode): boolean {
+  const file = classify(node);
+  if (node.kind === "JS_MODULE") {
+    return file.esScript && (!!file.declaredType || file.library);
+  }
   return file.scriptDefine || (file.firstDefine && file.library);
 }
+
+/**
+ * The code NetSuite runs while a module loads, and the modules its names hold: a
+ * `define()` callback's body and its parameters, or an ES module's top-level
+ * statements and its value imports.
+ */
+interface Factory {
+  body: AnyJsAstNode;
+  /**
+   * A name bound to a whole module (a `define` parameter, a namespace import), and the
+   * module. A default import's name is bound to `undefined`: what it holds depends on
+   * the build's interop setting, which was not verified, so calls through it are not
+   * read as module calls.
+   */
+  moduleNames: Map<string, string | undefined>;
+  /** A name bound by a named import, and the module member it reads. */
+  namedImports: Map<string, { module: string; member: string }>;
+}
+
+/**
+ * Whether `name` at `node` is a local declared in a block, loop or class static block
+ * between `node` and the factory's top level, which hides the import or parameter of
+ * that name. Conservative: a declaration anywhere in such a block counts, so a shadow
+ * in a sibling scope only costs a finding, never adds one.
+ */
+function shadowed(
+  node: AnyJsAstNode,
+  name: string,
+  body: AnyJsAstNode,
+): boolean {
+  const below = node.ancestors().length - body.ancestors().length - 1;
+  // The ancestors strictly below `body`; in an ES module, not its item list, which
+  // holds the imports themselves.
+  const scopes = node
+    .ancestors()
+    .slice(0, Math.max(0, below))
+    .filter((a) => a.kind !== "JS_MODULE_ITEM_LIST");
+  return scopes.some((scope) => [...bindings(scope)].includes(name));
+}
+
+/** The factory of a `define()` call, or of an ES module NetSuite reads (`esScript`). */
+function factoryOf(node: AnyJsAstNode): Factory | undefined {
+  const moduleNames = new Map<string, string | undefined>();
+  const namedImports = new Map<string, { module: string; member: string }>();
+  if (node.kind === "JS_MODULE") {
+    if (!classify(node).esScript) return undefined;
+    for (const item of moduleItems(node)) {
+      const source = item.kind === "JS_IMPORT" ? moduleSource(item) : undefined;
+      if (!source || source.typeOnly) continue;
+      for (const b of source.namespace) moduleNames.set(b.text, source.name);
+      for (const b of source.defaultImport) moduleNames.set(b.text, undefined);
+      for (const n of source.named) {
+        namedImports.set(n.binding.text, {
+          member: n.member,
+          module: source.name,
+        });
+      }
+    }
+    return { body: node, moduleNames, namedImports };
+  }
+  if (node.kind !== "JS_CALL_EXPRESSION") return undefined;
+  const def = parseDefine(node);
+  if (!def?.body) return undefined;
+  for (const d of pairs(def)) {
+    if (d.param) moduleNames.set(d.param.text, d.name);
+  }
+  return { body: def.body, moduleNames, namedImports };
+}
+
+/** Whether a module's calls are API calls the rules check: an `N/` module other than the globals N/log and N/util (ADR 0006). */
+const isApiModule = (name: string | undefined): name is string =>
+  !!name?.startsWith("N/") && name !== "N/log" && name !== "N/util";
 
 /** True for code that does not run while the callback runs: a function, or a class field without `static`, which `new` sets. */
 function deferred(node: AnyJsAstNode): boolean {
@@ -101,13 +181,13 @@ function mayExit(node: AnyJsAstNode): boolean {
 }
 
 /**
- * Visits every node of a `define()` callback's body outside the functions it declares,
- * with `always` true when nothing can keep the node from running: it is not inside
- * `try`, a condition, a loop or a default in destructuring, and no earlier statement may
+ * Visits every node of a factory's body outside the functions it declares, with
+ * `always` true when nothing can keep the node from running: it is not inside `try`, a
+ * condition, a loop or a default in destructuring, and no earlier statement may
  * `return` or `throw`.
  */
-function walkDefineBody(
-  def: ParsedDefine,
+function walkFactory(
+  factory: Factory,
   visit: (node: AnyJsAstNode, always: boolean) => void,
 ): void {
   const walk = (n: AnyJsAstNode, always: boolean): void => {
@@ -119,7 +199,7 @@ function walkDefineBody(
       if (inside && n.kind.endsWith("_LIST") && mayExit(child)) inside = false;
     }
   };
-  if (def.body) walk(def.body, true);
+  walk(factory.body, true);
 }
 
 /** The identifier a member or call chain starts from (`search` in `search.create().run()`). */
@@ -134,28 +214,36 @@ function chainRoot(node: AnyJsAstNode | undefined): AnyJsAstNode | undefined {
   return current?.kind === "JS_IDENTIFIER_EXPRESSION" ? current : undefined;
 }
 
+/** What a call's message names for a named import: `create() from N/record`. */
+function namedLabel(
+  local: string,
+  module: string,
+  member: string,
+  call = "()",
+): string {
+  return local === member
+    ? `${member}${call} from ${module}`
+    : `${local}${call} (${member} from ${module})`;
+}
+
 /**
- * The calls on an `N/` module (or on what one returned) that run while a
- * `define()` callback runs: everything outside the functions it declares. N/log
- * and N/util are left out: they are globals (ADR 0006), not APIs that need the
- * script running.
+ * The calls on an `N/` module (or on what one returned) that run while a `define()`
+ * callback runs, or at the top level of an ES module NetSuite reads (`node` is then
+ * the module's root): everything outside the functions it declares. A call through a
+ * named import (`create()` from N/record) is a call on its module. N/log and N/util
+ * are left out: they are globals (ADR 0006), not APIs that need the script running.
  */
-export function moduleScopeCalls(call: JsCallExpression): ModuleScopeCall[] {
-  const def = parseDefine(call);
-  if (!def?.body) return [];
-  const modules = new Map<string, string>();
-  for (const d of pairs(def)) {
-    if (
-      d.param &&
-      d.name?.startsWith("N/") &&
-      d.name !== "N/log" &&
-      d.name !== "N/util"
-    ) {
-      modules.set(d.param.text, d.name);
-    }
-  }
+export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
+  const factory = factoryOf(node);
+  if (!factory) return [];
+  const moduleOf = (name: string): string | undefined => {
+    const module = factory.moduleNames.has(name)
+      ? factory.moduleNames.get(name)
+      : factory.namedImports.get(name)?.module;
+    return isApiModule(module) ? module : undefined;
+  };
   const found: ModuleScopeCall[] = [];
-  walkDefineBody(def, (n, always) => {
+  walkFactory(factory, (n, always) => {
     if (n.kind === "JS_CALL_EXPRESSION") {
       let callee = n.children()[0];
       // `search.lookupFields.promise()` is `search.lookupFields()`.
@@ -165,12 +253,31 @@ export function moduleScopeCalls(call: JsCallExpression): ModuleScopeCall[] {
       ) {
         callee = callee.children()[0];
       }
-      if (callee?.kind === "JS_STATIC_MEMBER_EXPRESSION") {
+      const named =
+        callee?.kind === "JS_IDENTIFIER_EXPRESSION" &&
+        !shadowed(n, callee.text, factory.body)
+          ? factory.namedImports.get(callee.text)
+          : undefined;
+      if (named && isApiModule(named.module) && callee) {
+        found.push({
+          always,
+          direct: true,
+          label: namedLabel(callee.text, named.module, named.member),
+          method: named.member,
+          module: named.module,
+          node: n,
+        });
+      } else if (callee?.kind === "JS_STATIC_MEMBER_EXPRESSION") {
         const [object, member] = callee.children();
         const root = chainRoot(object);
-        const module = root ? modules.get(root.text) : undefined;
+        const module =
+          root && !shadowed(n, root.text, factory.body)
+            ? moduleOf(root.text)
+            : undefined;
         if (module && member) {
-          const direct = object?.kind === "JS_IDENTIFIER_EXPRESSION";
+          const direct =
+            object?.kind === "JS_IDENTIFIER_EXPRESSION" &&
+            factory.moduleNames.has(object.text);
           found.push({
             always,
             direct,
@@ -327,8 +434,9 @@ const REFUSED_CALLS: Record<string, string[]> = {
  * unrunnable-entry-scripts.md) or one of the ungoverned calls above. Only when nothing
  * keeps it from running: inside `try` it was caught and the record was created.
  * It does not look at which `define()` call holds it: callers check that with
- * isModuleScopeChecked (the first `define` of a script with `@NScriptType`, server or
- * client, or of a library: ADR 0016, "Libraries, as they are normally loaded").
+ * isModuleScopeChecked (the first `define`, or an `esScript` ES module, of a script
+ * with `@NScriptType`, server or client, or of a library: ADR 0016, "Libraries, as
+ * they are normally loaded").
  */
 export function isRefusedInDefine(call: ModuleScopeCall): boolean {
   if (!call.always) return false;
@@ -345,8 +453,10 @@ export interface RefusedUse {
 }
 
 /**
- * The `log` calls (through N/log or the global) and `runtime.envType` reads that
- * always run while a `define()` callback runs. NetSuite refused `runtime.envType`,
+ * The `log` calls (through N/log, a named import from it, or the global) and
+ * `runtime.envType` reads (through N/runtime or a named import) that always run while
+ * a `define()` callback runs, or at the top level of an ES module NetSuite reads, which
+ * its build puts in that callback. NetSuite refused `runtime.envType`,
  * `log.debug` both ways, and `log.audit`, `log.error` and `log.emergency` at script
  * record creation (unrunnable-entry-scripts.md). A callback that declares its own `log`
  * is left alone. Also a `record.Type` read through N/record in a script tagged
@@ -356,37 +466,71 @@ export interface RefusedUse {
  * (`search.Summary`, `search.Sort`, `format.Timezone`, `https.Method`,
  * `serverWidget.FieldType`) worked.
  */
-export function refusedUsesInDefine(call: JsCallExpression): RefusedUse[] {
-  const def = parseDefine(call);
-  if (!def?.body) return [];
-  const params = new Map<string, string | undefined>();
-  for (const d of pairs(def)) if (d.param) params.set(d.param.text, d.name);
-  const ownLog = [...bindings(def.body)].includes("log");
-  const isModule = (name: string, module: string, global: boolean) =>
-    params.has(name) ? params.get(name) === module : global && !ownLog;
+export function refusedUsesInDefine(node: AnyJsAstNode): RefusedUse[] {
+  const factory = factoryOf(node);
+  if (!factory) return [];
+  const params = factory.moduleNames;
+  const ownLog = [...bindings(factory.body)].includes("log");
+  const isModule = (
+    at: AnyJsAstNode,
+    name: string,
+    module: string,
+    global: boolean,
+  ) =>
+    !shadowed(at, name, factory.body) &&
+    (params.has(name) ? params.get(name) === module : global && !ownLog);
   // A script's own tag picks its engine; a library runs on its loader's, so it is
   // reported whatever its tag (ADR 0016, libraries).
   const reportRecordType =
-    !classify(call).declaredType || isTagged21(fileComments(fileRoot(call)));
+    !classify(node).declaredType || isTagged21(fileComments(fileRoot(node)));
   const found: RefusedUse[] = [];
-  walkDefineBody(def, (n, always) => {
-    if (always && n.kind === "JS_STATIC_MEMBER_EXPRESSION") {
+  walkFactory(factory, (n, always) => {
+    if (!always) return;
+    // The same uses through a named import: `envType`, `Type`, `debug()` from N/log.
+    const named =
+      n.kind === "JS_IDENTIFIER_EXPRESSION" &&
+      !shadowed(n, n.text, factory.body)
+        ? factory.namedImports.get(n.text)
+        : undefined;
+    if (named) {
+      const { module, member } = named;
+      if (module === "N/runtime" && member === "envType") {
+        found.push({ label: namedLabel(n.text, module, member, ""), node: n });
+      } else if (
+        reportRecordType &&
+        module === "N/record" &&
+        member === "Type"
+      ) {
+        found.push({ label: namedLabel(n.text, module, member, ""), node: n });
+      } else if (
+        module === "N/log" &&
+        // An identifier right below a call is its callee; arguments sit in a list.
+        n.parent?.kind === "JS_CALL_EXPRESSION"
+      ) {
+        found.push({
+          label: namedLabel(n.text, module, member),
+          node: n.parent,
+        });
+      }
+      return;
+    }
+    if (n.kind === "JS_STATIC_MEMBER_EXPRESSION") {
       const [object, member] = n.children();
       if (object?.kind === "JS_IDENTIFIER_EXPRESSION" && member) {
         if (
           member.text === "envType" &&
-          isModule(object.text, "N/runtime", false)
+          isModule(n, object.text, "N/runtime", false)
         ) {
           found.push({ label: `${object.text}.envType`, node: n });
         } else if (
           reportRecordType &&
           member.text === "Type" &&
-          isModule(object.text, "N/record", false)
+          isModule(n, object.text, "N/record", false)
         ) {
           found.push({ label: `${object.text}.Type`, node: n });
         } else if (
           object.text === "log" &&
-          isModule("log", "N/log", true) &&
+          isModule(n, "log", "N/log", true) &&
           n.parent?.kind === "JS_CALL_EXPRESSION"
         ) {
           found.push({ label: `log.${member.text}()`, node: n.parent });
@@ -407,28 +551,29 @@ export interface ModuleScopeApiFinding extends SplitFinding {
 }
 
 /**
- * The governed calls and the uses refused while `call`'s `define` callback runs: the
- * module calls first, in source order, then the other refused uses. Unrunnable: a call
- * or use isRefusedInDefine or refusedUsesInDefine finds, in the `define` that
- * isModuleScopeChecked (the first `define` of a script with `@NScriptType`, or of a
- * library): NetSuite refuses the script record (unrunnable-entry-scripts.md). Not: a
+ * The governed calls and the uses refused while `node`'s factory runs (a `define`
+ * callback, or the top level of an ES module NetSuite reads): the module calls first,
+ * in source order, then the other refused uses. Unrunnable: a call or use
+ * isRefusedInDefine or refusedUsesInDefine finds, in a factory that
+ * isModuleScopeChecked (the first `define` or an `esScript` ES module, of a script with
+ * `@NScriptType` or of a library): NetSuite refuses the script record (unrunnable-entry-scripts.md). Not: a
  * governed call that may not run (inside `try`, a condition, a loop or after an early
  * `return`), in a second `define`, or in a file whose type is only implied; it still
  * fails when it runs. preferEntryPointInit reports the ungoverned calls left over.
  */
 export function moduleScopeApiFindings(
-  call: JsCallExpression,
+  node: AnyJsAstNode,
 ): ModuleScopeApiFinding[] {
-  const checked = isModuleScopeChecked(call);
+  const checked = isModuleScopeChecked(node);
   const found: ModuleScopeApiFinding[] = [];
-  for (const c of moduleScopeCalls(call)) {
+  for (const c of moduleScopeCalls(node)) {
     const unrunnable = checked && isRefusedInDefine(c);
     if (unrunnable || isGoverned(c)) {
       found.push({ label: c.label, node: c.node, unrunnable });
     }
   }
   if (!checked) return found;
-  for (const use of refusedUsesInDefine(call)) {
+  for (const use of refusedUsesInDefine(node)) {
     found.push({ ...use, unrunnable: true });
   }
   return found;

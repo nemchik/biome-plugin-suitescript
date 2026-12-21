@@ -16,11 +16,11 @@ No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in s
 
 Flagged when this rule alone is enabled:
 
-```js
-define(['N/llm'], function (llm) {
+```ts
+import * as llm from 'N/llm';
 ```
 
-Reported as error: N/llm is SuiteScript 2.1 only, but this file is tagged @NApiVersion 2.x; change the tag to 2.1. (`noSuiteScript21OnlyDependency-client.js`, line 8).
+Reported as error: N/llm is SuiteScript 2.1 only, but this file is tagged @NApiVersion 2.x; change the tag to 2.1. (`esm-2x-new-module.ts`, line 7).
 
 ## Rule source
 

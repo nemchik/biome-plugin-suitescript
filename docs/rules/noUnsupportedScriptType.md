@@ -16,11 +16,11 @@ In a 2.1 file, `@NScriptType` has a value NetSuite accepts (an empty or unknown 
 
 Flagged when this rule alone is enabled:
 
-```js
+```ts
 /**
 ```
 
-Reported as error: No @NScriptType value provided, so NetSuite refuses the file; name the script type, for example @NScriptType Suitelet. (`requireScriptType-empty.js`, line 1).
+Reported as error: NetSuite does not accept @NScriptType 'EmailCapturePlugin' and refuses the file; use a script type from Oracle's SuiteScript 2.1 JSDoc Tags page. (`esm-refused-script-type.ts`, line 2).
 
 ## Rule source
 

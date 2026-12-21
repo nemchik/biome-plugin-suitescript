@@ -12,7 +12,10 @@ import { entryPointFindings } from "../lib/entry-point-findings.ts";
 // Split for `minimal` (#257): a `define` script that returns none of its declared
 // type's entry points is requireEntryPoint's (the first `define` only) for the types
 // where NetSuite is verified to refuse its record; this rule keeps the other types. The
-// checks and the split live in src/lib/entry-point-findings.ts.
+// checks and the split live in src/lib/entry-point-findings.ts. An ES module that
+// exports none of its declared type's entry points by name is requireEntryPoint's too
+// (#271), and one whose export names cannot all be read (a destructuring declaration,
+// `export *` from another module, `export =`) is skipped.
 export const entryPoints = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_MODULE"),
   run(node) {

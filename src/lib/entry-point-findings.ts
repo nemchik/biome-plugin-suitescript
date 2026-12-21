@@ -1,5 +1,5 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
-import { esExportNames } from "./biome-modules.ts";
+import { esExportNames, esRuntimeExports } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import { parseDefine } from "./define.ts";
 import { amdReturnedNames, mayExportEntryPoints } from "./entry-points.ts";
@@ -64,11 +64,42 @@ function typeWithNoEntryPoint(call: JsCallExpression): ScriptType | undefined {
     : declared;
 }
 
+/**
+ * The declared script type when an ES module NetSuite reads (`esScript`) exports none
+ * of its entry points at run time: its build sets the exports on `exports`, which
+ * NetSuite reads, and it refuses the record of a Suitelet that exports only a misnamed
+ * function, or only `default` (`export default { onRequest }`, in swc's and tsc's AMD
+ * output: NetSuite does not unwrap it), the same way as a `define` that returns none
+ * (verified 2026.2, docs/verification/results/compiled-entry-point-shapes.md). For the
+ * types in VERIFIED_TYPES only; undefined when an export's name cannot be read
+ * (`export *` from another module, `export =`).
+ */
+function esTypeWithNoEntryPoint(
+  root: AnyJsAstNode,
+): { type: ScriptType; exportsDefault: boolean } | undefined {
+  const file = classify(root);
+  if (!file.esScript) return undefined;
+  const declared = file.declaredType;
+  if (!declared || !VERIFIED_TYPES.has(declared.name)) return undefined;
+  const names = esRuntimeExports(root);
+  if (!names) return undefined;
+  return names.some((n) => declared.entryPoints.includes(n))
+    ? undefined
+    : { exportsDefault: names.includes("default"), type: declared };
+}
+
+/** The node an ES module's entry point finding is reported on: its items. */
+function esReportNode(root: AnyJsAstNode): AnyJsAstNode {
+  return root.children().find((c) => c.kind === "JS_MODULE_ITEM_LIST") ?? root;
+}
+
 /** A script that returns none of its declared type's entry points: unrunnable. */
 interface NoEntryPoint extends SplitFinding {
   node: AnyJsAstNode;
   unrunnable: true;
   type: ScriptType;
+  /** An ES module that has a default export, which NetSuite does not read. */
+  exportsDefault?: boolean;
 }
 
 /** Any other entry point problem: not unrunnable, or not verified to be. */
@@ -94,7 +125,8 @@ export type EntryPointFinding = NoEntryPoint | EntryPointProblem;
  * calls `define` is never read as an ES module. Without a declared type, only an ES
  * module that imports `N/` modules is a script. Unrunnable: the first `define` of a
  * script whose declared type is in VERIFIED_TYPES and that returns none of its entry
- * points (typeWithNoEntryPoint); that is the module's only finding.
+ * points (typeWithNoEntryPoint), or an ES module with that type that exports none at
+ * run time (esTypeWithNoEntryPoint); that is the module's only finding.
  */
 export function entryPointFindings(node: AnyJsAstNode): EntryPointFinding[] {
   let names: string[] | undefined;
@@ -110,6 +142,13 @@ export function entryPointFindings(node: AnyJsAstNode): EntryPointFinding[] {
     names = amdReturnedNames(def);
     declared = file.declaredType;
   } else if (node.kind === "JS_MODULE") {
+    const missing = esTypeWithNoEntryPoint(node);
+    if (missing) {
+      return [{ ...missing, node: esReportNode(node), unrunnable: true }];
+    }
+    // An export whose name cannot be read (a destructuring declaration, `export *`
+    // from another module, `export =`) may hold an entry point.
+    if (!esRuntimeExports(node)) return [];
     // AMD files parse as modules too, and export nothing; so do ES modules with
     // only a default export, which can't be read statically.
     names = esExportNames(node);
@@ -118,8 +157,7 @@ export function entryPointFindings(node: AnyJsAstNode): EntryPointFinding[] {
     // A file that calls `define` is read by its first `define`, ES syntax or not.
     if (!names.length || file.callsDefine) return [];
     if (!declared && !file.netSuiteEsModule) return [];
-    reportOn =
-      node.children().find((c) => c.kind === "JS_MODULE_ITEM_LIST") ?? node;
+    reportOn = esReportNode(node);
   }
   if (!names) return [];
   const problems = declared

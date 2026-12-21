@@ -14,9 +14,14 @@ import { invalidModules } from "../lib/unknown-modules.ts";
 // definitions declare plus those Oracle's "SuiteScript 2.1 Modules" list documents
 // (scripts/sync-modules.ts, checked 2026-12-20: Oracle lists none the typings lack). A
 // real module missing from both is reported in error; the rule's page says to open an
-// issue (ADR 0016, amendment "the known module list is assumed complete"). ES imports,
-// `require` calls and a second `define` were not tested this way and stay with
-// noInvalidModules.
+// issue (ADR 0016, amendment "the known module list is assumed complete"). `require`
+// calls and a second `define` were not tested this way and stay with noInvalidModules.
+// An ES module source with no `define` that declares its `@NScriptType` or imports an
+// `N/` module is reported for the modules its build lists as `define` dependencies:
+// every value import and re-export in JavaScript, and in TypeScript a side-effect
+// `import "N/types"` or an `export * from "N/types"`, which pass tsc and which swc
+// 1.16.31 keeps as dependencies (#270, #271). A TypeScript import with bindings is left
+// to noInvalidModules: a compiler drops it when they are used only as types.
 //
 // The type definitions also declare `N/plugins/glPlugin`, `N/plugins/fiConnectivityPlugin`
 // and `N/plugins/fiParserPlugin`. Verified (2026.2,
@@ -28,8 +33,12 @@ import { invalidModules } from "../lib/unknown-modules.ts";
 // Connectivity and FI Parser plug-ins were not run). Feature dependence was ruled out:
 // Custom GL Lines and Server SuiteScript were enabled.
 export const noUnknownModuleDependency = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
+  query: ast("JS_CALL_EXPRESSION", "JS_IMPORT", "JS_EXPORT"),
   run(node, context) {
+    const instead =
+      node.kind === "JS_CALL_EXPRESSION"
+        ? "Reference its types with a JSDoc import() instead."
+        : "Use import type or export type for its types instead.";
     for (const found of invalidModules(node, context.filePath)) {
       if (!found.unrunnable) continue;
       const { node: nameNode, name, types } = found;
@@ -37,7 +46,7 @@ export const noUnknownModuleDependency = defineRule({
         registerDiagnostic(
           nameNode,
           "error",
-          `${name} exists only in the type definitions, so NetSuite cannot load this file. Reference its types with a JSDoc import() instead.`,
+          `${name} exists only in the type definitions, so NetSuite cannot load this file. ${instead}`,
         );
       } else {
         registerDiagnostic(

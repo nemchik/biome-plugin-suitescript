@@ -7,7 +7,7 @@
 
 # `requireEntryPoint`
 
-A client or server script with `@NScriptType` returns at least one entry point of that type from its first `define` (NetSuite refuses the script record otherwise: verified for a client script and a Suitelet, and by ADR 0016 for every server script type). EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified.
+A client or server script with `@NScriptType` returns at least one entry point of that type from its first `define` (NetSuite refuses the script record otherwise: verified for a client script and a Suitelet, and by ADR 0016 for every server script type). EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified. An ES module source with no `define` is read by its runtime exports, which its build sets on `exports`: one that exports none of its type's entry points by name is reported, including a misnamed export and `export default { onRequest }`, which NetSuite does not unwrap (verified with swc and tsc output).
 
 - **Severity:** error
 - **Presets:** minimal, recommended, all
@@ -16,11 +16,11 @@ A client or server script with `@NScriptType` returns at least one entry point o
 
 Flagged when this rule alone is enabled:
 
-```js
-define(["N/record"], (record) => ({ execute() {} }));
+```ts
+import * as runtime from 'N/runtime';
 ```
 
-Reported as error: @NScriptType UserEventScript returns no UserEventScript entry point, so NetSuite refuses the script record; return one of afterSubmit, beforeLoad, beforeSubmit. (`tags-bad.js`, line 5).
+Reported as error: @NScriptType Suitelet exports no Suitelet entry point by name (NetSuite does not read a default export), so NetSuite refuses the script record; export one of onRequest. (`esm-export-default-function.ts`, line 7).
 
 ## Rule source
 
@@ -31,6 +31,7 @@ Reported as error: @NScriptType UserEventScript returns no UserEventScript entry
 - Tier 4: [acdvs `entry-points`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/entry-points.ts)
 - Tier 4: [btonasse `entry-points`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/entry-points.js)
 - Verified: [client-recalc-entry-point](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/client-recalc-entry-point.md)
+- Verified: [compiled-entry-point-shapes](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/compiled-entry-point-shapes.md)
 - Verified: [nscripttype-value-case](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/nscripttype-value-case.md)
 - Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 
