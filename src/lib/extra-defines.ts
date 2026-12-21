@@ -82,9 +82,11 @@ function alwaysRuns(statement: AnyJsAstNode): boolean {
  * NetSuite creates the record and every run fails with "Mismatched anonymous define()
  * module". The file declares a server `@NScriptType` (a failure while loading counts
  * for every server type, ADR 0016); the later call is `define([], factory)`, with an
- * empty dependency array and an arrow or `function` factory, written as a statement
- * directly in the body of the file's first `define`, a top-level statement, after no
- * statement that can return or throw. A non-empty inner array waits on a hand check.
+ * empty dependency array, written as a statement directly in the body of the file's
+ * first `define`, a top-level statement. Inferred from q3b, not tested: a `function`
+ * factory as well as an arrow (the same call), and statements before it that cannot
+ * return or throw (q3b's inner `define` was the first statement). A non-empty inner
+ * array waits on a hand check.
  * When requireEntryPoint reports the first `define` (NetSuite refuses the record), the
  * later one stays with noMultipleDefine, so `minimal` reports the file once.
  */
@@ -107,9 +109,32 @@ function unrunnable(call: JsCallExpression, esModule: boolean): boolean {
 }
 
 /**
+ * Whether a declaration of `define` names RequireJS's global rather than a local one:
+ * an ambient TypeScript declaration (`declare function define`, `declare var define`,
+ * `declare global { ... }`), or a file-level `var define;` with no initializer, which
+ * leaves an existing global unchanged when the file runs as a script. A `var define;`
+ * inside a function is local (`undefined`), so it shadows the global.
+ */
+function declaresGlobal(binding: AnyJsAstNode): boolean {
+  const up = [...binding.ancestors()];
+  if (up.some((a) => a.kind.startsWith("TS_DECLARE"))) return true;
+  const [declarator, , declaration, statement, list] = up;
+  return (
+    declarator?.kind === "JS_VARIABLE_DECLARATOR" &&
+    !declarator.children().some((c) => c.kind === "JS_INITIALIZER_CLAUSE") &&
+    /^var\b/.test(declaration?.text.trimStart() ?? "") &&
+    statement?.kind === "JS_VARIABLE_STATEMENT" &&
+    (list?.kind === "JS_MODULE_ITEM_LIST" ||
+      list?.kind === "JS_STATEMENT_LIST") &&
+    up.length === 6
+  );
+}
+
+/**
  * Whether `call` calls a `define` the file declares (a parameter, function, variable or
- * class named `define` in scope), not RequireJS's global: such a call is no AMD
- * `define`, and neither rule of the pair reports it.
+ * class named `define` in scope, but not a declaration of the global, declaresGlobal),
+ * not RequireJS's global: such a call is no AMD `define`, and neither rule of the pair
+ * reports it.
  */
 function callsLocalDefine(
   call: JsCallExpression,
@@ -118,9 +143,9 @@ function callsLocalDefine(
   const callee = call.callee;
   if (callee?.kind !== "JS_IDENTIFIER_EXPRESSION") return false;
   const reference = callee.children()[0];
-  return (
-    reference?.kind === "JS_REFERENCE_IDENTIFIER" && !!model.binding(reference)
-  );
+  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return false;
+  const binding = model.binding(reference);
+  return !!binding && !declaresGlobal(binding.syntax());
 }
 
 /**

@@ -9,6 +9,8 @@ export default {
     ["noNestedDefineInScript-after-return.js", 1],
     ["noNestedDefineInScript-after-throw.js", 1],
     ["noNestedDefineInScript-client.js", 1],
+    ["noNestedDefineInScript-declare-library.ts", 1],
+    ["noNestedDefineInScript-declare.ts", 0],
     ["noNestedDefineInScript-esm.js", 1],
     ["noNestedDefineInScript-function-factory.js", 0],
     ["noNestedDefineInScript-getter.js", 0],
@@ -23,10 +25,12 @@ export default {
     ["noNestedDefineInScript-untagged-inner-entry.js", 1],
     ["noNestedDefineInScript-untagged.js", 1],
     ["noNestedDefineInScript-user-event.js", 1],
+    ["noNestedDefineInScript-var-global.js", 0],
+    ["noNestedDefineInScript-var-local.js", 0],
     ["r-defines.js", 1],
   ],
   description:
-    "A module calls `define()` only once (Oracle requires it of a script; NetSuite ignores what a second top-level `define` returns, and a nested one fails or is refused in the shapes tried, verified)",
+    "A module calls `define()` only once (Oracle requires it of a script; NetSuite uses what the first returns and ignores what the rest return, and a nested one can make every run fail, verified)",
   example: "minimal-second-define.js",
   preset: "recommended",
   sources: [

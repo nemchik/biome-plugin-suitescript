@@ -10,10 +10,11 @@ import { extraDefines } from "../lib/extra-defines.ts";
 // library-load-define-shapes.md). That covers two top-level `define` calls: the file
 // runs, so they are not in `minimal` (ADR 0016), but NetSuite ignores what the second
 // returns, which ADR 0013 counts as silently doing nothing, so this is `error` in
-// `recommended` (maintainer decision, #257 review). A `define` nested in the first
-// one's factory is unrunnable in both shapes tried (compiled-entry-point-shapes.md):
-// noNestedDefineInScript reports the verified one, for `minimal`, and this rule every
-// other later `define` (src/lib/extra-defines.ts). A call to a `define` the file
+// `recommended` (maintainer decision, #257 review). Whether the second `define`'s
+// callback runs was not tested. A `define([], ...)` nested in a factory that returns the
+// entry point makes every run fail (compiled-entry-point-shapes.md, q3b):
+// noNestedDefineInScript reports that shape, for `minimal`, and this rule every other
+// later `define` (src/lib/extra-defines.ts). A call to a `define` the file
 // declares itself is no AMD `define`, and neither rule reports it.
 export const noMultipleDefine = defineRule({
   query: ast("JS_MODULE", "JS_SCRIPT", { semantic: true }),
@@ -23,7 +24,7 @@ export const noMultipleDefine = defineRule({
       registerDiagnostic(
         extra.node,
         "error",
-        "A module can call define() only once: NetSuite runs only the first, so a second top-level define() is ignored and a nested one can make every run fail.",
+        "A module can call define() only once: NetSuite uses what the first returns and ignores what the rest return, and a nested one can make every run fail.",
       );
     }
   },
