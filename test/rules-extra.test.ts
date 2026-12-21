@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { lint } from "../scripts/diagnostics.ts";
 import { CASES } from "../scripts/rule-sources.ts";
 import { SERVER_PROMISE_MEMBERS } from "../src/lib/server-promise-members.ts";
 import {
+  assertAll,
+  assertNone,
   assertNotReports,
   assertReports,
-  lint,
   matching,
   messages,
   rule,
@@ -145,12 +147,12 @@ test("noMissingModules no longer asks for N/log", () => {
 
 test("Oracle runtime-failure rules fail the build", () => {
   const error = lint(rule("noSuiteQLTypeInSearch"), "r-server.js");
-  assert.notDeepEqual(messages(error, "error"), []);
+  assertReports(error, /./, "error");
 });
 
 test("noWeakHash fails the build on the calls verified to reject MD5 and SHA-1, and a SHA-1 certificate signer", () => {
   const found = lint(rule("noWeakHash"), "noWeakHash.js");
-  assert.deepEqual(messages(found, "warning"), []);
+  assertAll(found, "error");
   assert.deepEqual(messages(found), [
     "crypto.createHash() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
     "crypto.createHash() rejects SHA-1 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.",
@@ -175,18 +177,18 @@ test("noServerLocaleDateString warns that the server's time zone is used, not th
     found[0]?.message,
     "toLocaleDateString() in a server script uses the server's time zone, not the user's time zone preference; use N/format's format.format() or pass an explicit timeZone option.",
   );
-  assert.deepEqual(messages(found, "error"), []);
+  assertAll(found, "warning");
 });
 
 test("noGlobalShadowing warns that the binding hides the global, without claiming a failure", () => {
   const out = lint(rule("noGlobalShadowing"), "r-amd.js");
   assertReports(out, /'log' hides the global log/);
-  assert.deepEqual(messages(out, "error"), []);
+  assertAll(out, "warning");
 });
 
 test("noModuleScopeApiCalls fails the build on governed calls and leaves the ones verified to work", () => {
   const found = lint(rule("noModuleScopeApiCalls"), "r-module-scope.js");
-  assert.deepEqual(messages(found, "warning"), []);
+  assertAll(found, "error");
   assert.ok(
     messages(found).includes(
       "record.load() costs governance units, which a script does not have at module scope; call it from an entry point.",
@@ -197,23 +199,19 @@ test("noModuleScopeApiCalls fails the build on governed calls and leaves the one
 });
 
 test("preferEntryPointInit warns on the other N/ calls at module scope", () => {
-  assert.deepEqual(
-    messages(
-      lint(rule("preferEntryPointInit"), "r-module-scope.js"),
-      "warning",
-    ),
-    [
-      "runtime.getCurrentScript() runs at module scope; initialize it lazily from an entry point.",
-      "search.createColumn() runs at module scope; initialize it lazily from an entry point.",
-      "search.create() runs at module scope; initialize it lazily from an entry point.",
-      "cache.getCache() runs at module scope; initialize it lazily from an entry point.",
-    ],
-  );
+  const found = lint(rule("preferEntryPointInit"), "r-module-scope.js");
+  assertAll(found, "warning");
+  assert.deepEqual(messages(found), [
+    "runtime.getCurrentScript() runs at module scope; initialize it lazily from an entry point.",
+    "search.createColumn() runs at module scope; initialize it lazily from an entry point.",
+    "search.create() runs at module scope; initialize it lazily from an entry point.",
+    "cache.getCache() runs at module scope; initialize it lazily from an entry point.",
+  ]);
 });
 
 test("requireApiVersion fails the build and says what is wrong with the tag", () => {
   const missing = lint(rule("requireApiVersion"), "tags-missing.ts");
-  assert.notDeepEqual(messages(missing, "error"), []);
+  assertReports(missing, /./, "error");
   assertReports(missing, /Missing @NApiVersion 2\.1 tag/);
 });
 
@@ -234,7 +232,7 @@ test("requireValidApiVersion says NetSuite refuses the tag", () => {
 
 test("noOldApiVersion only warns and points to Oracle's upgrade skill", () => {
   const out = lint(rule("noOldApiVersion"), "tags-bad.js");
-  assert.deepEqual(messages(out, "error"), []);
+  assertAll(out, "warning");
   assertReports(out, /@NApiVersion 2\.x/);
   assertReports(out, /netsuite-suitescript-upgrade/);
 });
@@ -243,10 +241,10 @@ test("requireApiVersion21 warns on any file not tagged @NApiVersion 2.1", () => 
   // warn, not error: an untagged or 2.0-tagged custom module does not break under
   // a 2.1 entry script (ADR 0013 keeps error for what breaks).
   const untagged = lint(rule("requireApiVersion21"), "requireApiVersion21.js");
-  assert.deepEqual(messages(untagged, "error"), []);
+  assertAll(untagged, "warning");
   assertReports(untagged, /Missing @NApiVersion 2\.1 tag/, "warning");
   const old = lint(rule("requireApiVersion21"), "tags-bad.js");
-  assert.deepEqual(messages(old, "error"), []);
+  assertAll(old, "warning");
   assertReports(old, /@NApiVersion 2\.x is not 2\.1/, "warning");
 });
 
@@ -267,7 +265,7 @@ test("noRequestDrivenAccess tells a request-driven file name from a folder, and 
 
 test("requireScriptType fails the build and says what is wrong with the tag", () => {
   const missing = lint(rule("requireScriptType"), "tags-missing.ts");
-  assert.notDeepEqual(messages(missing, "error"), []);
+  assertReports(missing, /./, "error");
   assertReports(
     missing,
     /Missing @NScriptType tag; the returned entry points imply UserEventScript/,
@@ -330,7 +328,7 @@ test("requireScriptType reports a second @NScriptType in a block, since SDF read
     /This JSDoc block has 2 @NScriptType tags; SDF uses the first one \('Suitelet'\)/,
     "warning",
   );
-  assert.deepEqual(messages(same, "error"), []);
+  assertAll(same, "warning");
 });
 
 test("noDeprecatedMember fails the build only on the verified failure, requestSuitelet's external", () => {
@@ -362,13 +360,11 @@ test("the opt-in security rules fail the build for Critical and High pitfalls an
   );
   const csp = lint(rule("noUnsafeCsp"), "noUnsafeCsp.js");
   assertReports(csp, /'unsafe-inline'/);
-  assert.deepEqual(messages(csp, "error"), []);
-  assert.deepEqual(
-    messages(
-      lint(rule("noPublicSavedSearch"), "noPublicSavedSearch.js"),
-      "error",
-    ),
-    [],
+  assertAll(csp, "warning");
+  // The test claims only that it does not fail the build.
+  assertNone(
+    lint(rule("noPublicSavedSearch"), "noPublicSavedSearch.js"),
+    "error",
   );
 });
 
@@ -389,7 +385,7 @@ test("noBrowserGlobals points each missing server global to its N/ replacement",
 
 test("noServerConsole fails the build: console is not defined in a server script", () => {
   const out = lint(rule("noServerConsole"), "noServerConsole.js");
-  assert.notDeepEqual(messages(out, "error"), []);
+  assertReports(out, /./, "error");
   assertReports(
     out,
     /console is not defined in server scripts, so console\.log\(\) throws; use log\.debug\(\) instead/,
@@ -447,18 +443,16 @@ test("search.createColumn with a field id is a warning in all, not in recommende
 });
 
 test("a 2.0 or 2.x library is told that the entry script, not its tag, picks the engine", () => {
-  const old = messages(
-    lint(rule("noOldApiVersion"), "noOldApiVersion-library.js"),
-    "warning",
-  );
-  assert.deepEqual(old, [
+  const old = lint(rule("noOldApiVersion"), "noOldApiVersion-library.js");
+  assertAll(old, "warning");
+  assert.deepEqual(messages(old), [
     "@NApiVersion 2.x on a library does not choose its engine: the entry script that loads it does, and this module's code fails under any 2.0 entry script, which NetSuite removes in 2028.2. Tag it 2.1.",
   ]);
   const modern = lint(
     rule("noModernSyntaxInSuiteScript20"),
     "noOldApiVersion-library.js",
   );
-  assert.deepEqual(messages(modern, "warning"), []);
+  assertAll(modern, "error");
   assert.deepEqual(messages(modern), [
     "An arrow function is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion 2.x: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.",
   ]);
@@ -506,7 +500,7 @@ test("noSuiteScript20SyntaxError claims a run-time failure only for a 2.0 server
     rule("noSuiteScript20SyntaxError"),
     "noSuiteScript20SyntaxError-client.js",
   );
-  assert.deepEqual(messages(client, "warning"), []);
+  assertAll(client, "error");
   assert.deepEqual(messages(client), [
     "An arrow function is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion 2.0: NetSuite cannot parse it, so it refuses the script record. Change the tag to 2.1.",
   ]);
@@ -528,7 +522,7 @@ test("requireApiVersion reports a second @NApiVersion in a block, since SDF read
     /This JSDoc block has 2 @NApiVersion tags; SDF and NetSuite use the first one \('2\.1'\)/,
     "warning",
   );
-  assert.deepEqual(messages(same, "error"), []);
+  assertAll(same, "warning");
 });
 
 test("noStringCryptoKey tells a built key from a literal one", () => {

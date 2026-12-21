@@ -1,15 +1,13 @@
 // Writes the README rules table from the rule data in scripts/rules/<name>.ts, the
-// manifest, the preset configs and a real run of each rule on its case fixtures (for
-// its severity). Run `npm run build` first, then `npm run readme`.
+// manifest, the preset configs and each rule's severity from a real run
+// (scripts/rule-runs.ts). Run `npm run build` first, then `npm run readme`.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { type Diagnostic, lint, type Severity } from "./diagnostics.ts";
 import { NATIVE_RULES } from "./native-rules.ts";
+import { severityOf } from "./rule-runs.ts";
 import {
   ADR,
   BIOME,
-  CASES,
-  EXAMPLES,
   NATIVE_INFO,
   RULE_PAGES,
   RULES,
@@ -39,49 +37,6 @@ interface Row {
   rank: number;
   name: string;
   cells: string[];
-}
-
-const runs = new Map<string, Diagnostic[]>();
-
-/**
- * What a rule alone reports on its example fixture and on every fixture its cases
- * expect it to report on: one Biome run per rule, kept for the process.
- */
-export function caseDiagnostics(name: string): Diagnostic[] {
-  let found = runs.get(name);
-  if (!found) {
-    const fixtures = CASES.filter(([rule, , n]) => rule === name && n > 0).map(
-      ([, fixture]) => fixture,
-    );
-    const example = EXAMPLES[name];
-    if (example) fixtures.unshift(example);
-    if (fixtures.length === 0) {
-      throw new Error(
-        `${name} has no case that reports it: give scripts/rules/${name}.ts one`,
-      );
-    }
-    found = lint([`biome-plugin-suitescript/${name}`], fixtures).filter(
-      (d) => d.category === "plugin",
-    );
-    if (found.length === 0) {
-      throw new Error(`${name} reports nothing on ${fixtures.join(", ")}`);
-    }
-    runs.set(name, found);
-  }
-  return found;
-}
-
-/**
- * Every severity a rule reports at on its case fixtures, read from Biome's report, so
- * a severity passed as a variable or from a shared helper counts too.
- */
-export function levelsOf(name: string): Severity[] {
-  return [...new Set(caseDiagnostics(name).map((d) => d.severity))].sort();
-}
-
-/** Whether a rule's diagnostics are errors: `error` if it reports any. */
-export function severityOf(name: string): "error" | "warn" {
-  return levelsOf(name).includes("error") ? "error" : "warn";
 }
 
 const link = (source: Source) => `[${source.label}](${source.url})`;

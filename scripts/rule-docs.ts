@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { caseDiagnostics, severityOf } from "./rule-runs.ts";
 import {
   ADR,
   EXAMPLES,
@@ -19,7 +20,6 @@ import {
   VERIFICATION,
   VERIFICATIONS,
 } from "./rule-sources.ts";
-import { caseDiagnostics, severityOf } from "./rules-table.ts";
 import { PRESET_NAMES } from "./sources.ts";
 
 const root = new URL("../", import.meta.url);

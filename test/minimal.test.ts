@@ -5,8 +5,8 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
+import { levelsOf } from "../scripts/rule-runs.ts";
 import { PRESETS, VERIFICATIONS } from "../scripts/rule-sources.ts";
-import { levelsOf } from "../scripts/rules-table.ts";
 
 const resultsDir = new URL("../docs/verification/results/", import.meta.url);
 

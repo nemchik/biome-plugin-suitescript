@@ -1,0 +1,1 @@
+Biome does not lint a .txt file: scripts/diagnostics.ts must throw on it (test/diagnostics.test.ts).

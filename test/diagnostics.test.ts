@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lint } from "../scripts/diagnostics.ts";
-import { levelsOf, severityOf } from "../scripts/rules-table.ts";
+import { levelsOf, severityOf } from "../scripts/rule-runs.ts";
 import { rule } from "./helpers.ts";
 
 test("a GritQL rule's diagnostic carries its file, position, severity and message", () => {
@@ -71,5 +71,14 @@ test("a run that produces no report throws instead of reading as nothing reporte
   assert.throws(
     () => lint(rule("doesNotExist"), "bad.js"),
     /Biome wrote no report for bad\.js[\s\S]*does not export rule doesNotExist/,
+  );
+});
+
+test("a run that lints nothing throws instead of returning an empty report", () => {
+  // Biome ignores a .txt path, exits non-zero and still writes valid rdjson with
+  // no diagnostics.
+  assert.throws(
+    () => lint(rule("noModuleExtensions"), "not-linted.txt"),
+    /Biome linted nothing in not-linted\.txt[\s\S]*No files were processed/,
   );
 });

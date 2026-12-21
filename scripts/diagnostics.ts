@@ -38,11 +38,12 @@ export interface LintOptions {
 }
 
 /**
- * Lints fixtures from test/fixtures with the built package installed in node_modules,
- * and returns every diagnostic: grouped by fixture in the order given, and within one
- * fixture in the order Biome reports them (the order the rule found them, not by
- * position). `plugins` are plugin paths as a consumer's biome.json lists them. Throws when Biome does not run or its
- * output is not a report, so a broken run never reads as "nothing reported".
+ * Lints fixtures from test/fixtures with the built package installed in node_modules.
+ * `plugins` are plugin paths as a consumer's biome.json lists them. Returns every
+ * diagnostic, grouped by fixture in the order given and, within one fixture, in the
+ * order Biome reports them (the order the rule found them, not by position). Throws
+ * when Biome does not run, writes no report or lints nothing, so a broken run never
+ * reads as "nothing reported".
  */
 export function lint(
   plugins: string[],
@@ -139,7 +140,18 @@ function parse(
       `Biome wrote no report for ${files.join(", ")} (exit status ${r.status}):\n${r.stdout}${r.stderr ?? ""}`,
     );
   }
-  return (report.diagnostics ?? [])
+  const diagnostics = report.diagnostics ?? [];
+  // Biome exits non-zero for an error it reports, and also when it lints nothing (every
+  // path ignored or of a kind it does not lint): then the report is valid and empty.
+  if (
+    /No files were processed/.test(r.stderr ?? "") ||
+    (r.status !== 0 && diagnostics.length === 0)
+  ) {
+    throw new Error(
+      `Biome linted nothing in ${files.join(", ")} (exit status ${r.status}):\n${r.stderr ?? ""}`,
+    );
+  }
+  return diagnostics
     .map((d) => {
       const severity = SEVERITIES[d.severity ?? ""];
       const start = d.location?.range?.start;

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { lint } from "../scripts/diagnostics.ts";
 import {
   ALL,
   assertNotReports,
   assertReports,
-  lint,
   matching,
   rule,
 } from "./helpers.ts";

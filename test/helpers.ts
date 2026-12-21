@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import type { Diagnostic, Severity } from "../scripts/diagnostics.ts";
 
-export { type Diagnostic, lint } from "../scripts/diagnostics.ts";
-
 export const ALL = ["biome-plugin-suitescript/presets/all"];
 export const rule = (...names: string[]) =>
   names.map((name) => `biome-plugin-suitescript/${name}`);
@@ -44,5 +42,23 @@ export function assertNotReports(found: Diagnostic[], pattern: RegExp): void {
     messages(matching(found, pattern)),
     [],
     `expected no diagnostic matching ${pattern}`,
+  );
+}
+
+/** Asserts no diagnostic is at `severity`. */
+export function assertNone(found: Diagnostic[], severity: Severity): void {
+  assert.deepEqual(
+    messages(found, severity),
+    [],
+    `expected no ${severity} diagnostic, got:\n${listed(found)}`,
+  );
+}
+
+/** Asserts every diagnostic is at `severity` (no other level, info included, slips through). */
+export function assertAll(found: Diagnostic[], severity: Severity): void {
+  assert.deepEqual(
+    found.filter((d) => d.severity !== severity).map((d) => d.message),
+    [],
+    `expected only ${severity} diagnostics, got:\n${listed(found)}`,
   );
 }

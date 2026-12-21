@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import type { Severity } from "../scripts/diagnostics.ts";
+import { levelsOf } from "../scripts/rule-runs.ts";
+import { RULES } from "../scripts/rule-sources.ts";
 import { withTable } from "../scripts/rules-table.ts";
 import { PRESET_NAMES, type Preset } from "../scripts/sources.ts";
 
@@ -92,3 +95,42 @@ test("the README rules table is up to date (run npm run readme)", () => {
   const readme = read("README.md");
   assert.equal(withTable(readme), readme);
 });
+
+const GRIT_LEVELS: Record<string, Severity> = {
+  error: "error",
+  info: "info",
+  warn: "warning",
+};
+
+/**
+ * The severities a rule's own source writes as literals. A cross-check only: the
+ * severity the README prints comes from a Biome run on the rule's cases
+ * (scripts/rule-runs.ts), which misses a path no case reaches. A severity passed as
+ * a variable or from src/lib is not seen here, only there.
+ */
+function literalLevels(name: string): Severity[] {
+  const dir = `${root}src/rules/`;
+  const file = readdirSync(dir).find((f) => f.split(".")[0] === name);
+  assert.ok(file, `no rule file for ${name}`);
+  const text = readFileSync(dir + file, "utf8");
+  const found = file.endsWith(".grit")
+    ? [...text.matchAll(/severity="(\w+)"/g)].map(
+        (m) => GRIT_LEVELS[m[1] ?? ""] ?? (m[1] as Severity),
+      )
+    : [...text.matchAll(/registerDiagnostic\(\s*[^,]+,\s*"(\w+)"/g)].map(
+        (m) => m[1] as Severity,
+      );
+  return [...new Set(found)];
+}
+
+for (const name of Object.keys(RULES)) {
+  test(`${name}'s cases reach every severity its source writes`, () => {
+    const reached = levelsOf(name);
+    for (const level of literalLevels(name)) {
+      assert.ok(
+        reached.includes(level),
+        `${name} writes "${level}" but none of its cases reports at that level (reached: ${reached.join(", ")}): add a case that reaches this path to scripts/rules/${name}.ts`,
+      );
+    }
+  });
+}
