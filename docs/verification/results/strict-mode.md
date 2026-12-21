@@ -141,7 +141,7 @@ Legacy false-positive check, 2026-12-16, Biome 2.6.11 with only `noUndeclaredVar
 
 Browser globals (`window`, `document`) are known to Biome and not reported. A client script that relies on a page global NetSuite does not document, such as `jQuery`, is reported; none of the files checked did. C-030 is verified.
 
-Correction (2026-12-21, 1.1.0 release gate): the legacy codebase dry run linted that project's compiled output, not its sources, which [ADR 0017](../../adr/0017-lint-script-sources-never-build-output.md) now rules out. On a scratch copy of its sources (290 files: 242 `.js`, 48 `.ts`) with their file-level suppressions removed, on Biome 2.6.11 with the plugin at 8f144a5 and the same globals, `noUndeclaredVariables` reports 109 diagnostics in 17 files:
+Correction (2026-12-21, 1.1.0 release gate, #292): the legacy codebase dry run linted that project's compiled output, not its sources, which [ADR 0017](../../adr/0017-lint-script-sources-never-build-output.md) now rules out. On a scratch copy of its sources (290 files: 242 `.js`, 48 `.ts`) with their file-level suppressions removed, on Biome 2.6.11 with the plugin at 8f144a5 and the same globals, `noUndeclaredVariables` reports 109 diagnostics in 17 files:
 
 - 59 are SuiteScript 1.0 API names (`nlapi*`, `nlobj*`) or NetSuite page globals. So, unlike the files checked above, that project does use page globals NetSuite does not document; a client script that relies on one can declare it in `javascript.globals`.
 - 50 are real undeclared names in 2.x and 2.1 code: assignments with no declaration, which create a global, and reads of names never defined on that path. They were classified by name, not each traced.
