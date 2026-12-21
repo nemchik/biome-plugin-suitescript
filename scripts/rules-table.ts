@@ -1,8 +1,10 @@
 // Writes the README rules table from the rule data in scripts/rules/<name>.ts, the
-// manifest and the preset configs. Run `npm run build` first, then `npm run readme`.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+// manifest, the preset configs and each rule's severity from a real run
+// (scripts/rule-runs.ts). Run `npm run build` first, then `npm run readme`.
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { NATIVE_RULES } from "./native-rules.ts";
+import { severityOf } from "./rule-runs.ts";
 import {
   ADR,
   BIOME,
@@ -35,21 +37,6 @@ interface Row {
   rank: number;
   name: string;
   cells: string[];
-}
-
-/** Whether a rule's diagnostics are errors, read from its source. */
-export function severityOf(name: string): "error" | "warn" {
-  const dir = new URL("src/rules/", root);
-  const file = readdirSync(dir).find((f) => f.split(".")[0] === name);
-  if (!file) throw new Error(`No rule file for ${name}`);
-  const text = readFileSync(new URL(file, dir), "utf8");
-  if (file.endsWith(".grit")) {
-    return /severity="error"/.test(text) ? "error" : "warn";
-  }
-  const levels = [
-    ...text.matchAll(/registerDiagnostic\(\s*[^,]+,\s*"(\w+)"/g),
-  ].map((m) => m[1]);
-  return levels.includes("error") ? "error" : "warn";
 }
 
 const link = (source: Source) => `[${source.label}](${source.url})`;
