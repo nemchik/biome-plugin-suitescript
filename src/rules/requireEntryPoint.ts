@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { entryPointFindings } from "../lib/missing-entry-point.ts";
+import { entryPointFindings } from "../lib/entry-point-findings.ts";
 
 // The part of entryPoints that makes a file unrunnable, for `minimal` (ADR 0016).
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/
@@ -17,7 +17,7 @@ import { entryPointFindings } from "../lib/missing-entry-point.ts";
 // script with a declared `@NScriptType` that returns none of that type's entry points
 // is reported, for the client and server script types whose listed entry points
 // NetSuite accepted (nscripttype-value-case.md; the list is in
-// src/lib/missing-entry-point.ts). Not reported: EventSubscriber, which NetSuite refuses
+// src/lib/entry-point-findings.ts). Not reported: EventSubscriber, which NetSuite refuses
 // when it returns `handle`, the name src/lib/script-types.ts lists, so its real names
 // are unknown; CustomRecordActionScript and SpaServerScript, never made into a script
 // record; and the plug-in types, whose entry point names NetSuite may not check. A

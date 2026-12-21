@@ -1,9 +1,13 @@
 // A rule split for `minimal` and the rule it was split from report the two sides of one
-// set of findings (docs/rule-priority.md, "Splitting a rule"): no code reported by both,
+// set of findings (docs/rule-priority.md, "Splitting a rule"): no finding reported by both,
 // none dropped by both. Each pair's shared module decides the split once (src/lib/split.ts),
 // and a reporter in test/split-pairs/<split>.ts reports all its findings with their verdict.
+// The rules run from dist/, built by `npm test` (its pretest), and the reporters from
+// src/; a dist/ older than src/ would compare two versions of the code, so the first test
+// checks it is not.
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { type Diagnostic, lint } from "../scripts/diagnostics.ts";
@@ -25,7 +29,29 @@ const KNOWN_OVERLAPS: Record<string, string[]> = {
   // value is noUnsupportedScriptType's, the repeated tag requireScriptType's, and
   // both report the block.
   noUnsupportedScriptType: ["requireScriptType-second-tag.js:1"],
+  // One JSDoc block with an invalid `@NApiVersion 3.0` and a second `@NApiVersion`: the
+  // invalid value is requireValidApiVersion's, the repeated tag requireApiVersion's, and
+  // both report the block.
+  requireValidApiVersion: ["requireApiVersion-invalid-second-tag.js:1"],
 };
+
+/** The newest modification time of the files below `dir` with one of `extensions`. */
+function newest(dir: string, extensions: string[], pick = Math.max): number {
+  const times = readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((f) => f.isFile() && extensions.some((e) => f.name.endsWith(e)))
+    .map((f) => statSync(join(f.parentPath, f.name)).mtimeMs);
+  return times.length ? pick(...times) : 0;
+}
+
+test("the built rules in dist/ are newer than their sources", () => {
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const built = newest(join(root, "dist"), [".js"], Math.min);
+  const source = newest(join(root, "src"), [".ts"]);
+  assert.ok(
+    built >= source,
+    "dist/ is older than src/: run `npm run build` (npm test does) before this test",
+  );
+});
 
 const line = (d: Diagnostic) => `${d.file}:${d.line}`;
 const at = (found: Diagnostic[]) =>

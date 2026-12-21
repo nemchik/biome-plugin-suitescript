@@ -22,6 +22,8 @@ interface BadScriptType extends SplitFinding {
 interface MissingScriptType extends SplitFinding {
   kind: "missing";
   node: AnyJsAstNode;
+  /** Never verified unrunnable: a missing tag is requireScriptType's. */
+  unrunnable: false;
   /** The script types the entry points imply; empty when they are mixed. */
   implied: ScriptType[];
 }
@@ -29,6 +31,8 @@ interface MissingScriptType extends SplitFinding {
 interface RepeatedScriptType extends SplitFinding, RepeatedTag {
   kind: "repeated";
   node: TriviaPiece;
+  /** Never verified unrunnable: a repeated tag is requireScriptType's. */
+  unrunnable: false;
 }
 
 /**

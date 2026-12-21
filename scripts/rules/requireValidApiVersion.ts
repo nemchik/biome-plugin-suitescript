@@ -12,6 +12,7 @@ export default {
     ["requireApiVersion.js", 1],
     ["requireApiVersion-empty.js", 1],
     ["requireApiVersion-invalid.js", 1],
+    ["requireApiVersion-invalid-second-tag.js", 1],
     ["requireValidApiVersion-library.js", 1],
     ["requireValidApiVersion-client.js", 0],
     ["requireApiVersion-case.js", 0],

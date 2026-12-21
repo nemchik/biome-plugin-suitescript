@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { entryPointFindings } from "../lib/missing-entry-point.ts";
+import { entryPointFindings } from "../lib/entry-point-findings.ts";
 
 // Checks the entry points a module returns against its script type. With a valid
 // @NScriptType the declared type wins: entry points it does not support, or a
@@ -11,9 +11,8 @@ import { entryPointFindings } from "../lib/missing-entry-point.ts";
 // points there, and NetSuite reads them: unrunnable-entry-scripts.md).
 // Split for `minimal` (#257): a `define` script that returns none of its declared
 // type's entry points is requireEntryPoint's (the first `define` only) for the types
-// where NetSuite is verified to refuse its record (src/lib/missing-entry-point.ts); this
-// rule keeps the other types. The checks and the split live in
-// src/lib/missing-entry-point.ts.
+// where NetSuite is verified to refuse its record; this rule keeps the other types. The
+// checks and the split live in src/lib/entry-point-findings.ts.
 export const entryPoints = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_MODULE"),
   run(node) {

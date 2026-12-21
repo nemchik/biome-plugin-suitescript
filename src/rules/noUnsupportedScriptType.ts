@@ -37,7 +37,8 @@ export const noUnsupportedScriptType = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
     for (const found of scriptTypeFindings(root)) {
-      if (!found.unrunnable || found.kind !== "value") continue;
+      // Only a value is ever unrunnable (ScriptTypeFinding), so this narrows to one.
+      if (!found.unrunnable) continue;
       registerDiagnostic(
         found.node,
         "error",
