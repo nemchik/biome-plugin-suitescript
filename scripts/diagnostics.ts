@@ -40,8 +40,7 @@ export interface LintOptions {
 /**
  * Lints fixtures from test/fixtures with the built package installed in node_modules.
  * `plugins` are plugin paths as a consumer's biome.json lists them. Returns every
- * diagnostic, grouped by fixture in the order given and, within one fixture, in the
- * order Biome reports them (the order the rule found them, not by position). Throws
+ * diagnostic in the order {@link sortDiagnostics} gives, never Biome's own. Throws
  * when Biome does not run, writes no report or lints nothing, so a broken run never
  * reads as "nothing reported".
  */
@@ -151,23 +150,42 @@ function parse(
       `Biome linted nothing in ${files.join(", ")} (exit status ${r.status}):\n${r.stderr ?? ""}`,
     );
   }
-  return diagnostics
-    .map((d) => {
-      const severity = SEVERITIES[d.severity ?? ""];
-      const start = d.location?.range?.start;
-      if (!severity || !d.location?.path || !start?.line || !start.column) {
-        throw new Error(
-          `Biome reported a diagnostic this module cannot read: ${JSON.stringify(d)}`,
-        );
-      }
-      return {
-        category: d.code?.value ?? "",
-        column: start.column,
-        file: d.location.path.replace(/\\/g, "/"),
-        line: start.line,
-        message: d.message ?? "",
-        severity,
-      };
-    })
-    .sort((a, b) => files.indexOf(a.file) - files.indexOf(b.file));
+  const found = diagnostics.map((d) => {
+    const severity = SEVERITIES[d.severity ?? ""];
+    const start = d.location?.range?.start;
+    if (!severity || !d.location?.path || !start?.line || !start.column) {
+      throw new Error(
+        `Biome reported a diagnostic this module cannot read: ${JSON.stringify(d)}`,
+      );
+    }
+    return {
+      category: d.code?.value ?? "",
+      column: start.column,
+      file: d.location.path.replace(/\\/g, "/"),
+      line: start.line,
+      message: d.message ?? "",
+      severity,
+    };
+  });
+  return sortDiagnostics(found, files);
+}
+
+/**
+ * Sorts diagnostics by fixture in the order given, then by line, column, category and
+ * message. Biome's own order within one file is not stable from run to run, and the
+ * rule pages' examples and the tests must not depend on it.
+ */
+export function sortDiagnostics(
+  diagnostics: readonly Diagnostic[],
+  files: readonly string[],
+): Diagnostic[] {
+  const text = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  return diagnostics.toSorted(
+    (a, b) =>
+      files.indexOf(a.file) - files.indexOf(b.file) ||
+      a.line - b.line ||
+      a.column - b.column ||
+      text(a.category, b.category) ||
+      text(a.message, b.message),
+  );
 }

@@ -2,7 +2,11 @@
 // `npm run docs` and `npm run readme` read instead of Biome's text.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lint } from "../scripts/diagnostics.ts";
+import {
+  type Diagnostic,
+  lint,
+  sortDiagnostics,
+} from "../scripts/diagnostics.ts";
 import { levelsOf, severityOf } from "../scripts/rule-runs.ts";
 import { rule } from "./helpers.ts";
 
@@ -36,9 +40,9 @@ test("a TypeScript rule's severity is what it reported, even when passed as a va
   assert.equal(severityOf("requireScriptType"), "error");
 });
 
-test("diagnostics come grouped by fixture in the order given, each in Biome's own order", () => {
-  // noDeprecatedMember reports option uses before requestSuitelet's external
-  // (lines 15 and 16): the rule's order, which the rule page's example relies on.
+test("diagnostics come grouped by fixture in the order given, each by position", () => {
+  // noDeprecatedMember finds the option uses (lines 18-24) before requestSuitelet's
+  // external (lines 15 and 16); the report is by position all the same.
   const found = lint(rule("noDeprecatedMember", "noModuleExtensions"), [
     "noDeprecatedMember.js",
     "bad.js",
@@ -46,11 +50,42 @@ test("diagnostics come grouped by fixture in the order given, each in Biome's ow
   assert.deepEqual(
     found.map((d) => `${d.file}:${d.line}`),
     [
-      ...[18, 19, 20, 21, 22, 23, 24, 15, 16].map(
+      ...[15, 16, 18, 19, 20, 21, 22, 23, 24].map(
         (line) => `noDeprecatedMember.js:${line}`,
       ),
       "bad.js:1",
     ],
+  );
+});
+
+test("diagnostics sort by fixture, line, column, category and message, whatever Biome's order", () => {
+  const d = (
+    file: string,
+    line: number,
+    column: number,
+    category: string,
+    message: string,
+  ): Diagnostic => ({
+    category,
+    column,
+    file,
+    line,
+    message,
+    severity: "warning",
+  });
+  const sorted = [
+    d("b.js", 9, 9, "plugin", "z"),
+    d("a.js", 1, 1, "lint/x", "a"),
+    d("a.js", 1, 1, "plugin", "a"),
+    d("a.js", 1, 1, "plugin", "b"),
+    d("a.js", 1, 2, "lint/x", "a"),
+    d("a.js", 2, 1, "lint/x", "a"),
+  ];
+  const shuffled = [3, 5, 0, 2, 4, 1].map((i) => sorted[i] as Diagnostic);
+  assert.deepEqual(sortDiagnostics(shuffled, ["b.js", "a.js"]), sorted);
+  assert.deepEqual(
+    sortDiagnostics(shuffled.toReversed(), ["b.js", "a.js"]),
+    sorted,
   );
 });
 

@@ -17,10 +17,10 @@ No module member or option the type definitions tag `@deprecated` (`error` for `
 Flagged when this rule alone is enabled:
 
 ```js
-llm.generateText({ ociConfig: { compartmentId: 'c' }, prompt: 'p' });
+https.requestSuitelet({ deploymentId: 'customdeploy_a', external: true, scriptId: 'customscript_a' });
 ```
 
-Reported as warning: The 'ociConfig' option of llm.generateText() is deprecated in the type definitions. As of 2026.2, the ociConfig object is no longer supported for SuiteScript AI APIs. Providing it doesn't generate an error, but the values are ignored. (`noDeprecatedMember.js`, line 18).
+Reported as error: https.requestSuitelet() throws when given 'external': the option is no longer supported. The options.external parameter was removed in NetSuite 2024.1. https.requestSuitelet(options) can only call internal Suitelets in trusted contexts for authenticated users. (`noDeprecatedMember.js`, line 15).
 
 ## Rule source
 
