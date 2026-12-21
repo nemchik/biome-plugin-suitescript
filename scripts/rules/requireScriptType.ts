@@ -1,4 +1,11 @@
-import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
+import {
+  acdvs,
+  btonasse,
+  help,
+  type RuleData,
+  suitescriptCompat,
+  upgrade,
+} from "../sources.ts";
 
 export default {
   cases: [
@@ -51,6 +58,7 @@ export default {
     help("validation errors", "section_4503568059"),
     acdvs("script-type"),
     btonasse("script-type"),
+    suitescriptCompat("require-entrypoint-jsdoc"),
   ],
   verifications: [
     "sdf-validate-tags",
