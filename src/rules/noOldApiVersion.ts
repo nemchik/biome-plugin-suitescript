@@ -29,6 +29,12 @@ import {
 // as 1.0 only, C-033), and Scriptable Cart says "SuiteScript 2.1 client scripts are not
 // currently supported". The rule still reports those files: Tier 0, ADR 0004 assumes 2.1 only,
 // a tag can't tell a Scriptable Cart client script from any other, and it is a `warn`.
+// SuiteTax gets no exemption: Oracle's SuiteScript 2.1 page (chapter_156042690639, now
+// replaced by part_4563537633) said "SuiteTax does not support SuiteScript 2.1" through
+// its 2026-07-10 revision and dropped the note by 2026-09-22, and the current "Supported
+// Record Macros" (section_1516982642) and transaction macro (chapter_N3191224) pages list
+// the SuiteTax `calculateTax` and `getSummaryTaxTotals` macros as SuiteScript 2.1 record
+// actions for client and server scripts.
 //
 // A library module (no `@NScriptType`, no implied script type) tagged 2.0 or 2.x gets
 // its own message: its tag does not choose its engine, the entry script that loads it
