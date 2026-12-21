@@ -1,0 +1,75 @@
+// The Biome run module (scripts/diagnostics.ts) through its interface: what tests,
+// `npm run docs` and `npm run readme` read instead of Biome's text.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { lint } from "../scripts/diagnostics.ts";
+import { levelsOf, severityOf } from "../scripts/rules-table.ts";
+import { rule } from "./helpers.ts";
+
+test("a GritQL rule's diagnostic carries its file, position, severity and message", () => {
+  assert.deepEqual(lint(rule("noModuleExtensions"), "bad.js"), [
+    {
+      category: "plugin",
+      column: 38,
+      file: "bad.js",
+      line: 1,
+      message: "Module name should not include file extension.",
+      severity: "warning",
+    },
+  ]);
+});
+
+test("a TypeScript rule's severity is what it reported, even when passed as a variable", () => {
+  // reportRepeatedTag (src/lib/tags.ts) passes `same ? "warning" : "error"`.
+  const found = lint(rule("requireScriptType"), [
+    "requireScriptType-second-tag.js",
+    "requireScriptType-same-tag.js",
+  ]);
+  assert.deepEqual(
+    found.map((d) => [d.file, d.line, d.severity]),
+    [
+      ["requireScriptType-second-tag.js", 1, "error"],
+      ["requireScriptType-same-tag.js", 1, "warning"],
+    ],
+  );
+  assert.deepEqual(levelsOf("requireScriptType"), ["error", "warning"]);
+  assert.equal(severityOf("requireScriptType"), "error");
+});
+
+test("diagnostics come grouped by fixture in the order given, each in Biome's own order", () => {
+  // noDeprecatedMember reports option uses before requestSuitelet's external
+  // (lines 15 and 16): the rule's order, which the rule page's example relies on.
+  const found = lint(rule("noDeprecatedMember", "noModuleExtensions"), [
+    "noDeprecatedMember.js",
+    "bad.js",
+  ]);
+  assert.deepEqual(
+    found.map((d) => `${d.file}:${d.line}`),
+    [
+      ...[18, 19, 20, 21, 22, 23, 24, 15, 16].map(
+        (line) => `noDeprecatedMember.js:${line}`,
+      ),
+      "bad.js:1",
+    ],
+  );
+});
+
+test("Biome's own rules are named by category when plugins are not the only ones reported", () => {
+  const found = lint([], "native.js", {
+    extend: ["recommended"],
+    pluginsOnly: false,
+  });
+  assert.ok(
+    found.some(
+      (d) =>
+        d.category === "lint/security/noGlobalEval" && d.severity === "error",
+    ),
+  );
+});
+
+test("a run that produces no report throws instead of reading as nothing reported", () => {
+  assert.throws(
+    () => lint(rule("doesNotExist"), "bad.js"),
+    /Biome wrote no report for bad\.js[\s\S]*does not export rule doesNotExist/,
+  );
+});
