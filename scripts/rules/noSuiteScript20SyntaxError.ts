@@ -28,6 +28,7 @@ export default {
       "it reports all destructuring; this rule reports only the shorthand `{ a }` and a rest element or default value in a declaration's array pattern, which unrunnable-entry-scripts showed NetSuite refuses under 2.0, and not array destructuring or object destructuring written in full, which it runs",
     ),
   ],
+  splitFrom: "noModernSyntaxInSuiteScript20",
   tierZero: [
     "0004-assume-suitescript-2-1-only",
     "0016-minimal-reports-only-verified-unrunnable-files",

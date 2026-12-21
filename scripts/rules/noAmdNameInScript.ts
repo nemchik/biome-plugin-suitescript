@@ -13,6 +13,7 @@ export default {
     "A script with `@NScriptType` (server or client) gives its first `define` no module id (NetSuite refuses its script record, verified)",
   preset: "minimal",
   sources: [btonasse("no-amd-name"), amd("no-name")],
+  splitFrom: "noAmdName",
   tierZero: ["0016-minimal-reports-only-verified-unrunnable-files"],
   verifications: [
     "amd-module-loading",

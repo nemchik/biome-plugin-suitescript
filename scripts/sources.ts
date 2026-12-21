@@ -47,6 +47,12 @@ export interface RuleData {
   verifications?: string[];
   /** Results pages that ran but did not confirm the rule's claim (linked from the rule page only). */
   unconfirmed?: string[];
+  /**
+   * The rule this one was split from (docs/rule-priority.md, "Splitting a rule"). The
+   * pair shares one module whose findings carry an `unrunnable` verdict
+   * (src/lib/split.ts); test/split-pairs.test.ts checks each rule reports its side.
+   */
+  splitFrom?: string;
 }
 
 const ACDVS =

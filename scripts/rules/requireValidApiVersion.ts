@@ -31,6 +31,7 @@ export default {
     btonasse("api-version"),
     suitescriptCompat("require-entrypoint-jsdoc"),
   ],
+  splitFrom: "requireApiVersion",
   tierZero: ["0016-minimal-reports-only-verified-unrunnable-files"],
   verifications: [
     "missing-apiversion-tag",

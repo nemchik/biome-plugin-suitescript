@@ -34,6 +34,7 @@ export default {
     safe(),
     help("SuiteScript 2.1 API Governance", "section_157072844224"),
   ],
+  splitFrom: "noModuleScopeApiCalls",
   tierZero: [
     "0004-assume-suitescript-2-1-only",
     "0016-minimal-reports-only-verified-unrunnable-files",
