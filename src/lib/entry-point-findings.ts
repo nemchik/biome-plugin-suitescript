@@ -89,10 +89,10 @@ export type EntryPointFinding = NoEntryPoint | EntryPointProblem;
  * required ones; a module that returns no distinctive entry point (a library) has no
  * finding. Entry points that cannot be read statically are skipped, and so is a module
  * that lists `exports` or `module` (compiled ES modules set entry points there, and
- * NetSuite reads them: unrunnable-entry-scripts.md). Without a declared type, only an
- * ES module that imports `N/` modules is a script, and only the file's first `define`
- * is checked: NetSuite uses it alone, and a file that calls `define` is never read as
- * an ES module. Unrunnable: the first `define` of a
+ * NetSuite reads them: unrunnable-entry-scripts.md). Only the file's first `define` is
+ * checked, with or without a declared type: NetSuite uses it alone, and a file that
+ * calls `define` is never read as an ES module. Without a declared type, only an ES
+ * module that imports `N/` modules is a script. Unrunnable: the first `define` of a
  * script whose declared type is in VERIFIED_TYPES and that returns none of its entry
  * points (typeWithNoEntryPoint); that is the module's only finding.
  */

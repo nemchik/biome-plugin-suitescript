@@ -18,8 +18,9 @@ import { fileComments, findTag, isToken } from "./tags.ts";
 
 /**
  * What the file around a node is, and what the module around the node returns. The
- * file's answers depend only on its source; the module's on the `define()` call or ES
- * module nearest the node, so a file with two `define` calls gives each its own.
+ * file's answers depend only on its source; the module's on whether the node is in the
+ * module NetSuite uses: the file's first `define()`, or a `netSuiteEsModule`. Code in a
+ * later `define` or outside any module has no returned names, type or side of its own.
  * Every member is worked out when first read.
  */
 export interface Classification {
@@ -91,7 +92,8 @@ export interface Classification {
   readonly serverScriptDefine: boolean;
   /**
    * Whether the node is inside an AMD `define([...], fn)`, or in a file that is
-   * `netSuiteEsModule`.
+   * `netSuiteEsModule`. True in a later `define` too: its code is still SuiteScript
+   * that may run, though NetSuite ignores what it returns.
    */
   readonly inSuiteScriptModule: boolean;
   /**
@@ -117,9 +119,11 @@ export interface Classification {
   /** Whether `scriptTypes` are client or server. Undefined when unknown or mixed. */
   readonly side: ScriptSide | undefined;
   /**
-   * Whether a function named like an entry point may be one: false only when
-   * `returnedNames` are known and leave `name` out (a template's unused stub, a
-   * commented-out entry in the returned object).
+   * Whether a function named like an entry point may be one. False when the node is
+   * outside the module NetSuite uses (top-level code next to `define`, a later
+   * `define`), or when `returnedNames` are known and leave `name` out (a template's
+   * unused stub, a commented-out entry in the returned object). True when the module's
+   * names cannot be read.
    */
   mayBeEntryPoint(name: string): boolean;
 }
@@ -255,25 +259,27 @@ function fileFacts(root: AnyJsAstNode) {
   };
 }
 
+/** Code outside the module NetSuite uses: no entry point of the file can be there. */
+const OUTSIDE = Symbol("outside");
+
 /**
- * The names the `define()` callback or ES module nearest `node` returns, when it is
- * the file's first `define` or a `netSuiteEsModule`.
+ * The names the module NetSuite uses returns, when `node` is in it: the file's first
+ * `define()` callback, or a `netSuiteEsModule`'s exports. Undefined when they cannot be
+ * read statically; OUTSIDE when `node` is in a later `define` or in no such module.
  */
 function moduleReturnedNames(
   node: AnyJsAstNode,
   isFirstDefine: (call: AnyJsAstNode) => boolean,
   netSuiteEsModule: () => boolean,
-): string[] | undefined {
+): string[] | undefined | typeof OUTSIDE {
   for (const candidate of [node, ...node.ancestors()]) {
     if (candidate.kind === "JS_CALL_EXPRESSION") {
       const def = parseDefine(candidate);
       if (!def) continue;
-      return isFirstDefine(candidate) ? amdReturnedNames(def) : undefined;
+      return isFirstDefine(candidate) ? amdReturnedNames(def) : OUTSIDE;
     }
-    if (candidate.kind === "JS_MODULE")
-      return netSuiteEsModule() ? esExportNames(candidate) : undefined;
   }
-  return undefined;
+  return netSuiteEsModule() ? esExportNames(fileRoot(node)) : OUTSIDE;
 }
 
 /** What the file around `node` is, and what the module around `node` returns. */
@@ -289,9 +295,13 @@ export function classify(node: AnyJsAstNode): Classification {
       first.depth === call.ancestors().length
     );
   };
-  const returnedNames = lazy(() =>
+  const module = lazy(() =>
     moduleReturnedNames(node, isFirstDefine, () => file().netSuiteEsModule()),
   );
+  const returnedNames = () => {
+    const names = module();
+    return names === OUTSIDE ? undefined : names;
+  };
   const inferredTypes = lazy(() => {
     const names = returnedNames();
     return (names && inferScriptType(names))?.types;
@@ -330,7 +340,8 @@ export function classify(node: AnyJsAstNode): Classification {
       return !file().tagged() && !file().impliedTypes();
     },
     mayBeEntryPoint(name: string) {
-      const names = returnedNames();
+      const names = module();
+      if (names === OUTSIDE) return false;
       return !names || names.includes(name);
     },
     get netSuiteEsModule() {
@@ -340,13 +351,16 @@ export function classify(node: AnyJsAstNode): Classification {
       return returnedNames();
     },
     get scriptDefine() {
-      return this.firstDefine && !!file().declaredType();
+      return isFirstDefine(node) && !!file().declaredType();
     },
     get scriptTypes() {
       return scriptTypes();
     },
     get serverScriptDefine() {
-      return this.scriptDefine && !!this.declaredServerType;
+      const declared = file().declaredType();
+      return (
+        isFirstDefine(node) && !!declared && sideOf([declared]) === "server"
+      );
     },
     get side() {
       const types = scriptTypes();
