@@ -6,8 +6,21 @@ export default {
     // Outside the first define, where NetSuite never calls a function.
     ["classification-top-level-functions.js", 0],
     ["classification-later-define-functions.js", 0],
-    // The first define's empty pageInit; main also reported the later define's execute (2).
+    // The first define's empty pageInit; the later define's execute is not an entry point.
     ["good.js", 1],
+    // The classification matrix: tagged and untagged; AMD at top level, in the first
+    // and a later define; ES modules with and without an N/ import; .js and .cjs.
+    ["matrix-es-and-define.js", 0],
+    ["matrix-tagged-client-es.js", 2],
+    ["matrix-tagged-client-es-netsuite.js", 2],
+    ["matrix-tagged-client-no-define.cjs", 0],
+    ["matrix-tagged-client.cjs", 1],
+    ["matrix-tagged-server-amd.js", 1],
+    ["matrix-tagged-server-es.js", 1],
+    ["matrix-untagged-amd.js", 1],
+    ["matrix-untagged-client-es.js", 0],
+    ["matrix-untagged-client-es-netsuite.js", 2],
+    ["matrix-untagged.cjs", 1],
   ],
   description: "A returned entry point with an empty body",
   example: "tags-bad.js",

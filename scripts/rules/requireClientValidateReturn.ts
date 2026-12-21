@@ -12,6 +12,19 @@ export default {
     // Outside the first define, where NetSuite never calls a function.
     ["classification-top-level-functions.js", 0],
     ["classification-later-define-functions.js", 0],
+    // The classification matrix: tagged and untagged; AMD at top level, in the first
+    // and a later define; ES modules with and without an N/ import; .js and .cjs.
+    ["matrix-es-and-define.js", 0],
+    ["matrix-tagged-client-es.js", 2],
+    ["matrix-tagged-client-es-netsuite.js", 2],
+    ["matrix-tagged-client-no-define.cjs", 0],
+    ["matrix-tagged-client.cjs", 1],
+    ["matrix-tagged-server-amd.js", 0],
+    ["matrix-tagged-server-es.js", 0],
+    ["matrix-untagged-amd.js", 2],
+    ["matrix-untagged-client-es.js", 0],
+    ["matrix-untagged-client-es-netsuite.js", 2],
+    ["matrix-untagged.cjs", 0],
   ],
   description:
     "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged; it blocks the save or the change, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified)",

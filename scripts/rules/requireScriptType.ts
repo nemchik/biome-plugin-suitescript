@@ -47,6 +47,19 @@ export default {
     ["tags-bad.js", 0],
     ["factory-callback.js", 0],
     ["lib.ts", 0],
+    // The classification matrix: tagged and untagged; AMD at top level, in the first
+    // and a later define; ES modules with and without an N/ import; .js and .cjs.
+    ["matrix-es-and-define.js", 1],
+    ["matrix-tagged-client-es.js", 0],
+    ["matrix-tagged-client-es-netsuite.js", 0],
+    ["matrix-tagged-client-no-define.cjs", 0],
+    ["matrix-tagged-client.cjs", 0],
+    ["matrix-tagged-server-amd.js", 0],
+    ["matrix-tagged-server-es.js", 0],
+    ["matrix-untagged-amd.js", 1],
+    ["matrix-untagged-client-es.js", 0],
+    ["matrix-untagged-client-es-netsuite.js", 1],
+    ["matrix-untagged.cjs", 1],
   ],
   description:
     "`@NScriptType` has a valid value (any case; a script type confirmed to exist is valid, even one that needs an account feature), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (NetSuite refuses the script record without one, verified). A value NetSuite refuses in a 2.1 file is `noUnsupportedScriptType`'s",
