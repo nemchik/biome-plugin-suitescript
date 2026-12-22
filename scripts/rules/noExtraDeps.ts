@@ -4,9 +4,10 @@ export default {
   cases: [
     ["r-define-variable.js", 0],
     ["define-shapes.js", 1],
+    ["noExtraDeps-project-files.js", 3],
   ],
   description:
-    "More dependencies than callback parameters (the extra modules load but are unused)",
+    "An `N/` module listed after the last callback parameter (it loads but is unused)",
   preset: "recommended",
   sources: [btonasse("no-extra-modules"), amd("no-extra-deps")],
 } satisfies RuleData;
