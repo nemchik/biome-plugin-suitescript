@@ -63,11 +63,20 @@ Lint your **script sources**: the files you deploy to the File Cabinet, or the T
                 "rules": {
                     "correctness": {
                         "noUndeclaredVariables": "error",
-                        "noUnusedFunctionParameters": "off"
+                        "noUnusedFunctionParameters": "warn"
                     },
-                    "nursery": { "noImpliedEval": "error" },
-                    "security": { "noGlobalEval": "error" },
-                    "suspicious": { "noAlert": "warn" }
+                    "security": {
+                        "noGlobalEval": "error",
+                        "noSecrets": {
+                            "level": "error",
+                            "options": { "entropyThreshold": 100 }
+                        }
+                    },
+                    "suspicious": {
+                        "noAlert": "warn",
+                        "noEmptyBlockStatements": "warn",
+                        "noShadow": "warn"
+                    }
                 }
             },
             "plugins": ["biome-plugin-suitescript/presets/recommended"]
@@ -147,10 +156,7 @@ To turn rules on in batches instead of all at once, skip the presets and list ru
         "biome-plugin-suitescript/noUnsupportedScriptType"
     ],
     "linter": {
-        "includes": ["src/FileCabinet/SuiteScripts/**"],
-        "rules": {
-            "correctness": { "noUnusedFunctionParameters": "off" }
-        }
+        "includes": ["src/FileCabinet/SuiteScripts/**"]
     }
 }
 ```
@@ -203,8 +209,6 @@ NetSuite provides `log` and `util` as globals, and Oracle's sources disagree on 
     ]
 }
 ```
-
-`preferUtilEach`, `preferUtilExtend` and `preferUtilTypeChecks` (all `warn`, in `all`) go one step further and ask for `util` helpers over plain JavaScript. Leave them off if your team prefers plain JavaScript.
 
 ## 6. Block vendored libraries and path aliases with `noRestrictedImports`
 
@@ -269,21 +273,24 @@ Keep it in the project root under a name other than `biome.json`: a `biome.json`
 
 ### Biome's `noSecrets`
 
-Biome's `noSecrets` matches known token formats and high-entropy strings. No config here enables it: on a real SuiteScript codebase it reported mostly false positives (log messages, NetSuite URLs, minified vendor files). To try it on a security review:
+Biome's `noSecrets` matches known token formats and high-entropy strings. `configs/recommended` and `configs/all` enable it with `entropyThreshold` 100, which leaves only the known formats: a random string, such as a 64-character hex token, is not reported. At Biome's default of 41 it reports those too, but on a real SuiteScript codebase it reported mostly false positives (log messages, NetSuite URLs, minified vendor files). To see them once in a security review, lower the threshold in the review config:
 
 ```jsonc
 {
     "linter": {
         "rules": {
             "security": {
-                "noSecrets": "error"
+                "noSecrets": {
+                    "level": "error",
+                    "options": { "entropyThreshold": 41 }
+                }
             }
         }
     }
 }
 ```
 
-Raise or lower its `entropyThreshold` option (`{ "level": "error", "options": { "entropyThreshold": 50 } }`, default 41) to trade missed secrets for fewer false positives. A `biome-ignore` comment with a reason is the way to accept a string it reports wrongly.
+A `biome-ignore` comment with a reason is the way to accept a string it reports wrongly.
 
 ## 8. Lint TypeScript sources, not the compiled AMD
 

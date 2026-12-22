@@ -39,7 +39,6 @@ describe("concurrent", { concurrency: true }, () => {
   test("the recommended config adds the Oracle-backed native rules", async () => {
     const found = await native("recommended");
     assert.ok(found.includes("lint/security/noGlobalEval"));
-    assert.ok(found.includes("lint/nursery/noImpliedEval"));
     assert.ok(found.includes("lint/suspicious/noAlert"));
     assert.ok(!found.some((c) => c.endsWith("/noVar")));
   });
@@ -47,7 +46,6 @@ describe("concurrent", { concurrency: true }, () => {
   test("the all config adds the modernizing rules", async () => {
     const found = await native("all");
     assert.ok(found.includes("lint/suspicious/noVar"));
-    assert.ok(found.includes("lint/nursery/noImpliedEval"));
     assert.ok(found.includes("lint/suspicious/noAlert"));
   });
 
@@ -179,12 +177,6 @@ describe("concurrent", { concurrency: true }, () => {
       "toLocaleDateString() in a server script uses the server's time zone, not the user's time zone preference; use N/format's format.format() or pass an explicit timeZone option.",
     );
     assertAll(found, "warning");
-  });
-
-  test("noGlobalShadowing warns that the binding hides the global, without claiming a failure", async () => {
-    const out = await lint(rule("noGlobalShadowing"), "r-amd.js");
-    assertReports(out, /'log' hides the global log/);
-    assertAll(out, "warning");
   });
 
   test("noModuleScopeApiCalls fails the build on governed calls and leaves the ones verified to work", async () => {

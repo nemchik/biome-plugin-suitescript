@@ -46,7 +46,6 @@ describe("concurrent", { concurrency: true }, () => {
   test("rules drawn from Oracle's agent skills report what they should", async () => {
     const out = await lint(ALL, "skills-bad.js");
     for (const msg of [
-      "'log' hides the global log",
       "Build SuiteQL with \\? placeholders",
       "'nlapiGetContext' is SuiteScript 1.0",
       "record.load\\(\\) costs governance units",

@@ -1,17 +1,33 @@
-// Native Biome rules the configs turn on because an Oracle source asks for what
-// they check (see docs/rule-priority.md). Biome's own recommended rules are enabled
-// in the `recommended` and `all` configs too (`configs/minimal` turns them off, ADR
-// 0016), but only these are listed in the README.
-export const NATIVE_RULES = [
+// Native Biome rules the configs turn on because an Oracle source asks for what they
+// check or because they replace a rule of ours (docs/rule-priority.md, "Native Biome
+// rules"). Biome's own recommended rules are enabled in the `recommended` and `all`
+// configs too (`configs/minimal` turns them off, ADR 0016), but only these are listed in
+// the README. Never a nursery rule, and never "off" for a rule Biome recommends (ADR 0018,
+// test/configs.test.ts).
+
+/** A native rule, the presets whose config sets it, and its level and options there. */
+export interface NativeRule {
+  group: string;
+  name: string;
+  options?: Record<string, unknown>;
+  presets: readonly ("recommended" | "all")[];
+  severity: "error" | "warn";
+}
+
+export const NATIVE_RULES: readonly NativeRule[] = [
   {
     group: "security",
     name: "noGlobalEval",
     presets: ["recommended", "all"],
     severity: "error",
   },
+  // At Biome's default threshold (41) this also reports NetSuite URLs, page paths and
+  // long names. At 100 it reports only the token formats Biome knows (an AWS key id, a
+  // Slack token, a JWT, a password in a URL), not a random string.
   {
-    group: "nursery",
-    name: "noImpliedEval",
+    group: "security",
+    name: "noSecrets",
+    options: { entropyThreshold: 100 },
     presets: ["recommended", "all"],
     severity: "error",
   },
@@ -30,9 +46,27 @@ export const NATIVE_RULES = [
     presets: ["recommended", "all"],
     severity: "warn",
   },
+  {
+    group: "suspicious",
+    name: "noShadow",
+    presets: ["recommended", "all"],
+    severity: "warn",
+  },
+  {
+    group: "suspicious",
+    name: "noEmptyBlockStatements",
+    presets: ["recommended", "all"],
+    severity: "warn",
+  },
+  // Biome recommends it already. Listed because the configs turned it off until 2.0.
+  {
+    group: "correctness",
+    name: "noUnusedFunctionParameters",
+    presets: ["recommended", "all"],
+    severity: "warn",
+  },
   { group: "suspicious", name: "noVar", presets: ["all"], severity: "warn" },
   { group: "style", name: "useConst", presets: ["all"], severity: "warn" },
   { group: "style", name: "useTemplate", presets: ["all"], severity: "warn" },
-  { group: "nursery", name: "useIncludes", presets: ["all"], severity: "warn" },
   { group: "style", name: "useForOf", presets: ["all"], severity: "warn" },
-] as const;
+];

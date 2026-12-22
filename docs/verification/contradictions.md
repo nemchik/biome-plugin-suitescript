@@ -86,7 +86,7 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Contradiction:** `util.isAsyncFunction`: Oracle documents it; the type definitions do not declare it.
 - **Sources:** [`util.isAsyncFunction`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_159485198809.html) vs [type definitions (no member)](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/877ba62188802b1c2bdaae0b95ee33d069d14105/N/util.d.ts#L1)
 - **Results or issue:** [util-type-checks](results/util-type-checks.md)
-- **Decision:** It works at runtime, so `preferUtilTypeChecks` treats it as valid. `noUnknownModuleMember` no longer reports it: a member gap in `scripts/typings-gaps.ts` supplies it (#75). The missing declaration is still to be reported upstream with the type definitions project.
+- **Decision:** It works at runtime. `noUnknownModuleMember` no longer reports it: a member gap in `scripts/typings-gaps.ts` supplies it (#75). The missing declaration is still to be reported upstream with the type definitions project.
 
 ### C-010
 

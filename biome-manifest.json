@@ -35,7 +35,6 @@
         "noExtraParams",
         "noFindLineGreaterThanZero",
         "noGetRangeAsInputData",
-        "noGlobalShadowing",
         "noHardcodedAccountUrls",
         "noHardcodedAuthPasswords",
         "noHardcodedInternalIds",
@@ -93,9 +92,6 @@
         "noWrongScriptTypeModules",
         "preferLogDetails",
         "preferMatchingModuleNames",
-        "preferUtilEach",
-        "preferUtilExtend",
-        "preferUtilTypeChecks",
         "requireApiVersion",
         "requireArrayOption",
         "requireClientValidateReturn",
@@ -144,7 +140,6 @@
         "noExtraDeps",
         "noExtraParams",
         "noFindLineGreaterThanZero",
-        "noGlobalShadowing",
         "noHardcodedAuthPasswords",
         "noHeaderUnderscores",
         "noInvalidDefine",
@@ -264,9 +259,6 @@
       },
       {
         "noGetRangeAsInputData": "./dist/rules/noGetRangeAsInputData.js"
-      },
-      {
-        "noGlobalShadowing": "./dist/rules/noGlobalShadowing.js"
       },
       {
         "noHardcodedAccountUrls": "./dist/rules/noHardcodedAccountUrls.js"
@@ -474,15 +466,6 @@
       },
       {
         "preferMatchingModuleNames": "./dist/rules/preferMatchingModuleNames.js"
-      },
-      {
-        "preferUtilEach": "./dist/rules/preferUtilEach.js"
-      },
-      {
-        "preferUtilExtend": "./dist/rules/preferUtilExtend.js"
-      },
-      {
-        "preferUtilTypeChecks": "./dist/rules/preferUtilTypeChecks.js"
       },
       {
         "requireApiVersion": "./dist/rules/requireApiVersion.js"
