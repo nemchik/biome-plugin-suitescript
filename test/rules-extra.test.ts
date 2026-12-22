@@ -403,12 +403,72 @@ describe("concurrent", { concurrency: true }, () => {
     assertNotReports(out, /'globalThis'/);
   });
 
-  test("noServerConsole fails the build: console is not defined in a server script", async () => {
-    const out = await lint(rule("noServerConsole"), "noServerConsole.js");
-    assertReports(out, /./, "error");
+  test("noUnavailableServerGlobals fails the build on console in a server script, pointing to N/log", async () => {
+    const out = await lint(
+      rule("noUnavailableServerGlobals"),
+      "noUnavailableServerGlobals-console.js",
+    );
+    assertAll(out, "error");
     assertReports(
       out,
-      /console is not defined in server scripts, so console\.log\(\) throws; use log\.debug\(\) instead/,
+      /'console' does not exist in server scripts; use N\/log instead/,
+    );
+  });
+
+  test("noUnavailableServerGlobals reports every name the probe found missing, and none it found", async () => {
+    const recorded: { missing: string[] } = JSON.parse(
+      readFileSync(
+        new URL(
+          "../verification/probes/server-globals-browser-node.expect.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    const out = await lint(
+      rule("noUnavailableServerGlobals"),
+      "noUnavailableServerGlobals-all.js",
+    );
+    assert.deepEqual(
+      messages(out)
+        .map((message) => message.split("'")[1])
+        .sort(),
+      recorded.missing.sort(),
+    );
+  });
+
+  test("a missing global gets one finding in the configs, N/crypto's members included", async () => {
+    // Biome's noUndeclaredVariables takes every one of the names for a known global.
+    const all = await lint([], "noUnavailableServerGlobals-all.js", {
+      extend: ["recommended"],
+      pluginsOnly: false,
+    });
+    assert.equal(all.length, 123);
+    const crypto = await lint(
+      rule("noUnavailableServerGlobals", "noMissingModules"),
+      "noUnavailableServerGlobals-crypto.js",
+    );
+    assert.deepEqual(
+      crypto.map((d) => [d.line, /N\/crypto is not loaded/.test(d.message)]),
+      [
+        [8, true],
+        [10, false],
+        [11, false],
+        [12, false],
+        [13, false],
+        [14, false],
+      ],
+    );
+  });
+
+  test("noUnavailableServerGlobals reports a use its check does not cover, once per line", async () => {
+    const out = await lint(
+      rule("noUnavailableServerGlobals"),
+      "noUnavailableServerGlobals-unchecked.js",
+    );
+    assert.deepEqual(
+      out.map((d) => d.line),
+      [11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 27, 29, 31],
     );
   });
 

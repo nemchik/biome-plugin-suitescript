@@ -7,7 +7,7 @@
 
 # `noUnavailableServerGlobals`
 
-No browser or Node global that does not exist in server scripts (`document`, `window`, `fetch`, `btoa`, `Buffer`, `TextEncoder`, `DOMParser`, `setTimeout` and others, verified), pointing to the `N/` replacement (`N/https`, `N/encode`, `N/xml`, `N/task`) where there is one.
+No browser or Node global that does not exist in server scripts (`console`, `window`, `fetch`, `Buffer`, `setTimeout` and others, verified), unless the code first checks that it exists.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -25,6 +25,11 @@ Reported as error: 'document' does not exist in server scripts. (`side-server.js
 ## Rule source
 
 - Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
+- Tier 1: [SAFE guide quick reference](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/quick-reference.md)
 - Tier 3: [Oracle help: FAQ](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_N3917921.html)
+- Verified: [server-globals-browser-node](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-globals-browser-node.md)
+- Verified: [server-globals-browser-node-suitelet](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-globals-browser-node-suitelet.md)
+- Verified: [server-alert-call](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-alert-call.md)
+- Verified: [server-console](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-console.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noUnavailableServerGlobals"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

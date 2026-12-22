@@ -1,49 +1,179 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { classify } from "../lib/classify.ts";
+import { isCheckedGlobal } from "../lib/global-checks.ts";
+import { moduleOfGlobal } from "../lib/module-globals.ts";
 
-// Each global mapped to the `N/` module that replaces it on the server, or to "" when
-// none does. The names after `alert` are undefined in a 2.1 RESTlet at 2026.2
-// (docs/verification/results/server-globals.md); `globalThis` is defined there, so it is
-// not listed.
-const BROWSER_GLOBALS = new Map([
-  ["document", ""],
-  ["window", ""],
-  ["localStorage", ""],
-  ["sessionStorage", ""],
-  ["XMLHttpRequest", "N/https"],
-  ["alert", ""],
-  ["navigator", ""],
-  ["URLSearchParams", ""],
-  ["fetch", "N/https"],
-  ["atob", "N/encode"],
-  ["btoa", "N/encode"],
+// Each browser or Node global a server script lacks, mapped to the `N/` module that
+// replaces it on the server, or to "" when none does. Verified (2026.2): these are all the
+// names missing in a 2.1 RESTlet and a 2.1 Suitelet
+// (docs/verification/results/server-globals-browser-node.md,
+// server-globals-browser-node-suitelet.md); test/probes.test.ts keeps the list equal to
+// the recorded one. The other server script types are untested: that they lack the same
+// names is unverified. Using a missing name throws a ReferenceError, verified for
+// `console` and `fetch` (server-console.md, server-alert-call.md) and inferred for the rest.
+// `alert`, `confirm`, `prompt` and `print` exist and do not throw, so they are not listed.
+//
+// `console` is also Tier 1 (SAFE guide, quick-reference.md, pitfall 107): "Use
+// `log.debug()` only for server-side scripts", with `console.log()` for client scripts.
+const MISSING_GLOBALS = new Map([
+  ["AbortController", ""],
+  ["AbortSignal", ""],
+  ["Audio", ""],
+  ["Blob", ""],
+  ["BroadcastChannel", ""],
   ["Buffer", "N/encode"],
-  ["TextDecoder", "N/encode"],
-  ["TextEncoder", "N/encode"],
+  ["CSS", ""],
+  ["CompressionStream", ""],
+  ["Crypto", ""],
+  ["CryptoKey", ""],
+  ["CustomEvent", ""],
+  ["DOMException", ""],
   ["DOMParser", "N/xml"],
-  ["XMLSerializer", "N/xml"],
-  ["setTimeout", "N/task"],
-  ["setInterval", "N/task"],
-  ["clearTimeout", "N/task"],
-  ["clearInterval", "N/task"],
-  ["queueMicrotask", ""],
-  ["structuredClone", ""],
+  ["DecompressionStream", ""],
+  ["Document", ""],
+  ["DocumentFragment", ""],
+  ["Element", ""],
+  ["Event", ""],
+  ["EventSource", ""],
+  ["EventTarget", ""],
+  ["File", ""],
+  ["FileList", ""],
+  ["FileReader", ""],
+  ["FormData", ""],
+  ["HTMLElement", ""],
+  ["Headers", ""],
+  ["Image", ""],
+  ["IntersectionObserver", ""],
+  ["MessageChannel", ""],
+  ["MessageEvent", ""],
+  ["MessagePort", ""],
+  ["MutationObserver", ""],
+  ["Node", ""],
+  ["NodeList", ""],
+  ["Notification", ""],
+  ["Option", ""],
+  ["PerformanceObserver", ""],
+  ["ReadableStream", ""],
+  ["Request", ""],
+  ["ResizeObserver", ""],
+  ["Response", ""],
+  ["SharedWorker", ""],
+  ["SubtleCrypto", ""],
+  ["TextDecoder", "N/encode"],
+  ["TextDecoderStream", ""],
+  ["TextEncoder", "N/encode"],
+  ["TextEncoderStream", ""],
+  ["TransformStream", ""],
   ["URL", ""],
+  ["URLPattern", ""],
+  ["URLSearchParams", ""],
+  ["WebAssembly", ""],
+  ["WebSocket", ""],
+  ["Worker", ""],
+  ["WritableStream", ""],
+  ["XMLHttpRequest", "N/https"],
+  ["XMLSerializer", "N/xml"],
+  ["XPathEvaluator", ""],
+  ["XPathResult", ""],
+  ["XSLTProcessor", ""],
+  ["__dirname", ""],
+  ["__filename", ""],
+  ["addEventListener", ""],
+  ["atob", "N/encode"],
+  ["blur", ""],
+  ["btoa", "N/encode"],
+  ["caches", ""],
+  ["cancelAnimationFrame", ""],
+  ["cancelIdleCallback", ""],
+  ["clearImmediate", ""],
+  ["clearInterval", "N/task"],
+  ["clearTimeout", "N/task"],
+  ["close", ""],
+  ["console", "N/log"],
+  ["cookieStore", ""],
+  ["createImageBitmap", ""],
+  ["crypto", "N/crypto or N/crypto/random"],
+  ["customElements", ""],
+  ["devicePixelRatio", ""],
+  ["dispatchEvent", ""],
+  ["document", ""],
+  ["event", ""],
+  ["exports", ""],
+  ["fetch", "N/https"],
+  ["focus", ""],
+  ["frames", ""],
+  ["getComputedStyle", ""],
+  ["getSelection", ""],
+  ["global", ""],
+  ["history", ""],
+  ["indexedDB", ""],
+  ["innerHeight", ""],
+  ["innerWidth", ""],
+  ["localStorage", ""],
+  ["location", ""],
+  ["matchMedia", ""],
+  ["module", ""],
+  ["name", ""],
+  ["navigator", ""],
+  ["open", ""],
+  ["opener", ""],
+  ["origin", ""],
+  ["parent", ""],
+  ["performance", ""],
+  ["postMessage", ""],
+  ["process", ""],
+  ["queueMicrotask", ""],
+  ["removeEventListener", ""],
+  ["reportError", ""],
+  ["requestAnimationFrame", ""],
+  ["requestIdleCallback", ""],
+  ["screen", ""],
+  ["scrollBy", ""],
+  ["scrollTo", ""],
+  ["self", ""],
+  ["sessionStorage", ""],
+  ["setImmediate", ""],
+  ["setInterval", "N/task"],
+  ["setTimeout", "N/task"],
+  ["stop", ""],
+  ["structuredClone", ""],
+  ["top", ""],
+  ["window", ""],
 ]);
 
-// Server scripts run outside a browser, but TypeScript's DOM library lets
-// these names compile. Locals that reuse a name resolve to a binding and are left alone.
+// The parents of a name that is read as a value; any other is a TypeScript type.
+const VALUE_PARENTS = new Set([
+  "JS_IDENTIFIER_EXPRESSION",
+  "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER",
+]);
+
+// Server scripts run outside a browser, but TypeScript's DOM library lets these names
+// compile. Only a module known to be a server script is checked: a library may be shared
+// with client scripts, where the names are correct. Left alone: a name the file declares
+// or assigns, code that first checks that the global exists (src/lib/global-checks.ts) and
+// N/crypto's members, which are noMissingModules' to report.
 export const noUnavailableServerGlobals = defineRule({
   query: ast("JS_REFERENCE_IDENTIFIER", { semantic: true }),
   run(node, { model }) {
-    const replacement = BROWSER_GLOBALS.get(node.text);
+    const name = node.text;
+    const replacement = MISSING_GLOBALS.get(name);
     if (replacement === undefined || model.binding(node)) return;
+    if (!VALUE_PARENTS.has(node.parent?.kind ?? "")) return;
     if (classify(node).side !== "server") return;
+    if (moduleOfGlobal(node, model) || isCheckedGlobal(node, model)) return;
+    const assigned = [
+      ...model.allGlobalReferences(),
+      ...model.allUnresolvedReferences(),
+    ].some((reference) => {
+      const target = reference.syntax();
+      return target.kind === "JS_IDENTIFIER_ASSIGNMENT" && target.text === name;
+    });
+    if (assigned) return;
     const hint = replacement ? `; use ${replacement} instead` : "";
     registerDiagnostic(
       node,
       "error",
-      `'${node.text}' does not exist in server scripts${hint}.`,
+      `'${name}' does not exist in server scripts${hint}.`,
     );
   },
 });

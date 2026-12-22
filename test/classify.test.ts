@@ -11,7 +11,6 @@ const CLASSIFIED = rule(
   "noModuleScopeApiCalls",
   "noModernSyntaxInSuiteScript20",
   "noOldApiVersion",
-  "noServerConsole",
   "requireApiVersion",
   "requireScriptType",
 );
@@ -71,7 +70,7 @@ describe("concurrent", { concurrency: true }, () => {
       CLASSIFIED,
       "classification-es-netsuite-import.js",
     );
-    assertReports(withImport, /console is not defined in server scripts/);
+    assertReports(withImport, /'console' does not exist in server scripts/);
     assertReports(withImport, /'window' does not exist in server scripts/);
     assertReports(withImport, /Missing @NScriptType tag; .* ScheduledScript/);
   });
