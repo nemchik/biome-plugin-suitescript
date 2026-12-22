@@ -95,6 +95,25 @@ describe("concurrent", { concurrency: true }, () => {
       ]);
     });
 
+    test(`configs/${config} gives a bare nlapi* call one finding`, async () => {
+      const found = await reported(config, "noUntaggedSuiteScript1-define.js");
+      assert.deepEqual(
+        found.filter(([line]) => line === 4),
+        [[4, "error", "lint/correctness/noUndeclaredVariables"]],
+      );
+    });
+
+    test(`configs/${config} gives an untagged 1.0 file one plugin finding`, async () => {
+      const found = await reported(
+        config,
+        "noSuiteScript1Api-untagged-client.js",
+      );
+      assert.deepEqual(
+        found.filter(([, , category]) => category === "plugin"),
+        [[5, "warning", "plugin"]],
+      );
+    });
+
     test(`configs/${config} reports a dependency nothing uses, unless its parameter starts with an underscore`, async () => {
       assert.deepEqual(await reported(config, "native-unused-parameter.js"), [
         [5, "warning", "lint/correctness/noUnusedFunctionParameters"],

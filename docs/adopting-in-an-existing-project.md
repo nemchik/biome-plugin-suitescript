@@ -156,14 +156,18 @@ To turn rules on in batches instead of all at once, skip the presets and list ru
         "biome-plugin-suitescript/noUnsupportedScriptType"
     ],
     "linter": {
-        "includes": ["src/FileCabinet/SuiteScripts/**"]
+        "includes": ["src/FileCabinet/SuiteScripts/**"],
+        "rules": {
+            "correctness": { "noUndeclaredVariables": "error" }
+        }
     }
 }
 ```
 
 That first batch is an inventory of the old code:
 
-- `noSuiteScript1Api` reports `nlapi*`/`nlobj*` calls and methods that only exist on 1.0 objects (`error`).
+- Biome's `noUndeclaredVariables` reports `nlapi*` and `nlobj*` names, and any other name nothing declares (`error`). No plugin rule reports a bare 1.0 name in a file with a tag, a `define`, a `require` or an `import`, so keep it on.
+- `noSuiteScript1Api` reports methods that only exist on 1.0 objects, and `window.nlapi*` (`error`). It reports nothing in a file `noUntaggedSuiteScript1` reports.
 - `noUntaggedSuiteScript1` reports a file with no tag, no `define`, `require` or `import`, and 1.0 calls: an untagged 1.0 script (`warn`).
 - `noOldApiVersion` reports `@NApiVersion` 1.0, 2.0 or 2.x and points to Oracle's [upgrade skill](https://github.com/oracle/netsuite-suitecloud-sdk/tree/master/packages/agent-skills/netsuite-suitescript-upgrade) (`warn`).
 - `requireApiVersion`, `requireValidApiVersion`, `requireScriptType` and `noUnsupportedScriptType` report a script whose tags are missing or invalid, and any file whose `@NApiVersion` value is empty or invalid (`error`).
