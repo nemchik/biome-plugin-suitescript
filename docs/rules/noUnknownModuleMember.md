@@ -7,7 +7,7 @@
 
 # `noUnknownModuleMember`
 
-Only members the type definitions export are read from an `N/` module (`record.loadRecord` is not one).
+Only members the type definitions export are read or imported from an `N/` module (`record.loadRecord` is not one).
 
 - **Severity:** error
 - **Presets:** recommended, all

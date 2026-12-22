@@ -47,6 +47,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `options.ts`: read a call's arguments and options object, unquote keys, and the node kinds a literal argument can have.
 - `parameters.ts`: find a function's first parameter and the function that owns it.
 - `record-mode.ts`: the standard or dynamic mode of a record a call returns.
+- `require-calls.ts`: whether a call calls RequireJS's `require` (the global, or the one `define` provides under any name) rather than a project's own function.
 - `require-instead-of-define.ts`: top-level `require(...)` calls a script makes in place of `define` (a split pair's shared module).
 - `required-options.ts`: the options an object literal defines, and spreads.
 - `script-type-tag.ts`: what is wrong with a file's `@NScriptType` tag (a bad value, missing or repeated), and which is unrunnable (a split pair's shared module).
