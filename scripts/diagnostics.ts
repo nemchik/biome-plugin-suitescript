@@ -6,6 +6,7 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -52,6 +53,27 @@ export function lint(
   const files = [
     ...new Set(typeof fixtures === "string" ? [fixtures] : fixtures),
   ];
+  const dir = consumerProject(plugins, files, extend);
+  return parse(run(dir, pluginsOnly, files), files);
+}
+
+/**
+ * Applies the plugins' safe fixes to a copy of a fixture, as `biome lint --write` does
+ * for a consumer, and returns the text it leaves. Throws when Biome does not run or
+ * lints nothing.
+ */
+export function applySafeFixes(plugins: string[], fixture: string): string {
+  const dir = consumerProject(plugins, [fixture]);
+  parse(run(dir, true, [fixture], ["--write"]), [fixture]);
+  return readFileSync(join(dir, fixture), "utf8");
+}
+
+/** A folder that uses the built package as a consumer does, with copies of the fixtures. */
+function consumerProject(
+  plugins: string[],
+  files: readonly string[],
+  extend: string[] = [],
+): string {
   // The folder is left behind: it holds junctions into this checkout, and removing
   // it is not worth the risk of a delete that follows one.
   const dir = mkdtempSync(join(tmpdir(), "bps-"));
@@ -77,10 +99,15 @@ export function lint(
   for (const file of files) {
     cpSync(join(root, "test/fixtures", file), join(dir, file));
   }
-  return parse(run(dir, pluginsOnly, files), files);
+  return dir;
 }
 
-function run(dir: string, pluginsOnly: boolean, files: string[]) {
+function run(
+  dir: string,
+  pluginsOnly: boolean,
+  files: string[],
+  flags: string[] = [],
+) {
   const spawn = () =>
     spawnSync(
       process.execPath,
@@ -92,6 +119,7 @@ function run(dir: string, pluginsOnly: boolean, files: string[]) {
         "--reporter=rdjson",
         "--max-diagnostics=none",
         ...(pluginsOnly ? ["--only=plugin"] : []),
+        ...flags,
         ...files,
       ],
       { cwd: dir, encoding: "utf8" },
