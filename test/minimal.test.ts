@@ -15,9 +15,9 @@ test("minimal is not empty", () => {
 });
 
 for (const name of PRESETS.minimal) {
-  test(`${name}, in minimal, reports only errors`, () => {
+  test(`${name}, in minimal, reports only errors`, async () => {
     assert.deepEqual(
-      levelsOf(name).filter((level) => level !== "error"),
+      (await levelsOf(name)).filter((level) => level !== "error"),
       [],
       `${name} reports a level other than error`,
     );

@@ -49,7 +49,7 @@
     "sync-modules": "node scripts/sync-modules.ts",
     "sync-typings": "node scripts/sync-typings.ts",
     "pretest": "npm run build",
-    "test": "node --test test/*.test.ts",
+    "test": "node --test --test-isolation=none test/*.test.ts",
     "typecheck": "tsc",
     "verify": "suitescript-verify"
   },

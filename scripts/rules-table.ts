@@ -71,7 +71,7 @@ function presetCell(included: readonly string[]): {
   };
 }
 
-function rows(): Row[] {
+async function rows(): Promise<Row[]> {
   const manifest = JSON.parse(read("biome-manifest.json")) as {
     plugins: { presets: Record<string, string[]> };
   };
@@ -84,6 +84,8 @@ function rows(): Row[] {
     ]),
   );
   const out: Row[] = [];
+  // Start every rule's Biome run now, so they overlap; the loop below reads the results.
+  await Promise.all(Object.keys(RULES).map(severityOf));
 
   for (const [name, info] of Object.entries(RULES)) {
     const included = PRESET_NAMES.filter((p) =>
@@ -93,7 +95,7 @@ function rows(): Row[] {
     const description = info.optIn
       ? `${info.description}. **Opt-in, in no preset: ${info.optIn}**`
       : info.description;
-    const severity = severityOf(name);
+    const severity = await severityOf(name);
     out.push({
       cells: [
         `[\`${name}\`](${RULE_PAGES}${name}.md)`,
@@ -142,9 +144,9 @@ function rows(): Row[] {
 }
 
 /** The rules table as markdown. */
-export function renderTable(): string {
+export async function renderTable(): Promise<string> {
   const header = ["Rule", "Severity", "Presets", "Description", "Rule source"];
-  const body = rows().map((r) => r.cells);
+  const body = (await rows()).map((r) => r.cells);
   const widths = header.map((_, i) =>
     Math.max(...[header, ...body].map((r) => (r[i] ?? "").length)),
   );
@@ -158,17 +160,17 @@ export function renderTable(): string {
 }
 
 /** README text with the table between the markers replaced. */
-export function withTable(readme: string): string {
+export async function withTable(readme: string): Promise<string> {
   const start = readme.indexOf(START);
   const end = readme.indexOf(END);
   if (start < 0 || end < start) {
     throw new Error(`README.md needs ${START} and ${END} markers`);
   }
-  return `${readme.slice(0, start + START.length)}\n\n${renderTable()}\n\n${readme.slice(end)}`;
+  return `${readme.slice(0, start + START.length)}\n\n${await renderTable()}\n\n${readme.slice(end)}`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const path = new URL("README.md", root);
-  writeFileSync(path, withTable(readFileSync(path, "utf8")));
+  writeFileSync(path, await withTable(readFileSync(path, "utf8")));
   console.log("README rules table written");
 }

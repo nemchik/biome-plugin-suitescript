@@ -35,13 +35,13 @@ const link = (source: Source) =>
   `[${source.label}](${source.url})${source.note ? ` (${source.note})` : ""}`;
 
 /** The rule's first diagnostic by position on its example fixture, as the flagged line and message. */
-function example(name: string): string {
+async function example(name: string): Promise<string> {
   const fixture = EXAMPLES[name];
   if (!fixture)
     throw new Error(
       `${name} has no example: give scripts/rules/${name}.ts a case that reports it, or an \`example\``,
     );
-  const first = caseDiagnostics(name).find((d) => d.file === fixture);
+  const first = (await caseDiagnostics(name)).find((d) => d.file === fixture);
   if (!first) throw new Error(`${name} reports nothing on ${fixture}`);
   const { line } = first;
   const source = readFileSync(new URL(`test/fixtures/${fixture}`, root), "utf8")
@@ -59,12 +59,12 @@ function example(name: string): string {
   ].join("\n");
 }
 
-function page(
+async function page(
   name: string,
   info: RuleInfo,
   presets: readonly string[],
-): string {
-  const severity = severityOf(name);
+): Promise<string> {
+  const severity = await severityOf(name);
   const decisions = TIER_ZERO[name] ?? [];
   const sources = [
     ...decisions.map((a) => `- Tier 0: [ADR ${a.slice(0, 4)}](${ADR}${a}.md)`),
@@ -92,7 +92,7 @@ function page(
     "",
     "Flagged when this rule alone is enabled:",
     "",
-    example(name),
+    await example(name),
     "",
     "## Rule source",
     "",
@@ -104,25 +104,26 @@ function page(
 }
 
 /** Every page as `file name -> content`. */
-export function pages(): Record<string, string> {
+export async function pages(): Promise<Record<string, string>> {
   const manifest = JSON.parse(
     readFileSync(new URL("biome-manifest.json", root), "utf8"),
   ) as { plugins: { presets: Record<string, string[]> } };
-  const out: Record<string, string> = {};
-  for (const [name, info] of Object.entries(RULES)) {
-    const presets = PRESET_NAMES.filter((p) =>
-      manifest.plugins.presets[p]?.includes(name),
-    );
-    out[`${name}.md`] = page(name, info, presets);
-  }
-  return out;
+  const entries = await Promise.all(
+    Object.entries(RULES).map(async ([name, info]) => {
+      const presets = PRESET_NAMES.filter((p) =>
+        manifest.plugins.presets[p]?.includes(name),
+      );
+      return [`${name}.md`, await page(name, info, presets)] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = new URL("docs/rules/", root);
   rmSync(dir, { force: true, recursive: true });
   mkdirSync(dir, { recursive: true });
-  const all = pages();
+  const all = await pages();
   for (const [file, content] of Object.entries(all)) {
     writeFileSync(new URL(file, dir), content);
   }

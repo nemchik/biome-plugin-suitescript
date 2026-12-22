@@ -66,7 +66,7 @@ test("every split pair has a reporter, and every reporter a pair", () => {
 });
 
 for (const [original, split] of SPLITS) {
-  test(`${original} and ${split} report the two sides of one split`, () => {
+  test(`${original} and ${split} report the two sides of one split`, async () => {
     const fixtures = [
       ...new Set([
         ...[EXAMPLES[original], EXAMPLES[split]].filter((f) => f !== undefined),
@@ -75,9 +75,11 @@ for (const [original, split] of SPLITS) {
         ),
       ]),
     ];
-    const kept = lint(rule(original), fixtures);
-    const unrunnable = lint(rule(split), fixtures);
-    const findings = lint([reporter(split)], fixtures);
+    const [kept, unrunnable, findings] = await Promise.all([
+      lint(rule(original), fixtures),
+      lint(rule(split), fixtures),
+      lint([reporter(split)], fixtures),
+    ]);
 
     const keptLines = new Set(kept.map(line));
     assert.deepEqual(
