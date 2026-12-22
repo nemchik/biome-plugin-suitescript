@@ -3,7 +3,7 @@
  * @NApiVersion 2.1
  * @NScriptType Suitelet
  */
-export function onRequest() {}
+export function onRequest() { /* empty */ }
 export function helper() {
 	console.log('server');
 	window.alert('server');

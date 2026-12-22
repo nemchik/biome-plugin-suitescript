@@ -9,14 +9,14 @@ function topLevel() {
 	window.alert('top');
 	console.log('top');
 }
-function execute() {}
+function execute() { /* empty */ }
 define([], () => {
-	function onRequest() {}
+	function onRequest() { /* empty */ }
 	console.log('first');
 	return { onRequest };
 });
 define([], () => {
-	function beforeLoad() {}
+	function beforeLoad() { /* empty */ }
 	window.alert('later');
 	return { beforeLoad, topLevel, execute };
 });

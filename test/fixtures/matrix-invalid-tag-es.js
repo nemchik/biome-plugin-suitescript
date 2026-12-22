@@ -5,7 +5,7 @@
  * @NApiVersion 2.1
  * @NScriptType NotAScriptType
  */
-export function pageInit() {}
+export function pageInit() { /* empty */ }
 export function validateField(context) {
 	console.log(context.fieldId);
 }
