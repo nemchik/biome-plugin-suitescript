@@ -7,7 +7,7 @@
 
 # `requireEachReturn`
 
-A `.run().each` or `.iterator().each` callback, or its `.each.promise` form, returns a value (`true` to continue).
+A `.run().each` or `.iterator().each` callback, or its `.each.promise` form, returns a value (`true` to continue); to read one search row, use `getRange({ start: 0, end: 1 })` instead.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -27,5 +27,7 @@ Reported as error: The each() callback must return true to continue to the next 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/SKILL.md)
 - Tier 1: [learning skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-learning/SKILL.md)
 - Tier 2: [headintheclouddev verification `server-promise-apis`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/server-promise-apis.md)
+- Verified: [governance-lookup-fields](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-lookup-fields.md)
+- Verified: [search-createcolumn-string](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/search-createcolumn-string.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireEachReturn"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
