@@ -65,8 +65,8 @@ export interface Classification {
    * Whether the file is an ES module that imports an `N/` module and calls no
    * `define()`: the only untagged ES module that is SuiteScript, for `impliedTypes`,
    * `returnedNames` (so `inferredTypes` and `side`), `inSuiteScriptModule` and the
-   * entryPoints rule (src/lib/entry-point-findings.ts). An ES module that declares its
-   * `@NScriptType` is a script either way, and its exports are read the same. A file
+   * noInvalidEntryPoints rule (src/lib/entry-point-findings.ts). An ES module that declares
+   * its `@NScriptType` is a script either way, and its exports are read the same. A file
    * that calls `define` is read by its first `define`, whatever ES syntax it also has.
    */
   readonly netSuiteEsModule: boolean;

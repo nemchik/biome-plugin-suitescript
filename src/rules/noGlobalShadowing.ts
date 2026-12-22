@@ -22,7 +22,7 @@ import { parseDefine } from "../lib/define.ts";
 // hazard and not a failure.
 // `log` and `util` are SuiteScript 2.1 globals. The one allowed binding is the
 // module they come from: N/log as `log`, N/util as `util`. `error` is not listed
-// because moduleVars names the N/error identifier `error`.
+// because preferMatchingModuleNames names the N/error identifier `error`.
 const GLOBALS: Record<string, string> = { log: "N/log", util: "N/util" };
 
 function isModuleBinding(node: AnyJsAstNode, module: string): boolean {

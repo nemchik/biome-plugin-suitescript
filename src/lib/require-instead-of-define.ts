@@ -5,7 +5,7 @@ import type { SplitFinding } from "./split.ts";
 import { rootItems } from "./tags.ts";
 
 /**
- * A top-level `require` in place of `define`: noRequireInsteadOfDefine's, or
+ * A top-level `require` in place of `define`: requireDefine's, or
  * requireDefineInScript's when unrunnable.
  */
 export interface RequireInsteadOfDefine extends SplitFinding {

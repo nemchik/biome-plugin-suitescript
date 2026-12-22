@@ -7,7 +7,7 @@
 
 # `noModuleScopeApiCalls`
 
-No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet, and for seven governed calls from seven modules at a Suitelet's script record creation (`record.create` also at a client script's and, from a library, a scheduled script's); other calls and script types unverified); call it from an entry point. An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noApiCallInDefine`'s.
+No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet, and for seven governed calls from seven modules at a Suitelet's script record creation (`record.create` also at a client script's and, from a library, a scheduled script's); other calls and script types unverified); call it from an entry point. An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noRefusedModuleScopeCalls`'.
 
 - **Severity:** error
 - **Presets:** recommended, all

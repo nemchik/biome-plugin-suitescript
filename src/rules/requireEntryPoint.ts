@@ -1,7 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { entryPointFindings } from "../lib/entry-point-findings.ts";
 
-// The part of entryPoints that makes a file unrunnable, for `minimal` (ADR 0016).
+// The part of noInvalidEntryPoints that makes a file unrunnable, for `minimal` (ADR 0016).
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/
 // script-type-changes.md`) gives each type's entry points as required names, for
 // example a Suitelet's "`onRequest` (required name)". Tier 3, Oracle's "Entry Point
@@ -24,7 +24,7 @@ import { entryPointFindings } from "../lib/entry-point-findings.ts";
 // returned value whose names cannot be read (a computed key, a parameter, an object
 // another statement may change) is not reported either. A missing required entry point
 // next to a valid one, a foreign entry point next to a valid one, inferred types and the
-// types left out stay with entryPoints.
+// types left out stay with noInvalidEntryPoints.
 // An ES module source with no `define` and a declared `@NScriptType` is read by its
 // runtime exports, which its build sets on `exports`: NetSuite reads entry points there
 // (unrunnable-entry-scripts.md, fourth round), and refuses the record of a Suitelet

@@ -112,7 +112,7 @@ describe("concurrent", { concurrency: true }, () => {
       /@NScriptType UserEventScript returns no UserEventScript entry point/,
     );
     assertReports(
-      await lint(rule("entryPoints"), "declared-mr-missing.js"),
+      await lint(rule("noInvalidEntryPoints"), "declared-mr-missing.js"),
       /MapReduceScript requires entry point getInputData/,
     );
   });

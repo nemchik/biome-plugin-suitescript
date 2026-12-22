@@ -13,6 +13,23 @@ const read = (path: string) =>
 /** The tags this repository registers with the suitescript-verify package. */
 const ownTags = ["contradiction", "rule", "tooling"];
 
+/**
+ * The rules that probes name by their 1.x name, with their name now. A probe is a dated
+ * record: its results page holds the same script, and an edit changes the deployed
+ * runner's build fingerprint, so a renamed rule is listed here instead.
+ */
+const RENAMED_RULES: Record<string, string> = {
+  logRequireTitle: "requireLogTitle",
+  noApiCallInDefine: "noRefusedModuleScopeCalls",
+  noBrowserGlobals: "noUnavailableServerGlobals",
+  noInvalidModules: "noUnknownModules",
+  noRequireInsteadOfDefine: "requireDefine",
+  noServerPromiseUnsupported: "noUnsupportedServerPromise",
+  preferLookupFields: "noRecordLoadForLookup",
+  preferSubmitFields: "noRecordLoadForFieldUpdate",
+  requireApiVersion21: "preferLibraryApiVersion",
+};
+
 /** Reads the tags this repository owns from a probe's leading JSDoc block. */
 function parseProbe(slug: string, source: string) {
   const block = /^\s*\/\*\*([\s\S]*?)\*\//.exec(source)?.[1] ?? "";
@@ -182,7 +199,8 @@ test("every probe declares its script type and what it verifies", () => {
         `${file} cites ${id}, which is not in contradictions.md`,
       );
     }
-    for (const rule of probe.rules) {
+    for (const tag of probe.rules) {
+      const rule = RENAMED_RULES[tag] ?? tag;
       assert.ok(
         existsSync(join(root, "src", "rules", `${rule}.ts`)) ||
           existsSync(join(root, "src", "rules", `${rule}.grit`)),

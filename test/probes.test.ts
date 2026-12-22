@@ -1209,7 +1209,9 @@ test("server-globals-browser-node reads the same names in both script types, and
   const restlet = names("server-globals-browser-node");
   assert.deepEqual(names("server-globals-browser-node-suitelet"), restlet);
   const rule = readFileSync(
-    fileURLToPath(new URL("../src/rules/noBrowserGlobals.ts", import.meta.url)),
+    fileURLToPath(
+      new URL("../src/rules/noUnavailableServerGlobals.ts", import.meta.url),
+    ),
     "utf8",
   );
   const reported = [...rule.matchAll(/^\s*\["(\w+)", "/gm)].map((m) => m[1]);

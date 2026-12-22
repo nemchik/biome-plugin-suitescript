@@ -101,7 +101,7 @@ export function scaffold(options: Options): Result {
   const root = options.root ?? fileURLToPath(new URL("../", import.meta.url));
   if (!NAME.test(name)) {
     throw new Error(
-      `"${name}" is not a camelCase rule name of two or more words (for example noRecordInLoop).`,
+      `"${name}" is not a camelCase rule name of two or more words (for example noLookupInLoop).`,
     );
   }
   if (!Number.isInteger(tier) || tier < 1 || tier > 5) {

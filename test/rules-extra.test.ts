@@ -76,10 +76,10 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
-  test("noServerPromiseUnsupported reports only a .promise the server does not have", async () => {
+  test("noUnsupportedServerPromise reports only a .promise the server does not have", async () => {
     const out = await lint(
-      rule("noServerPromiseUnsupported"),
-      "noServerPromiseUnsupported.js",
+      rule("noUnsupportedServerPromise"),
+      "noUnsupportedServerPromise.js",
     );
     for (const callee of [
       "record.load",
@@ -112,7 +112,7 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
-  test("noServerPromiseUnsupported's list matches the server-promise-members probe's expected output", () => {
+  test("noUnsupportedServerPromise's list matches the server-promise-members probe's expected output", () => {
     const expected = JSON.parse(
       readFileSync(
         new URL(
@@ -206,8 +206,8 @@ describe("concurrent", { concurrency: true }, () => {
     assertNotReports(found, /getCurrentScript|createColumn/);
   });
 
-  test("preferEntryPointInit warns on the other N/ calls at module scope", async () => {
-    const found = await lint(rule("preferEntryPointInit"), "r-module-scope.js");
+  test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
+    const found = await lint(rule("noModuleScopeInit"), "r-module-scope.js");
     assertAll(found, "warning");
     assert.deepEqual(messages(found), [
       "runtime.getCurrentScript() runs at module scope; initialize it lazily from an entry point.",
@@ -248,16 +248,16 @@ describe("concurrent", { concurrency: true }, () => {
     assertReports(out, /netsuite-suitescript-upgrade/);
   });
 
-  test("requireApiVersion21 warns on any file not tagged @NApiVersion 2.1", async () => {
+  test("preferLibraryApiVersion warns on any file not tagged @NApiVersion 2.1", async () => {
     // warn, not error: an untagged or 2.0-tagged custom module does not break under
     // a 2.1 entry script (ADR 0013 keeps error for what breaks).
     const untagged = await lint(
-      rule("requireApiVersion21"),
-      "requireApiVersion21.js",
+      rule("preferLibraryApiVersion"),
+      "preferLibraryApiVersion.js",
     );
     assertAll(untagged, "warning");
     assertReports(untagged, /Missing @NApiVersion 2\.1 tag/, "warning");
-    const old = await lint(rule("requireApiVersion21"), "tags-bad.js");
+    const old = await lint(rule("preferLibraryApiVersion"), "tags-bad.js");
     assertAll(old, "warning");
     assertReports(old, /@NApiVersion 2\.x is not 2\.1/, "warning");
   });
@@ -394,10 +394,10 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
-  test("noBrowserGlobals points each missing server global to its N/ replacement", async () => {
+  test("noUnavailableServerGlobals points each missing server global to its N/ replacement", async () => {
     const out = await lint(
-      rule("noBrowserGlobals"),
-      "noBrowserGlobals-server.js",
+      rule("noUnavailableServerGlobals"),
+      "noUnavailableServerGlobals-server.js",
     );
     assertReports(
       out,
@@ -460,7 +460,7 @@ describe("concurrent", { concurrency: true }, () => {
   test("search.createColumn with a field id is a warning in all, not in recommended", async () => {
     const all = await lint(
       ["biome-plugin-suitescript/presets/all"],
-      "preferCreateColumnOptions.js",
+      "noPositionalCreateColumn.js",
     );
     assert.equal(
       matching(all, /Pass search\.createColumn\(\) an options object/).length,
@@ -469,7 +469,7 @@ describe("concurrent", { concurrency: true }, () => {
     assertNotReports(all, /takes an options object, not positional/);
     const recommended = await lint(
       ["biome-plugin-suitescript/presets/recommended"],
-      "preferCreateColumnOptions.js",
+      "noPositionalCreateColumn.js",
     );
     assertNotReports(recommended, /search\.createColumn/);
   });

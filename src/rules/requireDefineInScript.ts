@@ -1,7 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { requiresInsteadOfDefine } from "../lib/require-instead-of-define.ts";
 
-// The part of noRequireInsteadOfDefine that makes a file unrunnable, for `minimal`
+// The part of requireDefine that makes a file unrunnable, for `minimal`
 // (ADR 0016). Tier 3, Oracle (entry point script validation): a script that uses a
 // require statement instead of a define statement returns "SuiteScript 2.0 entry point
 // scripts must implement one script type function." Verified (2026.2,
@@ -10,7 +10,7 @@ import { requiresInsteadOfDefine } from "../lib/require-instead-of-define.ts";
 // is `require`. The refusal is NetSuite finding no script type function at record
 // creation, verified for a client script too (client-recalc-entry-point.md), so client
 // scripts are reported as well (ADR 0016). Libraries and scripts with an implied type
-// stay with noRequireInsteadOfDefine. Only a top-level `require` in a file with no
+// stay with requireDefine. Only a top-level `require` in a file with no
 // `define` is reported, and never one in an ES module source, which its compiler wraps
 // in a `define` (src/lib/require-instead-of-define.ts).
 export const requireDefineInScript = defineRule({

@@ -1,6 +1,6 @@
 // A tagged client script whose later define holds entry-point-named functions. NetSuite
 // uses only the first define, so neither is an entry point: requireClientValidateReturn
-// and noEmptyEntryPoints leave both alone.
+// and noCommentOnlyEntryPoints leave both alone.
 /**
  * @NApiVersion 2.1
  * @NScriptType ClientScript

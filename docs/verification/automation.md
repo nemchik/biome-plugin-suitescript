@@ -38,6 +38,8 @@ A probe is `verification/probes/<slug>.js`. Besides the package's tags (`@script
 | `@rule`          | A rule name from `src/rules/`. Repeat it for several.                                                    |
 | `@tooling`       | For a probe that verifies the tooling itself. A probe needs a `@contradiction`, a `@rule` or `@tooling`. |
 
+After a rule is renamed, a probe that has run keeps the old name in `@rule`: the results page holds the same script, and an edit changes the build fingerprint, so `doctor` would ask for a redeploy. Add the old and new names to `RENAMED_RULES` in `test/verification.test.ts` instead.
+
 `npm test` checks that every probe has a results page linking it (a probe written for a deploy that has not run yet is listed in `verification/awaiting-first-run.txt` instead, until its results page lands and its line is deleted), that cited ids and rules exist, that no `TODO(verify)` is left, and that probes contain no identifier. A probe that settles a contradiction should also commit `<slug>.expect.json`, so `run` reports drift (exit code 2) on a later NetSuite version.
 
 A probe that needs a record or setup permission declares it with `@permission <permkey> VIEW`; the next deploy writes it to the probe's execution role, and the probe then runs in a slot (and, for a RESTlet probe, the RESTlet host) instead of the runner. Never ask for a permission to be added to a role by hand: no deploy removes it, and the probe would depend on a role nobody can read from the repository.

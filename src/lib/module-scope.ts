@@ -23,8 +23,8 @@ const FUNCTIONS = [
 ];
 
 /**
- * True for the `define()` call whose module scope noApiCallInDefine checks: the file's
- * first, in a script that declares its `@NScriptType` (server or client: a client script
+ * True for the `define()` call whose module scope noRefusedModuleScopeCalls checks: the
+ * file's first, in a script that declares its `@NScriptType` (server or client: a client script
  * was refused the same way, unrunnable-entry-scripts.md, sixth round), or in a library
  * (no `@NScriptType`, and the `define` returns no entry point names: a file that returns
  * them but has no tag is a script whose tag is missing, requireScriptType's, and the type
@@ -543,7 +543,7 @@ export function refusedUsesInDefine(node: AnyJsAstNode): RefusedUse[] {
 
 /**
  * An API use while a `define()` callback runs: noModuleScopeApiCalls', or
- * noApiCallInDefine's when unrunnable.
+ * noRefusedModuleScopeCalls' when unrunnable.
  */
 export interface ModuleScopeApiFinding extends SplitFinding {
   node: AnyJsAstNode;
@@ -559,7 +559,7 @@ export interface ModuleScopeApiFinding extends SplitFinding {
  * `@NScriptType` or of a library): NetSuite refuses the script record (unrunnable-entry-scripts.md). Not: a
  * governed call that may not run (inside `try`, a condition, a loop or after an early
  * `return`), in a second `define`, or in a file whose type is only implied; it still
- * fails when it runs. preferEntryPointInit reports the ungoverned calls left over.
+ * fails when it runs. noModuleScopeInit reports the ungoverned calls left over.
  */
 export function moduleScopeApiFindings(
   node: AnyJsAstNode,

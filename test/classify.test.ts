@@ -5,9 +5,9 @@ import { lint } from "../scripts/diagnostics.ts";
 import { assertNotReports, assertReports, rule } from "./helpers.ts";
 
 const CLASSIFIED = rule(
-  "entryPoints",
-  "noApiCallInDefine",
-  "noBrowserGlobals",
+  "noInvalidEntryPoints",
+  "noRefusedModuleScopeCalls",
+  "noUnavailableServerGlobals",
   "noModuleScopeApiCalls",
   "noModernSyntaxInSuiteScript20",
   "noOldApiVersion",
@@ -77,7 +77,10 @@ describe("concurrent", { concurrency: true }, () => {
   });
 
   test("a function outside the first define is not an entry point, even in a tagged script", async () => {
-    const rules = rule("noEmptyEntryPoints", "requireClientValidateReturn");
+    const rules = rule(
+      "noCommentOnlyEntryPoints",
+      "requireClientValidateReturn",
+    );
     for (const fixture of [
       "classification-top-level-functions.js",
       "classification-later-define-functions.js",

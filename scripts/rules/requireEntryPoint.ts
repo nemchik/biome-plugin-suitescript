@@ -71,7 +71,7 @@ export default {
     acdvs("entry-points"),
     btonasse("entry-points"),
   ],
-  splitFrom: "entryPoints",
+  splitFrom: "noInvalidEntryPoints",
   tierZero: ["0016-minimal-reports-only-verified-unrunnable-files"],
   verifications: [
     "client-recalc-entry-point",

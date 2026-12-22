@@ -34,7 +34,7 @@ function isTypeOnlyModule(name: string | undefined): boolean {
 
 /**
  * An `N/` module NetSuite cannot load, a type-only module or one that does not exist:
- * noInvalidModules', or noUnknownModuleDependency's when unrunnable.
+ * noUnknownModules', or noUnknownModuleDependency's when unrunnable.
  */
 export interface InvalidModule extends SplitFinding {
   node: AnyJsAstNode;
