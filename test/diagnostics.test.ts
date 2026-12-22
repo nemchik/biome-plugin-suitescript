@@ -1,8 +1,10 @@
 // The Biome run module (scripts/diagnostics.ts) through its interface: what tests,
 // `npm run docs` and `npm run readme` read instead of Biome's text.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
+  applySafeFixes,
   type Diagnostic,
   lint,
   sortDiagnostics,
@@ -114,5 +116,17 @@ test("a run that lints nothing throws instead of returning an empty report", () 
   assert.throws(
     () => lint(rule("noModuleExtensions"), "not-linted.txt"),
     /Biome linted nothing in not-linted\.txt[\s\S]*No files were processed/,
+  );
+});
+
+test("noModuleExtensions' safe fix changes the dependency list and no other string", () => {
+  assert.equal(
+    applySafeFixes(rule("noModuleExtensions"), "noModuleExtensions-factory.js"),
+    readFileSync(
+      new URL("fixtures/noModuleExtensions-factory.js", import.meta.url),
+      "utf8",
+    )
+      .replaceAll('"./helper.js"', '"./helper"')
+      .replaceAll('"./other.js"', '"./other"'),
   );
 });
