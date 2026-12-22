@@ -7,7 +7,7 @@
 
 # `preferMatchingModuleNames`
 
-Conventional identifier per `N/` module (`N/record` -> `record`).
+Conventional identifier per `N/` module (`N/record` -> `record`, or `_record` when unused).
 
 - **Severity:** warn
 - **Presets:** all
