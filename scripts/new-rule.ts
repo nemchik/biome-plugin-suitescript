@@ -2,7 +2,7 @@
 // Creates the rule file, a fixture and the rule's data file (scripts/rules/<name>.ts: its
 // sources, preset and test cases), each marked `TODO(new-rule)`, and edits no existing file
 // (#251). The marker is a decision for a human (source, severity, preset), and
-// `test/new-rule.test.ts` fails while any marker is left. docs/rule-priority.md has the defaults.
+// `test/new-rule.test.ts` fails while any marker is left. docs/rule-priority.md has the policy.
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -24,22 +24,13 @@ export interface Result {
 
 const NAME = /^[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+$/;
 
-/** The severity and preset defaults from docs/rule-priority.md ("Severity and presets"), by tier. */
-const DEFAULTS: Record<number, string> = {
-  1: 'a convention is `warn`: in `recommended` when the source states it as a requirement ("must", "do not"), in `all` when it only recommends it',
-  2: 'a convention is `warn`: in `recommended` when the source states it as a requirement ("must", "do not"), in `all` when it only recommends it',
-  3: 'a convention is `warn`: in `recommended` when the source states it as a requirement ("must", "do not"), in `all` when it only recommends it',
-  4: "a convention is `warn` and goes in `all`",
-  5: "opt-in (in no preset) unless the violation would fail at runtime or on upload",
-};
-
-const COMMON =
-  "a violation that fails at runtime or on upload is `error` and goes in `recommended`; a rule that guesses stays out of `recommended` (and out of every preset when a false positive would be costly). The rule's data file names the smallest preset it is in, or gives an opt-in reason";
+/** Where the severity and preset policy is stated. The scaffold points there instead of repeating it. */
+const POLICY = 'docs/rule-priority.md, "Severity and presets"';
 
 function guidance(tier: number): string[] {
   return [
     `${MARKER}: Tier ${tier}. Quote the source verbatim and say which file or page it came from (docs/rule-priority.md, "Recording the source").`,
-    `${MARKER}: severity and preset. Tier ${tier} default: ${DEFAULTS[tier]}. Also, ${COMMON}.`,
+    `${MARKER}: severity and preset. Choose both from ${POLICY}, and say here why.`,
     `${MARKER}: verification. For each claim about what the platform does, cite its results page (docs/verification/results/<slug>.md) or mark it unverified, and cite the contradiction (C-001 style id in docs/verification/contradictions.md) when sources disagree. Ask the maintainer to run the test if you cannot (docs/rule-priority.md, "Verified facts").`,
   ];
 }
@@ -88,8 +79,7 @@ export default {
   // ${MARKER}: make test/fixtures/${name}.js report ${name} and set the expected count.
   cases: [["${name}.js", 1]],
   description: "${MARKER}: describe the rule in one line",
-  // ${MARKER}: Tier ${tier} default: ${DEFAULTS[tier]}.
-  // Set the smallest preset the rule is in (docs/rule-priority.md, "Severity and presets"), or
+  // Set the smallest preset the rule is in (${POLICY}), or
   // keep \`optIn\` with the reason it is in no preset.
   preset: { optIn: "${MARKER}: choose the preset" },
   sources: [

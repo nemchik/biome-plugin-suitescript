@@ -21,7 +21,7 @@ npm test
 
 ## Changing or adding a rule
 
-Read [docs/rule-priority.md](docs/rule-priority.md) first. It says which sources a rule may come from, which wins when they disagree, and what severity and preset the rule gets. Assume SuiteScript 2.1 only. Do not add a generic JavaScript rule unless it has a SuiteScript-specific justification and Biome does not already cover it. A rule reads script sources, never build output ([ADR 0017](docs/adr/0017-lint-script-sources-never-build-output.md)): do not change a rule only so that it works on compiled code.
+Read [docs/rule-priority.md](docs/rule-priority.md) first. It says which sources a rule may come from, which wins when they disagree, and what name, severity and preset the rule gets. Assume SuiteScript 2.1 only. Do not add a generic JavaScript rule unless it has a SuiteScript-specific justification and Biome does not already cover it. A rule reads script sources, never build output ([ADR 0017](docs/adr/0017-lint-script-sources-never-build-output.md)): do not change a rule only so that it works on compiled code.
 
 Before writing a rule, know where its building blocks are. The JS plugin API types are in `node_modules/@biomejs/runtime/` (`plugin.d.ts`, `js_ast.d.ts`, `semantic.d.ts`). Shared helpers live in `src/lib/`, so reuse one before writing your own (`test/rule-helper-duplicates.test.ts` fails when a rule redeclares a `src/lib` export or another rule's top-level name, or two `src/lib` modules declare the same name):
 
@@ -69,7 +69,7 @@ npm run new-rule -- noFooBar --tier 3          # a TypeScript rule
 npm run new-rule -- noFooBar --tier 3 --grit   # a GritQL rule
 ```
 
-In PowerShell, quote the separator (`npm run new-rule '--' noFooBar --tier 3`), because PowerShell otherwise swallows the bare `--`. The scaffold creates the rule file in `src/rules/`, a fixture in `test/fixtures/` and the rule's data file in `scripts/rules/` (its description, sources, preset and test cases), edits no other file, and prints what is left. Each placeholder is marked `TODO(new-rule)`, and `npm test` fails until none is left, because the tier, severity and preset are decisions for you (the tier's defaults are in the rule file's and the data file's comments):
+In PowerShell, quote the separator (`npm run new-rule '--' noFooBar --tier 3`), because PowerShell otherwise swallows the bare `--`. The scaffold creates the rule file in `src/rules/`, a fixture in `test/fixtures/` and the rule's data file in `scripts/rules/` (its description, sources, preset and test cases), edits no other file, and prints what is left. Each placeholder is marked `TODO(new-rule)`, and `npm test` fails until none is left, because the tier, severity and preset are decisions for you:
 
 1. Write the rule, and name its tier and source in its comment, quoting the source.
 2. Make the fixture report the rule, and set the expected count in `scripts/rules/<name>.ts`.
