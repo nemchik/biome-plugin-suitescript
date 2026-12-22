@@ -1,9 +1,13 @@
 import { amd, btonasse, type RuleData } from "../sources.ts";
 
 export default {
-  // One report per define: Biome repeats `--write` until every path is fixed.
-  cases: [["noModuleExtensions-factory.js", 2]],
-  description: "No `.js` in `define` dependency names (fixable)",
+  cases: [
+    ["noModuleExtensions-factory.js", 3],
+    ["noModuleExtensions-require.js", 5],
+    ["noModuleExtensions-own.js", 0],
+  ],
+  description:
+    "No `.js` in the module names of `define` and `require` (fixable)",
   example: "bad.js",
   preset: "all",
   sources: [btonasse("no-module-extensions"), amd("no-module-extensions")],

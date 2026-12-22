@@ -324,7 +324,7 @@
         "noModernSyntaxInSuiteScript20": "./dist/rules/noModernSyntaxInSuiteScript20.js"
       },
       {
-        "noModuleExtensions": "./dist/rules/noModuleExtensions.grit"
+        "noModuleExtensions": "./dist/rules/noModuleExtensions.js"
       },
       {
         "noModuleScopeApiCalls": "./dist/rules/noModuleScopeApiCalls.js"
