@@ -8,7 +8,9 @@
  * Each case writes one row, then the probe reads the execution log
  * (`scriptnote`, see script-note-read) for what was stored. Rows are found by a
  * marker unique to the run in the title or the details, and matched to their
- * case by the details, so a changed title still finds its case. Every batch
+ * case by the details, so a changed title still finds its case, or by the title
+ * when the details do not name one: the first run read a row for the left-out
+ * title whose details held no marker. Every batch
  * writes a short-title control first and last, and re-reads for a while: a
  * missing row counts as "not stored" only when both controls are readable, and
  * is "inconclusive" otherwise. The batches are separate so that a title the log
@@ -72,21 +74,32 @@ define(["N/log", "N/query"], (log, query) => ({
       const sql = `SELECT sn.type AS t, sn.title AS title, sn.detail AS detail FROM scriptnote sn WHERE sn.title LIKE '%${marker}%' OR sn.detail LIKE '%${marker}%'`;
       const out = {};
       for (const row of query.runSuiteQL({ query: sql }).asMappedResults()) {
-        const found = /case\[(.+?)\]/.exec(row.detail || "");
-        const id = found ? found[1] : "no case in the details";
+        const pattern = /case\[(.+?)\]/;
+        const found =
+          pattern.exec(row.detail || "") || pattern.exec(row.title || "");
+        const id = found ? found[1] : "no case found";
         if (!out[id]) out[id] = [];
         out[id].push(row);
       }
       return out;
     };
+    const clean = (text) =>
+      typeof text === "string"
+        ? text.replaceAll(marker, "<marker>").slice(0, 120)
+        : String(text);
     const describe = (sent, row) => {
       const stored = row.title;
       if (typeof stored !== "string") {
         return { stored: stored === null ? "null" : typeof stored };
       }
       if (typeof sent !== "string" || sent === "") {
-        // Nothing was sent, so what is stored is NetSuite's own word.
-        return { stored: stored.slice(0, 40), type: row.t };
+        // No title was sent, so what is stored is NetSuite's own word or this
+        // probe's own arguments.
+        return {
+          storedDetails: clean(row.detail),
+          storedTitle: clean(stored),
+          type: row.t,
+        };
       }
       return {
         lastCharacters: stored.slice(-6),
@@ -150,7 +163,11 @@ define(["N/log", "N/query"], (log, query) => ({
       const out = {
         controlsRead,
         reads,
-        rowsWithoutCase: (rows["no case in the details"] || []).length,
+        rowsWithoutCase: (rows["no case found"] || []).map((row) => ({
+          storedDetails: clean(row.detail),
+          storedTitle: clean(row.title),
+          type: row.t,
+        })),
         waitedMs,
       };
       if (readError) out.lastReadError = readError;
@@ -197,6 +214,7 @@ define(["N/log", "N/query"], (log, query) => ({
           "positional, 99 characters": positional("audit", title(99)),
           "positional, 100 characters": positional("audit", title(100)),
           "positional, 300 characters": positional("audit", title(300)),
+          "undefined title": options("audit", undefined),
         },
         started + 22000,
       ),

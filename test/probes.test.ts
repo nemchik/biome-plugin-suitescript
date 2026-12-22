@@ -1232,6 +1232,12 @@ function runLogTitles(
   const write =
     (type: string) =>
     (first: { details: string; title?: unknown } | string, second?: string) => {
+      // The first sandbox run found no details on the row of a call with no
+      // title key; storing the arguments as the title is a stand-in for that.
+      if (typeof first !== "string" && !("title" in first)) {
+        rows.push({ detail: null, t: type, title: JSON.stringify(first) });
+        return;
+      }
       const sent = typeof first === "string" ? first : first.title;
       const title = store(sent);
       if (title === undefined) return;
@@ -1275,6 +1281,7 @@ test("log-title-length tells a kept, a cut and a dropped title apart", () => {
   assert.equal(kept("boundary", "99 characters"), "kept whole");
   assert.equal(kept("very long", "5000 characters"), "kept whole");
   assert.equal(kept("call forms", "null title"), "stored");
+  assert.equal(kept("call forms", "no title"), "stored");
 
   const cut = runLogTitles((sent) => untitled(sent).slice(0, 99));
   assert.equal(cut("boundary", "99 characters"), "kept whole");
