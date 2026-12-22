@@ -105,7 +105,6 @@
         "requireDefineInScript",
         "requireEachReturn",
         "requireEntryPoint",
-        "requireLogModule",
         "requireLogTitle",
         "requireOptions",
         "requireOrderByForPagedSuiteQL",
@@ -114,7 +113,6 @@
         "requireServerResponseOptions",
         "requireServerWidgetOptions",
         "requireUserEventTypeEnum",
-        "requireUtilModule",
         "requireValidApiVersion"
       ],
       "minimal": [
@@ -309,9 +307,6 @@
         "noLocationHeader": "./dist/rules/noLocationHeader.js"
       },
       {
-        "noLogModule": "./dist/rules/noLogModule.js"
-      },
-      {
         "noLookupInLoop": "./dist/rules/noLookupInLoop.js"
       },
       {
@@ -465,9 +460,6 @@
         "noUntaggedSuiteScript1": "./dist/rules/noUntaggedSuiteScript1.js"
       },
       {
-        "noUtilModule": "./dist/rules/noUtilModule.js"
-      },
-      {
         "noWeakHash": "./dist/rules/noWeakHash.js"
       },
       {
@@ -522,9 +514,6 @@
         "requireEntryPoint": "./dist/rules/requireEntryPoint.js"
       },
       {
-        "requireLogModule": "./dist/rules/requireLogModule.js"
-      },
-      {
         "requireLogTitle": "./dist/rules/requireLogTitle.js"
       },
       {
@@ -547,9 +536,6 @@
       },
       {
         "requireUserEventTypeEnum": "./dist/rules/requireUserEventTypeEnum.js"
-      },
-      {
-        "requireUtilModule": "./dist/rules/requireUtilModule.js"
       },
       {
         "requireValidApiVersion": "./dist/rules/requireValidApiVersion.js"
