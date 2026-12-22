@@ -76,8 +76,16 @@ export function parseDefine(call: JsCallExpression): ParsedDefine | undefined {
   const args = call.arguments?.children()[0]?.children() ?? [];
   if (args.length < 2 || args.length > 3) return undefined;
 
-  const given = args[args.length - 2];
-  const callback = args[args.length - 1];
+  const parsed = parseFactory(call, args.at(-2), args.at(-1));
+  return parsed && { ...parsed, id: args.length === 3 ? args[0] : undefined };
+}
+
+/** The dependencies and callback of `call`: a `define`, or a `require([...], callback)`. */
+export function parseFactory(
+  call: JsCallExpression,
+  given: AnyJsAstNode | undefined,
+  callback: AnyJsAstNode | undefined,
+): Omit<ParsedDefine, "id"> | undefined {
   if (!given || !callback) return undefined;
   const deps =
     given.kind === "JS_IDENTIFIER_EXPRESSION"
@@ -121,7 +129,6 @@ export function parseDefine(call: JsCallExpression): ParsedDefine | undefined {
     callback,
     deps,
     elements,
-    id: args.length === 3 ? args[0] : undefined,
     params,
     rest,
   };

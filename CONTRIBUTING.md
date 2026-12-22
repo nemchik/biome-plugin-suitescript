@@ -31,7 +31,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `bindings.ts`: follow an identifier to its declaration, initializer or constant value.
 - `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST, including which imports a build keeps as `define` dependencies (`moduleSource`, `isCompiledDependency`) and the names an ES module exports at run time (`esRuntimeExports`).
 - `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports `N/`, whether it is an ES module NetSuite reads through the `define` its build makes (`esScript`), whether a node is its first `define` or inside a SuiteScript module, and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
-- `define.ts`: parse a `define([...], fn)` call into its dependencies and function.
+- `define.ts`: parse a `define([...], fn)` or `require([...], fn)` call into its dependencies and function.
 - `entry-point-findings.ts`: the entry points a module returns checked against its declared or inferred script type, and whether a first `define` returning, or an ES module exporting, none of its declared type's entry points makes the file unrunnable (a split pair's shared module).
 - `entry-points.ts`: the names a module returns from its `define()`.
 - `extra-defines.ts`: the `define()` calls after a file's first, and whether one nested in a server script's factory makes the file unrunnable (a split pair's shared module).
@@ -48,7 +48,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `options.ts`: read a call's arguments and options object, unquote keys, and the node kinds a literal argument can have.
 - `parameters.ts`: find a function's first parameter and the function that owns it.
 - `record-mode.ts`: the standard or dynamic mode of a record a call returns.
-- `require-calls.ts`: whether a call calls RequireJS's `require` (the global, or the one `define` provides under any name) rather than a project's own function.
+- `require-calls.ts`: whether a call calls RequireJS's `require` (the global, or the one `define` provides under any name) rather than a project's own function, and the module it binds a name to.
 - `require-instead-of-define.ts`: top-level `require(...)` calls a script makes in place of `define` (a split pair's shared module).
 - `required-options.ts`: the options an object literal defines, and spreads.
 - `script-type-tag.ts`: what is wrong with a file's `@NScriptType` tag (a bad value, missing or repeated), and which is unrunnable (a split pair's shared module).

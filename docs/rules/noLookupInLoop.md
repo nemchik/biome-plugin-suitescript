@@ -7,7 +7,7 @@
 
 # `noLookupInLoop`
 
-No `record.load`, `query.runSuiteQL` or `search.create` inside loops or `forEach`/`each`/`map` callbacks.
+No `record.load`, `query.runSuiteQL`, `search.create`, `search.load` or `search.lookupFields` inside loops or `forEach`/`each`/`map` callbacks.
 
 - **Severity:** warn
 - **Presets:** all
@@ -25,5 +25,6 @@ Reported as warning: record.load() inside a loop; fetch what you need with one s
 ## Rule source
 
 - Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
+- Verified: [governance-lookup-fields](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-lookup-fields.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noLookupInLoop"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

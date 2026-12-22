@@ -4,8 +4,9 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { declarationOf, declaresGlobal } from "./bindings.ts";
-import { isDefineCall } from "./define.ts";
+import { isFunction } from "./ast.ts";
+import { declarationOf, declaresGlobal, initializerOf } from "./bindings.ts";
+import { isDefineCall, parseFactory } from "./define.ts";
 import { moduleOfReceiver } from "./module-calls.ts";
 import { callArguments, stringValue } from "./options.ts";
 import { firstParameterOwner } from "./parameters.ts";
@@ -43,4 +44,31 @@ export function isModuleRequire(
     isFactoryRequire(declaration) ||
     (callee.text === "require" && declaresGlobal(declaration))
   );
+}
+
+/**
+ * The module a `require` binds `receiver` to: `const x = require("N/record")`, or a
+ * parameter of a `require([...], callback)`. A `define` or import is moduleOfReceiver's.
+ */
+export function requiredModule(
+  receiver: AnyJsAstNode,
+  model: SemanticModel,
+): string | undefined {
+  const declaration = declarationOf(receiver, model);
+  const value = initializerOf(declaration);
+  if (value) {
+    return value.kind === "JS_CALL_EXPRESSION" && isModuleRequire(value, model)
+      ? stringValue(callArguments(value)[0])
+      : undefined;
+  }
+  const call = declaration?.ancestors().find(isFunction)?.parent
+    ?.parent?.parent;
+  if (call?.kind !== "JS_CALL_EXPRESSION" || !isModuleRequire(call, model)) {
+    return undefined;
+  }
+  const [deps, callback] = callArguments(call);
+  const loaded = parseFactory(call, deps, callback);
+  const index =
+    loaded?.params.findIndex((p) => p?.text === declaration?.text) ?? -1;
+  return stringValue(loaded?.elements[index]);
 }

@@ -1,9 +1,18 @@
 import { type RuleData, safe } from "../sources.ts";
 
 export default {
-  cases: [["r-loops.js", 3]],
+  cases: [
+    ["r-loops.js", 3],
+    ["noLookupInLoop.js", 13],
+    ["noLookupInLoop-once.js", 0],
+    ["noLookupInLoop-mapreduce.js", 1],
+    ["noLookupInLoop-import.ts", 2],
+    ["noLookupInLoop-require.js", 3],
+    ["noLookupInLoop-umd.js", 2],
+  ],
   description:
-    "No `record.load`, `query.runSuiteQL` or `search.create` inside loops or `forEach`/`each`/`map` callbacks",
+    "No `record.load`, `query.runSuiteQL`, `search.create`, `search.load` or `search.lookupFields` inside loops or `forEach`/`each`/`map` callbacks",
   preset: "all",
   sources: [safe()],
+  verifications: ["governance-lookup-fields"],
 } satisfies RuleData;
