@@ -1,0 +1,13 @@
+{
+  "alert": "returned undefined: undefined",
+  "confirm": "returned boolean: true",
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "fetch (control, missing)": "THROWS: ReferenceError: fetch is not defined",
+  "print": "returned undefined: undefined",
+  "prompt": "returned string: "
+}

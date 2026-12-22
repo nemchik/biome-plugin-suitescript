@@ -555,7 +555,7 @@ Usage (governance units remaining before and after the run; information only, ne
 Of the 127 names read, 123 are `undefined` in a 2.1 RESTlet and 4 are functions. The controls hold: every global that must exist does, and the made-up name reads `undefined`. None of the 123 is a property of `globalThis`, so none is a declared name that holds `undefined`, and using one throws a `ReferenceError`. A second run gave the same result.
 
 - **Missing:** the 123 names under `missing`. They include `console`, all nine names #310 lists (`location`, `FormData`, `Blob`, `Headers`, `AbortController`, `performance`, `process`, `crypto` and `setImmediate`) and 22 of the 23 names `noBrowserGlobals` reports now.
-- **Present:** `alert`, `confirm`, `prompt` and `print`. `noBrowserGlobals` reports `alert` with "does not exist in server scripts", which this shows is wrong. [server-globals](server-globals.md) did not read `alert`. [rhino-leftovers](rhino-leftovers.md) had already found `print` in 2.1. This probe does not call the four, so it does not say what they do.
+- **Present:** `alert`, `confirm`, `prompt` and `print`. `noBrowserGlobals` reports `alert` with "does not exist in server scripts", which this shows is wrong. [server-globals](server-globals.md) did not read `alert`. [rhino-leftovers](rhino-leftovers.md) had already found `print` in 2.1. [server-alert-call](server-alert-call.md) calls the four: none throws.
 
 [server-globals-browser-node-suitelet](server-globals-browser-node-suitelet.md) reads the same names in a Suitelet and gives the same result. Map/Reduce, Scheduled and User Event scripts were not tested, because the runner cannot host them.
 

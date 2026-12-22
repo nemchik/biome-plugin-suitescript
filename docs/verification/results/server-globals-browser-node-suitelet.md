@@ -553,7 +553,7 @@ Usage (governance units remaining before and after the run; information only, ne
 
 ## Explanation
 
-A 2.1 Suitelet gives the same result as a 2.1 RESTlet ([server-globals-browser-node](server-globals-browser-node.md)), name for name: 123 of the 127 names are `undefined`, and `alert`, `confirm`, `prompt` and `print` are functions. The controls hold, and a second run gave the same result.
+A 2.1 Suitelet gives the same result as a 2.1 RESTlet ([server-globals-browser-node](server-globals-browser-node.md)), name for name: 123 of the 127 names are `undefined`, and `alert`, `confirm`, `prompt` and `print` are functions ([server-alert-call](server-alert-call.md) calls them, in a RESTlet). The controls hold, and a second run gave the same result.
 
 Map/Reduce, Scheduled and User Event scripts were not tested, because the runner cannot host them.
 
