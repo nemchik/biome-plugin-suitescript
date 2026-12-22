@@ -1,7 +1,7 @@
-// Compares what every rule and every config reports on the test fixtures with what a base
+// Compares what every rule and every preset's config reports on the test fixtures with what a base
 // commit's build reports: `npm run compare -- [base] [old=new ...]`. CONTRIBUTING.md
 // ("Evidence") says when a pull request needs it. It exits non-zero only when it could
-// not compare: a difference is its output, not a failure.
+// not compare, or could not remove the base's worktree: a difference is not a failure.
 //
 // Both builds lint the working tree's fixtures with the working tree's Biome, so an
 // edited fixture or an updated Biome never reads as a changed rule. A fixture that only
@@ -18,7 +18,7 @@ import {
 } from "node:fs";
 import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { type Diagnostic, lint } from "./diagnostics.ts";
 
@@ -35,8 +35,10 @@ export interface Difference {
 }
 
 export interface Comparison {
-  /** Every rule run alone and every config run, by name. */
-  runs: string[];
+  /** Every rule run alone. */
+  rules: string[];
+  /** Every config run, one per preset. */
+  configs: string[];
   /** The rules and configs only the working tree has. All they report is a difference. */
   added: string[];
   /** The rules and configs only the base has. All they reported is a difference. */
@@ -65,51 +67,70 @@ export async function compare({
   const was = contents(base);
   const is = contents(head);
   for (const [name, old] of renames) {
-    if (!was.rules.includes(old)) {
-      throw new Error(`${old}=${name}: the base has no rule ${old}`);
-    }
-    if (!is.rules.includes(name)) {
-      throw new Error(`${old}=${name}: the working tree has no rule ${name}`);
-    }
+    const wrong = !was.rules.includes(old)
+      ? `the base has no rule ${old}`
+      : was.rules.includes(name)
+        ? `the base already has a rule ${name}`
+        : !is.rules.includes(name) && `the working tree has no rule ${name}`;
+    if (wrong) throw new Error(`${old}=${name}: ${wrong}`);
   }
 
   const alone = (packageRoot: string, name: string) =>
     lint([`biome-plugin-suitescript/${name}`], fixtures, { packageRoot });
   const config = (packageRoot: string, name: string) =>
     lint([], fixtures, { extend: [name], packageRoot, pluginsOnly: false });
-  // A rule or config that one side does not have reports nothing there.
-  const nothing: Diagnostic[] = [];
 
   const oldNames = new Set(renames.values());
   const baseOnly = was.rules.filter(
     (name) => !is.rules.includes(name) && !oldNames.has(name),
   );
-  const rules = [...is.rules, ...baseOnly].map((name) => {
+  const rules = [...is.rules, ...baseOnly].map((name): Run => {
     const old = renames.get(name) ?? name;
     return {
-      after: is.rules.includes(name) && alone(head, name),
-      before: was.rules.includes(old) && alone(base, old),
-      run: name,
+      after: is.rules.includes(name) ? alone(head, name) : undefined,
+      before: was.rules.includes(old) ? alone(base, old) : undefined,
+      name,
     };
   });
-  const configs = [...new Set([...is.configs, ...was.configs])].map((name) => ({
-    after: is.configs.includes(name) && config(head, name),
-    before: was.configs.includes(name) && config(base, name),
-    run: `configs/${name}`,
-  }));
-  const sides = [...rules, ...configs];
-  const results = await Promise.all(
-    sides.map(async ({ after, before, run }) => {
-      const [b, a] = await Promise.all([before || nothing, after || nothing]);
-      return { added: without(a, b), removed: without(b, a), run };
+  const configs = [...new Set([...is.configs, ...was.configs])].map(
+    (name): Run => ({
+      after: is.configs.includes(name) ? config(head, name) : undefined,
+      before: was.configs.includes(name) ? config(base, name) : undefined,
+      name: `configs/${name}`,
     }),
   );
+  const [ruleChanges, configChanges] = await Promise.all([
+    Promise.all(rules.map(changes)),
+    Promise.all(configs.map(changes)),
+  ]);
+  const all = [...rules, ...configs];
   return {
-    added: sides.filter((s) => !s.before).map((s) => s.run),
-    deleted: sides.filter((s) => !s.after).map((s) => s.run),
-    differences: merge(results, fixtures),
-    runs: sides.map((s) => s.run),
+    added: all.filter((run) => !run.before).map((run) => run.name),
+    configs: configs.map((run) => run.name),
+    deleted: all.filter((run) => !run.after).map((run) => run.name),
+    differences: merge(ruleChanges, configChanges, fixtures),
+    rules: rules.map((run) => run.name),
   };
+}
+
+/** One rule or config linted with each build, or undefined for a build that lacks it. */
+interface Run {
+  name: string;
+  before: Promise<Diagnostic[]> | undefined;
+  after: Promise<Diagnostic[]> | undefined;
+}
+
+/** What one rule or config reports with one build only. */
+interface Changes {
+  name: string;
+  lost: Diagnostic[];
+  gained: Diagnostic[];
+}
+
+/** What a run lost and gained. A build that lacks the rule or config reports nothing. */
+async function changes({ after, before, name }: Run): Promise<Changes> {
+  const [was = [], is = []] = await Promise.all([before, after]);
+  return { gained: without(is, was), lost: without(was, is), name };
 }
 
 /** The rules and presets in a built package's manifest. Each preset has a config of its name. */
@@ -149,43 +170,39 @@ function take(from: Diagnostic[], wanted: Diagnostic): boolean {
 
 /**
  * Pairs what each run lost and gained on one line as a before and an after, and lists a
- * difference that several runs show once. A config repeats its rules' differences, so it
- * takes those it shares with a rule first and pairs only the rest.
+ * difference that several runs show once. A config repeats its rules' differences, so
+ * those are taken out of it first. What is left of this package's findings there comes
+ * from rules that joined or left the preset, so it is never paired.
  */
 function merge(
-  results: { run: string; removed: Diagnostic[]; added: Diagnostic[] }[],
+  rules: Changes[],
+  configs: Changes[],
   fixtures: readonly string[],
 ): Difference[] {
   const differences: Difference[] = [];
-  for (const { run, removed, added } of results) {
-    if (run.startsWith("configs/")) {
-      for (const { after, before, runs } of differences) {
-        const shown =
-          (!before || removed.some((d) => same(d, before))) &&
-          (!after || added.some((d) => same(d, after)));
-        if (!shown) continue;
-        if (before) take(removed, before);
-        if (after) take(added, after);
-        runs.push(run);
-      }
+  const add = (name: string, before?: Diagnostic, after?: Diagnostic) => {
+    const known = differences.find(
+      (d) => same(d.before, before) && same(d.after, after),
+    );
+    if (!known) differences.push({ after, before, runs: [name] });
+    else if (!known.runs.includes(name)) known.runs.push(name);
+  };
+  for (const { gained, lost, name } of rules) pair(lost, gained, name, add);
+  for (const { gained, lost, name } of configs) {
+    for (const { after, before, runs } of differences) {
+      const shown =
+        (!before || lost.some((d) => same(d, before))) &&
+        (!after || gained.some((d) => same(d, after)));
+      if (!shown) continue;
+      if (before) take(lost, before);
+      if (after) take(gained, after);
+      runs.push(name);
     }
-    const pairs = removed.map((before): Omit<Difference, "runs"> => {
-      const index = added.findIndex(
-        (d) => d.file === before.file && d.line === before.line,
-      );
-      return {
-        after: index < 0 ? undefined : added.splice(index, 1)[0],
-        before,
-      };
-    });
-    pairs.push(...added.map((after) => ({ after })));
-    for (const pair of pairs) {
-      const known = differences.find(
-        (d) => same(d.before, pair.before) && same(d.after, pair.after),
-      );
-      if (known) known.runs = [...new Set([...known.runs, run])];
-      else differences.push({ ...pair, runs: [run] });
-    }
+    const ours = (d: Diagnostic) => d.category === "plugin";
+    for (const d of lost.filter(ours)) add(name, d);
+    for (const d of gained.filter(ours)) add(name, undefined, d);
+    const native = (d: Diagnostic) => !ours(d);
+    pair(lost.filter(native), gained.filter(native), name, add);
   }
   const place = (d: Difference) => (d.after ?? d.before) as Diagnostic;
   return differences.sort(
@@ -196,16 +213,44 @@ function merge(
   );
 }
 
+/** Pairs findings of one category on one line, those at the same column first. */
+function pair(
+  lost: Diagnostic[],
+  gained: Diagnostic[],
+  name: string,
+  add: (name: string, before?: Diagnostic, after?: Diagnostic) => void,
+): void {
+  const left = [...gained];
+  const match = (before: Diagnostic, sameColumn: boolean) => {
+    const after = left.find(
+      (d) =>
+        d.file === before.file &&
+        d.line === before.line &&
+        d.category === before.category &&
+        (!sameColumn || d.column === before.column),
+    );
+    if (after) take(left, after);
+    return after;
+  };
+  const moved = lost.filter((before) => {
+    const after = match(before, true);
+    if (after) add(name, before, after);
+    return !after;
+  });
+  for (const before of moved) add(name, before, match(before, false));
+  for (const after of left) add(name, undefined, after);
+}
+
 /** The comparison as Markdown for a pull request's body. */
 export function report({
   added,
+  configs,
   deleted,
   differences,
-  runs,
+  rules,
 }: Comparison): string {
-  const configs = runs.filter((run) => run.startsWith("configs/")).length;
   const lines = [
-    `Rules alone: ${runs.length - configs}. Configs: ${configs}. Differences: ${differences.length || "none"}.`,
+    `Rules alone: ${rules.length}. Configs: ${configs.length}. Differences: ${differences.length || "none"}.`,
   ];
   if (added.length)
     lines.push("", `Only in the working tree: ${added.join(", ")}.`);
@@ -218,7 +263,7 @@ export function report({
       "| --- | --- | --- | --- | --- |",
     );
   }
-  for (const { runs: shownBy, before, after } of differences) {
+  for (const { after, before, runs } of differences) {
     const { file, line } = (after ?? before) as Diagnostic;
     // Two findings that differ only in their column would read the same without it.
     const column = before && after && text(before) === text(after);
@@ -227,7 +272,7 @@ export function report({
         ? code(column ? `${text(d)} (column ${d.column})` : text(d))
         : "nothing";
     lines.push(
-      `| ${shownBy.join(", ")} | ${file} | ${line} | ${cell(before)} | ${cell(after)} |`,
+      `| ${runs.join(", ")} | ${file} | ${line} | ${cell(before)} | ${cell(after)} |`,
     );
   }
   return lines.join("\n");
@@ -261,8 +306,13 @@ export function parseArguments(args: readonly string[]): {
   for (const arg of args) {
     if (arg === "--") continue;
     const rename = /^(\w+)=(\w+)$/.exec(arg);
-    if (rename) renames.set(rename[2] as string, rename[1] as string);
-    else bases.push(arg);
+    if (rename) {
+      const [, old, name] = rename as unknown as [string, string, string];
+      if (renames.has(name)) {
+        throw new Error(`${old}=${name}: ${name} already has an old name`);
+      }
+      renames.set(name, old);
+    } else bases.push(arg);
   }
   const [base = "origin/main"] = bases;
   if (bases.length > 1 || base.startsWith("-") || base.includes("=")) {
@@ -289,7 +339,6 @@ export async function withWorktree<T>(
   const worktree = join(parent, "base");
   const modules = join(worktree, "node_modules");
   let linked = false;
-  let registered = false;
 
   const remove = () => {
     try {
@@ -302,9 +351,11 @@ export async function withWorktree<T>(
         recursive: true,
         retryDelay: 200,
       });
-      if (registered)
+      // Asked, not remembered: a hook that fails after the checkout leaves it registered.
+      const listed = git(repository, "worktree", "list", "--porcelain");
+      if (listed.includes(worktree.replaceAll("\\", "/"))) {
         git(repository, "worktree", "remove", "--force", worktree);
-      registered = false;
+      }
     } catch (error) {
       console.error(
         `Could not remove the temporary worktree ${worktree}: ${(error as Error).message}`,
@@ -320,13 +371,12 @@ export async function withWorktree<T>(
   for (const signal of signals) process.on(signal, interrupted);
   try {
     git(repository, "worktree", "add", "--detach", worktree, commit);
-    registered = true;
     symlinkSync(join(repository, "node_modules"), modules, "junction");
     linked = true;
     return await use(worktree);
   } finally {
-    for (const signal of signals) process.off(signal, interrupted);
     remove();
+    for (const signal of signals) process.off(signal, interrupted);
   }
 }
 
@@ -378,15 +428,17 @@ async function main(): Promise<void> {
       `\nThis branch lacks ${missing} commits of ${base}: what they changed shows below in reverse.`,
     );
   }
+  if (git(root, "diff", "--name-only", commit, "--", "package-lock.json")) {
+    console.log(
+      "\npackage-lock.json differs: both builds used the working tree's packages, so a changed dependency is not compared.",
+    );
+  }
   for (const [name, old] of renames)
     console.log(`\nRenamed: ${old} to ${name}.`);
   console.log(`\n${report(found)}`);
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+if (import.meta.main) {
   // exit, not exitCode: after a failure the queued Biome runs would still start.
   main().catch((error: Error) => {
     console.error(error.message);

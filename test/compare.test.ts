@@ -145,6 +145,21 @@ describe("compare", { concurrency: true }, () => {
       "noAudit+configs/all line 2 nothing => warning: No audit.",
       "noAudit+configs/all line 4 warning: No audit. => nothing",
     ]);
+  });
+
+  test("a rename that hides a rule or names none is refused", async () => {
+    const base = builtPackage({
+      auditRule: ["log.audit", "No audit."],
+      noOther: ["log.debug", "No debug."],
+    });
+    const same = builtPackage({
+      noAudit: ["log.audit", "No audit."],
+      noOther: ["log.debug", "No debug."],
+    });
+    await assert.rejects(
+      differences(base, same, { noOther: "auditRule" }),
+      /auditRule=noOther: the base already has a rule noOther/,
+    );
     await assert.rejects(
       differences(base, same, { noAudit: "noTypo" }),
       /noTypo=noAudit: the base has no rule noTypo/,
@@ -195,6 +210,23 @@ describe("compare", { concurrency: true }, () => {
     ]);
   });
 
+  test("a rule that leaves a preset and one that joins it are not one changed finding", async () => {
+    const rules = {
+      noAudit: ["log.audit", "A"],
+      noCall: ["log.audit", "B"],
+    } satisfies Record<string, Reports>;
+    assert.deepEqual(
+      await differences(
+        builtPackage(rules, ["noCall"]),
+        builtPackage(rules, ["noAudit"]),
+      ),
+      [
+        "configs/all line 4 warning: A => nothing",
+        "configs/all line 4 nothing => warning: B",
+      ],
+    );
+  });
+
   test("a rule Biome cannot run fails the comparison instead of reading as no difference", async () => {
     const good = builtPackage({ noAudit: ["log.audit", "No audit."] });
     const broken = builtPackage({ noAudit: ["log.audit", "No audit."] });
@@ -217,6 +249,7 @@ test("the report is a Markdown table, with each message as code", () => {
   assert.equal(
     report({
       added: ["noNew"],
+      configs: ["configs/all"],
       deleted: ["noOld"],
       differences: [
         { after: d({ message: "Use `a | b`." }), before: d({}), runs: ["noX"] },
@@ -230,7 +263,7 @@ test("the report is a Markdown table, with each message as code", () => {
           runs: ["configs/all"],
         },
       ],
-      runs: ["noX", "noNew", "noOld", "configs/all"],
+      rules: ["noX", "noNew", "noOld"],
     }),
     `Rules alone: 3. Configs: 1. Differences: 3.
 
@@ -261,6 +294,13 @@ test("the command takes a base and old=new pairs in any order, and origin/main b
   for (const args of [["main", "v1"], ["--rename"], ["old=new,older=newer"]]) {
     assert.throws(() => parseArguments(args), /Usage: npm run compare/);
   }
+});
+
+test("two old names for one new name are refused", () => {
+  assert.throws(
+    () => parseArguments(["a=new", "b=new"]),
+    /b=new: new already has an old name/,
+  );
 });
 
 /** A repository with one commit, whose hook fails without node_modules as lefthook's does. */
@@ -316,6 +356,20 @@ test("the temporary worktree holds the commit and node_modules, and is removed a
     /the build failed/,
   );
   assertRemoved(dir, worktree);
+});
+
+test("a worktree that a failing hook leaves registered is removed", async () => {
+  const dir = repository();
+  writeFileSync(join(dir, ".git/hooks/post-checkout"), "#!/bin/sh\nexit 1\n");
+  await assert.rejects(
+    withWorktree(dir, "HEAD", async () => assert.fail("must not run")),
+    /worktree add/,
+  );
+  const list = execFileSync("git", ["worktree", "list"], {
+    cwd: dir,
+    encoding: "utf8",
+  });
+  assert.equal(list.trim().split("\n").length, 1, list);
 });
 
 test("the temporary worktree is removed when the command is interrupted", async () => {

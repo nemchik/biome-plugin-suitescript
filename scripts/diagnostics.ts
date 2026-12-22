@@ -1,6 +1,6 @@
 // Runs Biome on test fixtures the way a consumer would and returns what it reports as
 // data, or the text its safe fixes leave. The only module that knows Biome's output
-// format: tests, `npm run docs` and `npm run readme` read diagnostics from here, never
+// format: tests, `npm run docs`, `npm run readme` and `npm run compare` read diagnostics from here, never
 // from Biome's text.
 import { execFile } from "node:child_process";
 import {

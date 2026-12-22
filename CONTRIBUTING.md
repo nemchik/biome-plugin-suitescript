@@ -98,13 +98,13 @@ A pull request maps every acceptance criterion of every issue it closes to evide
 
 ```sh
 npm run compare                                       # against origin/main
-npm run compare -- v1.1.1                             # against any commit, tag or branch
+npm run compare -- biome-plugin-suitescript-v1.1.1    # against any commit, tag or branch
 npm run compare -- origin/main oldName=newName        # a renamed rule, compared with its old name; add a pair for each
 ```
 
-The same lines work in PowerShell. The command builds the base in a temporary worktree and the working tree in place, lints every fixture in `test/fixtures/` with each rule alone and with each config, and prints the differences as a table for the pull request. That takes about two minutes. It exits non-zero only when it could not compare. Run `git fetch` first, and nothing else that builds or reads this checkout's `dist/` at the same time.
+The same lines work in PowerShell: it swallows the `--`, but the command has no flags, so npm passes the rest on without it. The command builds the base in a temporary worktree and the working tree in place, lints every fixture in `test/fixtures/` with each rule alone and with each preset's config, and prints the differences as a table for the pull request. That takes about two minutes. It exits non-zero only when it could not compare or could not remove the worktree. Run `git fetch` first, and nothing else that builds or reads this checkout's `dist/` at the same time.
 
-- Both builds lint the working tree's fixtures with the working tree's Biome, so an edited fixture or an updated Biome is not a difference.
+- Both builds use the working tree's fixtures and installed packages, so an edited fixture or an updated Biome is not a difference. A fixture that only the base has is not linted.
 - A rule that only one side has is named above the table, and everything it reports is a difference. A renamed rule without its pair shows as one rule deleted and one added.
 - Messages are compared as they are, so a message that names a renamed rule is a difference.
 
