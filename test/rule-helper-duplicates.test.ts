@@ -94,13 +94,6 @@ const ALLOWED: { name: string; kind: Kind; files: string[]; reason: string }[] =
       reason: "a table in one rule and a set of names in the other",
     },
     {
-      files: ["noGlobalShadowing.ts", "noMissingModules.ts"],
-      kind: "rule-vs-rule",
-      name: "GLOBALS",
-      reason:
-        "a name-to-module record in one rule and a name list in the other",
-    },
-    {
       files: [
         "requireServerResponseOptions.ts",
         "requireServerWidgetOptions.ts",

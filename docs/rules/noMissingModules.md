@@ -7,7 +7,7 @@
 
 # `noMissingModules`
 
-A module used (`record.load()`) must be loaded in `define`/`import` (`log` and `util` are globals).
+Load `N/crypto`, `N/log` and `N/util` where they are used: `crypto` fails without its module (error), `log` and `util` are globals (warn).
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -17,16 +17,20 @@ A module used (`record.load()`) must be loaded in `define`/`import` (`log` and `
 Flagged when this rule alone is enabled:
 
 ```js
-email.send({});
+const { createHash, HashAlg: algorithms } = crypto;
 ```
 
-Reported as error: 'email' is used but N/email is not loaded. (`skills-bad.js`, line 6).
+Reported as error: 'crypto' is used but N/crypto is not loaded. (`noMissingModules-library.js`, line 3).
 
 ## Rule source
 
-- Tier 0: [ADR 0006](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0006-suitescript-globals-have-two-opposite-loading-styles.md)
+- Tier 0: [ADR 0019](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0019-preference-rules-say-why-they-exist.md)
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/SKILL.md)
+- Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
 - Tier 1: [learning skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-learning/SKILL.md)
+- Tier 2: [headintheclouddev `N/crypto`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/crypto.d.ts)
+- Tier 3: [Oracle help: log object](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4387812838.html)
+- Tier 3: [Oracle help: util Object](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4387813290.html)
 - Verified: [globals-log-util](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/globals-log-util.md)
 - Verified: [globals-log-util-suitelet](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/globals-log-util-suitelet.md)
 - Verified: [globals-log-util-mapreduce](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/globals-log-util-mapreduce.md)
@@ -34,5 +38,7 @@ Reported as error: 'email' is used but N/email is not loaded. (`skills-bad.js`, 
 - Verified: [globals-log-util-userevent](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/globals-log-util-userevent.md)
 - Verified: [globals-log-util-entry-points](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/globals-log-util-entry-points.md)
 - Verified: [client-globals-and-record-id](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/client-globals-and-record-id.md)
+- Verified: [server-globals-browser-node](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-globals-browser-node.md)
+- Verified: [server-globals-browser-node-suitelet](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-globals-browser-node-suitelet.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noMissingModules"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

@@ -1,20 +1,23 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { lint } from "../scripts/diagnostics.ts";
+import { MODULES } from "../src/lib/modules.ts";
 import {
   ALL,
   assertNotReports,
   assertReports,
   matching,
+  messages,
   rule,
 } from "./helpers.ts";
 
-const WITH_LOG_MODULE = [...ALL, "biome-plugin-suitescript/noLogModule"];
+/** The module names that are also globals, which noMissingModules covers. */
+const GLOBALS = ["crypto", "log", "util"];
 
 // Every test at once: lint() bounds how many Biome processes run.
 describe("concurrent", { concurrency: true }, () => {
   test("AMD problems are reported", async () => {
-    const out = await lint(WITH_LOG_MODULE, "bad.js");
+    const out = await lint(ALL, "bad.js");
     for (const msg of [
       "No AMD module name",
       "NetSuite has no module 'N/bogus'",
@@ -23,16 +26,14 @@ describe("concurrent", { concurrency: true }, () => {
       "Identifier for N/record should be 'record'",
       "A log title is required",
       "Log details are required",
-      "Use global log",
     ]) {
       assertReports(out, new RegExp(msg));
     }
   });
 
   test("ES import/export problems are reported", async () => {
-    const out = await lint(WITH_LOG_MODULE, "es.ts");
+    const out = await lint(ALL, "es.ts");
     for (const msg of [
-      "Use global log",
       "Identifier for N/record should be 'record'",
       "Log details are required with 'log.debug'",
       "Invalid NetSuite module 'N/bogus'",
@@ -45,7 +46,6 @@ describe("concurrent", { concurrency: true }, () => {
   test("rules drawn from Oracle's agent skills report what they should", async () => {
     const out = await lint(ALL, "skills-bad.js");
     for (const msg of [
-      "'email' is used but N/email is not loaded",
       "'log' hides the global log",
       "Build SuiteQL with \\? placeholders",
       "'nlapiGetContext' is SuiteScript 1.0",
@@ -70,20 +70,72 @@ describe("concurrent", { concurrency: true }, () => {
     assert.equal((await lint(ALL, "skills-good.js")).length, 0);
   });
 
-  test("requireLogModule asks for N/log while noMissingModules leaves the global alone", async () => {
-    const out = await lint(
-      ["biome-plugin-suitescript/requireLogModule"],
-      "missing-log.js",
+  test("noMissingModules reports each module once per file, at its first use, crypto as an error", async () => {
+    const found = await lint(rule("noMissingModules"), "noMissingModules.js");
+    assert.deepEqual(
+      found.map((d) => [d.line, d.severity, d.message]),
+      [
+        [9, "warning", "'log' is used but N/log is not loaded."],
+        [10, "error", "'crypto' is used but N/crypto is not loaded."],
+        [11, "warning", "'util' is used but N/util is not loaded."],
+      ],
     );
-    assertReports(out, /'log' is used but N\/log is not loaded/);
-    assert.equal(
-      (
-        await lint(
-          ["biome-plugin-suitescript/noMissingModules"],
-          "missing-log.js",
-        )
-      ).length,
-      0,
+  });
+
+  test("noMissingModules tells a client script that N/crypto is server-only", async () => {
+    const found = await lint(
+      rule("noMissingModules"),
+      "noMissingModules-client.js",
+    );
+    assert.deepEqual(messages(found, "error"), [
+      "'crypto' is used as N/crypto, which is server-only: a client script cannot load it. Do this in a server script.",
+    ]);
+    assert.equal(found[0]?.line, 10, "not the crypto.randomUUID() above it");
+  });
+
+  test("noMissingModules says when N/crypto is loaded, but under another name or out of reach", async () => {
+    for (const fixture of [
+      "noMissingModules-other-name.js",
+      "noMissingModules-later-define.js",
+    ]) {
+      assert.deepEqual(
+        messages(await lint(rule("noMissingModules"), fixture), "error"),
+        ["'crypto' is used but N/crypto is not loaded under that name here."],
+      );
+    }
+  });
+
+  test("the recommended config reports every forgotten module exactly once", async () => {
+    const recommended = (fixture: string) =>
+      lint([], fixture, { extend: ["recommended"], pluginsOnly: false });
+    const names = [
+      ...new Set(Object.values(MODULES).filter((n) => !GLOBALS.includes(n))),
+    ];
+    const forgotten = await recommended("noMissingModules-forgotten.js");
+    for (const name of names) {
+      const found = matching(
+        forgotten,
+        new RegExp(`(^|\\W)${name} variable is undeclared`),
+      );
+      assert.equal(found.length, 1, `${name}: ${messages(found)}`);
+      assert.equal(
+        forgotten.filter((d) => d.line === found[0]?.line).length,
+        1,
+        `${name}'s line has one finding`,
+      );
+    }
+    assert.equal(forgotten.length, names.length);
+    // The three names Biome takes for globals are this plugin's.
+    const globals = await recommended("noMissingModules.js");
+    for (const name of GLOBALS) {
+      assert.equal(
+        matching(globals, new RegExp(`'${name}' is used but`)).length,
+        1,
+      );
+    }
+    assert.deepEqual(
+      globals.filter((d) => d.category.endsWith("noUndeclaredVariables")),
+      [],
     );
   });
 

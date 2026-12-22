@@ -41,6 +41,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `log.ts`: recognise `log.*` calls and read their arguments.
 - `modern-syntax.ts`: recognise ECMAScript 2015+ syntax, and whether NetSuite was seen refusing it under 2.0 (a split pair's shared module).
 - `module-calls.ts`: resolve `module.method(...)` and `module.Enum.X` to an `N/` module and its typings.
+- `module-globals.ts`: which module a member read from an unbound `crypto`, `log` or `util` is meant to come from (never the browser's own `crypto` members).
 - `module-scope.ts`: find API calls made at module scope, whether they are governed, whether a `define`'s module scope is checked (a script with `@NScriptType`, or a library), and the uses NetSuite refuses while a `define` callback runs; an ES module's top level counts as that callback (a split pair's shared module).
 - `module-script-types.ts`: which script sides each `N/` module works on.
 - `modules.ts`: valid module names and identifiers (generated; `npm run sync-modules`).
