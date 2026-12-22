@@ -12,7 +12,7 @@ import {
 const WITH_LOG_MODULE = [...ALL, "biome-plugin-suitescript/noLogModule"];
 
 // Every test at once: lint() bounds how many Biome processes run.
-describe("the presets on whole scripts", { concurrency: true }, () => {
+describe("concurrent", { concurrency: true }, () => {
   test("AMD problems are reported", async () => {
     const out = await lint(WITH_LOG_MODULE, "bad.js");
     for (const msg of [

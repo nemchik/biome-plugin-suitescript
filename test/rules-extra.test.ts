@@ -15,7 +15,7 @@ import {
 } from "./helpers.ts";
 
 // Every test at once: lint() bounds how many Biome processes run.
-describe("each rule on its fixtures", { concurrency: true }, () => {
+describe("concurrent", { concurrency: true }, () => {
   for (const [name, fixture, expected] of CASES) {
     test(`${name} reports ${expected} in ${fixture}`, async () => {
       assert.equal((await lint(rule(name), fixture)).length, expected);
