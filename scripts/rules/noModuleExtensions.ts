@@ -1,4 +1,4 @@
-import { amd, btonasse, type RuleData } from "../sources.ts";
+import { amd, btonasse, help, type RuleData } from "../sources.ts";
 
 export default {
   cases: [
@@ -9,6 +9,11 @@ export default {
   description:
     "No `.js` in the module names of `define` and `require` (fixable)",
   example: "bad.js",
-  preset: "all",
-  sources: [btonasse("no-module-extensions"), amd("no-module-extensions")],
+  preset: "recommended",
+  sources: [
+    help("Custom Module Dependency Paths", "section_4430268304"),
+    btonasse("no-module-extensions"),
+    amd("no-module-extensions"),
+  ],
+  verifications: ["amd-module-loading"],
 } satisfies RuleData;

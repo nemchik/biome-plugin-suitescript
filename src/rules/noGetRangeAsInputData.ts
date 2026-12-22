@@ -3,8 +3,12 @@ import { descendants, enclosingFunctionNames, isFunction } from "../lib/ast.ts";
 
 const RESULTS = /\.getRange\(/;
 
-// Oracle: running a search in getInputData and returning its results risks a
-// timeout; return the search.create()/search.load() object instead. Detects
+// Tier 3, Oracle's map/reduce best practices page: "if you run a search within the
+// getInputData function and return the results (for example, as an array), there is a
+// greater risk that the search will time out. Instead, you should use one of the following
+// approaches": return a search object, or a reference to a saved search. The code works
+// until the search is too slow, so `warn`, and Oracle states what to do instead, so
+// `recommended` (docs/rule-priority.md). The time-out is not verified. Detects
 // `.getRange()` results returned directly or through a local variable.
 export const noGetRangeAsInputData = defineRule({
   query: ast("JS_RETURN_STATEMENT"),

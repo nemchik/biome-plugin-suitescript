@@ -10,7 +10,7 @@
 A `record.load` whose record is only read with `getValue`/`getText` should be `search.lookupFields`.
 
 - **Severity:** warn
-- **Presets:** all
+- **Presets:** recommended, all
 
 ## Example
 

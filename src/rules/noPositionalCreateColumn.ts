@@ -17,8 +17,9 @@ const STRINGS = ["JS_STRING_LITERAL_EXPRESSION", "JS_TEMPLATE_EXPRESSION"];
 // such columns returns the same rows (NetSuite 2026.2,
 // docs/verification/results/search-createcolumn-string.md, C-044). The
 // recommendation stands (docs/rule-priority.md, "Verified facts"), so this is
-// a convention, not a failure: `warn`, in `all`, because the skill recommends
-// the options object without a "must" (ADR 0013). It is a separate rule from
+// a convention, not a failure: `warn` (ADR 0013). It is in `recommended` because
+// "Positional parameters" is one of the skill's validation checks (SKILL.md, check
+// #7) and a call that fails one is a stated requirement. It is a separate rule from
 // noPositionalOptions, which keeps `error` for the calls the verification does
 // not cover, because a rule has one level (ADR 0002).
 // Oracle's search.createColumn(options) page and the type definitions (Tier 2,

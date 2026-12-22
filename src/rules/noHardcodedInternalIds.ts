@@ -46,7 +46,8 @@ function isNumericId(node: AnyJsAstNode | undefined): boolean {
 // come from script parameters, not hardcoded strings." A record's internal id is such
 // a value: records created after a sandbox refresh, or in another account, get other ids.
 //
-// A recommendation, so `warn` in `all` (docs/rule-priority.md). Only a non-negative
+// The script works in the account it was written for, so `warn`; Oracle lists it as a
+// checklist item, so `recommended` (docs/rule-priority.md). Only a non-negative
 // integer literal (or a string of digits) passed as the id of N/search `load`,
 // N/record `load`, N/file `load` (options or positional), N/render `mergeEmail`'s
 // `templateId` and a template renderer's `setTemplateById` is reported. Negative ids

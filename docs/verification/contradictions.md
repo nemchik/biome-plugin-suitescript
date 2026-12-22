@@ -318,7 +318,7 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Contradiction:** Should a script hard-code a `scriptlet.nl` path? SAFE pitfall 102 says to build Suitelet URLs with `url.resolveScript()`; the OWASP skill's redirect allowlist sample, marked GOOD, hard-codes `scriptlet.nl` paths with numeric script ids, and the SAFE guide's UIF SPA reference posts to a hard-coded `scriptlet.nl` path.
 - **Sources:** [SAFE guide, pitfall 102](../../.agents/skills/netsuite-sdf-safe-guide/SKILL.md#L1804) vs [OWASP skill, header injection sample](../../.agents/skills/netsuite-owasp-secure-coding/SKILL.md#L511), [SAFE guide, UIF SPA reference](../../.agents/skills/netsuite-sdf-safe-guide/references/12-uif-spa-best-practices.md#L1444)
 - **Results or issue:** none
-- **Decision:** Code samples, not advice, so this is not a recommendation conflict: pitfall 102 stands, and `noHardcodedAccountUrls` reports relative `scriptlet.nl` and `restlet.nl` paths too, as `warn` in `all`.
+- **Decision:** Code samples, not advice, so this is not a recommendation conflict: pitfall 102 stands, and `noHardcodedAccountUrls` reports relative `scriptlet.nl` and `restlet.nl` paths too, as `warn` in `recommended`.
 
 ### C-039
 
@@ -366,7 +366,7 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Contradiction:** Does `search.createColumn` take a field id in place of its options object? The upgrade skill says SuiteScript 2.1 "uses a single options object with named properties" and that "positional parameters don't work" (its example is `record.load('customer', 456)`; it does not name `createColumn`); Oracle's `search.createColumn(options)` page and the type definitions document only the options object, while `search.create`'s `columns` takes field id strings.
 - **Sources:** [Upgrade skill, breaking changes 2](../../.agents/skills/netsuite-suitescript-upgrade/references/breaking-changes.md#L65) vs [Oracle, search.createColumn(options)](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4345776927.html) and [search.create(options)](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4345171487.html)
 - **Results or issue:** [search-createcolumn-string](results/search-createcolumn-string.md), #237, #192
-- **Decision:** The skill's claim is false for `createColumn`: `createColumn('entityid')` builds the same column as `createColumn({ name: 'entityid' })`, a second argument is read as the join, and a search with such columns returns the same rows and values. The skill's recommendation (use the options object) stands, so `noPositionalOptions` no longer reports a string to `createColumn` and `noPositionalCreateColumn` reports it as `warn`, in `all`.
+- **Decision:** The skill's claim is false for `createColumn`: `createColumn('entityid')` builds the same column as `createColumn({ name: 'entityid' })`, a second argument is read as the join, and a search with such columns returns the same rows and values. The skill's recommendation (use the options object) stands, so `noPositionalOptions` no longer reports a string to `createColumn` and `noPositionalCreateColumn` reports it as `warn`, in `recommended`.
 
 ### C-045
 
@@ -415,3 +415,11 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Sources:** [Oracle, log.debug](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430385329.html) vs the verified behavior
 - **Results or issue:** [log-title-length](results/log-title-length.md), #310
 - **Decision:** Verified for `log.audit` in a RESTlet at 2026.2: Oracle is right for an empty string and `null` (and `undefined` does the same), and wrong for a left-out title, where the details move into the title as JSON and the details are left empty. `requireLogTitle` reports all four, and its message says what each one stores (#314).
+
+### C-051
+
+- **Status:** not testable
+- **Contradiction:** Does a module path carry a file extension? Oracle's "Custom Module Dependency Paths" page says "Don't use file extensions in the path." under absolute, relative and bundle virtual paths, but its own table shows `/.bundle/<bundle id>/SS2_CustomModuleTest.js/` as a bundle virtual path.
+- **Sources:** [Oracle, Custom Module Dependency Paths](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430268304.html) vs its own path type table
+- **Results or issue:** [amd-module-loading](results/amd-module-loading.md), #315
+- **Decision:** An example, not advice, so this is not a recommendation conflict: the advice stands, and `noModuleExtensions` follows it as `warn` in `recommended`. A path with `.js` loads the same module (verified for a relative path; a bundle path was not tested).

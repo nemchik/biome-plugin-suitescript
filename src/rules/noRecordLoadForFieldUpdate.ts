@@ -9,7 +9,8 @@ const ALLOWED = ["setValue", "save"];
 // `load()` + `save()` when possible." `references/03-performance-optimization.md`
 // checklist: "Use `submitFields()` instead of `load()` + `save()` for updates."
 //
-// A recommendation, so `warn` in `all` (docs/rule-priority.md). Detection is narrow:
+// The code works, so `warn`; it is an Oracle checklist item and spends governance units it
+// doesn't need to, so `recommended` (docs/rule-priority.md). Detection is narrow:
 // a synchronous N/record `load` whose record is only changed with `setValue` (body
 // fields) and saved, chained or through a variable that is never reassigned and never
 // leaves the function. A read, a `setText`, any sublist call or any other use keeps

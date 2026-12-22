@@ -18,7 +18,9 @@ const WEB_ADDRESS = /^['"](?:[a-z][a-z\d+.-]*:)?\/\//i;
 // ADR 0013: `warn`, a convention: a `.js` name loads the same module as the path without
 // it, in `define` (at upload, script record creation and runtime) and in `require([...])`
 // (docs/verification/results/amd-module-loading.md). `require("x.js")` with a single
-// name is unverified. Tier 4, so it is in `all`.
+// name is unverified. In `recommended` (docs/rule-priority.md) because Oracle's "Custom Module
+// Dependency Paths" page (Tier 3) says it of absolute, relative and bundle paths alike: "Don't
+// use file extensions in the path." Its table still shows a bundle path with `.js` (C-051).
 // Only the names the call itself lists, never a string deeper in it or in the factory,
 // which the safe fix would change (#302). `import` keeps its extension: the build reads it.
 export const noModuleExtensions = defineRule({

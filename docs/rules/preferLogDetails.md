@@ -7,10 +7,11 @@
 
 # `preferLogDetails`
 
-...needs `details` (Oracle marks it optional, so this house style is in `all` only).
+`log.debug`, `audit`, `error` and `emergency` get `details`, not only a title (Oracle marks `details` optional).
 
 - **Severity:** warn
 - **Presets:** all
+- **Preference rule:** [why it exists and when to leave it off](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0019-preference-rules-say-why-they-exist.md#preferlogdetails)
 
 ## Example
 
@@ -27,5 +28,6 @@ Reported as warning: Log details are required with 'log.debug'. (`bad.js`, line 
 - Tier 0: [ADR 0002](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0002-options-are-separate-rules.md)
 - Tier 4: [acdvs `log-args`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/log-args.ts)
 - Tier 4: [btonasse `log-args`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/log-args.js)
+- Verified: [log-title-length](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/log-title-length.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/preferLogDetails"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

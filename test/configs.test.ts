@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { lint } from "../scripts/diagnostics.ts";
+import { CASES } from "../scripts/rule-sources.ts";
 import { PRESET_NAMES } from "../scripts/sources.ts";
 import { nativeRules } from "./helpers.ts";
 
@@ -93,6 +94,31 @@ describe("concurrent", { concurrency: true }, () => {
         [12, "warning", "lint/suspicious/noShadow"],
         [17, "warning", "lint/suspicious/noEmptyBlockStatements"],
       ]);
+    });
+
+    test(`configs/${config} never reports a comment-only entry point and an empty block on one line`, async () => {
+      const fixtures = CASES.filter(
+        ([rule, , expected]) =>
+          rule === "noCommentOnlyEntryPoints" && expected > 0,
+      ).map(([, fixture]) => fixture);
+      const found = await lint([], fixtures, {
+        extend: [config],
+        pluginsOnly: false,
+      });
+      const lines = (own: typeof found) =>
+        own.map((d) => `${d.file}:${d.line}`);
+      const commentOnly = lines(
+        found.filter((d) => /holds only comments/.test(d.message)),
+      );
+      const empty = lines(
+        found.filter((d) => d.category.endsWith("/noEmptyBlockStatements")),
+      );
+      assert.ok(commentOnly.length > 0);
+      assert.ok(empty.length > 0);
+      assert.deepEqual(
+        commentOnly.filter((line) => empty.includes(line)),
+        [],
+      );
     });
 
     test(`configs/${config} gives a bare nlapi* call one finding`, async () => {

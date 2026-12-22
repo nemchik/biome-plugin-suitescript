@@ -10,7 +10,7 @@
 No `.js` in the module names of `define` and `require` (fixable).
 
 - **Severity:** warn
-- **Presets:** all
+- **Presets:** recommended, all
 
 ## Example
 
@@ -24,7 +24,9 @@ Reported as warning: Module name should not include file extension. (`bad.js`, l
 
 ## Rule source
 
+- Tier 3: [Oracle help: Custom Module Dependency Paths](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430268304.html)
 - Tier 4: [btonasse `no-module-extensions`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/no-module-extensions.js)
 - Tier 4: [amd `no-module-extensions`](https://github.com/acdvs/eslint-plugin-amd/blob/main/lib/rules/no-module-extensions.ts)
+- Verified: [amd-module-loading](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/amd-module-loading.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noModuleExtensions"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

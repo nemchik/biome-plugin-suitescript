@@ -12,7 +12,7 @@ export default {
   ],
   description:
     "No `record.load`, `query.runSuiteQL`, `search.create`, `search.load` or `search.lookupFields` inside loops or `forEach`/`each`/`map` callbacks",
-  preset: "all",
+  preset: "recommended",
   sources: [safe()],
   verifications: ["governance-lookup-fields"],
 } satisfies RuleData;

@@ -42,8 +42,8 @@ const MEMBERS = new Set([
 // (`'create'`) | Enums (`UserEventType.CREATE`)". references/script-type-changes.md: "In SS2.1
 // it's a string from `context.UserEventType` enum; use the enum for comparison". Oracle's
 // documentation (Tier 3, context.UserEventType) says the enum "holds the string values for user
-// event execution contexts", so a string comparison works: `warn` (ADR 0013), in `all` because
-// the skill only recommends the enum. Which string each member holds (lowercase, `'create'`) is
+// event execution contexts", so a string comparison works: `warn` (ADR 0013), and in
+// `recommended` because it is a failed validation check (docs/rule-priority.md). Which string each member holds (lowercase, `'create'`) is
 // not documented on that page and not verified, so the message names the member only when the
 // literal's upper case is one.
 // Reported: `context.type` (the first parameter of beforeLoad, beforeSubmit or afterSubmit,

@@ -4,7 +4,7 @@ export default {
   cases: [["noRecordLoadForLookup.js", 2]],
   description:
     "A `record.load` whose record is only read with `getValue`/`getText` should be `search.lookupFields`",
-  preset: "all",
+  preset: "recommended",
   sources: [
     safe("SAFE guide, pitfall 47"),
     help("search.lookupFields", "section_4345776651"),

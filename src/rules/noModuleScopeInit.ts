@@ -13,7 +13,8 @@ import {
 // `runtime.getCurrentScript()` works while define() runs (C-011,
 // docs/verification/results/module-scope-runtime-calls.md). The recommendation stands
 // (docs/rule-priority.md, "Verified facts"), so this is a convention: `warn`, and in
-// `all` because the guide recommends it rather than requiring it. Governed calls, which do fail, are noModuleScopeApiCalls' or
+// `recommended` because it is an Oracle pitfall whose reason holds for the other calls
+// (C-011). Governed calls, which do fail, are noModuleScopeApiCalls' or
 // noRefusedModuleScopeCalls'. `search.createColumn()` is not reported: it works there
 // too (the same page, and docs/verification/results/unrunnable-entry-scripts.md) and only
 // describes a column, so there is nothing to put off. Only a call on the module itself

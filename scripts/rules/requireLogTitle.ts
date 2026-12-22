@@ -9,7 +9,7 @@ export default {
   description:
     "`log.debug`, `audit`, `error` and `emergency` need a title that is not empty, `null` or `undefined`",
   example: "bad.js",
-  preset: "all",
+  preset: "recommended",
   sources: [
     help("log.debug", "section_4430385329"),
     acdvs("log-args"),

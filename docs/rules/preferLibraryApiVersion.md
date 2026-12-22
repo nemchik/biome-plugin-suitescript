@@ -7,11 +7,11 @@
 
 # `preferLibraryApiVersion`
 
-A library (a module that is not a script) with no `@NApiVersion` tag.
+A library (a module that is not a script) has an `@NApiVersion` tag, which Oracle makes optional there.
 
 - **Severity:** warn
-- **Presets:** none (opt-in)
-- **Opt-in:** Oracle makes `@NApiVersion` optional on custom modules, and an untagged one runs as 2.1 under a 2.1 script (verified); turn it on to have every library say which version it is written for
+- **Presets:** all
+- **Preference rule:** [why it exists and when to leave it off](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0019-preference-rules-say-why-they-exist.md#preferlibraryapiversion)
 
 ## Example
 

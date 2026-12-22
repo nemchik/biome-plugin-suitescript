@@ -10,7 +10,7 @@
 No `record.load`, `query.runSuiteQL`, `search.create`, `search.load` or `search.lookupFields` inside loops or `forEach`/`each`/`map` callbacks.
 
 - **Severity:** warn
-- **Presets:** all
+- **Presets:** recommended, all
 
 ## Example
 

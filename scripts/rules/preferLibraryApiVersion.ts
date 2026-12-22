@@ -19,11 +19,8 @@ export default {
     ["noUntaggedSuiteScript1.js", 0],
   ],
   description:
-    "A library (a module that is not a script) with no `@NApiVersion` tag",
-  preset: {
-    optIn:
-      "Oracle makes `@NApiVersion` optional on custom modules, and an untagged one runs as 2.1 under a 2.1 script (verified); turn it on to have every library say which version it is written for",
-  },
+    "A library (a module that is not a script) has an `@NApiVersion` tag, which Oracle makes optional there",
+  preset: "all",
   sources: [help("JSDoc tags", "bridgehead_4387808822")],
   verifications: [
     "engine-untagged",

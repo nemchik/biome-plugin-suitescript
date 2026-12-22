@@ -189,7 +189,7 @@ What this repo verified, and what it did not:
 - With "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, a 2.0 server script and the modules it loads ran exactly like 2.1 ([engine-20-to-21-switch](verification/results/engine-20-to-21-switch.md)). With "Execute SuiteScript 2.x Server Scripts as" set to 2.1, a 2.x Suitelet ran on the 2.1 engine, and a `record.Type` read in its `define` callback still worked, though NetSuite refuses a 2.1 script for one ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md), eighth and fifth rounds; `noRefusedModuleScopeCalls` reports it once the file is tagged 2.1).
 - A file tagged 2.0 or 2.x is still parsed as 2.0 when NetSuite creates its script record. With 2.1-only syntax in it, the file uploads, but NetSuite cannot create a script record from it (Create Script Record and SDF deploy both fail), and, with both preferences off, a server script record already on it fails at run time with a syntax error until you retag it ([es2015-syntax-in-2-0-entry](verification/results/es2015-syntax-in-2-0-entry.md); `noSuiteScript20SyntaxError` reports it). `const` alone is accepted under 2.0, but it is function-scoped and a reassignment is silently ignored. That was checked with both preferences off. Oracle's page says that "when the preferences are set to 2.1, scripts annotated with @NApiVersion 2.x or 2.0 still use SuiteScript 2.0 syntax rules when uploaded"; the file itself uploads, and it is record creation that was still refused with each preference changed: an arrow function with "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, and an arrow function and `let` in a 2.x file with "Execute SuiteScript 2.x Server Scripts as" set to 2.1 ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md)).
 - "Client scripts are not affected by the server-script preference" ([Troubleshooting SuiteScript 2.1 Migration Issues](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_0827015351.html)): they run in the user's browser ([ecmascript-level](verification/results/ecmascript-level.md)). Their script record is still refused for 2.1-only syntax under a 2.0 or 2.x tag: a 2.0 and a 2.x client script with an arrow function were refused ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md); `noSuiteScript20SyntaxError` reports it).
-- A custom module runs on the engine of the script that loads it, whatever its own tag says ([engine-untagged](verification/results/engine-untagged.md), [engine-tagged-2-0](verification/results/engine-tagged-2-0.md)). The opt-in `preferLibraryApiVersion` reports a library with no `@NApiVersion` tag, if you want the tag there too; `requireApiVersion` reports a script without one, and `noOldApiVersion` an old tag in any file.
+- A custom module runs on the engine of the script that loads it, whatever its own tag says ([engine-untagged](verification/results/engine-untagged.md), [engine-tagged-2-0](verification/results/engine-tagged-2-0.md)). `preferLibraryApiVersion` (in `all`) reports a library with no `@NApiVersion` tag, if you want the tag there too; `requireApiVersion` reports a script without one, and `noOldApiVersion` an old tag in any file.
 
 ## 5. Choose one log style and one util style
 
@@ -208,8 +208,8 @@ NetSuite provides `log` and `util` as globals, and Oracle's sources disagree on 
     "plugins": [
         "biome-plugin-suitescript/noLogModule",
         "biome-plugin-suitescript/noUtilModule",
-        "biome-plugin-suitescript/noHardcodedInternalIds",
-        "biome-plugin-suitescript/noRecordLoadForLookup"
+        "biome-plugin-suitescript/preferLogDetails",
+        "biome-plugin-suitescript/preferMatchingModuleNames"
     ]
 }
 ```
@@ -256,7 +256,6 @@ The rules marked :key: in the [README](../README.md#rules) are in no preset beca
 
 - **Security reviews:** `noHardcodedSecrets`, `noInsecureCookie`, `noInsecureRandom`, `noLocationHeader`, `noRequestDrivenAccess`, `noPublicFileUpload`, `noPublicSavedSearch`, `noSensitiveBrowserStorage` and `noUnsafeCsp`.
 - **SuiteQL hygiene:** `noSuiteQLSelectStar` and `noSuiteQLSystemNoteJoin`.
-- **Before 2028.2:** `preferLibraryApiVersion`, to have every library declare its `@NApiVersion` too.
 - **Style:** `noLogModule` and `noUtilModule` (section 5).
 
 A review can run with extra rules without changing the main config. Put them in a second file next to `biome.json` that extends it, and run `npx biome lint --config-path=biome.review.jsonc .`:

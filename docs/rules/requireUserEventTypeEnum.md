@@ -10,7 +10,7 @@
 Compare a user event's `context.type` with `context.UserEventType` members, not string literals.
 
 - **Severity:** warn
-- **Presets:** all
+- **Presets:** recommended, all
 
 ## Example
 

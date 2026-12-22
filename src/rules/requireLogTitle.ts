@@ -33,7 +33,8 @@ const titleMember = (options: AnyJsAstNode): AnyJsAstNode | undefined =>
 // title is stored as "Untitled" and the details are kept, but with no `title` key the
 // options object is stored as JSON in the title and the details are empty. The other log
 // methods, the positional form with a blank title and other script types are assumed to
-// do the same (unverified). ADR 0013: `warn`, because the call works.
+// do the same (unverified). ADR 0013: `warn`, because the call works. In `recommended`,
+// because Oracle marks the title required (docs/rule-priority.md).
 // Only a title written as blank is reported, not a variable that may hold nothing.
 export const requireLogTitle = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),

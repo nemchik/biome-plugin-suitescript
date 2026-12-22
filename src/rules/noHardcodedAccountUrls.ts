@@ -35,7 +35,8 @@ const PATTERNS: { pattern: RegExp; message: string }[] = [
 // between sandbox and production". The upgrade skill's `references/breaking-changes.md`
 // maps `nlapiResolveURL` to `url.resolveRecord`, `resolveScript` and `resolveTaskLink`.
 //
-// A recommendation, so `warn` in `all` (docs/rule-priority.md). It reports a string or
+// The script works in the account it was written for, so `warn`; Oracle lists it as a
+// pitfall, so `recommended` (docs/rule-priority.md). It reports a string or
 // template chunk holding an account domain (`<account>.app.netsuite.com` and the
 // extforms, RESTlet and SuiteTalk hosts), a `scriptlet.nl` or `restlet.nl` path, a
 // `media.nl` File Cabinet URL, or an `/app/...nl?...id=` record URL; one report per

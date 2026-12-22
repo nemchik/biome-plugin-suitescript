@@ -31,6 +31,9 @@ const NOTICE = `<!--
   and \`npm run docs\` and commit the result. See docs/rule-priority.md.
 -->`;
 
+/** The ADR with one section per preference rule (docs/rule-priority.md, "Rule names"). */
+const PREFERENCES = `${ADR}0019-preference-rules-say-why-they-exist.md`;
+
 const link = (source: Source) =>
   `[${source.label}](${source.url})${source.note ? ` (${source.note})` : ""}`;
 
@@ -87,6 +90,11 @@ async function page(
     `- **Severity:** ${severity}`,
     `- **Presets:** ${where}`,
     ...(info.optIn ? [`- **Opt-in:** ${info.optIn}`] : []),
+    ...(name.startsWith("prefer")
+      ? [
+          `- **Preference rule:** [why it exists and when to leave it off](${PREFERENCES}#${name.toLowerCase()})`,
+        ]
+      : []),
     "",
     "## Example",
     "",

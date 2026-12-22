@@ -31,7 +31,8 @@ function isSuiteScript(root: AnyJsAstNode): boolean {
 // references your custom module uses another SuiteScript version with language features or
 // syntax that your custom module does not support."
 //
-// So a tag on a library is a preference, and `warn` (ADR 0013). Only a missing tag is
+// So a tag on a library is a preference: `warn` (ADR 0013), in `all`, with its reason in
+// docs/adr/0019-preference-rules-say-why-they-exist.md. Only a missing tag is
 // reported: noOldApiVersion reports an old one, requireValidApiVersion an empty or invalid
 // one, and requireApiVersion a script without one. Tag names match without regard to case.
 //

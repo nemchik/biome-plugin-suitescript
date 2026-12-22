@@ -78,7 +78,7 @@ In PowerShell, quote the separator (`npm run new-rule '--' noFooBar --tier 3`), 
 
 1. Write the rule, and name its tier and source in its comment, quoting the source.
 2. Make the fixture report the rule, and set the expected count in `scripts/rules/<name>.ts`.
-3. Fill in the description and sources in `scripts/rules/<name>.ts`, and set `preset` to the smallest preset the rule is in ([docs/rule-priority.md](docs/rule-priority.md), "Severity and presets"), or keep `optIn` with the reason it is in no preset.
+3. Fill in the description and sources in `scripts/rules/<name>.ts`, and set `preset` to the smallest preset the rule is in ([docs/rule-priority.md](docs/rule-priority.md), "Severity and presets"), or keep `optIn` with the reason it is in no preset. A `prefer...` rule also needs a section in [ADR 0019](docs/adr/0019-preference-rules-say-why-they-exist.md#preference-rules).
 4. Verify any claim about what the platform does, or mark it unverified, as [docs/verification/README.md](docs/verification/README.md) describes, and cite the results page or the contradiction id in the rule's comment.
 5. Run `npm run build`, `npm run docs` and `npm run readme`, and commit the results.
 

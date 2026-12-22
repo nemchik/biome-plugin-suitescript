@@ -62,6 +62,8 @@ function inLoop(node: AnyJsAstNode): boolean {
 // Only record.load is named for records, so record.create and submitFields are not
 // flagged. NetSuite calls a Map/Reduce `map` or `reduce` once per key, so a lookup
 // directly in one is not in a loop and is not reported; a loop inside one is.
+// In `recommended` (docs/rule-priority.md, "Severity and presets"): Oracle says "NEVER",
+// and the lookups spend governance units.
 export const noLookupInLoop = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {

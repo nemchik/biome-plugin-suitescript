@@ -507,21 +507,18 @@ describe("concurrent", { concurrency: true }, () => {
     assert.equal(matching(out, /uses the server's time zone/).length, 5);
   });
 
-  test("search.createColumn with a field id is a warning in all, not in recommended", async () => {
-    const all = await lint(
-      ["biome-plugin-suitescript/presets/all"],
-      "noPositionalCreateColumn.js",
-    );
-    assert.equal(
-      matching(all, /Pass search\.createColumn\(\) an options object/).length,
-      4,
-    );
-    assertNotReports(all, /takes an options object, not positional/);
-    const recommended = await lint(
+  test("search.createColumn with a field id is one warning in recommended", async () => {
+    const found = await lint(
       ["biome-plugin-suitescript/presets/recommended"],
       "noPositionalCreateColumn.js",
     );
-    assertNotReports(recommended, /search\.createColumn/);
+    const columns = matching(
+      found,
+      /Pass search\.createColumn\(\) an options object/,
+    );
+    assert.equal(columns.length, 4);
+    assertAll(columns, "warning");
+    assertNotReports(found, /takes an options object, not positional/);
   });
 
   test("a 2.0 or 2.x library is told that the entry script, not its tag, picks the engine", async () => {

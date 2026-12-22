@@ -4,7 +4,7 @@ export default {
   cases: [["noHardcodedAccountUrls.js", 6]],
   description:
     "No hard-coded account URL (an account domain, `scriptlet.nl`, `restlet.nl`, `media.nl` or a record page): build it with `N/url`",
-  preset: "all",
+  preset: "recommended",
   sources: [
     safe("SAFE guide, pitfall 102"),
     owasp(

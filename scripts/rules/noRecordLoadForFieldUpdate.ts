@@ -4,7 +4,7 @@ export default {
   cases: [["noRecordLoadForFieldUpdate.js", 1]],
   description:
     "A `record.load` followed only by body-field `setValue` and `save` should be `record.submitFields`",
-  preset: "all",
+  preset: "recommended",
   sources: [safe("SAFE guide, governance best practices")],
   verifications: ["governance-lookup-fields"],
 } satisfies RuleData;

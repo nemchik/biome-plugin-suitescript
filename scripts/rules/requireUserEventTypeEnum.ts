@@ -9,6 +9,6 @@ export default {
   ],
   description:
     "Compare a user event's `context.type` with `context.UserEventType` members, not string literals",
-  preset: "all",
+  preset: "recommended",
   sources: [upgrade(), help("context.UserEventType", "section_4407992596")],
 } satisfies RuleData;

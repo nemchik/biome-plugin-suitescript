@@ -10,7 +10,8 @@ const READS = ["getValue", "getText"];
 // of `record.load()` (5-10 units) for field reads." `references/02-governance-usage-units.md`:
 // "Use `lookupFields()` instead of `load()` for read-only access."
 //
-// A recommendation, so `warn` in `all` (docs/rule-priority.md). Detection is narrow:
+// The code works, so `warn`; it is an Oracle pitfall and spends governance units it doesn't
+// need to, so `recommended` (docs/rule-priority.md). Detection is narrow:
 // a synchronous N/record `load` whose record is only read with `getValue` or
 // `getText` (body fields), chained or through a variable that is never reassigned
 // and never leaves the function. Any sublist call, save, or other use keeps it quiet.
