@@ -14,14 +14,15 @@ const read = (path: string) =>
 const ownTags = ["contradiction", "rule", "tooling"];
 
 /**
- * The rules that probes name by their 1.x name, with their name now. A probe is a dated
- * record: its results page holds the same script, and an edit changes the deployed
- * runner's build fingerprint, so a renamed rule is listed here instead.
+ * The rules that probes name by their 1.x name, with their name now, or null for a deleted
+ * rule. A probe is a dated record: its results page holds the same script, and an edit
+ * changes the deployed runner's build fingerprint, so the change is listed here instead.
  */
-const RENAMED_RULES: Record<string, string> = {
+const RENAMED_RULES: Record<string, string | null> = {
   logRequireTitle: "requireLogTitle",
   noApiCallInDefine: "noRefusedModuleScopeCalls",
   noBrowserGlobals: "noUnavailableServerGlobals",
+  noGlobalShadowing: null,
   noInvalidModules: "noUnknownModules",
   noRequireInsteadOfDefine: "requireDefine",
   noServerPromiseUnsupported: "noUnsupportedServerPromise",
@@ -200,7 +201,9 @@ test("every probe declares its script type and what it verifies", () => {
       );
     }
     for (const tag of probe.rules) {
-      const rule = RENAMED_RULES[tag] ?? tag;
+      const now = RENAMED_RULES[tag];
+      if (now === null) continue;
+      const rule = now ?? tag;
       assert.ok(
         existsSync(join(root, "src", "rules", `${rule}.ts`)) ||
           existsSync(join(root, "src", "rules", `${rule}.grit`)),

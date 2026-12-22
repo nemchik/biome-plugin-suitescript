@@ -1,0 +1,116 @@
+// What the published configs do with Biome's own rules (ADR 0018, docs/rule-priority.md
+// "Native Biome rules"). Which rules are nursery and which Biome recommends come from the
+// installed Biome, so a Biome update that moves a rule fails here.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { lint } from "../scripts/diagnostics.ts";
+import { PRESET_NAMES } from "../scripts/sources.ts";
+import { nativeRules } from "./helpers.ts";
+
+type Level = string | { level: string; options?: object };
+
+/** A config's `linter.rules`: the preset it starts from, and each rule it sets. */
+function configured(name: string) {
+  const { linter } = JSON.parse(
+    readFileSync(new URL(`../configs/${name}.json`, import.meta.url), "utf8"),
+  ) as {
+    linter: { rules: Record<string, string | Record<string, Level>> };
+  };
+  const { preset, ...groups } = linter.rules;
+  const rules = Object.entries(groups).flatMap(([group, set]) => {
+    // A level for a whole group would turn rules off without naming them.
+    assert.ok(typeof set === "object", `configs/${name} sets all of ${group}`);
+    return Object.entries(set).map(([rule, value]) => ({
+      group,
+      level: typeof value === "string" ? value : value.level,
+      rule,
+    }));
+  });
+  return { preset, rules };
+}
+
+const biome = fileURLToPath(
+  new URL("../node_modules/@biomejs/biome/bin/biome", import.meta.url),
+);
+
+/** Whether Biome recommends a rule, as `biome explain` says. */
+const recommends = (rule: string) =>
+  /^- This rule is recommended/m.test(
+    execFileSync(process.execPath, [biome, "explain", rule], {
+      encoding: "utf8",
+    }),
+  );
+
+test("no config names a nursery rule, or a rule in a group Biome does not have it in", () => {
+  const native = nativeRules();
+  assert.ok(native.nursery, "Biome's schema has no nursery group");
+  for (const name of PRESET_NAMES) {
+    assert.deepEqual(
+      configured(name).rules.filter(
+        ({ group, rule }) =>
+          group === "nursery" || !native[group]?.includes(rule),
+      ),
+      [],
+      `configs/${name}`,
+    );
+  }
+});
+
+test("only the minimal config turns off a rule Biome recommends", () => {
+  // Both answers, so a changed `biome explain` fails here.
+  assert.ok(recommends("noUnusedFunctionParameters"));
+  assert.ok(!recommends("noShadow"));
+  for (const name of PRESET_NAMES) {
+    const { preset, rules } = configured(name);
+    if (name === "minimal") {
+      assert.equal(preset, "none");
+      continue;
+    }
+    assert.equal(preset, "recommended", `configs/${name}`);
+    assert.deepEqual(
+      rules.filter(({ level, rule }) => level === "off" && recommends(rule)),
+      [],
+      `configs/${name}`,
+    );
+  }
+});
+
+// Every test at once: lint() bounds how many Biome processes run.
+describe("concurrent", { concurrency: true }, () => {
+  /** [line, severity, category] of everything a config reports on a fixture. */
+  const reported = async (config: string, fixture: string) =>
+    (await lint([], fixture, { extend: [config], pluginsOnly: false })).map(
+      (d) => [d.line, d.severity, d.category],
+    );
+
+  for (const config of ["recommended", "all"]) {
+    test(`configs/${config} gives x instanceof Array, a shadowed name and an empty block one finding each`, async () => {
+      assert.deepEqual(await reported(config, "native-takeover.js"), [
+        [8, "warning", "lint/suspicious/useIsArray"],
+        [12, "warning", "lint/suspicious/noShadow"],
+        [17, "warning", "lint/suspicious/noEmptyBlockStatements"],
+      ]);
+    });
+
+    test(`configs/${config} reports a dependency nothing uses, unless its parameter starts with an underscore`, async () => {
+      assert.deepEqual(await reported(config, "native-unused-parameter.js"), [
+        [5, "warning", "lint/correctness/noUnusedFunctionParameters"],
+      ]);
+    });
+
+    test(`configs/${config} reports known credential formats, not log messages, URLs or script ids`, async () => {
+      const found = await reported(config, "native-secrets.js");
+      // A plugin rule reports the NetSuite addresses for its own reason.
+      assert.deepEqual(
+        found.filter(([, , category]) => category !== "plugin"),
+        [
+          [7, "error", "lint/security/noSecrets"],
+          [8, "error", "lint/security/noSecrets"],
+        ],
+      );
+    });
+  }
+});
