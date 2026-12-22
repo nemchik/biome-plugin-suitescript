@@ -6,17 +6,22 @@
     "rules": {
       "correctness": {
         "noUndeclaredVariables": "error",
-        "noUnusedFunctionParameters": "off"
-      },
-      "nursery": {
-        "noImpliedEval": "error"
+        "noUnusedFunctionParameters": "warn"
       },
       "preset": "recommended",
       "security": {
-        "noGlobalEval": "error"
+        "noGlobalEval": "error",
+        "noSecrets": {
+          "level": "error",
+          "options": {
+            "entropyThreshold": 100
+          }
+        }
       },
       "suspicious": {
-        "noAlert": "warn"
+        "noAlert": "warn",
+        "noEmptyBlockStatements": "warn",
+        "noShadow": "warn"
       }
     }
   },

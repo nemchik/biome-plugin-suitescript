@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import type { Diagnostic, Severity } from "../scripts/diagnostics.ts";
 
 export const ALL = ["biome-plugin-suitescript/presets/all"];
@@ -60,5 +61,32 @@ export function assertAll(found: Diagnostic[], severity: Severity): void {
     found.filter((d) => d.severity !== severity).map((d) => d.message),
     [],
     `expected only ${severity} diagnostics, got:\n${listed(found)}`,
+  );
+}
+
+/** Every lint rule in the installed Biome by group, nursery included, from its configuration schema. */
+export function nativeRules(): Record<string, string[]> {
+  const { $defs } = JSON.parse(
+    readFileSync(
+      new URL(
+        "../node_modules/@biomejs/biome/configuration_schema.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ) as { $defs: Record<string, { properties?: object } | undefined> };
+  // Each rule group is a property of `Rules` (`nursery`) and a definition (`Nursery`).
+  // `Rules` and the groups also hold settings, which are not rules.
+  const settings = ["preset", "recommended"];
+  const keys = (definition: string) =>
+    Object.keys($defs[definition]?.properties ?? {}).filter(
+      (key) => !settings.includes(key),
+    );
+  return Object.fromEntries(
+    keys("Rules").map((group) => {
+      const rules = keys(group.charAt(0).toUpperCase() + group.slice(1));
+      assert.ok(rules.length > 0, `Biome's schema lists no rule in ${group}`);
+      return [group, rules];
+    }),
   );
 }
