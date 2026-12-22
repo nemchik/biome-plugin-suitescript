@@ -7,7 +7,7 @@
 
 # `noHardcodedSecrets`
 
-No string literal assigned to `password`, `secret`, `apiKey`, ....
+No string literal assigned to `password`, `secret`, `apiKey`, ... (the script ID of an API Secret, `custsecret_...`, is fine).
 
 - **Severity:** error
 - **Presets:** none (opt-in)
