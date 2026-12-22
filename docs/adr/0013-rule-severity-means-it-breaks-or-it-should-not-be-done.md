@@ -18,3 +18,7 @@ Every rule has one fixed level, and a consumer cannot change it: Biome does not 
 - After 1.0, raising a rule from `warn` to `error` is a minor release ([ADR 0012](0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md)), and the CHANGELOG names it.
 - A consumer who wants a different selection skips the presets and lists rules one by one (the README explains how). They still cannot change a rule's level.
 - If Biome ships configurable plugin rule levels, "only `error` and `warn`" and the preset limits can be revisited.
+
+## Amendment (2026-12-22, #306)
+
+"Style rules are in `all`" now covers only **preference rules** ([ADR 0019](0019-preference-rules-say-why-they-exist.md)). A naming or logging convention that Oracle states as a requirement is not a preference. Where each `warn` goes is stated in [rule-priority.md](../rule-priority.md#severity-and-presets).

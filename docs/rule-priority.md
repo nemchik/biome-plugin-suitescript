@@ -9,9 +9,10 @@ Tier 0 holds decisions made in this repository that override every source: Oracl
 - [ADR 0002](adr/0002-options-are-separate-rules.md): rule options are separate rules (`logRequireTitle`, `logRequireDetails`).
 - [ADR 0004](adr/0004-assume-suitescript-2-1-only.md): assume SuiteScript 2.1 only.
 - [ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md): rules that guess are in no preset.
-- [ADR 0006](adr/0006-suitescript-globals-have-two-opposite-loading-styles.md): `log` and `util` are SuiteScript globals, each with two opposite loading styles.
 - [ADR 0013](adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md): a rule's severity says whether the code breaks (`error`) or only should not be done (`warn`), whatever level its source gives it.
 - [ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md): `minimal` reports only files a verification shows NetSuite cannot run, whatever a source says about where a rule belongs.
+- [ADR 0018](adr/0018-native-biome-rules-come-first.md): a native Biome rule comes before one of ours, and the configs follow Biome's recommendations and leave nursery rules out.
+- [ADR 0019](adr/0019-preference-rules-say-why-they-exist.md): a preference rule is in `all` only and says why it exists, and no two rules ask for opposite styles.
 
 Process rules for agents (read sources in full, never truncate) are in `AGENTS.md`, not here, and the architecture ADRs 0001 and 0003 have no outside source to override. Add a Tier 0 ADR only when a decision departs from a source or from Biome's behavior and is hard to reverse, surprising without context and a real trade-off.
 
@@ -69,6 +70,16 @@ Two kinds of conflict are not settled by a test:
 - A **recommendation conflict**, where two sources state opposite advice, can't be tested. It is decided by source tier, recorded as "not testable" in [`contradictions.md`](verification/contradictions.md), and can back only a rule in no preset.
 - A **code sample** that breaks another source's advice is evidence about behavior, not advice. It is recorded in `contradictions.md`, but it is not a recommendation conflict, so it does not move the rule that follows the advice. Its section also has the status "not testable" (only three statuses are allowed), but, not being a recommendation conflict, it does not limit which preset a rule is in (C-020, C-038).
 
+## Rule names
+
+The first word says what the rule wants:
+
+- **`no`:** something to avoid.
+- **`require`:** something that must be there.
+- **`prefer`:** a style that is the consumer's choice, and nothing else: only a [preference rule](../GLOSSARY.md) has this name ([ADR 0019](adr/0019-preference-rules-say-why-they-exist.md)). For something Oracle requires, use `no` or `require`.
+
+No rule shares a name with a native Biome rule, nursery included, in any letter case. A reader could not tell which of the two reported a line.
+
 ## Severity and presets
 
 A consumer cannot change a rule's level or drop one rule from a preset, so every level means the same thing ([ADR 0013](adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)). There are only two:
@@ -86,11 +97,12 @@ Presets, which a rule's author may override with a recorded reason:
 
 - An `error` rule goes in `minimal` only when it never guesses and reports only code that makes a file [unrunnable](../GLOSSARY.md). The evidence it needs is listed under [Contradictions](#contradictions); which verified failures may be generalised (to other script types, to libraries, to other members or versions) is stated once, in [ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md). Its data names the results pages in `verifications`. This bullet has no override, and `npm run new-rule` never puts a rule in `minimal`.
 - An `error` rule from any tier goes in `recommended`.
-- Tier 1, 2 and 3 conventions (`warn`) go in `recommended` when the source states them as a requirement ("must", "do not") and in `all` when it only recommends them.
-- A rule that enforces only a style (a naming or logging convention) goes in `all`, whatever its tier, because a consumer of `recommended` cannot drop it.
-- Tier 4 conventions go in `all`.
-- Tier 5 rules are opt-in (in no preset) unless they would fail at runtime or on upload.
-- A rule that guesses (a heuristic whose reported claim may itself be false for the code it flags) is in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)), not `recommended` and not `all`. This holds whatever its level.
+- A `warn` rule goes in `recommended` when at least one of these holds, whatever its tier:
+    - Oracle states it as a requirement: "must", "never", "do not", a pitfall, a checklist item or a failed validation check. This does not count when a verification disproved the reason and no other reason remains.
+    - The code it reports spends governance units it doesn't need to.
+    - It does for `define` what a rule Biome recommends does for `import`, as `noExtraDeps` reports a dependency the callback never receives and Biome's `noUnusedImports` an import nothing uses.
+- Any other `warn` rule goes in `all`: a [preference rule](../GLOSSARY.md), or a check against the type definitions that can be wrong while they lag a NetSuite release.
+- A rule that guesses (a heuristic whose reported claim may itself be false for the code it flags) is in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)), not `recommended` and not `all`. This holds whatever its level, and before the `warn` bullets above.
 
 ## Splitting a rule
 
@@ -100,7 +112,14 @@ The pair decides the split once: one module in `src/lib` returns the findings wi
 
 ## Native Biome rules
 
-When Biome already ships a rule for what an Oracle source asks, do not reimplement it. Turn the rule on in the preset configs (`NATIVE_RULES` in `scripts/native-rules.ts`, which `scripts/build-manifest.ts` turns into `configs/minimal.json`, `recommended.json` and `all.json`), even when Biome enables it by default or in its recommended set, and list it in the README rules table as Tier 5 with a link to Biome's documentation. List only the native rules enabled because a Tier 1, 2 or 3 source asks for them; the `recommended` and `all` configs enable Biome's own recommended rules too, but those are not listed, and `configs/minimal` turns them off ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). Include nursery rules when they solve an Oracle concern, and note that they may change. Turn off any Biome rule that conflicts with one of ours (as `noUnusedFunctionParameters` is, because `noExtraParams` wants one callback parameter per dependency). A plugin cannot extend or scope a native rule, so a check that needs script-type awareness stays a plugin rule: Biome's `noAlert` is on in the presets, and `noBrowserGlobals` still reports `alert` in server scripts as an `error`.
+A native rule comes before one of ours, for the reasons in [ADR 0018](adr/0018-native-biome-rules-come-first.md):
+
+- **When a stable Biome rule does what a source asks**, turn it on in the configs instead of writing one, even when Biome already recommends it. When Biome ships a rule that does all that one of ours does, delete ours in the next major release. When it does part, ours stops reporting that part, so no line gets two findings for one problem.
+- **When a rule Biome recommends conflicts with one of ours**, change or delete ours. Never turn a recommended rule off in `recommended` or `all`.
+- **When the Biome rule is in nursery**, do not put it in a config. Document it as an opt-in, marked as nursery, and add it to the configs when it graduates.
+- **When the check needs to know SuiteScript**, keep a plugin rule, because a plugin cannot extend or scope a native one. `noBrowserGlobals` is an example: it reports a browser global only in a server script.
+
+To turn one on, add it to `NATIVE_RULES` in `scripts/native-rules.ts`, which `scripts/build-manifest.ts` turns into the configs, and list it in the README rules table as Tier 5 with a link to Biome's documentation. List only the rules we chose, because a Tier 1, 2 or 3 source asks for them or because they replace a rule of ours, not everything Biome recommends.
 
 ## Low-confidence rules
 
@@ -114,7 +133,7 @@ Do not add a generic JavaScript rule just because it is good practice. Add one o
 - Biome's built-in rules do not already cover it. Check Biome's rule list first, and prefer enabling the Biome rule in a consumer's config over reimplementing it.
 - The rule's source comment names that justification.
 
-If Biome later ships an equivalent, remove or deprecate our rule.
+If Biome later ships an equivalent, [the native rule takes over](#native-biome-rules).
 
 ## SuiteScript version
 

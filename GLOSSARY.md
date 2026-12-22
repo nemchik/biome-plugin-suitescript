@@ -20,6 +20,10 @@ _Avoid_: Loud failure, broken (a broken file may fail only on some paths)
 A rule in no preset, which a consumer enables by name. It carries a recorded reason it is opt-in, usually that it guesses.
 _Avoid_: Optional rule, extra rule
 
+**Preference rule**:
+A **Rule** for a style or practice that is the consumer's choice: no Oracle source requires it, and the code works without it. Its name starts with `prefer`.
+_Avoid_: Style rule, house style, opinionated rule
+
 **Split pair**:
 Two **Rules** made from one: the original, which keeps its name, and the rule split off for the `minimal` **Preset**, which reports only the findings that make a file **Unrunnable**. Each finding the original reported is reported by exactly one of the two.
 _Avoid_: Rule split, sibling rules, minimal twin
@@ -109,5 +113,5 @@ A rule that applies to JavaScript in general rather than to SuiteScript. It is a
 _Avoid_: General rule
 
 **Config**:
-A published `extends` entry (`configs/minimal`, `recommended`, `all`) that bundles a preset with the SuiteScript globals and, in `recommended` and `all`, the native Biome rules a source tier asks for.
+A published `extends` entry (`configs/minimal`, `recommended`, `all`) that bundles a preset with the SuiteScript globals and, in `recommended` and `all`, Biome's own recommended rules plus the other native rules this project chose.
 _Avoid_: Preset (a preset lists only this package's rules)

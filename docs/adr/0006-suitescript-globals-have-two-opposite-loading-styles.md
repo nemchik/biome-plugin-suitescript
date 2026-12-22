@@ -1,5 +1,7 @@
 # SuiteScript globals have two opposite loading styles
 
+Superseded by [ADR 0019](0019-preference-rules-say-why-they-exist.md): from release 2.0 there is one style, load the module, and the four rules below are deleted.
+
 SuiteScript 2.1 provides `log` and `util` as globals in every script type, and Oracle's sources disagree on whether the matching module should still be loaded:
 
 - Oracle's documentation says the `log` object "is loaded by default for all script types. You do not need to load it manually", and describes `util` the same way.
