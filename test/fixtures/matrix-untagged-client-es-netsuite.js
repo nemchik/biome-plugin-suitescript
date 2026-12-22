@@ -2,8 +2,8 @@
 // script whose tag is missing.
 import dialog from 'N/ui/dialog';
 
-export function pageInit() {}
-export function fieldChanged() {}
+export function pageInit() { /* empty */ }
+export function fieldChanged() { /* empty */ }
 export function validateField(context) {
 	dialog.alert({ title: 'field', message: context.fieldId });
 }

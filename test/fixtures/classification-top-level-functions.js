@@ -8,7 +8,7 @@
 function validateField(context) {
 	console.log(context);
 }
-function fieldChanged() {}
+function fieldChanged() { /* empty */ }
 define([], () => {
 	const pageInit = () => true;
 	return { pageInit };

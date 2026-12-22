@@ -1194,7 +1194,7 @@ test("file-create-name-traversal reports each name's save, folder and path, dele
   assert.deepEqual(deleted.sort(), [...files.keys()].sort());
 });
 
-test("server-globals-browser-node reads the same names in both script types, and every name the rule reports", () => {
+test("server-globals-browser-node reads the same names in both script types", () => {
   const names = (slug: string) => {
     const result = runProbe(slug, {}, {}, { fetch: () => 0, process: {} });
     assert.equal(result["control that must not exist"], "undefined");
@@ -1208,6 +1208,9 @@ test("server-globals-browser-node reads the same names in both script types, and
   };
   const restlet = names("server-globals-browser-node");
   assert.deepEqual(names("server-globals-browser-node-suitelet"), restlet);
+});
+
+test("noUnavailableServerGlobals reports exactly the names both script types were recorded as missing", () => {
   const rule = readFileSync(
     fileURLToPath(
       new URL("../src/rules/noUnavailableServerGlobals.ts", import.meta.url),
@@ -1215,8 +1218,15 @@ test("server-globals-browser-node reads the same names in both script types, and
     "utf8",
   );
   const reported = [...rule.matchAll(/^\s*\["(\w+)", "/gm)].map((m) => m[1]);
-  assert.ok(reported.length > 20);
-  for (const name of reported) assert.ok(restlet.includes(String(name)), name);
+  for (const slug of [
+    "server-globals-browser-node",
+    "server-globals-browser-node-suitelet",
+  ]) {
+    const recorded = JSON.parse(
+      readFileSync(join(probesDir, `${slug}.expect.json`), "utf8"),
+    );
+    assert.deepEqual(reported.sort(), recorded.missing.sort(), slug);
+  }
 });
 
 /**

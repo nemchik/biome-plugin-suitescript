@@ -65,7 +65,6 @@
         "noRestletStringReturn",
         "noSecretKeyGuidAndSecret",
         "noSensitiveLog",
-        "noServerConsole",
         "noServerLocaleDateString",
         "noStackInResponse",
         "noStringCryptoKey",
@@ -162,7 +161,6 @@
         "noRestletStringReturn",
         "noSecretKeyGuidAndSecret",
         "noSensitiveLog",
-        "noServerConsole",
         "noServerLocaleDateString",
         "noStackInResponse",
         "noStringCryptoKey",
@@ -375,9 +373,6 @@
       },
       {
         "noSensitiveLog": "./dist/rules/noSensitiveLog.js"
-      },
-      {
-        "noServerConsole": "./dist/rules/noServerConsole.js"
       },
       {
         "noServerLocaleDateString": "./dist/rules/noServerLocaleDateString.js"
