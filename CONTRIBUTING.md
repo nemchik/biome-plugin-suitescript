@@ -94,6 +94,21 @@ A pull request maps every acceptance criterion of every issue it closes to evide
 
 - Evidence is a test (its file and name), the output of a run (the command and the line that shows the result), or a diff line (`file:line`). A docs-only change can cite the diff line that meets the criterion.
 - A deviation names the criterion, says what was done instead or left out, and says why.
+- A change under `src/lib/` can change any rule. Run `npm run compare` and list every difference it prints, each as a behaviour change or a fixed bug. No differences is evidence too: quote that line.
+
+```sh
+npm run compare                                       # against origin/main
+npm run compare -- v1.1.1                             # against any commit, tag or branch
+npm run compare -- origin/main oldName=newName        # a renamed rule, compared with its old name; add a pair for each
+```
+
+The same lines work in PowerShell. The command builds the base in a temporary worktree and the working tree in place, lints every fixture in `test/fixtures/` with each rule alone and with each config, and prints the differences as a table for the pull request. That takes about two minutes. It exits non-zero only when it could not compare. Run `git fetch` first, and nothing else that builds or reads this checkout's `dist/` at the same time.
+
+- Both builds lint the working tree's fixtures with the working tree's Biome, so an edited fixture or an updated Biome is not a difference.
+- A rule that only one side has is named above the table, and everything it reports is a difference. A renamed rule without its pair shows as one rule deleted and one added.
+- Messages are compared as they are, so a message that names a renamed rule is a difference.
+
+It sees only the file shapes the fixtures have. When a review finds a shape that none of them has, add it as a `matrix-*` fixture.
 
 A reviewer, human or `/code-review`, treats a criterion with neither evidence nor a deviation as a finding.
 

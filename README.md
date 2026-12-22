@@ -373,6 +373,7 @@ npm run sync-modules   # refreshes the N/ module list from @hitc/netsuite-types
 npm run readme         # regenerates the rules table above (after npm run build)
 npm run docs           # regenerates the per-rule pages in docs/rules/ and the migration table (after npm run build)
 npm test               # builds first, then tests the built package
+npm run compare        # what every rule reports that origin/main's build does not, and the reverse (see CONTRIBUTING.md)
 ```
 
 Git hooks (lefthook) run Biome on staged files before commit and reinstall dependencies after checkout or merge.

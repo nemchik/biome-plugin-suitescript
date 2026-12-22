@@ -38,6 +38,11 @@ export interface LintOptions {
   extend?: string[];
   /** Report only plugin diagnostics (`--only=plugin`). Default true. */
   pluginsOnly?: boolean;
+  /**
+   * The folder of the built package to lint with. Default: this checkout. The fixtures
+   * and Biome itself always come from this checkout.
+   */
+  packageRoot?: string;
 }
 
 /**
@@ -57,14 +62,15 @@ const inTurn = pool(availableParallelism());
 export async function lint(
   plugins: string[],
   fixtures: string | readonly string[],
-  { extend = [], pluginsOnly = true }: LintOptions = {},
+  { extend = [], packageRoot = root, pluginsOnly = true }: LintOptions = {},
 ): Promise<Diagnostic[]> {
   const files = [
     ...new Set(typeof fixtures === "string" ? [fixtures] : fixtures),
   ];
   return inTurn(async () => {
-    const dir = consumerProject(plugins, files, extend);
-    return parse(await run(dir, pluginsOnly, files), files);
+    const dir = sharedProject(packageRoot, files);
+    const config = writeConfig(dir, plugins, extend);
+    return parse(await run(dir, config, pluginsOnly, files), files);
   });
 }
 
@@ -78,24 +84,40 @@ export async function applySafeFixes(
   fixture: string,
 ): Promise<string> {
   return inTurn(async () => {
-    const dir = consumerProject(plugins, [fixture]);
-    parse(await run(dir, true, [fixture], ["--write"]), [fixture]);
+    const dir = consumerProject(root, [fixture]);
+    const config = writeConfig(dir, plugins);
+    parse(await run(dir, config, true, [fixture], ["--write"]), [fixture]);
     return readFileSync(join(dir, fixture), "utf8");
   });
 }
 
-/** A folder that uses the built package as a consumer does, with copies of the fixtures. */
+const projects = new Map<string, string>();
+
+/**
+ * One {@link consumerProject} per package and list of fixtures, kept for the process:
+ * copying every fixture takes longer than linting it. Only for a run that writes nothing.
+ */
+function sharedProject(packageRoot: string, files: readonly string[]): string {
+  const key = JSON.stringify([packageRoot, files]);
+  let dir = projects.get(key);
+  if (!dir) {
+    dir = consumerProject(packageRoot, files);
+    projects.set(key, dir);
+  }
+  return dir;
+}
+
+/** A folder with a built package installed as a consumer has it, and copies of the fixtures. */
 function consumerProject(
-  plugins: string[],
+  packageRoot: string,
   files: readonly string[],
-  extend: string[] = [],
 ): string {
   // The folder is left behind: it holds junctions into this checkout, and removing
   // it is not worth the risk of a delete that follows one.
   const dir = mkdtempSync(join(tmpdir(), "bps-"));
   mkdirSync(join(dir, "node_modules/@biomejs"), { recursive: true });
   symlinkSync(
-    root,
+    packageRoot,
     join(dir, "node_modules/biome-plugin-suitescript"),
     "junction",
   );
@@ -104,18 +126,33 @@ function consumerProject(
     join(dir, "node_modules/@biomejs/runtime"),
     "junction",
   );
+  for (const file of files) {
+    cpSync(join(root, "test/fixtures", file), join(dir, file));
+  }
+  return dir;
+}
+
+let configs = 0;
+
+/**
+ * Writes a run's Biome config into a consumer project and returns its name. Each run has
+ * its own, passed with `--config-path`, because runs share a project.
+ */
+function writeConfig(
+  dir: string,
+  plugins: string[],
+  extend: string[] = [],
+): string {
+  const config = `biome-${configs++}.json`;
   writeFileSync(
-    join(dir, "biome.json"),
+    join(dir, config),
     JSON.stringify({
       extends: extend.map((name) => `biome-plugin-suitescript/configs/${name}`),
       linter: { enabled: true },
       plugins,
     }),
   );
-  for (const file of files) {
-    cpSync(join(root, "test/fixtures", file), join(dir, file));
-  }
-  return dir;
+  return config;
 }
 
 /** What a Biome process left: its output, and its exit status (null when a signal ended it). */
@@ -145,6 +182,7 @@ function spawnBiome(cwd: string, args: string[]): Promise<Finished> {
 
 async function run(
   dir: string,
+  config: string,
   pluginsOnly: boolean,
   files: string[],
   flags: string[] = [],
@@ -155,6 +193,7 @@ async function run(
     // change in a patch release, and CI also tests against the latest Biome.
     "--reporter=rdjson",
     "--max-diagnostics=none",
+    `--config-path=${config}`,
     ...(pluginsOnly ? ["--only=plugin"] : []),
     ...flags,
     ...files,
