@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v1.1.0...biome-plugin-suitescript-v1.1.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **rules:** keep noModuleExtensions to define's own dependency list ([#303](https://github.com/nemchik/biome-plugin-suitescript/issues/303)) ([9d486bd](https://github.com/nemchik/biome-plugin-suitescript/commit/9d486bdc00fe1d70a98b83d82a6a9332fdc19a7c))
+
 ## [1.1.0](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v1.0.0...biome-plugin-suitescript-v1.1.0) (2026-12-21)
 
 
