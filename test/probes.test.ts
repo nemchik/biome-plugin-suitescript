@@ -21,11 +21,13 @@ function runProbe(
   slug: string,
   modules: Record<string, unknown>,
   context: Record<string, unknown> = {},
+  globals: Record<string, unknown> = {},
 ): Result {
   let deps: string[] = [];
   let factory: Fn | undefined;
   const source = readFileSync(join(probesDir, `${slug}.js`), "utf8");
   runInNewContext(source, {
+    ...globals,
     define: (d: string[], f: Fn) => {
       deps = d;
       factory = f;
@@ -1190,4 +1192,129 @@ test("file-create-name-traversal reports each name's save, folder and path, dele
   );
   assert.deepEqual(result.cleanup, { deleted: 5, failed: [] });
   assert.deepEqual(deleted.sort(), [...files.keys()].sort());
+});
+
+test("server-globals-browser-node reads the same names in both script types, and every name the rule reports", () => {
+  const names = (slug: string) => {
+    const result = runProbe(slug, {}, {}, { fetch: () => 0, process: {} });
+    assert.equal(result["control that must not exist"], "undefined");
+    const missing = result.missing as string[];
+    assert.ok(missing.includes("document"));
+    assert.ok(!missing.includes("fetch") && !missing.includes("process"));
+    return [
+      ...Object.keys(result.browser as object),
+      ...Object.keys(result.node as object),
+    ];
+  };
+  const restlet = names("server-globals-browser-node");
+  assert.deepEqual(names("server-globals-browser-node-suitelet"), restlet);
+  const rule = readFileSync(
+    fileURLToPath(new URL("../src/rules/noBrowserGlobals.ts", import.meta.url)),
+    "utf8",
+  );
+  const reported = [...rule.matchAll(/^\s*\["(\w+)", "/gm)].map((m) => m[1]);
+  assert.ok(reported.length > 20);
+  for (const name of reported) assert.ok(restlet.includes(String(name)), name);
+});
+
+/**
+ * Checks the verdicts log-title-length gives. Cutting to 99 characters is what
+ * the sandbox does; the other `store` outcomes are hypothetical, not platform
+ * behavior. The log stores what `store` makes of each
+ * title (`undefined` drops the row) and shows rows from read `visibleFrom` on.
+ * The clock is a stub, so the probe's waits take no time.
+ */
+function runLogTitles(
+  store: (title: unknown) => string | null | undefined,
+  visibleFrom = 1,
+) {
+  const rows: Record<string, unknown>[] = [];
+  let reads = 0;
+  let clock = 1_000_000;
+  const write =
+    (type: string) =>
+    (first: { details: string; title?: unknown } | string, second?: string) => {
+      // As the sandbox stores a call with no title key (log-title-length.md).
+      if (typeof first !== "string" && !("title" in first)) {
+        rows.push({ detail: null, t: type, title: JSON.stringify(first) });
+        return;
+      }
+      const sent = typeof first === "string" ? first : first.title;
+      const title = store(sent);
+      if (title === undefined) return;
+      const detail = typeof first === "string" ? second : first.details;
+      rows.push({ detail, t: type, title });
+    };
+  const result = runProbe(
+    "log-title-length",
+    {
+      "N/log": {
+        audit: write("AUDIT"),
+        debug: write("DEBUG"),
+        error: write("ERROR"),
+      },
+      "N/query": {
+        runSuiteQL: () => {
+          reads += 1;
+          return { asMappedResults: () => (reads >= visibleFrom ? rows : []) };
+        },
+      },
+    },
+    {},
+    {
+      Date: {
+        now: () => {
+          clock += 100;
+          return clock;
+        },
+      },
+    },
+  );
+  type Batch = { cases: Record<string, { verdict: string }> };
+  return (batch: string, id: string) =>
+    (result[batch] as Batch).cases[id]?.verdict;
+}
+
+test("log-title-length tells a kept, a cut and a dropped title apart", () => {
+  const untitled = (sent: unknown) =>
+    typeof sent === "string" && sent ? sent : "Untitled";
+  const kept = runLogTitles(untitled);
+  assert.equal(kept("boundary", "99 characters"), "kept whole");
+  assert.equal(kept("very long", "5000 characters"), "kept whole");
+  assert.equal(kept("call forms", "null title"), "stored");
+  assert.equal(kept("call forms", "no title"), "stored");
+
+  const cut = runLogTitles((sent) => untitled(sent).slice(0, 99));
+  assert.equal(cut("boundary", "99 characters"), "kept whole");
+  assert.equal(cut("boundary", "100 characters"), "cut off at 99");
+  assert.equal(
+    cut("call forms", "positional, 300 characters"),
+    "cut off at 99",
+  );
+
+  const dropped = runLogTitles((sent) =>
+    untitled(sent).length > 99 ? undefined : untitled(sent),
+  );
+  assert.equal(dropped("boundary", "99 characters"), "kept whole");
+  assert.match(
+    String(dropped("boundary", "100 characters")),
+    /^not stored, though the call returned/,
+  );
+});
+
+test("log-title-length reports a thrown call as refused and an unreadable log as inconclusive", () => {
+  const refused = runLogTitles((sent) => {
+    if (String(sent).length > 99) throw nsError("SSS_TOO_LONG", "too long");
+    return String(sent);
+  });
+  assert.equal(
+    refused("boundary", "100 characters"),
+    "refused: the call threw",
+  );
+
+  const late = runLogTitles((sent) => String(sent), 3);
+  assert.equal(late("boundary", "100 characters"), "kept whole");
+
+  const never = runLogTitles((sent) => String(sent), Number.POSITIVE_INFINITY);
+  assert.match(String(never("boundary", "100 characters")), /^inconclusive/);
 });

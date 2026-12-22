@@ -407,3 +407,11 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Sources:** [type definitions (`N/https`)](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/877ba62188802b1c2bdaae0b95ee33d069d14105/N/https.d.ts#L68-L76) vs [`N/https`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4418229131.html)
 - **Results or issue:** [server-promise-members](results/server-promise-members.md), [server-promise-members-suitelet](results/server-promise-members-suitelet.md), [server-promise-members-scheduled](results/server-promise-members-scheduled.md), [server-promise-members-mapreduce](results/server-promise-members-mapreduce.md), #192
 - **Decision:** Neither exists in a server script: read directly in RESTlet, Suitelet, Scheduled and Map/Reduce scripts, each `.promise` is `undefined`, so a call throws a TypeError. The type definitions are wrong (client scripts not checked; reported upstream as [typings-suitescript-2.1#495](https://github.com/headintheclouddev/typings-suitescript-2.1/issues/495)). `noServerPromiseUnsupported` reports both in a server script, as it reports any `.promise` the server's list lacks.
+
+### C-050
+
+- **Status:** verified
+- **Contradiction:** What does a log call with no `title` key show? Oracle's `log.debug` page says that if you set `title` to `null` or an empty string, "or omit it, the word 'Untitled' appears for the log entry"; with the key left out, the log stored the options object as JSON in the title and no details.
+- **Sources:** [Oracle, log.debug](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430385329.html) vs the verified behavior
+- **Results or issue:** [log-title-length](results/log-title-length.md), #310
+- **Decision:** Verified for `log.audit` in a RESTlet at 2026.2: Oracle is right for an empty string and `null` (and `undefined` does the same), and wrong for a left-out title, where the details move into the title as JSON and the details are left empty. No rule changed yet: `logRequireTitle` already reports a left-out title, and its 2.0 form, `requireLogTitle` (#305), takes the wording from this.
