@@ -199,7 +199,6 @@ describe("concurrent", { concurrency: true }, () => {
     assertAll(found, "warning");
     assert.deepEqual(messages(found), [
       "runtime.getCurrentScript() runs at module scope; initialize it lazily from an entry point.",
-      "search.createColumn() runs at module scope; initialize it lazily from an entry point.",
       "search.create() runs at module scope; initialize it lazily from an entry point.",
       "cache.getCache() runs at module scope; initialize it lazily from an entry point.",
     ]);
