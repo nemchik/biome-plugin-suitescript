@@ -10,6 +10,8 @@ export default {
     ["noUntaggedSuiteScript1-tagged.js", 0],
     ["noUntaggedSuiteScript1-plain.js", 0],
     ["r-old-api.js", 0],
+    ["noSuiteScript1Api-untagged-client.js", 1],
+    ["noSuiteScript1Api-untagged-window.js", 0],
     ["tags-ok.js", 0],
     ["lib.ts", 0],
   ],

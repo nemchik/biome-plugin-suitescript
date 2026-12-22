@@ -47,7 +47,6 @@ describe("concurrent", { concurrency: true }, () => {
     const out = await lint(ALL, "skills-bad.js");
     for (const msg of [
       "Build SuiteQL with \\? placeholders",
-      "'nlapiGetContext' is SuiteScript 1.0",
       "record.load\\(\\) costs governance units",
       "record.load\\(\\) inside a loop",
     ]) {

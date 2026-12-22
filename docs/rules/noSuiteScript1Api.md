@@ -7,7 +7,7 @@
 
 # `noSuiteScript1Api`
 
-No `nlapi*`/`nlobj*` or methods only 1.0 objects have (`getFieldValue`, `runSearch`, `setMandatory`, `e.getCode()`).
+No SuiteScript 1.0 methods (`getFieldValue`, `e.getCode()`) or `window.nlapi*`. Also turn on Biome's `noUndeclaredVariables` for bare `nlapi*`/`nlobj*` names and `noUntaggedSuiteScript1` for untagged 1.0 files: this rule reports neither.
 
 - **Severity:** error
 - **Presets:** recommended, all
