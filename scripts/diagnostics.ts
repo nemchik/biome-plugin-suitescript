@@ -1,6 +1,7 @@
 // Runs Biome on test fixtures the way a consumer would and returns what it reports as
-// data. The only module that knows Biome's output format: tests, `npm run docs` and
-// `npm run readme` read diagnostics from here, never from Biome's text.
+// data, or the text its safe fixes leave. The only module that knows Biome's output
+// format: tests, `npm run docs` and `npm run readme` read diagnostics from here, never
+// from Biome's text.
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
