@@ -13,7 +13,7 @@ define([], () => {
 
 	function validateField(context) {}
 
-	function lineInit(context) {}
+	function lineInit(context) { /* empty */ }
 
 	return {
 		pageInit: pageInit,

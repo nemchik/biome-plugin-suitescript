@@ -7,7 +7,7 @@
 
 # `requireClientValidateReturn`
 
-`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged; it blocks the save or the change, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified).
+`saveRecord` and `validate*` return a value on every path (without one the save or the change is blocked, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified).
 
 - **Severity:** error
 - **Presets:** recommended, all

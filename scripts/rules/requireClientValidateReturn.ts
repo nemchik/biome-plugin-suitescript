@@ -8,6 +8,16 @@ import {
 
 export default {
   cases: [
+    // How a body can end: each function that can end without a value, and none that cannot.
+    ["requireClientValidateReturn-paths.js", 16],
+    ["requireClientValidateReturn-quiet.js", 0],
+    // How a script returns its validators, untagged and in TypeScript too.
+    ["requireClientValidateReturn-shapes.js", 3],
+    ["requireClientValidateReturn-methods.js", 2],
+    ["requireClientValidateReturn-es.ts", 2],
+    ["matrix-client-exports.js", 0],
+    // Every validator noCommentOnlyEntryPoints skips.
+    ["noCommentOnlyEntryPoints-comments.js", 5],
     ["entry-points-unreturned.js", 1],
     // Outside the first define, where NetSuite never calls a function.
     ["classification-top-level-functions.js", 0],
@@ -29,7 +39,7 @@ export default {
     ["matrix-invalid-tag-es.js", 0],
   ],
   description:
-    "`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged; it blocks the save or the change, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified)",
+    "`saveRecord` and `validate*` return a value on every path (without one the save or the change is blocked, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified)",
   example: "client-validate.js",
   preset: "recommended",
   sources: [

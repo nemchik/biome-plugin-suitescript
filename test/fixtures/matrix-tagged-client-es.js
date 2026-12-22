@@ -4,8 +4,8 @@
  * @NApiVersion 2.1
  * @NScriptType ClientScript
  */
-export function pageInit() {}
-export function fieldChanged() {}
+export function pageInit() { /* empty */ }
+export function fieldChanged() { /* empty */ }
 export function validateField(context) {
 	console.log(context.fieldId);
 }

@@ -2,7 +2,9 @@ import { help, type RuleData } from "../sources.ts";
 
 export default {
   cases: [
-    ["entry-points-unreturned.js", 1],
+    ["noCommentOnlyEntryPoints-comments.js", 3],
+    ["matrix-client-exports.js", 0],
+    ["entry-points-unreturned.js", 0],
     // Outside the first define, where NetSuite never calls a function.
     ["classification-top-level-functions.js", 0],
     ["classification-later-define-functions.js", 0],
@@ -24,7 +26,8 @@ export default {
     // Only a valid @NScriptType makes an ES module with no N/ import a script.
     ["matrix-invalid-tag-es.js", 0],
   ],
-  description: "A returned entry point with an empty body",
+  description:
+    "No returned entry point whose body holds only comments (`saveRecord` and `validate*` are `requireClientValidateReturn`'s, and a body with no comment is Biome's `noEmptyBlockStatements`')",
   example: "tags-bad.js",
   preset: "recommended",
   sources: [help("script architecture", "subsect_0804042112")],

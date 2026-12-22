@@ -7,7 +7,7 @@
 
 # `noCommentOnlyEntryPoints`
 
-A returned entry point with an empty body.
+No returned entry point whose body holds only comments (`saveRecord` and `validate*` are `requireClientValidateReturn`'s, and a body with no comment is Biome's `noEmptyBlockStatements`').
 
 - **Severity:** warn
 - **Presets:** recommended, all
@@ -17,10 +17,10 @@ A returned entry point with an empty body.
 Flagged when this rule alone is enabled:
 
 ```js
-define(["N/record"], (record) => ({ execute() {} }));
+define(["N/record"], (record) => ({ execute() { /* empty */ } }));
 ```
 
-Reported as warning: Entry point 'execute' is empty. (`tags-bad.js`, line 5).
+Reported as warning: Entry point 'execute' is empty: it holds only comments. (`tags-bad.js`, line 5).
 
 ## Rule source
 

@@ -13,6 +13,6 @@ define([], () => {
 	function validateField(context) {
 		console.log(context);
 	}
-	function fieldChanged() {}
+	function fieldChanged() { /* empty */ }
 	return { other: 1, validateField, fieldChanged };
 });
