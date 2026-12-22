@@ -2,7 +2,7 @@
 // data, or the text its safe fixes leave. The only module that knows Biome's output
 // format: tests, `npm run docs` and `npm run readme` read diagnostics from here, never
 // from Biome's text.
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import {
   cpSync,
   mkdirSync,
@@ -11,9 +11,10 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pool } from "./pool.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const biomeBin = join(root, "node_modules/@biomejs/biome/bin/biome");
@@ -40,22 +41,31 @@ export interface LintOptions {
 }
 
 /**
+ * Every Biome run in this process takes a place here, so a caller can start as many
+ * `lint()` calls as it likes (`Promise.all` keeps their results in order). `npm test`
+ * runs every test file in one process (`--test-isolation=none`) so they share this too.
+ */
+const inTurn = pool(availableParallelism());
+
+/**
  * Lints fixtures from test/fixtures with the built package installed in node_modules.
  * `plugins` are plugin paths as a consumer's biome.json lists them. Returns every
  * diagnostic in the order {@link sortDiagnostics} gives, never Biome's own. Throws
  * when Biome does not run, writes no report or lints nothing, so a broken run never
  * reads as "nothing reported".
  */
-export function lint(
+export async function lint(
   plugins: string[],
   fixtures: string | readonly string[],
   { extend = [], pluginsOnly = true }: LintOptions = {},
-): Diagnostic[] {
+): Promise<Diagnostic[]> {
   const files = [
     ...new Set(typeof fixtures === "string" ? [fixtures] : fixtures),
   ];
-  const dir = consumerProject(plugins, files, extend);
-  return parse(run(dir, pluginsOnly, files), files);
+  return inTurn(async () => {
+    const dir = consumerProject(plugins, files, extend);
+    return parse(await run(dir, pluginsOnly, files), files);
+  });
 }
 
 /**
@@ -63,10 +73,15 @@ export function lint(
  * for a consumer, and returns the text it leaves. Throws when Biome does not run or
  * lints nothing.
  */
-export function applySafeFixes(plugins: string[], fixture: string): string {
-  const dir = consumerProject(plugins, [fixture]);
-  parse(run(dir, true, [fixture], ["--write"]), [fixture]);
-  return readFileSync(join(dir, fixture), "utf8");
+export async function applySafeFixes(
+  plugins: string[],
+  fixture: string,
+): Promise<string> {
+  return inTurn(async () => {
+    const dir = consumerProject(plugins, [fixture]);
+    parse(await run(dir, true, [fixture], ["--write"]), [fixture]);
+    return readFileSync(join(dir, fixture), "utf8");
+  });
 }
 
 /** A folder that uses the built package as a consumer does, with copies of the fixtures. */
@@ -103,38 +118,56 @@ function consumerProject(
   return dir;
 }
 
-function run(
+/** What a Biome process left: its output, and its exit status (null when a signal ended it). */
+interface Finished {
+  stdout: string;
+  stderr: string;
+  status: number | null;
+}
+
+/** Runs Biome once. Rejects only when the process could not be run, not when Biome exits non-zero. */
+function spawnBiome(cwd: string, args: string[]): Promise<Finished> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      process.execPath,
+      [biomeBin, ...args],
+      { cwd, encoding: "utf8", maxBuffer: Number.POSITIVE_INFINITY },
+      (error, stdout, stderr) => {
+        // A non-zero exit is an error whose code is the status; a failed spawn's code
+        // is a name such as EAGAIN.
+        const code = error ? error.code : 0;
+        if (typeof code === "string") reject(error);
+        else resolve({ status: code ?? null, stderr, stdout });
+      },
+    );
+  });
+}
+
+async function run(
   dir: string,
   pluginsOnly: boolean,
   files: string[],
   flags: string[] = [],
-) {
-  const spawn = () =>
-    spawnSync(
-      process.execPath,
-      [
-        biomeBin,
-        "lint",
-        // rdjson, not json: Biome marks its json reporter experimental, liable to
-        // change in a patch release, and CI also tests against the latest Biome.
-        "--reporter=rdjson",
-        "--max-diagnostics=none",
-        ...(pluginsOnly ? ["--only=plugin"] : []),
-        ...flags,
-        ...files,
-      ],
-      { cwd: dir, encoding: "utf8" },
-    );
-  // Under load the spawn itself can fail, leaving stdout and stderr null. Retry once,
-  // then fail clearly.
-  let r = spawn();
-  if (r.error || r.stdout == null) r = spawn();
-  if (r.error || r.stdout == null) {
+): Promise<Finished> {
+  const args = [
+    "lint",
+    // rdjson, not json: Biome marks its json reporter experimental, liable to
+    // change in a patch release, and CI also tests against the latest Biome.
+    "--reporter=rdjson",
+    "--max-diagnostics=none",
+    ...(pluginsOnly ? ["--only=plugin"] : []),
+    ...flags,
+    ...files,
+  ];
+  // Under load the spawn itself can fail. Retry once, then fail clearly.
+  try {
+    return await spawnBiome(dir, args).catch(() => spawnBiome(dir, args));
+  } catch (error) {
     throw new Error(
-      `Biome did not run on ${files.join(", ")}: ${r.error?.message ?? `exit status ${r.status}, signal ${r.signal}`}`,
+      `Biome did not run on ${files.join(", ")}: ${(error as Error).message}`,
+      { cause: error },
     );
   }
-  return r;
 }
 
 /** Biome's rdjson report (reviewdog's Diagnostic Format), as far as it is read here. */
@@ -156,27 +189,24 @@ const SEVERITIES: Record<string, Severity> = {
   WARNING: "warning",
 };
 
-function parse(
-  r: { stdout: string; stderr: string | null; status: number | null },
-  files: string[],
-): Diagnostic[] {
+function parse(r: Finished, files: string[]): Diagnostic[] {
   let report: Rdjson;
   try {
     report = JSON.parse(r.stdout) as Rdjson;
   } catch {
     throw new Error(
-      `Biome wrote no report for ${files.join(", ")} (exit status ${r.status}):\n${r.stdout}${r.stderr ?? ""}`,
+      `Biome wrote no report for ${files.join(", ")} (exit status ${r.status}):\n${r.stdout}${r.stderr}`,
     );
   }
   const diagnostics = report.diagnostics ?? [];
   // Biome exits non-zero for an error it reports, and also when it lints nothing (every
   // path ignored or of a kind it does not lint): then the report is valid and empty.
   if (
-    /No files were processed/.test(r.stderr ?? "") ||
+    /No files were processed/.test(r.stderr) ||
     (r.status !== 0 && diagnostics.length === 0)
   ) {
     throw new Error(
-      `Biome linted nothing in ${files.join(", ")} (exit status ${r.status}):\n${r.stderr ?? ""}`,
+      `Biome linted nothing in ${files.join(", ")} (exit status ${r.status}):\n${r.stderr}`,
     );
   }
   const found = diagnostics.map((d) => {

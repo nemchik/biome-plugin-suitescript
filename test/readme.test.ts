@@ -91,9 +91,9 @@ test("the README rules table is sorted by tier, severity, preset and name", () =
   }
 });
 
-test("the README rules table is up to date (run npm run readme)", () => {
+test("the README rules table is up to date (run npm run readme)", async () => {
   const readme = read("README.md");
-  assert.equal(withTable(readme), readme);
+  assert.equal(await withTable(readme), readme);
 });
 
 const GRIT_LEVELS: Record<string, Severity> = {
@@ -124,8 +124,8 @@ function literalLevels(name: string): Severity[] {
 }
 
 for (const name of Object.keys(RULES)) {
-  test(`${name}'s cases reach every severity its source writes`, () => {
-    const reached = levelsOf(name);
+  test(`${name}'s cases reach every severity its source writes`, async () => {
+    const reached = await levelsOf(name);
     for (const level of literalLevels(name)) {
       assert.ok(
         reached.includes(level),

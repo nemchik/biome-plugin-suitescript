@@ -1,8 +1,10 @@
 // The Biome run module (scripts/diagnostics.ts) through its interface: what tests,
 // `npm run docs` and `npm run readme` read instead of Biome's text.
 import assert from "node:assert/strict";
+import childProcess from "node:child_process";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { syncBuiltinESMExports } from "node:module";
+import { type TestContext, test } from "node:test";
 import {
   applySafeFixes,
   type Diagnostic,
@@ -12,8 +14,8 @@ import {
 import { levelsOf, severityOf } from "../scripts/rule-runs.ts";
 import { rule } from "./helpers.ts";
 
-test("a GritQL rule's diagnostic carries its file, position, severity and message", () => {
-  assert.deepEqual(lint(rule("noModuleExtensions"), "bad.js"), [
+test("a GritQL rule's diagnostic carries its file, position, severity and message", async () => {
+  assert.deepEqual(await lint(rule("noModuleExtensions"), "bad.js"), [
     {
       category: "plugin",
       column: 38,
@@ -25,9 +27,9 @@ test("a GritQL rule's diagnostic carries its file, position, severity and messag
   ]);
 });
 
-test("a TypeScript rule's severity is what it reported, even when passed as a variable", () => {
+test("a TypeScript rule's severity is what it reported, even when passed as a variable", async () => {
   // repeatedTag (src/lib/tags.ts) gives `same ? "warning" : "error"`, and the rule passes it on.
-  const found = lint(rule("requireScriptType"), [
+  const found = await lint(rule("requireScriptType"), [
     "requireScriptType-second-tag.js",
     "requireScriptType-same-tag.js",
   ]);
@@ -38,13 +40,13 @@ test("a TypeScript rule's severity is what it reported, even when passed as a va
       ["requireScriptType-same-tag.js", 1, "warning"],
     ],
   );
-  assert.deepEqual(levelsOf("requireScriptType"), ["error", "warning"]);
-  assert.equal(severityOf("requireScriptType"), "error");
+  assert.deepEqual(await levelsOf("requireScriptType"), ["error", "warning"]);
+  assert.equal(await severityOf("requireScriptType"), "error");
 });
 
-test("diagnostics come grouped by fixture in the order given, each by position", () => {
+test("diagnostics come grouped by fixture in the order given, each by position", async () => {
   // By position, whatever order the rule finds them in and Biome reports them.
-  const found = lint(rule("noDeprecatedMember", "noModuleExtensions"), [
+  const found = await lint(rule("noDeprecatedMember", "noModuleExtensions"), [
     "noDeprecatedMember.js",
     "bad.js",
   ]);
@@ -90,8 +92,8 @@ test("diagnostics sort by fixture, line, column, category and message, whatever 
   );
 });
 
-test("Biome's own rules are named by category when plugins are not the only ones reported", () => {
-  const found = lint([], "native.js", {
+test("Biome's own rules are named by category when plugins are not the only ones reported", async () => {
+  const found = await lint([], "native.js", {
     extend: ["recommended"],
     pluginsOnly: false,
   });
@@ -103,25 +105,67 @@ test("Biome's own rules are named by category when plugins are not the only ones
   );
 });
 
-test("a run that produces no report throws instead of reading as nothing reported", () => {
-  assert.throws(
-    () => lint(rule("doesNotExist"), "bad.js"),
+test("a run that produces no report throws instead of reading as nothing reported", async () => {
+  await assert.rejects(
+    lint(rule("doesNotExist"), "bad.js"),
     /Biome wrote no report for bad\.js[\s\S]*does not export rule doesNotExist/,
   );
 });
 
-test("a run that lints nothing throws instead of returning an empty report", () => {
+test("a run that lints nothing throws instead of returning an empty report", async () => {
   // Biome ignores a .txt path, exits non-zero and still writes valid rdjson with
   // no diagnostics.
-  assert.throws(
-    () => lint(rule("noModuleExtensions"), "not-linted.txt"),
+  await assert.rejects(
+    lint(rule("noModuleExtensions"), "not-linted.txt"),
     /Biome linted nothing in not-linted\.txt[\s\S]*No files were processed/,
   );
 });
 
-test("noModuleExtensions' safe fix changes the dependency list and no other string", () => {
+/** Makes the next `times` spawns fail as they do on a loaded machine; later ones run. */
+function failSpawns(t: TestContext, times: number) {
+  const { execFile } = childProcess;
+  let calls = 0;
+  t.mock.method(childProcess, "execFile", (...args: unknown[]) => {
+    calls++;
+    if (calls > times) return Reflect.apply(execFile, childProcess, args);
+    const done = args.at(-1) as (
+      error: Error,
+      out: string,
+      err: string,
+    ) => void;
+    const error = Object.assign(new Error("spawn EAGAIN"), { code: "EAGAIN" });
+    setImmediate(() => done(error, "", ""));
+  });
+  syncBuiltinESMExports();
+  t.after(() => {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+  return () => calls;
+}
+
+test("a spawn that fails once is retried", async (t) => {
+  const calls = failSpawns(t, 1);
+  const found = await lint(rule("noModuleExtensions"), "bad.js");
+  assert.equal(found.length, 1);
+  assert.equal(calls(), 2);
+});
+
+test("a spawn that fails twice throws instead of reading as nothing reported", async (t) => {
+  const calls = failSpawns(t, 2);
+  await assert.rejects(
+    lint(rule("noModuleExtensions"), "bad.js"),
+    /Biome did not run on bad\.js: spawn EAGAIN/,
+  );
+  assert.equal(calls(), 2);
+});
+
+test("noModuleExtensions' safe fix changes the dependency list and no other string", async () => {
   assert.equal(
-    applySafeFixes(rule("noModuleExtensions"), "noModuleExtensions-factory.js"),
+    await applySafeFixes(
+      rule("noModuleExtensions"),
+      "noModuleExtensions-factory.js",
+    ),
     readFileSync(
       new URL("fixtures/noModuleExtensions-factory.js", import.meta.url),
       "utf8",

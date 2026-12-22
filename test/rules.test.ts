@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { describe, test } from "node:test";
 import { lint } from "../scripts/diagnostics.ts";
 import {
   ALL,
@@ -11,192 +11,213 @@ import {
 
 const WITH_LOG_MODULE = [...ALL, "biome-plugin-suitescript/noLogModule"];
 
-test("AMD problems are reported", () => {
-  const out = lint(WITH_LOG_MODULE, "bad.js");
-  for (const msg of [
-    "No AMD module name",
-    "NetSuite has no module 'N/bogus'",
-    "should not include file extension",
-    "Excess module name",
-    "Identifier for N/record should be 'record'",
-    "A log title is required",
-    "Log details are required",
-    "Use global log",
-  ]) {
-    assertReports(out, new RegExp(msg));
-  }
-});
+// Every test at once: lint() bounds how many Biome processes run.
+describe("concurrent", { concurrency: true }, () => {
+  test("AMD problems are reported", async () => {
+    const out = await lint(WITH_LOG_MODULE, "bad.js");
+    for (const msg of [
+      "No AMD module name",
+      "NetSuite has no module 'N/bogus'",
+      "should not include file extension",
+      "Excess module name",
+      "Identifier for N/record should be 'record'",
+      "A log title is required",
+      "Log details are required",
+      "Use global log",
+    ]) {
+      assertReports(out, new RegExp(msg));
+    }
+  });
 
-test("ES import/export problems are reported", () => {
-  const out = lint(WITH_LOG_MODULE, "es.ts");
-  for (const msg of [
-    "Use global log",
-    "Identifier for N/record should be 'record'",
-    "Log details are required with 'log.debug'",
-    "Invalid NetSuite module 'N/bogus'",
-    "do not belong to a single script type",
-  ]) {
-    assertReports(out, new RegExp(msg));
-  }
-});
+  test("ES import/export problems are reported", async () => {
+    const out = await lint(WITH_LOG_MODULE, "es.ts");
+    for (const msg of [
+      "Use global log",
+      "Identifier for N/record should be 'record'",
+      "Log details are required with 'log.debug'",
+      "Invalid NetSuite module 'N/bogus'",
+      "do not belong to a single script type",
+    ]) {
+      assertReports(out, new RegExp(msg));
+    }
+  });
 
-test("rules drawn from Oracle's agent skills report what they should", () => {
-  const out = lint(ALL, "skills-bad.js");
-  for (const msg of [
-    "'email' is used but N/email is not loaded",
-    "'log' hides the global log",
-    "Build SuiteQL with \\? placeholders",
-    "'nlapiGetContext' is SuiteScript 1.0",
-    "record.load\\(\\) costs governance units",
-    "record.load\\(\\) inside a loop",
-  ]) {
-    assertReports(out, new RegExp(msg));
-  }
-  assert.equal(
-    matching(out, /Build SuiteQL/).length,
-    2,
-    "concatenation and template literal are both flagged",
-  );
-  assert.equal(
-    matching(out, /inside a loop/).length,
-    2,
-    "for-of and forEach are both flagged",
-  );
-});
+  test("rules drawn from Oracle's agent skills report what they should", async () => {
+    const out = await lint(ALL, "skills-bad.js");
+    for (const msg of [
+      "'email' is used but N/email is not loaded",
+      "'log' hides the global log",
+      "Build SuiteQL with \\? placeholders",
+      "'nlapiGetContext' is SuiteScript 1.0",
+      "record.load\\(\\) costs governance units",
+      "record.load\\(\\) inside a loop",
+    ]) {
+      assertReports(out, new RegExp(msg));
+    }
+    assert.equal(
+      matching(out, /Build SuiteQL/).length,
+      2,
+      "concatenation and template literal are both flagged",
+    );
+    assert.equal(
+      matching(out, /inside a loop/).length,
+      2,
+      "for-of and forEach are both flagged",
+    );
+  });
 
-test("compliant skills code is not flagged", () => {
-  assert.equal(lint(ALL, "skills-good.js").length, 0);
-});
+  test("compliant skills code is not flagged", async () => {
+    assert.equal((await lint(ALL, "skills-good.js")).length, 0);
+  });
 
-test("requireLogModule asks for N/log while noMissingModules leaves the global alone", () => {
-  const out = lint(
-    ["biome-plugin-suitescript/requireLogModule"],
-    "missing-log.js",
-  );
-  assertReports(out, /'log' is used but N\/log is not loaded/);
-  assert.equal(
-    lint(["biome-plugin-suitescript/noMissingModules"], "missing-log.js")
-      .length,
-    0,
-  );
-});
+  test("requireLogModule asks for N/log while noMissingModules leaves the global alone", async () => {
+    const out = await lint(
+      ["biome-plugin-suitescript/requireLogModule"],
+      "missing-log.js",
+    );
+    assertReports(out, /'log' is used but N\/log is not loaded/);
+    assert.equal(
+      (
+        await lint(
+          ["biome-plugin-suitescript/noMissingModules"],
+          "missing-log.js",
+        )
+      ).length,
+      0,
+    );
+  });
 
-test("modules are checked against the inferred script side", () => {
-  const client = lint(ALL, "side-client.js");
-  assertReports(client, /N\/file is only available in server scripts/);
-  assertNotReports(client, /N\/currentRecord is only/);
-  const server = lint(ALL, "side-server.js");
-  assertReports(server, /N\/currentRecord is only available in client scripts/);
-  assertReports(server, /N\/ui\/dialog is only available in client scripts/);
-  assertNotReports(server, /N\/record is only/);
-});
+  test("modules are checked against the inferred script side", async () => {
+    const client = await lint(ALL, "side-client.js");
+    assertReports(client, /N\/file is only available in server scripts/);
+    assertNotReports(client, /N\/currentRecord is only/);
+    const server = await lint(ALL, "side-server.js");
+    assertReports(
+      server,
+      /N\/currentRecord is only available in client scripts/,
+    );
+    assertReports(server, /N\/ui\/dialog is only available in client scripts/);
+    assertNotReports(server, /N\/record is only/);
+  });
 
-test("a declared @NScriptType decides the modules and entry points (moved from the CLI test)", () => {
-  const side = lint(rule("noWrongScriptTypeModules"), "tags-side.js");
-  assertReports(side, /N\/file is only available in server scripts/);
-  assertNotReports(side, /N\/currentRecord is only/);
-  const tool = lint(rule("noWrongScriptTypeModules"), "tags-tool.js");
-  assertReports(tool, /N\/https is not supported in custom tool scripts/);
-  assertNotReports(tool, /N\/record is not supported/);
-  assertReports(
-    lint(rule("requireEntryPoint"), "tags-bad.js"),
-    /@NScriptType UserEventScript returns no UserEventScript entry point/,
-  );
-  assertReports(
-    lint(rule("entryPoints"), "declared-mr-missing.js"),
-    /MapReduceScript requires entry point getInputData/,
-  );
-});
+  test("a declared @NScriptType decides the modules and entry points (moved from the CLI test)", async () => {
+    const side = await lint(rule("noWrongScriptTypeModules"), "tags-side.js");
+    assertReports(side, /N\/file is only available in server scripts/);
+    assertNotReports(side, /N\/currentRecord is only/);
+    const tool = await lint(rule("noWrongScriptTypeModules"), "tags-tool.js");
+    assertReports(tool, /N\/https is not supported in custom tool scripts/);
+    assertNotReports(tool, /N\/record is not supported/);
+    assertReports(
+      await lint(rule("requireEntryPoint"), "tags-bad.js"),
+      /@NScriptType UserEventScript returns no UserEventScript entry point/,
+    );
+    assertReports(
+      await lint(rule("entryPoints"), "declared-mr-missing.js"),
+      /MapReduceScript requires entry point getInputData/,
+    );
+  });
 
-test("browser globals are flagged in server scripts only when unbound", () => {
-  const out = lint(ALL, "side-server.js");
-  assertReports(out, /'document' does not exist in server scripts/);
-  assertNotReports(out, /'window' does not exist/);
-});
+  test("browser globals are flagged in server scripts only when unbound", async () => {
+    const out = await lint(ALL, "side-server.js");
+    assertReports(out, /'document' does not exist in server scripts/);
+    assertNotReports(out, /'window' does not exist/);
+  });
 
-test("beforeSubmit reload of the saved record and empty entry points", () => {
-  const out = lint(ALL, "ue.js");
-  assertReports(out, /not allowed in beforeSubmit/);
-  assert.equal(matching(out, /not allowed in beforeSubmit/).length, 1);
-  assertReports(out, /Entry point 'afterSubmit' is empty/);
-});
+  test("beforeSubmit reload of the saved record and empty entry points", async () => {
+    const out = await lint(ALL, "ue.js");
+    assertReports(out, /not allowed in beforeSubmit/);
+    assert.equal(matching(out, /not allowed in beforeSubmit/).length, 1);
+    assertReports(out, /Entry point 'afterSubmit' is empty/);
+  });
 
-test("getInputData returning search results is flagged", () => {
-  const out = lint(ALL, "mr-search.js");
-  assert.equal(
-    matching(out, /Return the search object from getInputData/).length,
-    1,
-    "only the getInputData return, not the unrelated arrow",
-  );
-});
+  test("getInputData returning search results is flagged", async () => {
+    const out = await lint(ALL, "mr-search.js");
+    assert.equal(
+      matching(out, /Return the search object from getInputData/).length,
+      1,
+      "only the getInputData return, not the unrelated arrow",
+    );
+  });
 
-test("noHardcodedSecrets is opt-in and flags only secret-like literals", () => {
-  const out = lint(
-    ["biome-plugin-suitescript/noHardcodedSecrets"],
-    "secrets.js",
-  );
-  assert.equal(matching(out, /Do not hard-code/).length, 3);
-  for (const name of ["password", "apiKey", "clientSecret"])
-    assertReports(out, new RegExp(`Do not hard-code '${name}'`));
-  assert.equal(lint(ALL, "secrets.js").length, 0, "no preset enables it");
-});
+  test("noHardcodedSecrets is opt-in and flags only secret-like literals", async () => {
+    const out = await lint(
+      ["biome-plugin-suitescript/noHardcodedSecrets"],
+      "secrets.js",
+    );
+    assert.equal(matching(out, /Do not hard-code/).length, 3);
+    for (const name of ["password", "apiKey", "clientSecret"])
+      assertReports(out, new RegExp(`Do not hard-code '${name}'`));
+    assert.equal(
+      (await lint(ALL, "secrets.js")).length,
+      0,
+      "no preset enables it",
+    );
+  });
 
-test("rules from the script type and module pages report what they should", () => {
-  const out = lint(ALL, "pages-bad.js");
-  assert.equal(matching(out, /must start with 'custpage'/).length, 1);
-  assertReports(out, /N\/https does not allow http:\/\/ URLs/);
-  assert.equal(matching(out, /Header names must not contain/).length, 1);
-  assert.equal(matching(out, /cannot set both fieldId and formula/).length, 1);
-  const client = lint(ALL, "client-validate.js");
-  assertReports(client, /'saveRecord' must return true or false/);
-  assertNotReports(client, /'validateField' must return/);
-  // noClientLog is in no preset.
-  assertNotReports(client, /is ignored in client scripts/);
-  assertReports(
-    lint(rule("noClientLog"), "client-validate.js"),
-    /log\.debug\(\) is ignored in client scripts/,
-  );
-  assertReports(
-    lint(ALL, "bundle.js"),
-    /Custom modules are not supported in bundle installation scripts/,
-  );
-});
+  test("rules from the script type and module pages report what they should", async () => {
+    const out = await lint(ALL, "pages-bad.js");
+    assert.equal(matching(out, /must start with 'custpage'/).length, 1);
+    assertReports(out, /N\/https does not allow http:\/\/ URLs/);
+    assert.equal(matching(out, /Header names must not contain/).length, 1);
+    assert.equal(
+      matching(out, /cannot set both fieldId and formula/).length,
+      1,
+    );
+    const client = await lint(ALL, "client-validate.js");
+    assertReports(client, /'saveRecord' must return true or false/);
+    assertNotReports(client, /'validateField' must return/);
+    // noClientLog is in no preset.
+    assertNotReports(client, /is ignored in client scripts/);
+    assertReports(
+      await lint(rule("noClientLog"), "client-validate.js"),
+      /log\.debug\(\) is ignored in client scripts/,
+    );
+    assertReports(
+      await lint(ALL, "bundle.js"),
+      /Custom modules are not supported in bundle installation scripts/,
+    );
+  });
 
-test("an async saveRecord or validate entry point is reported", () => {
-  // docs/verification/results/client-validate-async.md: a promise from any of them
-  // is not awaited and counts as true, as with saveRecord.
-  const out = lint(rule("requireClientValidateReturn"), "client-async-save.js");
-  assertReports(out, /'saveRecord' cannot be async/);
-  assertReports(out, /'validateField' cannot be async/);
-  assertReports(out, /'validateLine' cannot be async/);
-  assert.equal(out.length, 3);
-});
+  test("an async saveRecord or validate entry point is reported", async () => {
+    // docs/verification/results/client-validate-async.md: a promise from any of them
+    // is not awaited and counts as true, as with saveRecord.
+    const out = await lint(
+      rule("requireClientValidateReturn"),
+      "client-async-save.js",
+    );
+    assertReports(out, /'saveRecord' cannot be async/);
+    assertReports(out, /'validateField' cannot be async/);
+    assertReports(out, /'validateLine' cannot be async/);
+    assert.equal(out.length, 3);
+  });
 
-test("script type is inferred and required entry points are checked", () => {
-  assert.equal(lint(ALL, "mr-valid.js").length, 0);
-  assertReports(
-    lint(ALL, "mr-missing.js"),
-    /MapReduceScript requires entry point map or reduce/,
-  );
-  assertReports(
-    lint(ALL, "mr-mixed.js"),
-    /map, onRequest do not belong to a single script type/,
-  );
-});
+  test("script type is inferred and required entry points are checked", async () => {
+    assert.equal((await lint(ALL, "mr-valid.js")).length, 0);
+    assertReports(
+      await lint(ALL, "mr-missing.js"),
+      /MapReduceScript requires entry point map or reduce/,
+    );
+    assertReports(
+      await lint(ALL, "mr-mixed.js"),
+      /map, onRequest do not belong to a single script type/,
+    );
+  });
 
-test("libraries are never flagged", () => {
-  assert.equal(lint(ALL, "lib.ts").length, 0);
-});
+  test("libraries are never flagged", async () => {
+    assert.equal((await lint(ALL, "lib.ts")).length, 0);
+  });
 
-test("N/types is a known module that NetSuite cannot load", () => {
-  const out = lint(ALL, "types-module.js");
-  assertNotReports(out, /Invalid NetSuite module/);
-  assertReports(out, /N\/types exists only in the type definitions/);
-});
+  test("N/types is a known module that NetSuite cannot load", async () => {
+    const out = await lint(ALL, "types-module.js");
+    assertNotReports(out, /Invalid NetSuite module/);
+    assertReports(out, /N\/types exists only in the type definitions/);
+  });
 
-test("minimal preset is quiet on good.js", () => {
-  assert.equal(
-    lint(["biome-plugin-suitescript/presets/minimal"], "good.js").length,
-    0,
-  );
+  test("minimal preset is quiet on good.js", async () => {
+    assert.equal(
+      (await lint(["biome-plugin-suitescript/presets/minimal"], "good.js"))
+        .length,
+      0,
+    );
+  });
 });
