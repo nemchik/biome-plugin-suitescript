@@ -9,7 +9,7 @@ import { resolveConst, sameKindAndText, unwrap } from "./bindings.ts";
 import { stringValue } from "./options.ts";
 
 /** The global object's names. A name that exists as its property exists as a global. */
-const GLOBAL_OBJECTS = new Set(["global", "globalThis", "self", "window"]);
+const GLOBAL_OBJECT_NAMES = new Set(["global", "globalThis", "self", "window"]);
 
 // What a UMD wrapper checks for that a server script has. `globalThis`: verified
 // (docs/verification/results/server-globals.md). `define` is how NetSuite loads a module;
@@ -29,7 +29,7 @@ function globalRead(node: AnyJsAstNode | undefined): string | undefined {
   if (expression?.kind === "JS_IDENTIFIER_EXPRESSION") return expression.text;
   if (
     expression?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
-    GLOBAL_OBJECTS.has(expression.object?.text ?? "")
+    GLOBAL_OBJECT_NAMES.has(expression.object?.text ?? "")
   )
     return expression.member?.text;
   return undefined;
@@ -72,7 +72,7 @@ function existenceCheck(
   }
   if (test.kind === "JS_IN_EXPRESSION") {
     const name = stringValue(test.property);
-    return name && GLOBAL_OBJECTS.has(test.object?.text ?? "")
+    return name && GLOBAL_OBJECT_NAMES.has(test.object?.text ?? "")
       ? { existsWhen: true, name }
       : undefined;
   }
