@@ -12,7 +12,8 @@ export const noExtraDeps = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
     const def = parseDefine(node);
-    if (!def) return;
+    // A rest parameter receives every module after the named ones.
+    if (!def || def.rest) return;
     for (const extra of def.elements.slice(def.params.length)) {
       if (!stringValue(extra)?.startsWith("N/")) continue;
       registerDiagnostic(extra, "warning", `Excess module name ${extra.text}.`);

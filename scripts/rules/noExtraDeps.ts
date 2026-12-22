@@ -5,6 +5,7 @@ export default {
     ["r-define-variable.js", 0],
     ["define-shapes.js", 1],
     ["noExtraDeps-project-files.js", 3],
+    ["define-rest-parameter.js", 1],
   ],
   description:
     "An `N/` module listed after the last callback parameter (it loads but is unused)",

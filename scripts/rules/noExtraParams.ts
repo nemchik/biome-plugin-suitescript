@@ -1,7 +1,10 @@
 import { amd, btonasse, type RuleData } from "../sources.ts";
 
 export default {
-  cases: [["define-shapes.js", 1]],
+  cases: [
+    ["define-shapes.js", 1],
+    ["define-rest-parameter.js", 1],
+  ],
   description:
     "More callback parameters than dependencies (the extra parameters are always `undefined`)",
   preset: "recommended",
