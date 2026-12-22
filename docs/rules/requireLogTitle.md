@@ -7,7 +7,7 @@
 
 # `requireLogTitle`
 
-`log.debug/audit/error/emergency({...})` needs `title`.
+`log.debug`, `audit`, `error` and `emergency` need a title that is not empty, `null` or `undefined`.
 
 - **Severity:** warn
 - **Presets:** all
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 log.error({ details: 'x' });
 ```
 
-Reported as warning: A log title is required with 'log.error'. (`bad.js`, line 3).
+Reported as warning: A log title is required with 'log.error': without one, the options object becomes the title and the details end up empty. (`bad.js`, line 3).
 
 ## Rule source
 
@@ -28,5 +28,6 @@ Reported as warning: A log title is required with 'log.error'. (`bad.js`, line 3
 - Tier 3: [Oracle help: log.debug](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430385329.html)
 - Tier 4: [acdvs `log-args`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/log-args.ts)
 - Tier 4: [btonasse `log-args`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/log-args.js)
+- Verified: [log-title-length](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/log-title-length.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireLogTitle"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

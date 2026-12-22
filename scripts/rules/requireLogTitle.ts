@@ -1,7 +1,13 @@
 import { acdvs, btonasse, help, type RuleData } from "../sources.ts";
 
 export default {
-  description: "`log.debug/audit/error/emergency({...})` needs `title`",
+  cases: [
+    ["bad.js", 1],
+    ["requireLogTitle.js", 12],
+    ["requireLogTitle.ts", 1],
+  ],
+  description:
+    "`log.debug`, `audit`, `error` and `emergency` need a title that is not empty, `null` or `undefined`",
   example: "bad.js",
   preset: "all",
   sources: [
@@ -10,4 +16,5 @@ export default {
     btonasse("log-args"),
   ],
   tierZero: ["0002-options-are-separate-rules"],
+  verifications: ["log-title-length"],
 } satisfies RuleData;
