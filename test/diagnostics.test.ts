@@ -14,7 +14,7 @@ import {
 import { levelsOf, severityOf } from "../scripts/rule-runs.ts";
 import { rule } from "./helpers.ts";
 
-test("a GritQL rule's diagnostic carries its file, position, severity and message", async () => {
+test("a diagnostic carries its file, position, severity and message", async () => {
   assert.deepEqual(await lint(rule("noModuleExtensions"), "bad.js"), [
     {
       category: "plugin",
@@ -172,5 +172,32 @@ test("noModuleExtensions' safe fix changes the dependency list and no other stri
     )
       .replaceAll('"./helper.js"', '"./helper"')
       .replaceAll('"./other.js"', '"./other"'),
+  );
+});
+
+test("noModuleExtensions' safe fix changes require()'s own names, not web addresses", async () => {
+  const fixture = readFileSync(
+    new URL("fixtures/noModuleExtensions-require.js", import.meta.url),
+    "utf8",
+  );
+  assert.equal(
+    await applySafeFixes(
+      rule("noModuleExtensions"),
+      "noModuleExtensions-require.js",
+    ),
+    fixture
+      .replace('"./lib.js"', '"./lib"')
+      .replace('"./helper.js"', '"./helper"')
+      .replace("'../other.js'", "'../other'")
+      .replace('"./single.js"', '"./single"')
+      .replace('"./provided.js"', '"./provided"'),
+  );
+});
+
+test("noModuleExtensions' safe fix leaves import and a project's own require alone", async () => {
+  const name = "noModuleExtensions-own.js";
+  assert.equal(
+    await applySafeFixes(rule("noModuleExtensions"), name),
+    readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8"),
   );
 });

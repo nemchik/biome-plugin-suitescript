@@ -7,7 +7,7 @@
 
 # `noDynamicModulePath`
 
-`require()` takes string literal module names, not expressions.
+`require()` takes module names fixed in the source (a string, or a `const` that holds one), not expressions.
 
 - **Severity:** error
 - **Presets:** recommended, all
@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 require(['N/' + id], () => {});
 ```
 
-Reported as error: Pass require() a string literal module name, not an expression. (`dynamic-require.js`, line 4).
+Reported as error: Pass require() a fixed module name (a string, or a const that holds one), not an expression. (`dynamic-require.js`, line 4).
 
 ## Rule source
 

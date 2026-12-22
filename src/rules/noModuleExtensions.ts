@@ -1,0 +1,56 @@
+import {
+  ast,
+  createMutation,
+  defineRule,
+  factory,
+  registerDiagnostic,
+} from "@biomejs/runtime/plugin";
+import { isDefineCall } from "../lib/define.ts";
+import { callArguments } from "../lib/options.ts";
+import { isModuleRequire } from "../lib/require-calls.ts";
+
+const EXTENSION = /\.js(?=['"]$)/;
+
+/** A web address (`https://...`, `//...`): RequireJS fetches it as written. */
+const WEB_ADDRESS = /^['"](?:[a-z][a-z\d+.-]*:)?\/\//i;
+
+// Module names in a define() or require() call must not carry a `.js` extension.
+// ADR 0013: `warn`, a convention: a `.js` name loads the same module as the path without
+// it, in `define` (at upload, script record creation and runtime) and in `require([...])`
+// (docs/verification/results/amd-module-loading.md). `require("x.js")` with a single
+// name is unverified. Tier 4, so it is in `all`.
+// Only the names the call itself lists, never a string deeper in it or in the factory,
+// which the safe fix would change (#302). `import` keeps its extension: the build reads it.
+export const noModuleExtensions = defineRule({
+  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  run(node, { model }) {
+    const args = callArguments(node);
+    const given = isDefineCall(node)
+      ? args.filter((a) => a.kind === "JS_ARRAY_EXPRESSION")
+      : isModuleRequire(node, model)
+        ? args.slice(0, 1)
+        : [];
+    const names = given.flatMap((a) =>
+      a.kind === "JS_ARRAY_EXPRESSION"
+        ? (a.children()[0]?.children() ?? [])
+        : a,
+    );
+    for (const name of names) {
+      if (name.kind !== "JS_STRING_LITERAL_EXPRESSION") continue;
+      const token = name.token("valueToken");
+      if (!token || !EXTENSION.test(token.text) || WEB_ADDRESS.test(token.text))
+        continue;
+      const mutation = createMutation(name);
+      mutation.replaceToken(
+        token,
+        factory.token("JS_STRING_LITERAL", token.text.replace(EXTENSION, "")),
+      );
+      registerDiagnostic(
+        name,
+        "warning",
+        "Module name should not include file extension.",
+        { kind: "safe", message: "Remove the .js extension.", mutation },
+      );
+    }
+  },
+});

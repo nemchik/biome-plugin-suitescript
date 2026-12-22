@@ -7,7 +7,7 @@
 
 # `noModuleExtensions`
 
-No `.js` in `define` dependency names (fixable).
+No `.js` in the module names of `define` and `require` (fixable).
 
 - **Severity:** warn
 - **Presets:** all

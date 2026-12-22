@@ -4,6 +4,7 @@ import type {
   SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { descendants } from "./ast.ts";
+import { declaresGlobal } from "./bindings.ts";
 import { classify } from "./classify.ts";
 import { isDefineCall, parseDefine } from "./define.ts";
 import { entryPointFindings } from "./entry-point-findings.ts";
@@ -105,28 +106,6 @@ function unrunnable(call: JsCallExpression, esModule: boolean): boolean {
     file.firstDefine &&
     !!file.declaredServerType &&
     !entryPointFindings(outer).some((f) => f.unrunnable)
-  );
-}
-
-/**
- * Whether a declaration of `define` names RequireJS's global rather than a local one:
- * an ambient TypeScript declaration (`declare function define`, `declare var define`,
- * `declare global { ... }`), or a file-level `var define;` with no initializer, which
- * leaves an existing global unchanged when the file runs as a script. A `var define;`
- * inside a function is local (`undefined`), so it shadows the global.
- */
-function declaresGlobal(binding: AnyJsAstNode): boolean {
-  const up = [...binding.ancestors()];
-  if (up.some((a) => a.kind.startsWith("TS_DECLARE"))) return true;
-  const [declarator, , declaration, statement, list] = up;
-  return (
-    declarator?.kind === "JS_VARIABLE_DECLARATOR" &&
-    !declarator.children().some((c) => c.kind === "JS_INITIALIZER_CLAUSE") &&
-    /^var\b/.test(declaration?.text.trimStart() ?? "") &&
-    statement?.kind === "JS_VARIABLE_STATEMENT" &&
-    (list?.kind === "JS_MODULE_ITEM_LIST" ||
-      list?.kind === "JS_STATEMENT_LIST") &&
-    up.length === 6
   );
 }
 
