@@ -235,18 +235,21 @@ describe("concurrent", { concurrency: true }, () => {
     assertReports(out, /netsuite-suitescript-upgrade/);
   });
 
-  test("preferLibraryApiVersion warns on any file not tagged @NApiVersion 2.1", async () => {
-    // warn, not error: an untagged or 2.0-tagged custom module does not break under
-    // a 2.1 entry script (ADR 0013 keeps error for what breaks).
+  test("preferLibraryApiVersion only warns, and leaves an old tag to noOldApiVersion", async () => {
+    // warn, not error: an untagged library does not break under a 2.1 entry script
+    // (ADR 0013 keeps error for what breaks).
     const untagged = await lint(
       rule("preferLibraryApiVersion"),
       "preferLibraryApiVersion.js",
     );
     assertAll(untagged, "warning");
-    assertReports(untagged, /Missing @NApiVersion 2\.1 tag/, "warning");
-    const old = await lint(rule("preferLibraryApiVersion"), "tags-bad.js");
-    assertAll(old, "warning");
-    assertReports(old, /@NApiVersion 2\.x is not 2\.1/, "warning");
+    assertReports(untagged, /This library has no @NApiVersion tag/, "warning");
+    const old = await lint(
+      rule("preferLibraryApiVersion", "noOldApiVersion"),
+      "noOldApiVersion-library.js",
+    );
+    assert.equal(old.length, 1);
+    assertReports(old, /@NApiVersion 2\.x on a library/, "warning");
   });
 
   test("noRequestDrivenAccess tells a request-driven file name from a folder, and claims nothing about where a name saves", async () => {

@@ -7,11 +7,11 @@
 
 # `preferLibraryApiVersion`
 
-Every file, custom modules included, declares `@NApiVersion 2.1`.
+A library (a module that is not a script) with no `@NApiVersion` tag.
 
 - **Severity:** warn
 - **Presets:** none (opt-in)
-- **Opt-in:** Oracle makes `@NApiVersion` optional on custom modules, and under a 2.1 script an untagged or 2.0-tagged module runs as 2.1 (verified; a 2.0 script record ran on Rhino); turn it on to require 2.1 everywhere before 2028.2
+- **Opt-in:** Oracle makes `@NApiVersion` optional on custom modules, and an untagged one runs as 2.1 under a 2.1 script (verified); turn it on to have every library say which version it is written for
 
 ## Example
 
@@ -21,7 +21,7 @@ Flagged when this rule alone is enabled:
 define(["N/record"], (record) => {
 ```
 
-Reported as warning: Missing @NApiVersion 2.1 tag: this project requires it on every file, custom modules included. (`preferLibraryApiVersion.js`, line 2).
+Reported as warning: This library has no @NApiVersion tag; add @NApiVersion 2.1 to say which version it is written for. (`preferLibraryApiVersion.js`, line 2).
 
 ## Rule source
 

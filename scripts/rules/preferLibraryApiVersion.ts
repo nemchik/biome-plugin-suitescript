@@ -4,19 +4,25 @@ export default {
   cases: [
     ["preferLibraryApiVersion.js", 1],
     ["preferLibraryApiVersion-lib.js", 0],
-    ["lib.ts", 1],
+    ["preferLibraryApiVersion-import.ts", 1],
+    ["preferLibraryApiVersion-object.js", 1],
+    ["preferLibraryApiVersion-umd.js", 0],
+    ["preferLibraryApiVersion-build.js", 0],
+    ["lib.ts", 0],
+    ["noOldApiVersion-library.js", 0],
+    ["requireValidApiVersion-library.js", 0],
+    ["matrix-untagged-amd.js", 0],
     ["tags-ok.js", 0],
-    ["requireApiVersion-case.js", 0],
-    ["tags-bad.js", 1],
-    ["noOldApiVersion-case.js", 1],
-    ["requireApiVersion-empty.js", 1],
-    ["tags-plain-block.js", 1],
+    ["tags-bad.js", 0],
+    ["requireApiVersion-empty.js", 0],
+    ["tags-plain-block.js", 0],
+    ["noUntaggedSuiteScript1.js", 0],
   ],
   description:
-    "Every file, custom modules included, declares `@NApiVersion 2.1`",
+    "A library (a module that is not a script) with no `@NApiVersion` tag",
   preset: {
     optIn:
-      "Oracle makes `@NApiVersion` optional on custom modules, and under a 2.1 script an untagged or 2.0-tagged module runs as 2.1 (verified; a 2.0 script record ran on Rhino); turn it on to require 2.1 everywhere before 2028.2",
+      "Oracle makes `@NApiVersion` optional on custom modules, and an untagged one runs as 2.1 under a 2.1 script (verified); turn it on to have every library say which version it is written for",
   },
   sources: [help("JSDoc tags", "bridgehead_4387808822")],
   verifications: [
