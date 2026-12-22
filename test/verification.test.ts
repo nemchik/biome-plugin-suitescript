@@ -24,6 +24,8 @@ const RENAMED_RULES: Record<string, string> = {
   noBrowserGlobals: "noUnavailableServerGlobals",
   noInvalidModules: "noUnknownModules",
   noRequireInsteadOfDefine: "requireDefine",
+  // Not renamed: deleted in 2.0, and its check moved.
+  noServerConsole: "noUnavailableServerGlobals",
   noServerPromiseUnsupported: "noUnsupportedServerPromise",
   preferLookupFields: "noRecordLoadForLookup",
   preferSubmitFields: "noRecordLoadForFieldUpdate",
