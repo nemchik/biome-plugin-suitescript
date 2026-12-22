@@ -1218,7 +1218,9 @@ test("server-globals-browser-node reads the same names in both script types, and
 });
 
 /**
- * Runs log-title-length against a log that stores what `store` makes of each
+ * Checks the verdicts log-title-length gives. Cutting to 99 characters is what
+ * the sandbox does; the other `store` outcomes are hypothetical, not platform
+ * behavior. The log stores what `store` makes of each
  * title (`undefined` drops the row) and shows rows from read `visibleFrom` on.
  * The clock is a stub, so the probe's waits take no time.
  */
@@ -1232,8 +1234,7 @@ function runLogTitles(
   const write =
     (type: string) =>
     (first: { details: string; title?: unknown } | string, second?: string) => {
-      // The first sandbox run found no details on the row of a call with no
-      // title key; storing the arguments as the title is a stand-in for that.
+      // As the sandbox stores a call with no title key (log-title-length.md).
       if (typeof first !== "string" && !("title" in first)) {
         rows.push({ detail: null, t: type, title: JSON.stringify(first) });
         return;

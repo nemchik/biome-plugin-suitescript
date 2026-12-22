@@ -1,4 +1,4 @@
-# A log title over 99 characters is cut to 99, and a left-out title loses the details
+# A log title over 99 characters is cut to 99, and a left-out title takes in the details
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
@@ -630,16 +630,16 @@ Usage (governance units remaining before and after the run; information only, ne
 
 - **Over 99 characters: cut off.** Titles of 98 and 99 characters are stored whole. Titles of 100, 101, 300, 1000 and 5000 characters are stored as their first 99 characters. The call returns without an error, and nothing marks the cut. `log.audit` was tested at every length, `log.debug` and `log.error` at 300 characters, and the positional form `log.audit(title, details)` at 99, 100 and 300. `LENGTH(title)` in SuiteQL agrees with the length of the text read back. Oracle's [log.debug](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430385329.html) page and the type definitions give the 99-character maximum but not what happens past it.
 - **Empty, `null` or `undefined` title: "Untitled".** The row keeps its details. This matches Oracle's page for the empty string and `null`.
-- **No `title` key: the details are lost.** `log.audit({ details })` stores the options object as JSON in the title, `{"details":"..."}`, and leaves the details empty. Oracle's page says a left-out title shows as "Untitled", so it is wrong here (C-050). It looks as if NetSuite takes an object with no `title` key for the positional title; that reason is inferred, not tested.
+- **No `title` key: the details end up in the title.** `log.audit({ details })` stores the options object as JSON in the title, `{"details":"..."}`, and leaves the details empty. A long value would presumably be cut at 99 characters with the title (not tested). Oracle's page says a left-out title shows as "Untitled", so it is wrong here (C-050). It looks as if NetSuite takes an object with no `title` key for the positional title; that reason is inferred, not tested.
 
 Every case's row was found, and both controls of each batch were read on the first try, so no result depends on a row that had not arrived.
 
-Two earlier runs the same day, with a version of the probe that matched rows by their details only, gave the same result for every other case. They reported the no-title row as unmatched, which is why the probe now matches by title too.
+Two earlier runs the same day, with a version of the probe that matched rows by their details only, gave the same result for every case they shared with this one except the left-out title. They reported the no-title row as unmatched, which is why the probe now matches by title too.
 
-Tested in a RESTlet only. `log.emergency`, client scripts and the other server script types were not tested, nor was the positional form without a title.
+Tested in a RESTlet only. The empty, `null`, `undefined` and left-out titles were tested with `log.audit` only. `log.emergency`, client scripts and the other server script types were not tested, nor was the positional form without a title.
 
 ## Decision
 
-No rule changed here. For `requireLogTitle` (#305): reporting an empty or `null` title is right, since each shows as "Untitled", and a literal `undefined` does the same. A left-out title is worse than the 1.x rule's comment says: the log entry has no details, and its title is JSON. The rule's message and comment should say so.
+No rule changed here. For `requireLogTitle` (#305): reporting an empty or `null` title is right, since each shows as "Untitled", and a literal `undefined` does the same. A left-out title is worse than the 1.x rule's comment says: the entry's details are empty, and its title is the options as JSON (seen with `log.audit`; the other methods are assumed to do the same). The rule's message and comment should say so.
 
 There is no `log-title-length.expect.json`: the wait times change on every run, and the drift check compares the whole output.
