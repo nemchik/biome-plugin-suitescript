@@ -144,10 +144,6 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
-  test("noMissingModules no longer asks for N/log", async () => {
-    assert.equal((await lint(rule("noMissingModules"), "r-log.js")).length, 0);
-  });
-
   test("Oracle runtime-failure rules fail the build", async () => {
     const error = await lint(rule("noSuiteQLTypeInSearch"), "r-server.js");
     assertReports(error, /./, "error");

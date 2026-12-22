@@ -118,7 +118,7 @@ function factoryOf(node: AnyJsAstNode): Factory | undefined {
   return { body: def.body, moduleNames, namedImports };
 }
 
-/** Whether a module's calls are API calls the rules check: an `N/` module other than the globals N/log and N/util (ADR 0006). */
+/** Whether a module's calls are API calls the rules check: an `N/` module other than N/log and N/util, which are also globals (C-001). */
 const isApiModule = (name: string | undefined): name is string =>
   !!name?.startsWith("N/") && name !== "N/log" && name !== "N/util";
 
@@ -231,7 +231,7 @@ function namedLabel(
  * callback runs, or at the top level of an ES module NetSuite reads (`node` is then
  * the module's root): everything outside the functions it declares. A call through a
  * named import (`create()` from N/record) is a call on its module. N/log and N/util
- * are left out: they are globals (ADR 0006), not APIs that need the script running.
+ * are left out: they are globals (C-001), not APIs that need the script running.
  */
 export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
   const factory = factoryOf(node);
