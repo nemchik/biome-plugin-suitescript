@@ -9,6 +9,6 @@ export default {
   description:
     "Conventional identifier per `N/` module (`N/record` -> `record`, or `_record` when unused)",
   example: "bad.js",
-  preset: "all",
+  preset: "strict",
   sources: [acdvs("module-vars"), btonasse("module-vars")],
 } satisfies RuleData;

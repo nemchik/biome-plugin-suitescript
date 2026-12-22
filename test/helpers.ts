@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { Diagnostic, Severity } from "../scripts/diagnostics.ts";
 
-export const ALL = ["biome-plugin-suitescript/presets/all"];
+export const STRICT = ["biome-plugin-suitescript/presets/strict"];
 export const rule = (...names: string[]) =>
   names.map((name) => `biome-plugin-suitescript/${name}`);
 

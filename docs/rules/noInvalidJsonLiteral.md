@@ -10,7 +10,7 @@
 A literal passed to `JSON.parse` is valid JSON (SuiteScript 2.1 throws on a trailing comma that 2.0 accepted).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

@@ -10,7 +10,7 @@
 A script with `@NScriptType`, tagged `@NApiVersion` 2.0 or 2.x, has none of the ECMAScript 2015+ syntax NetSuite cannot parse under 2.0 (arrow functions, `let`, classes, spread, `??`, shorthand `{ a }`, ...): NetSuite refuses its script record (verified for each kind, one at a time, in a 2.0 server script; under 2.x for an arrow function and `let`, the other kinds counted since NetSuite reads a 2.x file with the same parser, ADR 0016's one-mechanism amendment; and for an arrow function in a client script).
 
 - **Severity:** error
-- **Presets:** minimal, recommended, all
+- **Presets:** minimal, recommended, strict
 
 ## Example
 

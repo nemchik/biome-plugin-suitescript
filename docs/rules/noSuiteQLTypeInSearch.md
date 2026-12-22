@@ -10,7 +10,7 @@
 No SuiteQL abbreviation (`PurchOrd`) as the `type` of `search.create`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

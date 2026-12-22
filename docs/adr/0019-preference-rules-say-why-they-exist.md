@@ -1,10 +1,10 @@
-# Preference rules are in `all` only, and each says why it exists
+# Preference rules are in `strict` only, and each says why it exists
 
 Some rules ask for a style that no source requires, and the code works either way. That is a fair thing to offer and a poor thing to impose: a consumer cannot drop one rule from a preset ([ADR 0013](0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)), and one who isn't told the reason cannot judge whether to keep it.
 
 ## Decision
 
-- **Named, levelled and placed alike.** A **preference rule** (see the [glossary](../../GLOSSARY.md)) is named `prefer...`, is `warn`, and is in `all` only. A rule for something Oracle requires is not a preference, so it is never named `prefer...` ([rule names](../rule-priority.md#rule-names)).
+- **Named, levelled and placed alike.** A **preference rule** (see the [glossary](../../GLOSSARY.md)) is named `prefer...`, is `warn`, and is in `strict` only. A rule for something Oracle requires is not a preference, so it is never named `prefer...` ([rule names](../rule-priority.md#rule-names)).
 - **A written reason.** Each preference rule has a short section under [Preference rules](#preference-rules), and its page links to it. A preference we can't give a reason for is not shipped.
 - **No opposite pairs.** We don't ship two rules that ask for opposite styles. Where sources disagree, the source tiers pick the side ([rule-priority.md](../rule-priority.md#source-tiers)).
 

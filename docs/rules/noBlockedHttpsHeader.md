@@ -10,7 +10,7 @@
 No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; verified for `https.requestSuitelet`, `https.get` and `https.request`, `post`, `put`, `delete` and the other methods unverified; `JSESSIONID`, which Oracle lists, passed through).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

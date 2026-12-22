@@ -43,8 +43,8 @@ describe("concurrent", { concurrency: true }, () => {
     assert.ok(!found.some((c) => c.endsWith("/noVar")));
   });
 
-  test("the all config adds the modernizing rules", async () => {
-    const found = await native("all");
+  test("the strict config adds the modernizing rules", async () => {
+    const found = await native("strict");
     assert.ok(found.includes("lint/suspicious/noVar"));
     assert.ok(found.includes("lint/suspicious/noAlert"));
   });

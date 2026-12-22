@@ -10,7 +10,7 @@
 A server script with `@NScriptType`, tagged `@NApiVersion` 2.0 or 2.x, has no 2.1-only module (`N/llm`, `N/pgp`, `N/crypto/random`, ...) as a `define` dependency (NetSuite refuses its script record: verified for each module in a 2.0 server script, and for `N/llm` under 2.x; the others are counted under 2.x since NetSuite evaluates a 2.x file with the same module loader, ADR 0016's one-mechanism amendment). In an ES module source with no `define`, an import its build keeps as a dependency counts: every one in JavaScript, a side-effect import in TypeScript.
 
 - **Severity:** error
-- **Presets:** minimal, recommended, all
+- **Presets:** minimal, recommended, strict
 
 ## Example
 

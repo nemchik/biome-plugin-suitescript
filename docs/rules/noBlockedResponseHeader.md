@@ -10,7 +10,7 @@
 No header NetSuite blocks on a Suitelet response (`Location`, `Server`, `Date`, ...).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

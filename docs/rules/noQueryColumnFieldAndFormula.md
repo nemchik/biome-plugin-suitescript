@@ -10,7 +10,7 @@
 A query column cannot set both `fieldId` and `formula`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

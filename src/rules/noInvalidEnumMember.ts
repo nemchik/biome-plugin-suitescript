@@ -9,7 +9,7 @@ import { moduleOfReceiver, typingsOf } from "../lib/module-calls.ts";
 // (crypto.HashAlg.MD5 and SHA1, C-008; nine record.Type members, verified in
 // docs/verification/results/record-type-members.md, which also shows that
 // record.Type.SCRIPT, reported here, is undefined at runtime).
-// ADR 0013: `warn`, in `all`, until verified: the type definitions can lag a
+// ADR 0013: `warn`, in `strict`, until verified: the type definitions can lag a
 // release, so a valid member may be reported.
 export const noInvalidEnumMember = defineRule({
   query: ast("JS_STATIC_MEMBER_EXPRESSION", { semantic: true }),

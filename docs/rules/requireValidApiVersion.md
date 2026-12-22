@@ -10,7 +10,7 @@
 A server script with `@NScriptType` declares `@NApiVersion`, and no file gives the tag an empty or invalid value (NetSuite refuses each, verified).
 
 - **Severity:** error
-- **Presets:** minimal, recommended, all
+- **Presets:** minimal, recommended, strict
 
 ## Example
 

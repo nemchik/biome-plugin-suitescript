@@ -10,7 +10,7 @@
 No numeric internal id passed to `search.load`, `record.load`, `file.load`, `render.mergeEmail` or `setTemplateById`: use a script parameter or a script id.
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

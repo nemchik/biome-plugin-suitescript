@@ -5,7 +5,7 @@ export default {
   description:
     "`log.debug`, `audit`, `error` and `emergency` get `details`, not only a title (Oracle marks `details` optional)",
   example: "bad.js",
-  preset: "all",
+  preset: "strict",
   sources: [acdvs("log-args"), btonasse("log-args")],
   tierZero: ["0002-options-are-separate-rules"],
   verifications: ["log-title-length"],

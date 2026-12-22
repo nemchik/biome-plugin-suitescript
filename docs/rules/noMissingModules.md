@@ -10,7 +10,7 @@
 Load `N/crypto`, `N/log` and `N/util` where they are used: `crypto` fails without its module (error), `log` and `util` are globals (warn).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

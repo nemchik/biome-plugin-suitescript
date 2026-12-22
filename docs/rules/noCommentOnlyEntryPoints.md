@@ -10,7 +10,7 @@
 No returned entry point whose body holds only comments (`saveRecord` and `validate*` are `requireClientValidateReturn`'s, and a body with no comment is Biome's `noEmptyBlockStatements`').
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

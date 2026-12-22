@@ -10,7 +10,7 @@
 A `record.load` followed only by body-field `setValue` and `save` should be `record.submitFields`.
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

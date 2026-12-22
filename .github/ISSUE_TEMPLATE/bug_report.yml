@@ -23,7 +23,7 @@ body:
       label: How the rule is enabled
       options:
         - recommended preset
-        - all preset
+        - strict preset
         - minimal preset
         - enabled individually
         - not a rule (configuration)

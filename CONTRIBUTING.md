@@ -126,6 +126,6 @@ These are recommendations, not requirements. Before a minor or major release, an
 - Use a fresh checkout of the project's script sources, never its build output ([ADR 0017](docs/adr/0017-lint-script-sources-never-build-output.md)), in a scratch copy with blanket suppressions (file-level `biome-ignore-all` lines) removed.
 - **`configs/minimal`:** 0 findings on working code that is deployed today ([ADR 0016](docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md)). Prove the rules ran with a mutation check: break a copy of a file in a way a `minimal` rule reports, and see it reported.
 - **`configs/recommended`:** every error is a real break.
-- **`configs/all` plus the opt-in rules:** compare the count of each rule with the last release's run, and explain every change by the [CHANGELOG](CHANGELOG.md).
+- **`configs/strict` plus the opt-in rules:** compare the count of each rule with the last release's run, and explain every change by the [CHANGELOG](CHANGELOG.md).
 
 Every false positive gets a fix and a fixture before the release. A finding whose truth is unclear gets a probe ([docs/verification/README.md](docs/verification/README.md)) or a recorded maintainer decision. Public text, such as a pull request or a results page, gives counts by rule only: no file names, code or project names. Optionally, also run the public sample files (Oracle's SDK samples, the type definitions' examples and this plugin's example repository).

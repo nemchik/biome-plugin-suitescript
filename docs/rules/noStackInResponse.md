@@ -10,7 +10,7 @@
 No `.stack`, or `JSON.stringify(e)` of a caught error (it carries the stack, verified), inside `response.write`/`writeLine` arguments or returned from a RESTlet entry point, and no caught error turned into a string (`String(e)`, a template or `+`: the same JSON, verified) inside `response.write`/`writeLine` arguments; only in files that declare `@NScriptType Suitelet` or `Restlet` (untagged files are not checked).
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

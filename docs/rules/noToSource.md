@@ -10,7 +10,7 @@
 No `toSource()`: it throws in SuiteScript 2.1 (verified in a server script, unverified in a client script).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

@@ -10,7 +10,7 @@
 No string returned from a RESTlet entry point in a file tagged `@NApiVersion` 2.0 or 2.x: 2.0 JSON-encodes it again for JSON callers, 2.1 does not.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

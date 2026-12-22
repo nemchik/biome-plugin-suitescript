@@ -10,7 +10,7 @@
 The `id` of a UI object added to an existing page (`context.form.addField`, ...) starts with `custpage`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

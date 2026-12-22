@@ -10,7 +10,7 @@
 No MD5 or SHA-1 in `crypto.createHash` or `crypto.createHmac` (enum member or string), and no SHA-1 in `certificate.createSigner`: each throws `HASHING_ALGORITHM_IS_NO_LONGER_VALID` (the signer at `sign()`).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

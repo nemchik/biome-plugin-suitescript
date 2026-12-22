@@ -10,7 +10,7 @@
 `@NScriptType` has a valid value (any case; a script type confirmed to exist is valid, even one that needs an account feature), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (NetSuite refuses the script record without one, verified). A value NetSuite refuses in a 2.1 file is `noUnsupportedScriptType`'s.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

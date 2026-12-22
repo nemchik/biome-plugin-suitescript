@@ -10,7 +10,7 @@
 `runSuiteQL` queries use `?` placeholders, not concatenation or template literals (calls that pass `params`, and text spliced only from same-file `const` strings, are skipped).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

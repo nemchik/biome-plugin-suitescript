@@ -63,7 +63,7 @@ export async function collect({
   const registry: Registry = {
     CASES: [],
     EXAMPLES: {},
-    PRESETS: { all: [], minimal: [], recommended: [] },
+    PRESETS: { minimal: [], recommended: [], strict: [] },
     RULES: {},
     SPLITS: [],
     TIER_ZERO: {},

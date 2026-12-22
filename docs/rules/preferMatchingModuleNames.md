@@ -10,7 +10,7 @@
 Conventional identifier per `N/` module (`N/record` -> `record`, or `_record` when unused).
 
 - **Severity:** warn
-- **Presets:** all
+- **Presets:** strict
 - **Preference rule:** [why it exists and when to leave it off](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0019-preference-rules-say-why-they-exist.md#prefermatchingmodulenames)
 
 ## Example

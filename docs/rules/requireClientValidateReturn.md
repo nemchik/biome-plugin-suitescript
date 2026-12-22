@@ -10,7 +10,7 @@
 `saveRecord` and `validate*` return a value on every path (without one the save or the change is blocked, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

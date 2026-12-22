@@ -10,7 +10,7 @@
 A client script, a file whose `@NScriptType` is empty or invalid, or a script whose entry points imply a script type declares `@NApiVersion`, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified). A server script with `@NScriptType` and a missing tag, and an empty or invalid value in any file, are `requireValidApiVersion`'s.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

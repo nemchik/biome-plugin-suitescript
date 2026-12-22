@@ -10,7 +10,7 @@
 No underscore in a custom `https.*` header name.
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

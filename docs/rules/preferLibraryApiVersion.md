@@ -10,7 +10,7 @@
 A library (a module that is not a script) has an `@NApiVersion` tag, which Oracle makes optional there.
 
 - **Severity:** warn
-- **Presets:** all
+- **Presets:** strict
 - **Preference rule:** [why it exists and when to leave it off](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0019-preference-rules-say-why-they-exist.md#preferlibraryapiversion)
 
 ## Example

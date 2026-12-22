@@ -10,7 +10,7 @@
 A script with `@NScriptType` (server or client) gives its first `define` no module id (NetSuite refuses its script record, verified).
 
 - **Severity:** error
-- **Presets:** minimal, recommended, all
+- **Presets:** minimal, recommended, strict
 
 ## Example
 

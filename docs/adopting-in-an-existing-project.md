@@ -172,7 +172,7 @@ That first batch is an inventory of the old code:
 - `noOldApiVersion` reports `@NApiVersion` 1.0, 2.0 or 2.x and points to Oracle's [upgrade skill](https://github.com/oracle/netsuite-suitecloud-sdk/tree/master/packages/agent-skills/netsuite-suitescript-upgrade) (`warn`).
 - `requireApiVersion`, `requireValidApiVersion`, `requireScriptType` and `noUnsupportedScriptType` report a script whose tags are missing or invalid, and any file whose `@NApiVersion` value is empty or invalid (`error`).
 
-When the batches cover most of a preset, switch to `configs/recommended` (or `configs/all`) and drop the hand-written list. A rule's severity is fixed: Biome does not let you change it or drop one rule from a preset ([Choosing what to enforce](../README.md#choosing-what-to-enforce)).
+When the batches cover most of a preset, switch to `configs/recommended` (or `configs/strict`) and drop the hand-written list. A rule's severity is fixed: Biome does not let you change it or drop one rule from a preset ([Choosing what to enforce](../README.md#choosing-what-to-enforce)).
 
 ## 4. Upgrade 2.0 and 2.x scripts to 2.1
 
@@ -189,18 +189,18 @@ What this repo verified, and what it did not:
 - With "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, a 2.0 server script and the modules it loads ran exactly like 2.1 ([engine-20-to-21-switch](verification/results/engine-20-to-21-switch.md)). With "Execute SuiteScript 2.x Server Scripts as" set to 2.1, a 2.x Suitelet ran on the 2.1 engine, and a `record.Type` read in its `define` callback still worked, though NetSuite refuses a 2.1 script for one ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md), eighth and fifth rounds; `noRefusedModuleScopeCalls` reports it once the file is tagged 2.1).
 - A file tagged 2.0 or 2.x is still parsed as 2.0 when NetSuite creates its script record. With 2.1-only syntax in it, the file uploads, but NetSuite cannot create a script record from it (Create Script Record and SDF deploy both fail), and, with both preferences off, a server script record already on it fails at run time with a syntax error until you retag it ([es2015-syntax-in-2-0-entry](verification/results/es2015-syntax-in-2-0-entry.md); `noSuiteScript20SyntaxError` reports it). `const` alone is accepted under 2.0, but it is function-scoped and a reassignment is silently ignored. That was checked with both preferences off. Oracle's page says that "when the preferences are set to 2.1, scripts annotated with @NApiVersion 2.x or 2.0 still use SuiteScript 2.0 syntax rules when uploaded"; the file itself uploads, and it is record creation that was still refused with each preference changed: an arrow function with "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, and an arrow function and `let` in a 2.x file with "Execute SuiteScript 2.x Server Scripts as" set to 2.1 ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md)).
 - "Client scripts are not affected by the server-script preference" ([Troubleshooting SuiteScript 2.1 Migration Issues](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_0827015351.html)): they run in the user's browser ([ecmascript-level](verification/results/ecmascript-level.md)). Their script record is still refused for 2.1-only syntax under a 2.0 or 2.x tag: a 2.0 and a 2.x client script with an arrow function were refused ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md); `noSuiteScript20SyntaxError` reports it).
-- A custom module runs on the engine of the script that loads it, whatever its own tag says ([engine-untagged](verification/results/engine-untagged.md), [engine-tagged-2-0](verification/results/engine-tagged-2-0.md)). `preferLibraryApiVersion` (in `all`) reports a library with no `@NApiVersion` tag, if you want the tag there too; `requireApiVersion` reports a script without one, and `noOldApiVersion` an old tag in any file.
+- A custom module runs on the engine of the script that loads it, whatever its own tag says ([engine-untagged](verification/results/engine-untagged.md), [engine-tagged-2-0](verification/results/engine-tagged-2-0.md)). `preferLibraryApiVersion` (in `strict`) reports a library with no `@NApiVersion` tag, if you want the tag there too; `requireApiVersion` reports a script without one, and `noOldApiVersion` an old tag in any file.
 
 ## 5. Choose one log style and one util style
 
 NetSuite provides `log` and `util` as globals, and Oracle's sources disagree on whether to load `N/log` and `N/util` anyway ([ADR 0006](adr/0006-suitescript-globals-have-two-opposite-loading-styles.md)). Pick one style per module and enable only its rule:
 
-| Style           | `log`                                 | `util`                                 |
-| --------------- | ------------------------------------- | -------------------------------------- |
-| Load the module | `requireLogModule` (`warn`, in `all`) | `requireUtilModule` (`warn`, in `all`) |
-| Use the global  | `noLogModule` (`warn`, opt-in)        | `noUtilModule` (`warn`, opt-in)        |
+| Style           | `log`                                    | `util`                                    |
+| --------------- | ---------------------------------------- | ----------------------------------------- |
+| Load the module | `requireLogModule` (`warn`, in `strict`) | `requireUtilModule` (`warn`, in `strict`) |
+| Use the global  | `noLogModule` (`warn`, opt-in)           | `noUtilModule` (`warn`, opt-in)           |
 
-`configs/all` includes `requireLogModule` and `requireUtilModule`, and a preset rule cannot be dropped. If you choose the global style, extend `configs/recommended`, add `noLogModule` and `noUtilModule`, and add the other `all` rules you want one by one:
+`configs/strict` includes `requireLogModule` and `requireUtilModule`, and a preset rule cannot be dropped. If you choose the global style, extend `configs/recommended`, add `noLogModule` and `noUtilModule`, and add the other `strict` rules you want one by one:
 
 ```jsonc
 {
@@ -276,7 +276,7 @@ Keep it in the project root under a name other than `biome.json`: a `biome.json`
 
 ### Biome's `noSecrets`
 
-Biome's `noSecrets` matches known token formats and high-entropy strings. `configs/recommended` and `configs/all` enable it with `entropyThreshold` 100, which leaves only the known formats: a random string, such as a 64-character hex token, is not reported. At Biome's default of 41 it reports those too, but on a real SuiteScript codebase it reported mostly false positives (log messages, NetSuite URLs, minified vendor files). To see them once in a security review, lower the threshold in the review config:
+Biome's `noSecrets` matches known token formats and high-entropy strings. `configs/recommended` and `configs/strict` enable it with `entropyThreshold` 100, which leaves only the known formats: a random string, such as a 64-character hex token, is not reported. At Biome's default of 41 it reports those too, but on a real SuiteScript codebase it reported mostly false positives (log messages, NetSuite URLs, minified vendor files). To see them once in a security review, lower the threshold in the review config:
 
 ```jsonc
 {

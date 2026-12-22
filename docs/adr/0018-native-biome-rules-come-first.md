@@ -5,7 +5,7 @@ Biome keeps adding rules, and some do what ours did. Running both gives one line
 ## Decision
 
 - **Native first.** Where a stable Biome rule does the job, we use it and delete ours. Where it does part of the job, ours reports only the rest.
-- **Biome's recommendations stand.** `configs/recommended` and `configs/all` include every rule Biome recommends and never turn one off. When one conflicts with a rule of ours, ours gives way. `configs/minimal` is the exception: it turns Biome's own rules off ([ADR 0016](0016-minimal-reports-only-verified-unrunnable-files.md)).
+- **Biome's recommendations stand.** `configs/recommended` and `configs/strict` include every rule Biome recommends and never turn one off. When one conflicts with a rule of ours, ours gives way. `configs/minimal` is the exception: it turns Biome's own rules off ([ADR 0016](0016-minimal-reports-only-verified-unrunnable-files.md)).
 - **No nursery rule in a config.** Biome may rename a nursery rule or move it to another group in any release, and a config that names a rule where Biome no longer has it is a configuration error: Biome exits without linting anything (tested on Biome 2.6.11 with `noShadow`, which left nursery). A useful nursery rule is documented as an opt-in, marked as nursery, and joins the configs when it graduates.
 
 How to apply this to a rule is in [rule-priority.md](../rule-priority.md#native-biome-rules).

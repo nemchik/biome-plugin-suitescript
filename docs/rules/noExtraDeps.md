@@ -10,7 +10,7 @@
 An `N/` module listed after the last callback parameter (it loads but is unused).
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

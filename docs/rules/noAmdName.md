@@ -10,7 +10,7 @@
 No module id as the first `define` argument in a library, a script with an implied type or a second `define` (the first `define` of a script with `@NScriptType` is `noAmdNameInScript`'s).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

@@ -10,7 +10,7 @@
 `log.debug`, `audit`, `error` and `emergency` need a title that is not empty, `null` or `undefined`.
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

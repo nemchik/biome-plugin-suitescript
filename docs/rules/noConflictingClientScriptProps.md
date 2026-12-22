@@ -10,7 +10,7 @@
 Do not set both `clientScriptFileId` and `clientScriptModulePath` on a form.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

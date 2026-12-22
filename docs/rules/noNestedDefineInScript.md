@@ -10,7 +10,7 @@
 A server script with `@NScriptType` has no `define([], factory)` statement directly in its `define()` factory (every run fails with "Mismatched anonymous define() module", verified).
 
 - **Severity:** error
-- **Presets:** minimal, recommended, all
+- **Presets:** minimal, recommended, strict
 
 ## Example
 

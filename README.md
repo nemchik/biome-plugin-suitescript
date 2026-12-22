@@ -51,7 +51,7 @@ when you upgrade ([versioning policy](docs/adr/0012-1-0-means-a-stable-surface-a
 
 Extend one of the three configs. Each turns on the matching plugin preset and the
 native Biome rules that Oracle's documentation or agent skills ask for (none in `minimal`), and declares the
-SuiteScript globals (`define`, `require`, `log`, `util`). The `recommended` and `all` configs also turn on Biome's own
+SuiteScript globals (`define`, `require`, `log`, `util`). The `recommended` and `strict` configs also turn on Biome's own
 recommended rules; `minimal` turns them off. In `biome.json`, with an individual rule added on top:
 
 ```json
@@ -65,7 +65,19 @@ recommended rules; `minimal` turns them off. In `biome.json`, with an individual
 | ---------------------------------------------- | ------------------------------------------------------------------------ |
 | `biome-plugin-suitescript/configs/minimal`     | `presets/minimal` only: Biome's own rules are off                        |
 | `biome-plugin-suitescript/configs/recommended` | `presets/recommended`, plus the native rules marked :green_circle: below |
-| `biome-plugin-suitescript/configs/all`         | `presets/all`, plus every native rule marked below                       |
+| `biome-plugin-suitescript/configs/strict`      | `presets/strict`, plus every native rule marked below                    |
+
+The `strict` preset is everything in `recommended` plus the preference rules and the checks that depend on the type
+definitions. It is not every rule: the [opt-in rules](#opt-in-rules-and-typings) are in no preset. For Biome's own rules,
+`configs/strict` uses Biome's recommended ones, not Biome's `all`, because `all` also turns on rules for frameworks
+SuiteScript doesn't use. To add Biome's `all` anyway, set it in your own config, which wins over the one you extend:
+
+```json
+{
+    "extends": ["biome-plugin-suitescript/configs/strict"],
+    "linter": { "rules": { "preset": "all" } }
+}
+```
 
 The plugin presets (`biome-plugin-suitescript/presets/<name>`) alone only list this package's rules, because a
 Biome plugin preset cannot enable native rules. Use them in `plugins` if you want to choose the native rules
@@ -216,14 +228,14 @@ decided is in [docs/rule-priority.md](docs/rule-priority.md).
 
 <!-- rules-table:end -->
 
-Presets: :white_circle: `minimal`; :green_circle: `recommended`; :large_blue_circle: `all` (a superset of
+Presets: :white_circle: `minimal`; :green_circle: `recommended`; :large_blue_circle: `strict` (a superset of
 `recommended`); :key: in no preset, add the rule yourself (see [Opt-in rules](#opt-in-rules-and-typings)).
 
 Rule source tiers: **Tier 0** a decision recorded as an ADR that overrides every source (it does not change where a
 rule sorts); **Tier 1** Oracle's SuiteCloud SDK agent skills; **Tier 2** type definitions; **Tier 3** Oracle
 documentation; **Tier 4** SuiteScript-specific rules from other sources; **Tier 5** generic JavaScript rules (the native
 Biome rules above). When sources conflict, the lower tier number wins. The table lists only the native Biome rules that a
-Tier 1, 2 or 3 source asks for or that replace a rule of ours; Biome's other recommended rules are enabled by the `recommended` and `all` configs too.
+Tier 1, 2 or 3 source asks for or that replace a rule of ours; Biome's other recommended rules are enabled by the `recommended` and `strict` configs too.
 
 `noAmdName`, `noAmdNameInScript`, `noDynamicModulePath`, `noExtraDeps`, `noExtraParams`, `noInvalidDefine`,
 `noModuleExtensions`, `noMultipleDefine`, `noNestedDefineInScript`, `requireDefine`, `noModuleScopeInit` and
@@ -243,7 +255,7 @@ ones you want to `plugins` yourself, for example `"biome-plugin-suitescript/noHa
 each is left out. `noHardcodedSecrets` matches names (`password`, `passwd`, `pwd`, `secret`, `apiKey`, `clientSecret`,
 `tokenSecret`, `consumerSecret`, exact match only) rather than knowing a value is a credential. Oracle says "Don't
 hard-code any passwords in scripts." Biome's `noSecrets` reads the value instead of the name, and the `recommended` and
-`all` configs enable it with `entropyThreshold` 100. At that threshold it reports the credential formats Biome knows (an
+`strict` configs enable it with `entropyThreshold` 100. At that threshold it reports the credential formats Biome knows (an
 AWS key id, a Slack token, a JWT, a password in a URL), but not a random string with no known format, such as a
 64-character hex token. At Biome's default threshold (41) it reports those too, and so much else that no config uses it: 282 findings on
 a real-world SuiteScript codebase (286 files), nearly all false positives (log messages, NetSuite URLs, minified vendor files).
@@ -264,7 +276,7 @@ Oracle's help center says "NetSuite loads the log Object by default for all scri
 manually", so `noMissingModules` leaves `log` (and `util`) alone. Oracle's two skills disagree: the upgrade skill says
 the global exists but loading it is recommended, the learning skill says it is not global (the higher-ranked upgrade
 skill and the documentation win). Two opposite styles are therefore available, and you should enable only one:
-`requireLogModule` (in `all`) wants `N/log` loaded whenever `log.*` is used, following the upgrade skill's
+`requireLogModule` (in `strict`) wants `N/log` loaded whenever `log.*` is used, following the upgrade skill's
 recommendation; `noLogModule` (opt-in) wants the global.
 
 ### Native Biome rules
@@ -272,7 +284,7 @@ recommendation; `noLogModule` (opt-in) wants the global.
 Rules Biome already ships are not reimplemented ([ADR 0018](docs/adr/0018-native-biome-rules-come-first.md)).
 `configs/recommended` enables `noGlobalEval`, `noSecrets` and `noEmptyBlockStatements` for
 Oracle's OWASP skill, `noShadow` and `noUnusedFunctionParameters` for names and dependencies that mislead, `noAlert` (`alert`, `confirm`, `prompt`) for the SAFE guide, which asks for `N/ui/dialog`
-instead, and `noUndeclaredVariables` for Oracle's strict-mode difference between 2.0 and 2.1; `configs/all` adds the "Modernize JavaScript" rules from the upgrade skill
+instead, and `noUndeclaredVariables` for Oracle's strict-mode difference between 2.0 and 2.1; `configs/strict` adds the "Modernize JavaScript" rules from the upgrade skill
 (`noVar`, `useConst`, `useTemplate`, `useForOf`). No config enables a Biome nursery rule, because a Biome release that
 renames or moves one stops a config that names it. `noShadow` compares variables your code declares, so a `log` or
 `util` variable is reported where it hides a loaded `N/log` or `N/util`, not where it hides only the global. `noAlert` warns
@@ -345,7 +357,7 @@ The tags are checked by rules that run in `biome check`
   modules against the declared type (see [`noInvalidEntryPoints` and script types](#noinvalidentrypoints-and-script-types)).
 
 These rules leave files with no tags and no implied entry points (libraries) alone. `requireValidApiVersion`,
-`noOldApiVersion`, `noModernSyntaxInSuiteScript20`, `noSuiteScript21OnlyModule` and `preferLibraryApiVersion` (in `all`)
+`noOldApiVersion`, `noModernSyntaxInSuiteScript20`, `noSuiteScript21OnlyModule` and `preferLibraryApiVersion` (in `strict`)
 read a library's `@NApiVersion` too, and `requireApiVersion` reports a second one in a library's JSDoc block. To
 check only your **script sources**
 (files deployed to the file cabinet, or the sources they are transpiled from; never the transpiled output, see

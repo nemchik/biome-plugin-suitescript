@@ -87,7 +87,29 @@ describe("concurrent", { concurrency: true }, () => {
       (d) => [d.line, d.severity, d.category],
     );
 
-  for (const config of ["recommended", "all"]) {
+  test('a consumer who extends configs/strict can add Biome\'s `all` preset (README, "Use")', async () => {
+    const fixtures = ["native-takeover.js", "native-secrets.js"];
+    const on = (nativePreset?: "all") =>
+      lint([], fixtures, {
+        extend: ["strict"],
+        nativePreset,
+        pluginsOnly: false,
+      });
+    const [strict, withAll] = await Promise.all([on(), on("all")]);
+    const optional = (found: typeof strict) =>
+      found.filter((d) => d.category.endsWith("/noUselessCatchBinding"));
+    assert.equal(optional(strict).length, 0);
+    assert.equal(optional(withAll).length, 1);
+    // What strict sets itself still holds: the plugin rules, and noSecrets' threshold.
+    assert.ok(strict.some((d) => d.category === "plugin"));
+    const own = new Set(strict.map((d) => d.category));
+    assert.deepEqual(
+      withAll.filter((d) => own.has(d.category)),
+      strict,
+    );
+  });
+
+  for (const config of ["recommended", "strict"]) {
     test(`configs/${config} gives x instanceof Array, a shadowed name and an empty block one finding each`, async () => {
       assert.deepEqual(await reported(config, "native-takeover.js"), [
         [8, "warning", "lint/suspicious/useIsArray"],

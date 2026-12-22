@@ -34,7 +34,7 @@ function sandbox(): string {
   writeFileSync(join(dir, "src/rules/noExistingRule.ts"), "");
   writeFileSync(
     join(dir, "scripts/rules/noExistingRule.ts"),
-    'export default { description: "d", sources: [], preset: "all" };\n',
+    'export default { description: "d", sources: [], preset: "strict" };\n',
   );
   return dir;
 }

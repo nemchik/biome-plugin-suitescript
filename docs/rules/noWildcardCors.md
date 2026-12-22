@@ -10,7 +10,7 @@
 No `Access-Control-Allow-Origin: *` response header.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

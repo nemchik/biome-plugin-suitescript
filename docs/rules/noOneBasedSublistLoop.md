@@ -10,7 +10,7 @@
 No sublist loop from 1 to `<=` the line count that passes the counter as `line` (lines are 0-based).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

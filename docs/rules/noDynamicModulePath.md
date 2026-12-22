@@ -10,7 +10,7 @@
 `require()` takes module names fixed in the source (a string, or a `const` that holds one), not expressions.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

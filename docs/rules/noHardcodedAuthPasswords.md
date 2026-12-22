@@ -10,7 +10,7 @@
 No string literal passed as a password to `auth.changePassword`/`changeEmail`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

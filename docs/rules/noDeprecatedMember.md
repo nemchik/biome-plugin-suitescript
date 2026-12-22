@@ -10,7 +10,7 @@
 No module member or option the type definitions tag `@deprecated` (`error` for `https.requestSuitelet({ external })`, which throws; the rest unverified).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

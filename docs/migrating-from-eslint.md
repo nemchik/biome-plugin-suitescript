@@ -23,7 +23,7 @@ Biome (`biome.json`):
 }
 ```
 
-`configs/recommended` enables the recommended plugin rules, Biome's own recommended rules and the native Biome rules that Oracle's sources ask for, and it declares the SuiteScript globals (`define`, `require`, `log`, `util`). `configs/minimal` and `configs/all` are the smaller and larger presets. See the README for what each enables. Install with `npm i -D @biomejs/biome biome-plugin-suitescript`.
+`configs/recommended` enables the recommended plugin rules, Biome's own recommended rules and the native Biome rules that Oracle's sources ask for, and it declares the SuiteScript globals (`define`, `require`, `log`, `util`). `configs/minimal` and `configs/strict` are the smaller and larger presets. See the README for what each enables. Install with `npm i -D @biomejs/biome biome-plugin-suitescript`.
 
 To turn the rules on gradually in a large existing project, one folder, file or feature at a time, see [Adopting the plugin in an existing SDF project](adopting-in-an-existing-project.md).
 

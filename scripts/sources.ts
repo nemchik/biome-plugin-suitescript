@@ -28,7 +28,7 @@ export type RuleInfo = Pick<RuleData, "description" | "sources"> & {
 };
 
 /** The presets, smallest first. Each holds every rule of the ones before it. */
-export const PRESET_NAMES = ["minimal", "recommended", "all"] as const;
+export const PRESET_NAMES = ["minimal", "recommended", "strict"] as const;
 export type Preset = (typeof PRESET_NAMES)[number];
 
 /** What a rule's data file (scripts/rules/<name>.ts) exports as its default. */

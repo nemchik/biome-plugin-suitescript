@@ -10,7 +10,7 @@
 No `record.load`/`submitFields`/`delete` of `context.newRecord.id` inside `beforeSubmit`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

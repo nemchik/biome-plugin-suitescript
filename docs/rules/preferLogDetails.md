@@ -10,7 +10,7 @@
 `log.debug`, `audit`, `error` and `emergency` get `details`, not only a title (Oracle marks `details` optional).
 
 - **Severity:** warn
-- **Presets:** all
+- **Presets:** strict
 - **Preference rule:** [why it exists and when to leave it off](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0019-preference-rules-say-why-they-exist.md#preferlogdetails)
 
 ## Example

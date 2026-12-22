@@ -4,7 +4,7 @@ import { hasProperty, logCall } from "../lib/log.ts";
 // Tier 0: docs/adr/0002-options-are-separate-rules.md.
 // Oracle's help center marks log `details` optional on all four log method pages;
 // asking for it does not contradict that, it is a preference from the ESLint log-args
-// rules (Tier 4): `warn`, in `all`, with its reason in
+// rules (Tier 4): `warn`, in `strict`, with its reason in
 // docs/adr/0019-preference-rules-say-why-they-exist.md.
 export const preferLogDetails = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),

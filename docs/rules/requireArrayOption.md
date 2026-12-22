@@ -10,7 +10,7 @@
 `email.send` `cc`/`bcc` and `recordView.viewItems` `fields` are arrays, not a single value (it throws).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

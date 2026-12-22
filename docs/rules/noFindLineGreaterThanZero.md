@@ -10,7 +10,7 @@
 No `findSublistLineWithValue()` result compared with `> 0` (it returns 0 for the first line and -1 when not found).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

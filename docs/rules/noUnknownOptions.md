@@ -10,7 +10,7 @@
 No option the type definitions do not list for a module function (`record.load({ typ: 'x' })`).
 
 - **Severity:** warn
-- **Presets:** all
+- **Presets:** strict
 
 ## Example
 

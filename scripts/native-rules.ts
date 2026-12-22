@@ -1,6 +1,6 @@
 // Native Biome rules the configs turn on because an Oracle source asks for what they
 // check or because they replace a rule of ours (docs/rule-priority.md, "Native Biome
-// rules"). Biome's own recommended rules are enabled in the `recommended` and `all`
+// rules"). Biome's own recommended rules are enabled in the `recommended` and `strict`
 // configs too (`configs/minimal` turns them off, ADR 0016), but only these are listed in
 // the README. Never a nursery rule, and never "off" for a rule Biome recommends (ADR 0018,
 // test/configs.test.ts).
@@ -10,7 +10,7 @@ export interface NativeRule {
   group: string;
   name: string;
   options?: Record<string, unknown>;
-  presets: readonly ("recommended" | "all")[];
+  presets: readonly ("recommended" | "strict")[];
   severity: "error" | "warn";
 }
 
@@ -18,7 +18,7 @@ export const NATIVE_RULES: readonly NativeRule[] = [
   {
     group: "security",
     name: "noGlobalEval",
-    presets: ["recommended", "all"],
+    presets: ["recommended", "strict"],
     severity: "error",
   },
   // At Biome's default threshold (41) this also reports NetSuite URLs, page paths and
@@ -28,7 +28,7 @@ export const NATIVE_RULES: readonly NativeRule[] = [
     group: "security",
     name: "noSecrets",
     options: { entropyThreshold: 100 },
-    presets: ["recommended", "all"],
+    presets: ["recommended", "strict"],
     severity: "error",
   },
   // Oracle's "Strict Mode" page (D-04): an undeclared assignment throws in 2.1 strict
@@ -37,36 +37,41 @@ export const NATIVE_RULES: readonly NativeRule[] = [
   {
     group: "correctness",
     name: "noUndeclaredVariables",
-    presets: ["recommended", "all"],
+    presets: ["recommended", "strict"],
     severity: "error",
   },
   {
     group: "suspicious",
     name: "noAlert",
-    presets: ["recommended", "all"],
+    presets: ["recommended", "strict"],
     severity: "warn",
   },
   {
     group: "suspicious",
     name: "noShadow",
-    presets: ["recommended", "all"],
+    presets: ["recommended", "strict"],
     severity: "warn",
   },
   {
     group: "suspicious",
     name: "noEmptyBlockStatements",
-    presets: ["recommended", "all"],
+    presets: ["recommended", "strict"],
     severity: "warn",
   },
   // Biome recommends it already. Listed because the configs turned it off until 2.0.
   {
     group: "correctness",
     name: "noUnusedFunctionParameters",
-    presets: ["recommended", "all"],
+    presets: ["recommended", "strict"],
     severity: "warn",
   },
-  { group: "suspicious", name: "noVar", presets: ["all"], severity: "warn" },
-  { group: "style", name: "useConst", presets: ["all"], severity: "warn" },
-  { group: "style", name: "useTemplate", presets: ["all"], severity: "warn" },
-  { group: "style", name: "useForOf", presets: ["all"], severity: "warn" },
+  { group: "suspicious", name: "noVar", presets: ["strict"], severity: "warn" },
+  { group: "style", name: "useConst", presets: ["strict"], severity: "warn" },
+  {
+    group: "style",
+    name: "useTemplate",
+    presets: ["strict"],
+    severity: "warn",
+  },
+  { group: "style", name: "useForOf", presets: ["strict"], severity: "warn" },
 ];

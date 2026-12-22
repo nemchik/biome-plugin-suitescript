@@ -20,7 +20,7 @@ export default {
   ],
   description:
     "A library (a module that is not a script) has an `@NApiVersion` tag, which Oracle makes optional there",
-  preset: "all",
+  preset: "strict",
   sources: [help("JSDoc tags", "bridgehead_4387808822")],
   verifications: [
     "engine-untagged",

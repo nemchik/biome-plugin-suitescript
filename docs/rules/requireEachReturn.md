@@ -10,7 +10,7 @@
 A `.run().each` or `.iterator().each` callback, or its `.each.promise` form, returns a value (`true` to continue); to read one search row, use `getRange({ start: 0, end: 1 })` instead.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

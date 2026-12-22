@@ -10,7 +10,7 @@
 No browser or Node global that does not exist in server scripts (`console`, `window`, `fetch`, `Buffer`, `setTimeout` and others, verified), unless the code first checks that it exists.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

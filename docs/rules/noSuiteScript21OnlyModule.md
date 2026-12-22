@@ -10,7 +10,7 @@
 No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in server scripts) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for all six). A `define` dependency of a server script with `@NScriptType` is `noSuiteScript21OnlyDependency`'s.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

@@ -31,5 +31,5 @@
       }
     }
   },
-  "plugins": ["biome-plugin-suitescript/presets/all"]
+  "plugins": ["biome-plugin-suitescript/presets/strict"]
 }

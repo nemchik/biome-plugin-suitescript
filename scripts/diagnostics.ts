@@ -34,8 +34,10 @@ export interface Diagnostic {
 }
 
 export interface LintOptions {
-  /** Preset configs to extend, by name: `minimal`, `recommended`, `all`. */
+  /** Preset configs to extend, by name: `minimal`, `recommended`, `strict`. */
   extend?: string[];
+  /** The preset of Biome's own rules the consumer's config sets over the extended one. */
+  nativePreset?: "all" | "none" | "recommended";
   /** Report only plugin diagnostics (`--only=plugin`). Default true. */
   pluginsOnly?: boolean;
   /**
@@ -62,14 +64,19 @@ const inTurn = pool(availableParallelism());
 export async function lint(
   plugins: string[],
   fixtures: string | readonly string[],
-  { extend = [], packageRoot = root, pluginsOnly = true }: LintOptions = {},
+  {
+    extend = [],
+    nativePreset,
+    packageRoot = root,
+    pluginsOnly = true,
+  }: LintOptions = {},
 ): Promise<Diagnostic[]> {
   const files = [
     ...new Set(typeof fixtures === "string" ? [fixtures] : fixtures),
   ];
   return inTurn(async () => {
     const dir = sharedProject(packageRoot, files);
-    const config = writeConfig(dir, plugins, extend);
+    const config = writeConfig(dir, plugins, extend, nativePreset);
     return parse(await run(dir, config, pluginsOnly, files), files);
   });
 }
@@ -142,13 +149,17 @@ function writeConfig(
   dir: string,
   plugins: string[],
   extend: string[] = [],
+  nativePreset?: LintOptions["nativePreset"],
 ): string {
   const config = `biome-${configs++}.json`;
   writeFileSync(
     join(dir, config),
     JSON.stringify({
       extends: extend.map((name) => `biome-plugin-suitescript/configs/${name}`),
-      linter: { enabled: true },
+      linter: {
+        enabled: true,
+        ...(nativePreset ? { rules: { preset: nativePreset } } : {}),
+      },
       plugins,
     }),
   );

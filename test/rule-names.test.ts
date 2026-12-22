@@ -56,9 +56,9 @@ test("every prefer* rule says why it exists in ADR 0019, and its page links to t
   }
 });
 
-test("only preference rules and checks the typings can lag are in all but not in recommended (docs/rule-priority.md)", () => {
+test("only preference rules and checks the typings can lag are in strict but not in recommended (docs/rule-priority.md)", () => {
   assert.deepEqual(
-    PRESETS.all.filter((name) => !PRESETS.recommended.includes(name)),
+    PRESETS.strict.filter((name) => !PRESETS.recommended.includes(name)),
     [
       "noInvalidEnumMember",
       "noUnknownOptions",

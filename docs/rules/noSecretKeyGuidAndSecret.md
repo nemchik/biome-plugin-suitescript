@@ -10,7 +10,7 @@
 `https.createSecretKey` and `crypto.createSecretKey` take `guid` or `secret`, not both.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

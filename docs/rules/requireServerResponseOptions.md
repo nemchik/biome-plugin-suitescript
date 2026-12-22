@@ -10,7 +10,7 @@
 Required `response.setHeader`/`write`/`writeFile`/... options are present.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

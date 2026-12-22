@@ -9,7 +9,7 @@ A single lint check, written in GritQL or JavaScript, that a consumer enables by
 _Avoid_: Check, plugin (a plugin is the package or one `plugins` entry, not one check)
 
 **Preset**:
-A named group of rules a consumer enables together (`minimal`, `recommended`, `all`). Presets nest: every `minimal` rule is in `recommended`, and every `recommended` rule is in `all`.
+A named group of rules a consumer enables together (`minimal`, `recommended`, `strict`). Presets nest: every `minimal` rule is in `recommended`, and every `recommended` rule is in `strict`. `strict` adds the **Preference rules** and the checks that depend on the type definitions, which can lag a NetSuite release. It is not every rule: an **Opt-in rule** is in no preset.
 _Avoid_: Config, ruleset
 
 **Unrunnable** (file):
@@ -113,5 +113,5 @@ A rule that applies to JavaScript in general rather than to SuiteScript. It is a
 _Avoid_: General rule
 
 **Config**:
-A published `extends` entry (`configs/minimal`, `recommended`, `all`) that bundles a preset with the SuiteScript globals and, in `recommended` and `all`, Biome's own recommended rules plus the other native rules this project chose.
+A published `extends` entry (`configs/minimal`, `recommended`, `strict`) that bundles a preset with the SuiteScript globals and, in `recommended` and `strict`, Biome's own recommended rules plus the other native rules this project chose.
 _Avoid_: Preset (a preset lists only this package's rules)

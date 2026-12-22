@@ -33,14 +33,14 @@ test("each preset holds the rules whose smallest preset it contains", async () =
     folders(["noA.ts", "noB.grit", "noC.ts", "noD.ts"], {
       noA: entry('"minimal"'),
       noB: entry('"recommended"'),
-      noC: entry('"all"'),
+      noC: entry('"strict"'),
       noD: entry('{ optIn: "it guesses" }'),
     }),
   );
   assert.deepEqual(registry.PRESETS, {
-    all: ["noA", "noB", "noC"],
     minimal: ["noA"],
     recommended: ["noA", "noB"],
+    strict: ["noA", "noB", "noC"],
   });
   assert.equal(registry.RULES.noD?.optIn, "it guesses");
   assert.equal(registry.RULES.noA?.optIn, undefined);
@@ -50,11 +50,11 @@ test("cases, examples and the per-rule lists are keyed by rule", async () => {
   const registry = await collect(
     folders(["noA.ts", "noB.ts", "noC.ts"], {
       noA: entry(
-        '"all"',
+        '"strict"',
         ', cases: [["a.js", 0], ["b.js", 2], ["c.js", 1]], verifications: ["v1"], tierZero: ["0005-x"], unconfirmed: ["u1"]',
       ),
-      noB: entry('"all"', ', cases: [["a.js", 1]], example: "other.js"'),
-      noC: entry('"all"'),
+      noB: entry('"strict"', ', cases: [["a.js", 1]], example: "other.js"'),
+      noC: entry('"strict"'),
     }),
   );
   assert.deepEqual(registry.CASES, [
@@ -71,12 +71,15 @@ test("cases, examples and the per-rule lists are keyed by rule", async () => {
 
 test("a rule without a data file, or a data file without a rule, fails by name", async () => {
   await assert.rejects(
-    collect(folders(["noA.ts", "noB.ts"], { noA: entry('"all"') })),
+    collect(folders(["noA.ts", "noB.ts"], { noA: entry('"strict"') })),
     /noB has no data file/,
   );
   await assert.rejects(
     collect(
-      folders(["noA.ts"], { noA: entry('"all"'), noGhost: entry('"all"') }),
+      folders(["noA.ts"], {
+        noA: entry('"strict"'),
+        noGhost: entry('"strict"'),
+      }),
     ),
     /noGhost has a data file but no rule/,
   );

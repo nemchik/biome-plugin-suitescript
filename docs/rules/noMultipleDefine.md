@@ -10,7 +10,7 @@
 A module calls `define()` only once (Oracle requires it of a script; NetSuite uses what the first returns and ignores what the rest return, and a nested one can make every run fail, verified).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

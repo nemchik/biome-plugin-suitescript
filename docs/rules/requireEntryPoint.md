@@ -10,7 +10,7 @@
 A client or server script with `@NScriptType` returns at least one entry point of that type from its first `define` (NetSuite refuses the script record otherwise: verified for a client script and a Suitelet, and by ADR 0016 for every server script type). EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified. An ES module source with no `define` is read by its runtime exports, which its build sets on `exports`: one that exports none of its type's entry points by name is reported, including a misnamed export and `export default { onRequest }`, which NetSuite does not unwrap (verified with swc and tsc output).
 
 - **Severity:** error
-- **Presets:** minimal, recommended, all
+- **Presets:** minimal, recommended, strict
 
 ## Example
 

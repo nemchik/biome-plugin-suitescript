@@ -10,7 +10,7 @@
 No `Authorization` header in `https.requestRestlet`/`requestSuitelet`/`requestSuiteTalkRest`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

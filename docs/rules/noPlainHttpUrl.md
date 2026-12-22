@@ -10,7 +10,7 @@
 No `http://` URL passed to `https.*` (N/https refuses plain HTTP).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

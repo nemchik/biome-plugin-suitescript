@@ -10,7 +10,7 @@
 No `DATETIME` in `addField` and no unsupported type in `List.addColumn`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

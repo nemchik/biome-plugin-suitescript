@@ -10,7 +10,7 @@
 Every required option of a module function (`record.load`, `search.create`, `email.send`, ...) is present.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

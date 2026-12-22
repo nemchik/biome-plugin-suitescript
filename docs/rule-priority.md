@@ -12,7 +12,7 @@ Tier 0 holds decisions made in this repository that override every source: Oracl
 - [ADR 0013](adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md): a rule's severity says whether the code breaks (`error`) or only should not be done (`warn`), whatever level its source gives it.
 - [ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md): `minimal` reports only files a verification shows NetSuite cannot run, whatever a source says about where a rule belongs.
 - [ADR 0018](adr/0018-native-biome-rules-come-first.md): a native Biome rule comes before one of ours, and the configs follow Biome's recommendations and leave nursery rules out.
-- [ADR 0019](adr/0019-preference-rules-say-why-they-exist.md): a preference rule is in `all` only and says why it exists, and no two rules ask for opposite styles.
+- [ADR 0019](adr/0019-preference-rules-say-why-they-exist.md): a preference rule is in `strict` only and says why it exists, and no two rules ask for opposite styles.
 
 Process rules for agents (read sources in full, never truncate) are in `AGENTS.md`, not here, and the architecture ADRs 0001 and 0003 have no outside source to override. Add a Tier 0 ADR only when a decision departs from a source or from Biome's behavior and is hard to reverse, surprising without context and a real trade-off.
 
@@ -62,7 +62,7 @@ No rule ships with a platform claim that rests on an unverified contradiction. T
 
 What a rule's platform claims need beyond that, by where the rule is:
 
-- **`recommended` and `all`:** a claim no source contradicts may ship unverified, marked "unverified" in the rule's source comment.
+- **`recommended` and `strict`:** a claim no source contradicts may ship unverified, marked "unverified" in the rule's source comment.
 - **`minimal`:** the failure the rule reports is verified: a page in `docs/verification/results/` shows the code is unrunnable ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)).
 
 Two kinds of conflict are not settled by a test:
@@ -101,8 +101,8 @@ Presets, which a rule's author may override with a recorded reason:
     - Oracle states it as a requirement: "must", "never", "do not", a pitfall, a checklist item or a failed validation check. This does not count when a verification disproved the reason and no other reason remains.
     - The code it reports spends governance units it doesn't need to.
     - It does for `define` what a rule Biome recommends does for `import`, as `noExtraDeps` reports a dependency the callback never receives and Biome's `noUnusedImports` an import nothing uses.
-- Any other `warn` rule goes in `all`: a [preference rule](../GLOSSARY.md), or a check against the type definitions that can be wrong while they lag a NetSuite release.
-- A rule that guesses (a heuristic whose reported claim may itself be false for the code it flags) is in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)), not `recommended` and not `all`. This holds whatever its level, and before the `warn` bullets above.
+- Any other `warn` rule goes in `strict`: a [preference rule](../GLOSSARY.md), or a check against the type definitions that can be wrong while they lag a NetSuite release.
+- A rule that guesses (a heuristic whose reported claim may itself be false for the code it flags) is in no preset ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)), not `recommended` and not `strict`. This holds whatever its level, and before the `warn` bullets above.
 
 ## Splitting a rule
 
@@ -115,7 +115,7 @@ The pair decides the split once: one module in `src/lib` returns the findings wi
 A native rule comes before one of ours, for the reasons in [ADR 0018](adr/0018-native-biome-rules-come-first.md):
 
 - **When a stable Biome rule does what a source asks**, turn it on in the configs instead of writing one, even when Biome already recommends it. When Biome ships a rule that does all that one of ours does, delete ours in the next major release. When it does part, ours stops reporting that part, so no line gets two findings for one problem.
-- **When a rule Biome recommends conflicts with one of ours**, change or delete ours. Never turn a recommended rule off in `recommended` or `all`.
+- **When a rule Biome recommends conflicts with one of ours**, change or delete ours. Never turn a recommended rule off in `recommended` or `strict`.
 - **When the Biome rule is in nursery**, do not put it in a config. Document it as an opt-in, marked as nursery, and add it to the configs when it graduates.
 - **When the check needs to know SuiteScript**, keep a plugin rule, because a plugin cannot extend or scope a native one. `noUnavailableServerGlobals` is an example: it reports a browser global only in a server script.
 

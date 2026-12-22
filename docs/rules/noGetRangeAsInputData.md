@@ -10,7 +10,7 @@
 `getInputData` returns the search object, not `getRange()` results.
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

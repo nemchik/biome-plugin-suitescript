@@ -10,7 +10,7 @@
 `define()` has one of the valid AMD shapes (a function or object factory, an optional name and dependency array).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

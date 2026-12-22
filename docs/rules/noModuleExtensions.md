@@ -10,7 +10,7 @@
 No `.js` in the module names of `define` and `require` (fixable).
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

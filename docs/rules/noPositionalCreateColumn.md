@@ -10,7 +10,7 @@
 `search.createColumn()` takes an options object (`{ name, join }`), not a field id and join (`createColumn('email', 'salesrep')`); the string form works (verified), but SuiteScript 2.1 uses options objects.
 
 - **Severity:** warn
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

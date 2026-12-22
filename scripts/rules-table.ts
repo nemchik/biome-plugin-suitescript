@@ -25,9 +25,9 @@ export const START = "<!-- rules-table:start -->";
 export const END = "<!-- rules-table:end -->";
 
 const EMOJI = {
-  all: ":large_blue_circle:",
   minimal: ":white_circle:",
   recommended: ":green_circle:",
+  strict: ":large_blue_circle:",
 } as const;
 const OPT_IN = ":key:";
 

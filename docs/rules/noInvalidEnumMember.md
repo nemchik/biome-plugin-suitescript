@@ -10,7 +10,7 @@
 A member of a module enum (`record.Type.CUSTOMR`) is one the type definitions list.
 
 - **Severity:** warn
-- **Presets:** all
+- **Presets:** strict
 
 ## Example
 

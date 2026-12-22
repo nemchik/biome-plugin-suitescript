@@ -10,7 +10,7 @@
 No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object, so the rest are `undefined` (verified).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 

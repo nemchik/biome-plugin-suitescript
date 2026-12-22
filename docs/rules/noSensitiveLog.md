@@ -10,7 +10,7 @@
 No entry point request headers, whole `https` response or whole response headers in a `log.*` call.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
