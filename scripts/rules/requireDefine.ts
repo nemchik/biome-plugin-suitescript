@@ -11,7 +11,8 @@ export default {
     ["require-lazy-esm-library.ts", 0],
   ],
   description:
-    "A file uses `define()`, not a top-level `require([...], cb)` (a library with one loads as `undefined`, verified; a script with `@NScriptType` is `requireDefineInScript`'s)",
+    "A file uses `define()`, not a top-level `require([...], cb)`: a library with one loads as `undefined` (verified)",
+  details: "A script with `@NScriptType` is `requireDefineInScript`'s.",
   preset: "recommended",
   sources: [help("invalid script example", "section_4527901694")],
   verifications: ["library-load-define-shapes"],

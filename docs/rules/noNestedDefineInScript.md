@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noNestedDefineInScript`
 
-A server script with `@NScriptType` has no `define([], factory)` statement directly in its `define()` factory (every run fails with "Mismatched anonymous define() module", verified).
+A server script with `@NScriptType` has no `define([], factory)` statement directly in its `define()` factory.
 
 - **Severity:** error
 - **Presets:** minimal, recommended, strict
@@ -21,6 +21,10 @@ define([], () => ({ other: ready }));
 ```
 
 Reported as error: Move this define() out of the script's define() factory: NetSuite creates the script record, but every run fails with "Mismatched anonymous define() module". (`noNestedDefineInScript.js`, line 11).
+
+## Details
+
+Every run fails with "Mismatched anonymous define() module" (verified).
 
 ## Rule source
 

@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `requireApiVersion`
 
-A client script, a file whose `@NScriptType` is empty or invalid, or a script whose entry points imply a script type declares `@NApiVersion`, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified). A server script with `@NScriptType` and a missing tag, and an empty or invalid value in any file, are `requireValidApiVersion`'s.
+A client script, or a script known only by its entry points or a bad `@NScriptType`, declares `@NApiVersion`, once per JSDoc block.
 
 - **Severity:** error
 - **Presets:** recommended, strict
@@ -21,6 +21,12 @@ define([], () => ({
 ```
 
 Reported as error: Missing @NApiVersion 2.1 tag: an entry point script must declare its SuiteScript version. (`requireValidApiVersion-client.js`, line 6).
+
+## Details
+
+Reported when the tag is missing in a client script, in a file whose `@NScriptType` is empty or invalid, or in a script whose entry points imply a script type; and when a JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified).
+
+A server script with `@NScriptType` and a missing tag, and an empty or invalid value in any file, are `requireValidApiVersion`'s.
 
 ## Rule source
 

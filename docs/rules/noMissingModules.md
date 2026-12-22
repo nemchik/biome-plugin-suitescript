@@ -1,7 +1,7 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
@@ -21,6 +21,10 @@ const { createHash, HashAlg: algorithms } = crypto;
 ```
 
 Reported as error: 'crypto' is used but N/crypto is not loaded. (`noMissingModules-library.js`, line 3).
+
+## Details
+
+`log` and `util` work without their modules (verified), so those two are a `warn`. [ADR 0019](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0019-preference-rules-say-why-they-exist.md) says why the rule asks for `N/log` and `N/util` anyway. Biome's `noUndeclaredVariables` reports every other module name that nothing declares.
 
 ## Rule source
 

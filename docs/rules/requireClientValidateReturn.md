@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `requireClientValidateReturn`
 
-`saveRecord` and `validate*` return a value on every path (without one the save or the change is blocked, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified).
+`saveRecord` and `validate*` return a value on every path, or NetSuite blocks the save or the change, and none of them is `async`.
 
 - **Severity:** error
 - **Presets:** recommended, strict
@@ -21,6 +21,10 @@ const saveRecord = () => {
 ```
 
 Reported as error: 'saveRecord' must return true or false. (`client-validate.js`, line 5).
+
+## Details
+
+The block without a value is verified for `saveRecord` and `validateField`. NetSuite treats the promise an `async` one returns as true (verified).
 
 ## Rule source
 

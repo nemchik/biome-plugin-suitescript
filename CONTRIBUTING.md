@@ -17,7 +17,24 @@ npm run build
 npm test
 ```
 
-`npm run format` applies Biome's fixes and type-checks. The README's Development section lists the other scripts. Git hooks (lefthook) run Biome on staged files before each commit.
+Git hooks (lefthook) run Biome on staged files before each commit and reinstall dependencies after a checkout or merge.
+
+## Development
+
+The source is TypeScript in `src/`, compiled by `tsc` to `dist/`, the only code that is published. Scripts and tests are TypeScript too and run directly on Node.
+
+```sh
+npm run build          # compiles src/ to dist/, copies GritQL rules, writes biome-manifest.json and the presets in configs/
+npm run typecheck      # type-checks src, scripts and tests
+npm run check          # biome check
+npm run format         # applies Biome's fixes, after a type-check
+npm run new-rule       # starts a rule (see "Changing or adding a rule")
+npm run docs           # writes the rule pages, their index and the ESLint migration table (after npm run build)
+npm run sync-modules   # refreshes the N/ module list from @hitc/netsuite-types
+npm run sync-typings   # refreshes the type-definition data from @hitc/netsuite-types
+npm test               # builds first, then tests the built package
+npm run compare        # shows what a change makes the rules report (see "Evidence")
+```
 
 ## Changing or adding a rule
 
@@ -78,13 +95,13 @@ In PowerShell, quote the separator (`npm run new-rule '--' noFooBar --tier 3`), 
 
 1. Write the rule, and name its tier and source in its comment, quoting the source.
 2. Make the fixture report the rule, and set the expected count in `scripts/rules/<name>.ts`.
-3. Fill in the description and sources in `scripts/rules/<name>.ts`, and set `preset` to the smallest preset the rule is in ([docs/rule-priority.md](docs/rule-priority.md), "Severity and presets"), or keep `optIn` with the reason it is in no preset. A `prefer...` rule also needs a section in [ADR 0019](docs/adr/0019-preference-rules-say-why-they-exist.md#preference-rules).
+3. Fill in the description and sources in `scripts/rules/<name>.ts` (a description has 150 characters at most, and the rest goes in `details`, which only the rule's page shows), and set `preset` to the smallest preset the rule is in ([docs/rule-priority.md](docs/rule-priority.md), "Severity and presets"), or keep `optIn` with the reason it is in no preset. A `prefer...` rule also needs a section in [ADR 0019](docs/adr/0019-preference-rules-say-why-they-exist.md#preference-rules).
 4. Verify any claim about what the platform does, or mark it unverified, as [docs/verification/README.md](docs/verification/README.md) describes, and cite the results page or the contradiction id in the rule's comment.
-5. Run `npm run build`, `npm run docs` and `npm run readme`, and commit the results.
+5. Run `npm run build` and `npm run docs`, and commit the results.
 
 While you work, run a subset of the tests with `node --test --test-name-pattern=<text> test/rules-extra.test.ts`. The pattern matches test titles. The case-table tests in `rules-extra.test.ts` start with the rule name, so `<text>` can be the rule. The tests in `test/rules.test.ts` have descriptive titles, so pick a word from the title. The full `npm test` takes a few minutes, so run it once at the end. It runs every test file in one process, so the files share one limit on how many Biome processes run at once, and a test must undo any global state it changes.
 
-Generated files (`biome-manifest.json`, `configs/`, `src/lib/modules.ts`, `src/lib/typings-data.ts`, the README rules table) come from scripts. Change the source and regenerate; do not edit them by hand. [GLOSSARY.md](GLOSSARY.md) defines the terms used across the code, and [docs/adr/](docs/adr/) records the decisions that override a source.
+Generated files (`biome-manifest.json`, `configs/`, `src/lib/modules.ts`, `src/lib/typings-data.ts`, `docs/rules/`, the table in `docs/migrating-from-eslint.md`) come from scripts. Change the source and regenerate; do not edit them by hand. [GLOSSARY.md](GLOSSARY.md) defines the terms used across the code, and [docs/adr/](docs/adr/) records the decisions that override a source.
 
 ## Pull requests
 

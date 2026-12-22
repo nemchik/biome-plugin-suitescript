@@ -3,7 +3,9 @@ import { owasp, type RuleData } from "../sources.ts";
 export default {
   cases: [["noUnsafeCsp.js", 5]],
   description:
-    "No Content-Security-Policy that lets any script run (`'unsafe-inline'`, `'unsafe-eval'`, `*` or a bare scheme in `script-src`, or in `default-src` without one; with `'strict-dynamic'` and a nonce or hash, only `'unsafe-eval'`)",
+    "No Content-Security-Policy that lets any script run (`'unsafe-inline'`, `'unsafe-eval'`, `*` or a bare scheme for scripts)",
+  details:
+    "The value is read from `script-src`, or from `default-src` without one. With `'strict-dynamic'` and a nonce or hash, only `'unsafe-eval'` is reported.",
   preset: {
     optIn:
       "the skill's own SuiteCommerce Advanced template needs `'unsafe-eval'`",

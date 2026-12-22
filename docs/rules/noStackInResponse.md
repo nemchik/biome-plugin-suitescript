@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noStackInResponse`
 
-No `.stack`, or `JSON.stringify(e)` of a caught error (it carries the stack, verified), inside `response.write`/`writeLine` arguments or returned from a RESTlet entry point, and no caught error turned into a string (`String(e)`, a template or `+`: the same JSON, verified) inside `response.write`/`writeLine` arguments; only in files that declare `@NScriptType Suitelet` or `Restlet` (untagged files are not checked).
+No stack trace sent to the client: a caught error's `.stack`, or the error as JSON or a string, in a Suitelet or RESTlet response.
 
 - **Severity:** warn
 - **Presets:** recommended, strict
@@ -21,6 +21,14 @@ context.response.write({ output: e.stack });
 ```
 
 Reported as warning: Do not send a stack trace to the client. (`noStackInResponse-suitelet.js`, line 11).
+
+## Details
+
+Reported inside `response.write`/`writeLine` arguments or returned from a RESTlet entry point: `.stack`, and `JSON.stringify(e)` of a caught error, which carries the stack (verified).
+
+Reported inside `response.write`/`writeLine` arguments only: a caught error turned into a string (`String(e)`, a template or `+`), which gives the same JSON (verified).
+
+Only files that declare `@NScriptType Suitelet` or `Restlet` are checked, not untagged ones.
 
 ## Rule source
 

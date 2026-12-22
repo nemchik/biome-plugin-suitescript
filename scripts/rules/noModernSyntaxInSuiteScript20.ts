@@ -12,7 +12,12 @@ export default {
     ["noModernSyntaxInSuiteScript20-21.js", 0],
   ],
   description:
-    "No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, shorthand properties, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: in a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script; `import()` and `import.meta` fail when they run; rest and default values in some destructuring patterns are unverified (`const` is accepted and not reported, C-026, and destructuring written in full runs, verified). What NetSuite cannot parse in a script with `@NScriptType` is `noSuiteScript20SyntaxError`'s",
+    "No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, shorthand properties, ...) in a file tagged `@NApiVersion` 2.0 or 2.x",
+  details: [
+    "In a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script. `import()` and `import.meta` fail when they run.",
+    "`const` is accepted and not reported (C-026), and destructuring written in full runs (verified). Rest and default values in some destructuring patterns are unverified.",
+    "What NetSuite cannot parse in a script with `@NScriptType` is `noSuiteScript20SyntaxError`'s.",
+  ].join("\n\n"),
   preset: "recommended",
   sources: [
     upgrade(

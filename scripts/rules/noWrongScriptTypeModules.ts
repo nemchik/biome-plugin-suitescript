@@ -11,7 +11,9 @@ export default {
     ["declared-invalid.js", 1],
   ],
   description:
-    "No client-only module (`N/currentRecord`, `N/ui/dialog`) in a server script, a server-only one in a client script, or a module the script type does not support; the declared `@NScriptType` decides the type",
+    "No module the script type does not support, such as `N/currentRecord` in a server script or a server-only module in a client script",
+  details:
+    "`N/currentRecord` and `N/ui/dialog` are client-only. The declared `@NScriptType` decides the type.",
   example: "side-server.js",
   preset: "recommended",
   sources: [help("SuiteScript 2.1 modules", "chapter_4220488571")],

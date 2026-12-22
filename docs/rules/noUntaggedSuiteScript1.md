@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noUntaggedSuiteScript1`
 
-No untagged SuiteScript 1.0 file (`nlapi*`/`nlobj*` with no `@NApiVersion`, `define`, `require` or `import`): upgrade to 2.1 with Oracle's upgrade skill.
+No untagged SuiteScript 1.0 file: upgrade it to 2.1 with Oracle's upgrade skill.
 
 - **Severity:** warn
 - **Presets:** recommended, strict
@@ -21,6 +21,10 @@ var rec = nlapiGetNewRecord();
 ```
 
 Reported as warning: This untagged file uses 'nlapiGetNewRecord' with no define(), require() or import: it is a SuiteScript 1.0 script, removed in NetSuite 2028.2. Upgrade it to SuiteScript 2.1 with Oracle's netsuite-suitescript-upgrade agent skill (https://github.com/oracle/netsuite-suitecloud-sdk/tree/master/packages/agent-skills/netsuite-suitescript-upgrade). (`noUntaggedSuiteScript1.js`, line 3).
+
+## Details
+
+Such a file calls `nlapi*`/`nlobj*` and has no `@NApiVersion`, `define`, `require` or `import`.
 
 ## Rule source
 

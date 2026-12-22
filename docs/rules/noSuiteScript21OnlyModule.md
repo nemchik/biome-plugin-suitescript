@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noSuiteScript21OnlyModule`
 
-No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in server scripts) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for all six). A `define` dependency of a server script with `@NScriptType` is `noSuiteScript21OnlyDependency`'s.
+No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for all six).
 
 - **Severity:** error
 - **Presets:** recommended, strict
@@ -21,6 +21,10 @@ import * as llm from 'N/llm';
 ```
 
 Reported as error: N/llm is SuiteScript 2.1 only, but this file is tagged @NApiVersion 2.x; change the tag to 2.1. (`esm-2x-new-module.ts`, line 7).
+
+## Details
+
+`N/crypto/random` is reported only in server scripts. A `define` dependency of a server script with `@NScriptType` is `noSuiteScript21OnlyDependency`'s.
 
 ## Rule source
 

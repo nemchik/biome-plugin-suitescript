@@ -2,7 +2,7 @@
 // check or because they replace a rule of ours (docs/rule-priority.md, "Native Biome
 // rules"). Biome's own recommended rules are enabled in the `recommended` and `strict`
 // configs too (`configs/minimal` turns them off, ADR 0016), but only these are listed in
-// the README. Never a nursery rule, and never "off" for a rule Biome recommends (ADR 0018,
+// docs/rules/README.md. Never a nursery rule, and never "off" for a rule Biome recommends (ADR 0018,
 // test/configs.test.ts).
 
 /** A native rule, the presets whose config sets it, and its level and options there. */

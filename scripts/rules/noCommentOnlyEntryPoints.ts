@@ -26,8 +26,9 @@ export default {
     // Only a valid @NScriptType makes an ES module with no N/ import a script.
     ["matrix-invalid-tag-es.js", 0],
   ],
-  description:
-    "No returned entry point whose body holds only comments (`saveRecord` and `validate*` are `requireClientValidateReturn`'s, and a body with no comment is Biome's `noEmptyBlockStatements`')",
+  description: "No returned entry point whose body holds only comments",
+  details:
+    "`saveRecord` and `validate*` are `requireClientValidateReturn`'s, and a body with no comment is Biome's `noEmptyBlockStatements`'.",
   example: "tags-bad.js",
   preset: "recommended",
   sources: [help("script architecture", "subsect_0804042112")],

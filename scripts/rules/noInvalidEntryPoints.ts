@@ -45,7 +45,11 @@ export default {
     ["matrix-untagged.cjs", 0],
   ],
   description:
-    "Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`, never called: verified). A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s, for the types where NetSuite is verified to refuse it",
+    "Returned entry points belong to the script type, include its required ones and use no 1.0 name (`recalc`, never called: verified)",
+  details: [
+    "The script type is the declared `@NScriptType` or, without one, the single type the entry points imply.",
+    "A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s, for the types where NetSuite is verified to refuse it.",
+  ].join("\n\n"),
   example: "mr-missing.js",
   preset: "recommended",
   sources: [

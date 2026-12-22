@@ -39,7 +39,9 @@ export default {
     ["matrix-invalid-tag-es.js", 0],
   ],
   description:
-    "`saveRecord` and `validate*` return a value on every path (without one the save or the change is blocked, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified)",
+    "`saveRecord` and `validate*` return a value on every path, or NetSuite blocks the save or the change, and none of them is `async`",
+  details:
+    "The block without a value is verified for `saveRecord` and `validateField`. NetSuite treats the promise an `async` one returns as true (verified).",
   example: "client-validate.js",
   preset: "recommended",
   sources: [

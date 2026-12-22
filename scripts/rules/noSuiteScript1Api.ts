@@ -18,7 +18,9 @@ export default {
     ["noSuiteScript1Api-untagged-window.js", 2],
   ],
   description:
-    "No SuiteScript 1.0 methods (`getFieldValue`, `e.getCode()`) or `window.nlapi*`. Also turn on Biome's `noUndeclaredVariables` for bare `nlapi*`/`nlobj*` names and `noUntaggedSuiteScript1` for untagged 1.0 files: this rule reports neither",
+    "No SuiteScript 1.0 methods (`getFieldValue`, `e.getCode()`) or `window.nlapi*`",
+  details:
+    "This rule does not report bare `nlapi*`/`nlobj*` names or untagged 1.0 files. Also turn on Biome's `noUndeclaredVariables` for the names and `noUntaggedSuiteScript1` for the files.",
   preset: "recommended",
   sources: [
     upgrade(),

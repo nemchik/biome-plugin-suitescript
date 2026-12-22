@@ -1,5 +1,5 @@
 // The Biome run module (scripts/diagnostics.ts) through its interface: what tests,
-// `npm run docs` and `npm run readme` read instead of Biome's text.
+// `npm run docs` reads instead of Biome's text.
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
 import { readFileSync } from "node:fs";

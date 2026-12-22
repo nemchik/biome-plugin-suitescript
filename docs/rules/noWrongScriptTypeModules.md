@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noWrongScriptTypeModules`
 
-No client-only module (`N/currentRecord`, `N/ui/dialog`) in a server script, a server-only one in a client script, or a module the script type does not support; the declared `@NScriptType` decides the type.
+No module the script type does not support, such as `N/currentRecord` in a server script or a server-only module in a client script.
 
 - **Severity:** error
 - **Presets:** recommended, strict
@@ -21,6 +21,10 @@ define(['N/currentRecord', 'N/ui/dialog', 'N/record'], (currentRecord, dialog, r
 ```
 
 Reported as error: N/currentRecord is only available in client scripts. (`side-server.js`, line 1).
+
+## Details
+
+`N/currentRecord` and `N/ui/dialog` are client-only. The declared `@NScriptType` decides the type.
 
 ## Rule source
 

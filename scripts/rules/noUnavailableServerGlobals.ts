@@ -31,7 +31,9 @@ export default {
     ["matrix-untagged.cjs", 2],
   ],
   description:
-    "No browser or Node global that does not exist in server scripts (`console`, `window`, `fetch`, `Buffer`, `setTimeout` and others, verified), unless the code first checks that it exists",
+    "No browser or Node global that server scripts don't have (`console`, `window`, `fetch`, `Buffer`, `setTimeout`, ...)",
+  details:
+    "Every global it reports is verified as missing. A use is not reported where the code first checks that the global exists.",
   example: "side-server.js",
   preset: "recommended",
   sources: [

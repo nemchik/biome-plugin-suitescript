@@ -9,7 +9,12 @@ export default {
     ["noUnsupportedServerPromise-library.js", 0],
   ],
   description:
-    "No `<module>.<function>.promise()` in a server script where the server has no such member (`file.load.promise`, `render.xmlToPdf.promise`, `https.createSecretKey.promise`): it throws a TypeError. Which functions have one is the server's own list, not Oracle's, verified for module-level functions in RESTlet, Suitelet, Scheduled and Map/Reduce scripts, identical in all four (other server script types extrapolated (unverified), C-043, and still reported): `N/record`, `N/email`, `N/action`, `N/dataset` and others work, `N/dataStore`'s module-level functions have none; methods of returned objects (a `dataStore` collection's, `Record.save`) are unverified and not reported, nor are modules the list does not cover",
+    "No `<module>.<function>.promise()` in a server script where the server has no such member (`file.load.promise`): it throws a TypeError",
+  details: [
+    "Other examples are `render.xmlToPdf.promise` and `https.createSecretKey.promise`. `N/record`, `N/email`, `N/action`, `N/dataset` and others work; `N/dataStore`'s module-level functions have none.",
+    "Which functions have one is the server's own list, not Oracle's. It is verified for module-level functions in RESTlet, Suitelet, Scheduled and Map/Reduce scripts, and identical in all four. Other server script types are extrapolated (unverified, C-043) and still reported.",
+    "Methods of returned objects (a `dataStore` collection's, `Record.save`) are unverified and not reported, nor are modules the list does not cover.",
+  ].join("\n\n"),
   preset: "recommended",
   sources: [
     help("Promises in SuiteScript 2.1 Server Scripts", "subsect_24165317531"),

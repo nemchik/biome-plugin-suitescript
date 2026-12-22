@@ -6,7 +6,9 @@ export default {
     ["noInsecureRandom-timestamp.js", 9],
   ],
   description:
-    "No `Math.random()` for a token, id or secret (turned into a string, or stored under such a name), and no timestamp (`Date.now()`) made into or stored as a token, nonce or secret; use `N/crypto/random`",
+    "No `Math.random()` or timestamp for a token, id or secret; use `N/crypto/random`",
+  details:
+    "`Math.random()` is reported when it is turned into a string or stored under such a name, and a timestamp (`Date.now()`) when it is made into or stored as a token, nonce or secret.",
   preset: {
     optIn:
       "it guesses intent from names and string use, and `Math.random()` has legitimate uses (the SAFE guide samples with it)",

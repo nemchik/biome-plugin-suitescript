@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noUnsupportedScriptType`
 
-In a 2.1 file, `@NScriptType` has a value NetSuite accepts (an empty or unknown value is refused on upload, on save and at script record creation, and four values NetSuite lists for plug-ins it does not support in 2.1 are refused, verified: `EmailCapturePlugin`, `BankStatementParserPlugin` and `PlatformExtensionPlugin` on upload and at SDF deploy, and `BankConnectivityPlugin`, which has no SDF object, on upload with the one feature Oracle says it needs turned on). A legacy plug-in of one of those four types that still works must be updated, replaced or retired. A plug-in type refused only where its account feature is off, or whose feature is unknown, is not reported.
+In a 2.1 file, `@NScriptType` has a value NetSuite accepts: not empty, not unknown and not a plug-in type it refuses for 2.1.
 
 - **Severity:** error
 - **Presets:** minimal, recommended, strict
@@ -21,6 +21,14 @@ Flagged when this rule alone is enabled:
 ```
 
 Reported as error: NetSuite does not accept @NScriptType 'EmailCapturePlugin' and refuses the file; use a script type from Oracle's SuiteScript 2.1 JSDoc Tags page. (`esm-refused-script-type.ts`, line 2).
+
+## Details
+
+An empty or unknown value is refused on upload, on save and at script record creation.
+
+Four values NetSuite lists for plug-ins it does not support in 2.1 are refused (verified): `EmailCapturePlugin`, `BankStatementParserPlugin` and `PlatformExtensionPlugin` on upload and at SDF deploy, and `BankConnectivityPlugin`, which has no SDF object, on upload with the one feature Oracle says it needs turned on. A legacy plug-in of one of those four types that still works must be updated, replaced or retired.
+
+A plug-in type refused only where its account feature is off, or whose feature is unknown, is not reported.
 
 ## Rule source
 

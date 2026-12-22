@@ -18,7 +18,12 @@ export default {
     ["plugins-module-require.js", 1],
   ],
   description:
-    "Unknown `N/...` modules in an `import`, and a runtime load of `N/types` or an `N/plugins/*` module with `import` or `require`, which exist only in the type definitions (verified: they throw MODULE_DOES_NOT_EXIST, in a Custom GL Lines plug-in too; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled). A dependency of a file's first `define` is `noUnknownModuleDependency`'s (this rule keeps a later `define`'s), and so is an import or re-export that the build of an ES module NetSuite reads keeps as a dependency. Re-exports (`export * from`, `export * as`, `export { X } from` without `type`) and a side-effect `import \"N/types\"` in TypeScript are read too; a plain TypeScript import of `N/types` is left to Biome's `useImportType`",
+    "No `N/` module that NetSuite doesn't have in an `import`, a `require` or a later `define`, `N/types` and `N/plugins/*` included",
+  details: [
+    "`N/types` and the `N/plugins/*` modules exist only in the type definitions, so loading one at run time with `import` or `require` throws MODULE_DOES_NOT_EXIST (verified, in a Custom GL Lines plug-in too; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled).",
+    "A dependency of a file's first `define` is `noUnknownModuleDependency`'s, and so is an import or re-export that the build of an ES module NetSuite reads keeps as a dependency.",
+    'Re-exports (`export * from`, `export * as`, `export { X } from` without `type`) and a side-effect `import "N/types"` in TypeScript are read too. A plain TypeScript import of `N/types` is left to Biome\'s `useImportType`.',
+  ].join("\n\n"),
   example: "es.ts",
   preset: "recommended",
   sources: [

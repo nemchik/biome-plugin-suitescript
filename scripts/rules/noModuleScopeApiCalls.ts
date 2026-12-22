@@ -28,7 +28,11 @@ export default {
     ["noRefusedModuleScopeCalls-destructuring-default.js", 1],
   ],
   description:
-    "No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet, and for seven governed calls from seven modules at a Suitelet's script record creation (`record.create` also at a client script's and, from a library, a scheduled script's); other calls and script types unverified); call it from an entry point. An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noRefusedModuleScopeCalls`'",
+    "No `N/` API call that costs governance units while `define` runs: it fails there, so call it from an entry point",
+  details: [
+    "Verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet, and for seven governed calls from seven modules at a Suitelet's script record creation (`record.create` also at a client script's and, from a library, a scheduled script's). Other calls and script types are unverified.",
+    "An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noRefusedModuleScopeCalls`'.",
+  ].join("\n\n"),
   preset: "recommended",
   sources: [
     safe(),

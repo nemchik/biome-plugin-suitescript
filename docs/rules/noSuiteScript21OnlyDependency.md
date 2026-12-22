@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noSuiteScript21OnlyDependency`
 
-A server script with `@NScriptType`, tagged `@NApiVersion` 2.0 or 2.x, has no 2.1-only module (`N/llm`, `N/pgp`, `N/crypto/random`, ...) as a `define` dependency (NetSuite refuses its script record: verified for each module in a 2.0 server script, and for `N/llm` under 2.x; the others are counted under 2.x since NetSuite evaluates a 2.x file with the same module loader, ADR 0016's one-mechanism amendment). In an ES module source with no `define`, an import its build keeps as a dependency counts: every one in JavaScript, a side-effect import in TypeScript.
+A 2.0 or 2.x server script with `@NScriptType` has no 2.1-only module (`N/llm`, `N/pgp`, `N/crypto/random`, ...) as a `define` dependency.
 
 - **Severity:** error
 - **Presets:** minimal, recommended, strict
@@ -21,6 +21,12 @@ import * as llm from 'N/llm';
 ```
 
 Reported as error: N/llm is SuiteScript 2.1 only, but this file is tagged @NApiVersion 2.x, so NetSuite refuses the script record; change the tag to 2.1. (`esm-2x-new-module.js`, line 6).
+
+## Details
+
+NetSuite refuses its script record: verified for each module in a 2.0 server script, and for `N/llm` under 2.x. The others are counted under 2.x since NetSuite evaluates a 2.x file with the same module loader (ADR 0016's one-mechanism amendment).
+
+In an ES module source with no `define`, an import its build keeps as a dependency counts: every one in JavaScript, a side-effect import in TypeScript.
 
 ## Rule source
 

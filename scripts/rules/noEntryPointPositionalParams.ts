@@ -7,7 +7,8 @@ export default {
     ["noEntryPointPositionalParams-untagged.js", 0],
   ],
   description:
-    "No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object, so the rest are `undefined` (verified)",
+    "No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object",
+  details: "The rest are `undefined` (verified).",
   preset: "recommended",
   sources: [
     upgrade("upgrade skill", "references/conversion-guide.md"),

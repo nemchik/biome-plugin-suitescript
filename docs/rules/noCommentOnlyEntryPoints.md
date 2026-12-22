@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noCommentOnlyEntryPoints`
 
-No returned entry point whose body holds only comments (`saveRecord` and `validate*` are `requireClientValidateReturn`'s, and a body with no comment is Biome's `noEmptyBlockStatements`').
+No returned entry point whose body holds only comments.
 
 - **Severity:** warn
 - **Presets:** recommended, strict
@@ -21,6 +21,10 @@ define(["N/record"], (record) => ({ execute() { /* empty */ } }));
 ```
 
 Reported as warning: Entry point 'execute' is empty: it holds only comments. (`tags-bad.js`, line 5).
+
+## Details
+
+`saveRecord` and `validate*` are `requireClientValidateReturn`'s, and a body with no comment is Biome's `noEmptyBlockStatements`'.
 
 ## Rule source
 

@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noPositionalOptions`
 
-No literal passed where a module function takes an options object (`record.load('customer', 1)`); a string to `search.createColumn()` works (verified) and is left to `noPositionalCreateColumn`.
+No literal passed where a module function takes an options object (`record.load('customer', 1)`).
 
 - **Severity:** error
 - **Presets:** recommended, strict
@@ -21,6 +21,10 @@ record.load('customer', 1);
 ```
 
 Reported as error: record.load() takes an options object, not positional arguments. (`r-typings.js`, line 6).
+
+## Details
+
+A string to `search.createColumn()` works (verified) and is left to `noPositionalCreateColumn`.
 
 ## Rule source
 

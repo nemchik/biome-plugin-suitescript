@@ -6,7 +6,9 @@ export default {
     ["noBlockedHttpsHeader.js", 2],
   ],
   description:
-    "No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; verified for `https.requestSuitelet`, `https.get` and `https.request`, `post`, `put`, `delete` and the other methods unverified; `JSESSIONID`, which Oracle lists, passed through)",
+    "No header that NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...)",
+  details:
+    "Verified for `https.requestSuitelet`, `https.get` and `https.request`; `post`, `put`, `delete` and the other methods are unverified. `JSESSIONID`, which Oracle lists, passed through and is not reported.",
   preset: "recommended",
   sources: [help("N/https", "section_4418229131")],
   verifications: [

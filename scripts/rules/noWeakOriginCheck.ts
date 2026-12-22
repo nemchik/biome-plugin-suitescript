@@ -8,7 +8,9 @@ export default {
     ["noWeakOriginCheck-receivers.js", 6],
   ],
   description:
-    "No `message` listener that reads the event without checking its `origin`, and no `includes`/`indexOf`, unanchored or loose regex check of that `origin`",
+    "No `message` listener that reads the event without a strict check of its `origin`",
+  details:
+    "A listener with no check is reported, and so is an `includes`/`indexOf`, unanchored or loose regex check of the `origin`.",
   preset: "recommended",
   sources: [
     owasp(),

@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noInvalidEntryPoints`
 
-Returned entry points must belong to the declared `@NScriptType` (or, without one, to a single inferred type), include its required ones and not use a 1.0 name (`recalc`, never called: verified). A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s, for the types where NetSuite is verified to refuse it.
+Returned entry points belong to the script type, include its required ones and use no 1.0 name (`recalc`, never called: verified).
 
 - **Severity:** error
 - **Presets:** recommended, strict
@@ -21,6 +21,12 @@ define(['N/search'], (search) => ({ getInputData() { return 1; } }));
 ```
 
 Reported as error: MapReduceScript requires entry point map or reduce. (`mr-missing.js`, line 1).
+
+## Details
+
+The script type is the declared `@NScriptType` or, without one, the single type the entry points imply.
+
+A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s, for the types where NetSuite is verified to refuse it.
 
 ## Rule source
 

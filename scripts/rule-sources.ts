@@ -1,4 +1,4 @@
-// The data behind the manifest's presets, the README rules table, the rule pages and the rule
+// The data behind the manifest's presets, the rule pages, their index and the rule
 // tests. Each rule's data lives in its own file, scripts/rules/<name>.ts (`npm run new-rule`
 // creates one), so parallel rule branches touch no shared file (#251); this module collects them.
 // The data stays out of src/rules because a GritQL rule cannot hold it and src/ is published.
@@ -21,7 +21,7 @@ const registry = await collect({
   rulesDir: fileURLToPath(new URL("../src/rules/", import.meta.url)),
 });
 
-/** Every rule's description, sources and opt-in reason, by rule name. */
+/** Every rule's description, details, sources and opt-in reason, by rule name. */
 export const RULES = registry.RULES;
 /** Each preset's rules; a rule's data file names the smallest preset it is in. */
 export const PRESETS = registry.PRESETS;
@@ -37,7 +37,7 @@ export const TIER_ZERO = registry.TIER_ZERO;
 export const VERIFICATIONS = registry.VERIFICATIONS;
 /**
  * Verifications that ran but did not confirm a rule's claim, by rule name. The rule page links
- * them; the README's Verified column does not, since the claim still rests on its source.
+ * them, but not as "Verified", since the claim still rests on its source.
  */
 export const UNCONFIRMED = registry.UNCONFIRMED;
 
@@ -62,7 +62,7 @@ export const NATIVE_INFO: Record<
   },
   noSecrets: {
     description:
-      'No AWS key, Slack token, JWT, password in a URL or other credential format Biome knows (Oracle: "Don\'t hard-code any passwords in scripts."). `entropyThreshold` is 100, so a random string with no known format is not reported',
+      "No AWS key, Slack token, JWT, password in a URL or other credential format Biome knows",
     slug: "no-secrets",
   },
   noShadow: {
@@ -72,7 +72,7 @@ export const NATIVE_INFO: Record<
   },
   noUndeclaredVariables: {
     description:
-      "No undeclared variables: a read throws `ReferenceError`, and so does an assignment under `'use strict'`, which 2.0 ignored and 2.1 honours (Oracle, [Strict Mode](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_159526433919.html); verified: [strict-mode](docs/verification/results/strict-mode.md))",
+      "No undeclared variable: reading one throws `ReferenceError`, and so does assigning to one under `'use strict'` in 2.1",
     slug: "no-undeclared-variables",
   },
   noUnusedFunctionParameters: {

@@ -252,7 +252,7 @@ Legacy projects often ship copies of libraries (moment, lodash, Papa Parse) and 
 
 ## 7. Add the opt-in rules where they fit
 
-The rules marked :key: in the [README](../README.md#rules) are in no preset because each one guesses ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)). Add them for a specific review rather than for every build:
+The rules marked `opt-in` in the [list of rules](rules/README.md) are in no preset, most because they guess ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)). Add them for a specific review rather than for every build:
 
 - **Security reviews:** `noHardcodedSecrets`, `noInsecureCookie`, `noInsecureRandom`, `noLocationHeader`, `noRequestDrivenAccess`, `noPublicFileUpload`, `noPublicSavedSearch`, `noSensitiveBrowserStorage` and `noUnsafeCsp`.
 - **SuiteQL hygiene:** `noSuiteQLSelectStar` and `noSuiteQLSystemNoteJoin`.
@@ -297,7 +297,7 @@ A `biome-ignore` comment with a reason is the way to accept a string it reports 
 
 ## 8. Lint TypeScript sources, not the compiled AMD
 
-If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and never the compiled output, not even to cover what the rules below miss on the sources ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). The compiler renames what the rules look for (`log` becomes `_log`, `record.create()` becomes `(0, _record.create)()`), Biome's own rules misfire on the output, and a finding there points at a line nobody edits. Most rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote. Two kinds of rule do not: the rules the [README](../README.md#rules) lists as looking only at `define()` and `require()` calls report nothing in an `import`/`export` source, which has no `define` of its own, and `noModernSyntaxInSuiteScript20` and `noSuiteScript20SyntaxError` skip `.ts` files (NetSuite parses the compiled JavaScript, whose syntax the build target decides).
+If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and never the compiled output, not even to cover what the rules below miss on the sources ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). The compiler renames what the rules look for (`log` becomes `_log`, `record.create()` becomes `(0, _record.create)()`), Biome's own rules misfire on the output, and a finding there points at a line nobody edits. Most rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote. Two kinds of rule do not: the rules that look [only at `define()` and `require()` calls](how-rules-work.md#define-require-and-import) report nothing in an `import`/`export` source, which has no `define` of its own, and `noModernSyntaxInSuiteScript20` and `noSuiteScript20SyntaxError` skip `.ts` files (NetSuite parses the compiled JavaScript, whose syntax the build target decides).
 
 **What `minimal` checks in a TypeScript source.** A source with no `define()` that declares its `@NScriptType` or imports an `N/` module is read as the `define` its build makes (swc and tsc put every top-level statement in the `define` callback; [#271](https://github.com/nemchik/biome-plugin-suitescript/issues/271)):
 

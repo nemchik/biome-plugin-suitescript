@@ -78,7 +78,7 @@ function data(name: string, tier: number): string {
 export default {
   // ${MARKER}: make test/fixtures/${name}.js report ${name} and set the expected count.
   cases: [["${name}.js", 1]],
-  description: "${MARKER}: describe the rule in one line",
+  description: "${MARKER}: describe the rule in one line (150 characters at most; anything more goes in an optional \`details\`)",
   // Set the smallest preset the rule is in (${POLICY}), or
   // keep \`optIn\` with the reason it is in no preset.
   preset: { optIn: "${MARKER}: choose the preset" },
@@ -164,7 +164,7 @@ function main(): void {
     `1. Confirm the tier, severity and preset against docs/rule-priority.md, and set the preset in scripts/rules/${name}.ts (or keep \`optIn\` with a reason).`,
     `2. Quote the source in the rule's comment, and fill in its description and sources in scripts/rules/${name}.ts. Verify any claim about what the platform does, or mark it unverified (docs/verification/README.md).`,
     `3. Write the rule, make its fixture report it, and set the expected count in scripts/rules/${name}.ts.`,
-    "4. Run: npm run build, npm run docs, npm run readme, npm run format, npm test.",
+    "4. Run: npm run build, npm run docs, npm run format, npm test.",
   ];
   console.log(lines.join("\n"));
 }

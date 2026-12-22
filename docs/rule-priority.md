@@ -27,7 +27,7 @@ Rules come from one of five tiers of sources. When sources disagree, the lower t
     4. `netsuite-suitescript-learning` (last of the four because it contradicts the upgrade skill on `N/log`)
 
     Skills we have not drawn rules from (finance analyst, roles and permissions, records reference, UIF/SPA reference, project documentation, AI connector) rank below these four. Use them only if they state something that applies to SuiteScript source. A new rule that draws from a skill not ranked above must add that skill to the ranking in the same change, at the position its authority warrants.
-2. **Type definitions**: community TypeScript definitions for the `N/` modules. They carry corrections for places where Oracle's documentation is inaccurate and tend to be more accurate than it, though they are not perfect, and a skill outranks them. A type definition can back a rule without confirmation from Oracle's documentation. The README names the project and says which version it is written for.
+2. **Type definitions**: community TypeScript definitions for the `N/` modules. They carry corrections for places where Oracle's documentation is inaccurate and tend to be more accurate than it, though they are not perfect, and a skill outranks them. A type definition can back a rule without confirmation from Oracle's documentation. [How the rules work](how-rules-work.md#type-definitions) names the project and says which version it is written for.
 3. **Oracle documentation**: the NetSuite help center (SuiteScript 2.1 module, script type and best-practice pages).
 4. **SuiteScript-specific rules**: anything about SuiteScript that does not apply to JavaScript in general (community plugins, our own experience of the platform). These rules may be opinionated: a good practice we recommend without a stronger source behind it belongs here, with the opinion and the reason stated in the rule's comment.
 5. **Generic JavaScript rules**: JavaScript checks that benefit SuiteScript and that Biome does not already cover. See [Generic JavaScript rules](#generic-javascript-rules).
@@ -42,7 +42,7 @@ Do not weaken or drop a rule because a lower-ranked source disagrees. When a sou
 
 A rule that is `error` because a skill says the code fails, with nothing in the documentation to confirm it, keeps its severity. Its source comment says the claim comes only from the skill and has not been checked against the documentation, so a later check can confirm it or downgrade the rule.
 
-Overriding a higher-ranked source or Biome's behavior is allowed only as a Tier 0 decision: write the ADR, then cite it in the rule's source comment and in the README "Rule source" column, naming the source being overridden.
+Overriding a higher-ranked source or Biome's behavior is allowed only as a Tier 0 decision: write the ADR, then cite it in the rule's source comment, naming the source being overridden, and in `tierZero` in its data file, which puts it on the rule's page.
 
 ## Verified facts
 
@@ -51,7 +51,7 @@ A verification is a test run in a NetSuite account, recorded in [`docs/verificat
 - A verification overrides a source's claim about **what the platform does**: what an API accepts or rejects, whether something fails, whether a member exists or what it returns. Where an agent skill, the type definitions or Oracle's documentation says one thing and the verified behavior is another, the verified behavior wins, whatever the source's tier.
 - A verification does not override a **recommendation**: a practice to follow or avoid, such as a security habit or "load `N/log` explicitly". A recommendation stands even when the platform works without following it, unless the verification proves the recommendation cannot work or rests on a false premise. Then drop or reshape the rule and record the decision on the results page.
 - A verification shows only what the tested account has. A refusal or an absence where the feature it depends on is off does not disprove a source that says a script type exists: a script type an Oracle skill or page cites, or that a verification shows (NetSuite's tag value list, a script record created from it), is allowed by every rule ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md), amendment 2026-12-20). A type NetSuite refuses for 2.1 with no feature involved, deprecated or unsupported, is still reported.
-- A claim nobody has verified stays marked "unverified" in the rule's comment and the README. Where sources contradict each other, the contradiction is listed in [`docs/verification/contradictions.md`](verification/contradictions.md) with its status, and the rule cites it.
+- A claim nobody has verified stays marked "unverified" in the rule's comment and on its page. Where sources contradict each other, the contradiction is listed in [`docs/verification/contradictions.md`](verification/contradictions.md) with its status, and the rule cites it.
 - A decision that follows from a verification becomes a Tier 0 ADR only when it meets the ADR criteria (hard to reverse, surprising without context, a real trade-off). Otherwise the results page records it.
 
 Document every verification: the test performed, the NetSuite version, the results, the explanation and the decision. [`docs/verification/README.md`](verification/README.md) has the methods and the template.
@@ -119,11 +119,11 @@ A native rule comes before one of ours, for the reasons in [ADR 0018](adr/0018-n
 - **When the Biome rule is in nursery**, do not put it in a config. Document it as an opt-in, marked as nursery, and add it to the configs when it graduates.
 - **When the check needs to know SuiteScript**, keep a plugin rule, because a plugin cannot extend or scope a native one. `noUnavailableServerGlobals` is an example: it reports a browser global only in a server script.
 
-To turn one on, add it to `NATIVE_RULES` in `scripts/native-rules.ts`, which `scripts/build-manifest.ts` turns into the configs, and list it in the README rules table as Tier 5 with a link to Biome's documentation. List only the rules we chose, because a Tier 1, 2 or 3 source asks for them or because they replace a rule of ours, not everything Biome recommends.
+To turn one on, add it to `NATIVE_RULES` in `scripts/native-rules.ts`, which `scripts/build-manifest.ts` turns into the configs, and describe it in `NATIVE_INFO` in `scripts/rule-sources.ts`, which puts it in the [list of rules](rules/README.md#native-biome-rules) with a link to Biome's documentation. List only the rules we chose, because a Tier 1, 2 or 3 source asks for them or because they replace a rule of ours, not everything Biome recommends.
 
 ## Low-confidence rules
 
-A rule whose source is clear but whose detection guesses (its reported claim may be false for the code it flags, because it reads names, sees only literals, or cannot tell what the code does) may still be written: put such a guessing rule in no preset, mark it opt-in in the README rules table, and give the reason there. This does not apply to a rule whose claim is always true but whose consequence depends on intent, such as `noErrorInstanceof`: it does not guess. Do not write a rule when its sources contradict themselves or when it needs information a static AST cannot provide.
+A rule whose source is clear but whose detection guesses (its reported claim may be false for the code it flags, because it reads names, sees only literals, or cannot tell what the code does) may still be written: put such a guessing rule in no preset, and give the reason as `optIn` in its data file, which marks it opt-in in the list of rules and puts the reason on its page. This does not apply to a rule whose claim is always true but whose consequence depends on intent, such as `noErrorInstanceof`: it does not guess. Do not write a rule when its sources contradict themselves or when it needs information a static AST cannot provide.
 
 ## Generic JavaScript rules
 
@@ -145,6 +145,6 @@ When reading Oracle documentation or agent skills, never truncate: read each pag
 
 ## Recording the source
 
-Every rule's source comment names its tier and source, and the README "Rule source" column links to it, prefixed with its tier. A rule shaped by a Tier 0 decision also names the ADR in its comment, and the README cell starts with `Tier 0: [ADR NNNN](...)`. Tier 0 does not change where the rule sorts in the table, which uses its lowest source tier.
+Every rule's source comment names its tier and source, and "Rule source" on the rule's page links to it, prefixed with its tier. A rule shaped by a Tier 0 decision also names the ADR in its comment and on its page.
 
-The README table is generated: give the rule's description, sources and preset (or opt-in reason) in its data file, `scripts/rules/<name>.ts`, run `npm run build` and then `npm run readme`, and commit the result. `test/readme.test.ts` fails when the table is stale.
+The pages and their index, [docs/rules/README.md](rules/README.md), are generated: give the rule's description, sources and preset (or opt-in reason) in its data file, `scripts/rules/<name>.ts`, run `npm run build` and then `npm run docs`, and commit the result. The description is a row in the index, so it has 150 characters at most. What it leaves out goes in `details`, which only the rule's page shows. `test/docs.test.ts` fails when a page is stale or a description is too long.

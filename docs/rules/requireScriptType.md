@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `requireScriptType`
 
-`@NScriptType` has a valid value (any case; a script type confirmed to exist is valid, even one that needs an account feature), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (NetSuite refuses the script record without one, verified). A value NetSuite refuses in a 2.1 file is `noUnsupportedScriptType`'s.
+`@NScriptType` has a valid value, appears once in its block, and is declared by a script whose entry points imply a type.
 
 - **Severity:** error
 - **Presets:** recommended, strict
@@ -21,6 +21,12 @@ define(["exports", "N/record"], (exports, record) => {
 ```
 
 Reported as error: Missing @NScriptType tag; the returned entry points imply Suitelet. (`exports-untagged-script.js`, line 4).
+
+## Details
+
+NetSuite refuses the script record without one (verified). SDF reads the first of two in a block.
+
+Any letter case is valid, and so is a script type confirmed to exist, even one that needs an account feature. A value NetSuite refuses in a 2.1 file is `noUnsupportedScriptType`'s.
 
 ## Rule source
 

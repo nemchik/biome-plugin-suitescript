@@ -82,6 +82,7 @@ export async function collect({
       description: rule.description,
       sources: rule.sources,
     };
+    if (rule.details) info.details = rule.details;
     if (!rule.preset) {
       throw new Error(
         `${name} has no preset: give scripts/rules/${name}.ts the smallest preset it is in, or { optIn: "<reason>" }.`,
