@@ -392,7 +392,10 @@ const git = (cwd: string, ...args: string[]) =>
 /** Builds a checkout with its own build script. The output is shown only when it fails. */
 async function build(checkout: string, name: string): Promise<void> {
   try {
-    await promisify(exec)("npm run build", { cwd: checkout });
+    const running = promisify(exec)("npm run build", { cwd: checkout });
+    // Else, after Ctrl+C, npm.cmd waits on "Terminate batch job (Y/N)?" and holds the worktree open.
+    running.child.stdin?.end();
+    await running;
   } catch (error) {
     const { stderr, stdout } = error as { stderr: string; stdout: string };
     throw new Error(`Could not build ${name}:\n${stdout}${stderr}`);
