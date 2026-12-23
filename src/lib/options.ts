@@ -37,8 +37,7 @@ export function propertyValue(
 ): AnyJsAstNode | undefined {
   for (const member of objectMembers(object)) {
     if (member.kind !== "JS_PROPERTY_OBJECT_MEMBER") continue;
-    const [name, value] = member.children();
-    if (name && unquote(name.text) === key) return value;
+    if (propertyKeyName(member) === key) return member.children()[1];
   }
   return undefined;
 }

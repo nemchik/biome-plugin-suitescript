@@ -20,6 +20,7 @@ import {
   callArguments,
   objectMembers,
   optionsObject,
+  propertyKeyName,
   unquote,
 } from "../lib/options.ts";
 import { parametersOf } from "../lib/parameters.ts";
@@ -313,9 +314,8 @@ export const noRequestDrivenAccess = defineRule({
       let key: string | undefined;
       let value: AnyJsAstNode | undefined;
       if (member.kind === "JS_PROPERTY_OBJECT_MEMBER") {
-        const [name, v] = member.children();
-        key = name && unquote(name.text);
-        value = v;
+        key = propertyKeyName(member);
+        value = member.children()[1];
       } else if (member.kind === "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER") {
         key = member.text;
         value = member.children()[0];

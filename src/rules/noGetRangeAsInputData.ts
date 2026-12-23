@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { enclosingFunctionNames, oneLine } from "../lib/ast.ts";
+import { functionName, isFunction, oneLine } from "../lib/ast.ts";
 import { declarationOf, initializerOf } from "../lib/bindings.ts";
 
 const RESULTS = /\.getRange\(/;
@@ -10,11 +10,13 @@ const RESULTS = /\.getRange\(/;
 // approaches": return a search object, or a reference to a saved search. The code works
 // until the search is too slow, so `warn`, and Oracle states what to do instead, so
 // `recommended` (docs/rule-priority.md). The time-out is unverified. Detects
-// `.getRange()` results returned directly or through a variable.
+// `.getRange()` results returned directly or through a variable, by getInputData itself: a
+// callback or a helper inside it returns to its own caller.
 export const noGetRangeAsInputData = defineRule({
   query: ast("JS_RETURN_STATEMENT", { semantic: true }),
   run(node, { model }) {
-    if (!enclosingFunctionNames(node).includes("getInputData")) return;
+    const fn = node.ancestors().find(isFunction);
+    if (!fn || functionName(fn) !== "getInputData") return;
     const argument = node.children()[0];
     if (!argument) return;
     const value = initializerOf(declarationOf(argument, model)) ?? argument;

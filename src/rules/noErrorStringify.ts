@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calleeText } from "../lib/ast.ts";
-import { declarationOf, initializerOf } from "../lib/bindings.ts";
+import { declarationOf, initializerOf, unwrap } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { callArguments } from "../lib/options.ts";
 
@@ -38,9 +38,8 @@ export const noErrorStringify = defineRule({
   run(node, { model }) {
     if (calleeText(node) !== "JSON.stringify") return;
     const first = callArguments(node)[0];
-    if (!first) return;
-    const error = initializerOf(declarationOf(first, model)) ?? first;
-    if (!ERROR_WITH_ARGUMENT.test(error.text)) return;
+    const error = initializerOf(declarationOf(first, model)) ?? unwrap(first);
+    if (!first || !error || !ERROR_WITH_ARGUMENT.test(error.text)) return;
     if (classify(node).side === "client") return;
     registerDiagnostic(
       first,

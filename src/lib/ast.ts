@@ -9,7 +9,7 @@ import type {
   JsFunctionExpression,
   JsMethodObjectMember,
 } from "@biomejs/runtime/plugin";
-import { propertyKeyName, unquote } from "./options.ts";
+import { propertyKeyName } from "./options.ts";
 
 /** The file root above `node`, or `node` itself when it is the root. */
 export function fileRoot(node: AnyJsAstNode): AnyJsAstNode {
@@ -27,15 +27,10 @@ const FUNCTION_KINDS = [
 export function functionName(fn: AnyJsAstNode): string | undefined {
   if (fn.kind === "JS_FUNCTION_DECLARATION")
     return fn.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING")?.text;
-  if (fn.kind === "JS_METHOD_OBJECT_MEMBER") {
-    const name = fn.children()[0]?.text;
-    return name ? unquote(name) : undefined;
-  }
+  if (fn.kind === "JS_METHOD_OBJECT_MEMBER") return propertyKeyName(fn);
   const parent = fn.parent;
-  if (parent?.kind === "JS_PROPERTY_OBJECT_MEMBER") {
-    const name = parent.children()[0]?.text;
-    return name ? unquote(name) : undefined;
-  }
+  if (parent?.kind === "JS_PROPERTY_OBJECT_MEMBER")
+    return propertyKeyName(parent);
   if (parent?.kind === "JS_INITIALIZER_CLAUSE")
     return parent.parent
       ?.children()

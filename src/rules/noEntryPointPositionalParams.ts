@@ -25,9 +25,10 @@ function atModuleLevel(fn: AnyJsAstNode): boolean {
 // Reported: an entry point of the file's declared `@NScriptType` (matched by name,
 // at module level: a property of the returned object, or a function declared beside
 // it) with two or more parameters. Not one in a later `define`: NetSuite runs the first
-// (docs/verification/results/unrunnable-entry-scripts.md). An untagged file gets nothing: its type would be
-// inferred from the same names, a guess (ADR 0005). Every 2.x entry point takes one
-// argument, so the second parameter is reported whatever the script type.
+// (docs/verification/results/unrunnable-entry-scripts.md). An untagged file gets
+// nothing: its type would be inferred from the same names, a guess (ADR 0005). Every
+// 2.x entry point takes one argument, so the second parameter is reported whatever the
+// script type.
 export const noEntryPointPositionalParams = defineRule({
   query: ast(
     "JS_FUNCTION_DECLARATION",
