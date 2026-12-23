@@ -1,0 +1,116 @@
+{
+  "file.url of a saved file": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["_xt", "c", "h", "id", "mv"],
+    "path": "/core/media/media.nl"
+  },
+  "own deployment found": true,
+  "own script found": true,
+  "resolveRecord: bundleinstallationscript": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/script.nl"
+  },
+  "resolveRecord: clientscript": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/script.nl"
+  },
+  "resolveRecord: customer (control)": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/entity/custjob.nl"
+  },
+  "resolveRecord: customrecordtype": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/custom/custrecord.nl"
+  },
+  "resolveRecord: file": "THROWS: INVALID_RCRD_TYPE: nlapiResolveURL: type argument file is not a valid record or is not available in your account. Please see the documentation for a list of supported record types.",
+  "resolveRecord: folder": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/media/mediaitemfolder.nl"
+  },
+  "resolveRecord: made-up type (control)": "THROWS: INVALID_RCRD_TYPE: The record type [SSV_NO_SUCH_TYPE] is invalid.",
+  "resolveRecord: mapreducescript": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/script.nl"
+  },
+  "resolveRecord: massupdatescript": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/script.nl"
+  },
+  "resolveRecord: portlet": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/script.nl"
+  },
+  "resolveRecord: restlet": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/script.nl"
+  },
+  "resolveRecord: role": "THROWS: INVALID_RCRD_TYPE: nlapiResolveURL: type argument role is not a valid record or is not available in your account. Please see the documentation for a list of supported record types.",
+  "resolveRecord: savedsearch": "THROWS: INVALID_RCRD_TYPE: nlapiResolveURL: type argument savedsearch is not a valid record or is not available in your account. Please see the documentation for a list of supported record types.",
+  "resolveRecord: scheduledscript": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/script.nl"
+  },
+  "resolveRecord: script": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/script.nl"
+  },
+  "resolveRecord: scriptdeployment": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/scriptrecord.nl"
+  },
+  "resolveRecord: scriptrecord": "THROWS: INVALID_RCRD_TYPE: The record type [SCRIPTRECORD] is invalid.",
+  "resolveRecord: suitelet": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/script.nl"
+  },
+  "resolveRecord: usereventscript": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/script.nl"
+  },
+  "resolveRecord: workflow": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/workflow/setup/workflow.nl"
+  },
+  "resolveRecord: workflowactionscript": {
+    "host": "not included",
+    "id": "the id asked for",
+    "parameters": ["compid", "id"],
+    "path": "/app/common/scripting/script.nl"
+  },
+  "resolveScript: Suitelet, internal URL": {
+    "host": "not included",
+    "parameters": ["compid", "deploy", "script"],
+    "path": "/app/site/hosting/scriptlet.nl"
+  }
+}

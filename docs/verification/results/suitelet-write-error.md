@@ -101,7 +101,7 @@ Usage (governance units remaining before and after the run; information only, ne
 
 **A bare error is refused.** `response.write(e)` and `response.write({ output: e })` both threw `WRONG_PARAMETER_TYPE: Wrong parameter type: output is expected as null.` (the message's wording, "as null", is NetSuite's). `write` takes only a string as `output`, so a caught error passed as is never reaches the client: the Suitelet fails instead.
 
-**A string of the error carries its stack.** `response.write(String(e))` wrote the error's full JSON with status 200: `type`, `name`, `message`, `id`, a `stack` array with the script file paths and line numbers (`/SuiteScripts/suitescript-verify/probes/suitelet-write-error.js:28:14`), and a `cause` whose `stackTrace` repeats them, plus `notifyOff` and `userFacing`. So a SuiteScriptError's string form is the same JSON `JSON.stringify(e)` gives ([error-serialisation](error-serialisation.md)), not just its message. A template literal (`${e}`) or `"..." + e` turns the error into a string the same way, by the language's rules; only `String(e)` was run.
+**A string of the error carries its stack.** `response.write(String(e))` wrote the error's full JSON with status 200: `type`, `name`, `message`, `id`, a `stack` array with the script file paths and line numbers (`/SuiteScripts/suitescript-verify/probes/suitelet-write-error.js:28:14`), and a `cause` whose `stackTrace` repeats them, plus `notifyOff` and `userFacing`. So a SuiteScriptError's string form is the same JSON `JSON.stringify(e)` gives ([error-serialisation](error-serialisation.md)), not just its message. A template literal (`${e}`) or `"..." + e` turns the error into a string the same way, by the language's rules; only `String(e)` was run. Later (#317): all three forms and `e.toString()` were run in a RESTlet and gave the same JSON ([error-string-forms](error-string-forms.md)).
 
 This is exactly what Oracle's OWASP skill warns against ("Returning stack traces, internal IDs, script file paths ... in error responses gives attackers a map of the system").
 
@@ -109,5 +109,5 @@ The probe has no expected output: the body holds line numbers of the runner's ow
 
 ## Decision
 
-- `noStackInResponse` also reports a caught error turned into a string (`String(e)`, `${e}`, `"..." + e`) inside `response.write`/`writeLine` arguments in a Suitelet or RESTlet file (#192, maintainer decision 2), with its own message. It is reported only when written: a string returned from a RESTlet entry point is unverified and left alone.
+- `noStackInResponse` also reports a caught error turned into a string (`String(e)`, `${e}`, `"..." + e`) inside `response.write`/`writeLine` arguments in a Suitelet or RESTlet file (#192, maintainer decision 2), with its own message. It is reported only when written: a string returned from a RESTlet entry point is unverified and left alone. Later (#317): verified to carry the stack for a NetSuite error; whether to report it is the maintainer's decision.
 - A bare error passed to `write` stays unreported: it throws, so nothing leaks.

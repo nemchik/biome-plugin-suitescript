@@ -5,6 +5,7 @@ export default {
     ["noEntryPointPositionalParams.js", 1],
     ["noEntryPointPositionalParams-ue.js", 1],
     ["noEntryPointPositionalParams-untagged.js", 0],
+    ["noEntryPointPositionalParams-split.js", 1],
     ["entry-point-this-parameter.ts", 1],
   ],
   description:

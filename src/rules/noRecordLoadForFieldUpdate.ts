@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { loadedRecordMethods } from "../lib/loaded-record.ts";
+import { loadedRecordCalls } from "../lib/loaded-record.ts";
 
 const ALLOWED = ["setValue", "save"];
 
@@ -18,10 +18,13 @@ const ALLOWED = ["setValue", "save"];
 // plus `save`, though they disagree on the unit counts (C-037), so the message states none.
 // Measured (2026.2, docs/verification/results/governance-lookup-fields.md): on a custom
 // record `submitFields` cost 2 units and `load` 2, as the SAFE guide says.
+// Oracle's records reference marks a transaction's `trandate` and `shippingcost`
+// `nlapiSubmitField: false`, but `submitFields` saves both, verified on an estimate (C-052,
+// docs/verification/results/submit-fields-transaction-body.md), so no field is left out.
 export const noRecordLoadForFieldUpdate = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
-    const methods = loadedRecordMethods(node, model);
+    const methods = loadedRecordCalls(node, model)?.map((c) => c.method);
     if (!methods?.includes("save") || !methods.includes("setValue")) return;
     if (!methods.every((method) => ALLOWED.includes(method))) return;
     registerDiagnostic(

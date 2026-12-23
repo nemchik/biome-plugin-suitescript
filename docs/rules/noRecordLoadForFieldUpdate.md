@@ -24,11 +24,12 @@ Reported as warning: This record is loaded only to set body fields and save; rec
 
 ## Details
 
-Check that `record.submitFields()` accepts the field before you change the code. Oracle's [records reference](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-records-reference/SKILL.md) says for each field whether it can be updated that way (`nlapiSubmitField`), and marks some as not, such as a transaction's `trandate` and `shippingcost`. Keep `record.load` and `save` for a field it refuses. Whether NetSuite refuses the fields marked that way is unverified.
+Oracle's [records reference](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-records-reference/SKILL.md) says for each field whether it can be updated that way (`nlapiSubmitField`), but a field it marks as not may still work: `record.submitFields()` saved an estimate's `trandate` and `shippingcost`, which it marks that way (verified). The other fields it marks were not tested, so check that the value is saved.
 
 ## Rule source
 
 - Tier 1: [SAFE guide, governance best practices](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
 - Verified: [governance-lookup-fields](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-lookup-fields.md)
+- Verified: [submit-fields-transaction-body](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/submit-fields-transaction-body.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noRecordLoadForFieldUpdate"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

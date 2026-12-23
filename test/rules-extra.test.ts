@@ -74,6 +74,36 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
+  test("noRecordLoadForLookup names the search column only for a load that reads createddate", async () => {
+    const out = await lint(
+      rule("noRecordLoadForLookup"),
+      "noRecordLoadForLookup-columns.js",
+    );
+    assert.deepEqual(
+      out.map((d) => [
+        d.line,
+        /createddate is datecreated there/.test(d.message),
+      ]),
+      [
+        [33, true],
+        [40, true],
+        [44, false],
+        [46, false],
+      ],
+    );
+  });
+
+  test("noEntryPointPositionalParams names a parameter split over lines on one line", async () => {
+    const out = await lint(
+      rule("noEntryPointPositionalParams"),
+      "noEntryPointPositionalParams-split.js",
+    );
+    assertReports(
+      out,
+      /so '\{ response, status = 200, \}' is always undefined/,
+    );
+  });
+
   test("noUnsupportedServerPromise reports only a .promise the server does not have", async () => {
     const out = await lint(
       rule("noUnsupportedServerPromise"),

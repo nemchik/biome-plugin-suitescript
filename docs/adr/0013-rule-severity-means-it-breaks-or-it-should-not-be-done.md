@@ -32,3 +32,7 @@ Every rule has one fixed level, and a consumer cannot change it: Biome does not 
 - `requireApiVersion` and `requireScriptType`: `error` for a second tag in a block whose value differs from the first, and `warn` for one that repeats it.
 
 The list of rules shows such a rule as `error`.
+
+## Amendment (2026-12-22, #317)
+
+"Only `error` and `warn`" covers this plugin's own rules, whose level a consumer cannot change. A consumer can set the level of a native Biome rule, so one that the configs turn on, such as `noSecrets`, may stay at Biome's default level, even `info`.

@@ -636,7 +636,7 @@ Every case's row was found, and both controls of each batch were read on the fir
 
 Two earlier runs the same day, with a version of the probe that matched rows by their details only, gave the same result for every case they shared with this one except the left-out title. They reported the no-title row as unmatched, which is why the probe now matches by title too.
 
-Tested in a RESTlet only. The empty, `null`, `undefined` and left-out titles were tested with `log.audit` only. `log.emergency`, client scripts and the other server script types were not tested, nor was the positional form without a title.
+Tested in a RESTlet only. The empty, `null`, `undefined` and left-out titles were tested with `log.audit` only. `log.emergency`, client scripts and the other server script types were not tested, nor was the positional form without a title. Later (#317): [log-blank-title](log-blank-title.md) tested the blank and left-out titles with all four methods, in both call forms, in a Suitelet, with the same result.
 
 ## Decision
 

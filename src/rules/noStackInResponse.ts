@@ -90,7 +90,10 @@ function isStringifiedError(node: AnyJsAstNode): boolean {
 // (docs/verification/results/suitelet-write-error.md). A bare error passed to `write`
 // (as `options` or as `output`) is not reported: `write` throws WRONG_PARAMETER_TYPE,
 // so nothing reaches the client (same page). The string forms are reported only when
-// written, not when returned from a RESTlet (unverified there).
+// written, not when returned from a RESTlet. They carry the stack there too, for a NetSuite
+// error but not for a plain one, whose string is its name and message
+// (docs/verification/results/error-string-forms.md); whether to report them there is the
+// maintainer's decision (#317).
 // Logging `e.stack` is allowed (C-024, not testable), so a logged stack is not reported.
 // ADR 0013: `warn`, at the OWASP skill's level for verbose errors (OSCP-021,
 // Medium). Its quick reference rates stack traces High (P32); `SKILL.md` outranks it:

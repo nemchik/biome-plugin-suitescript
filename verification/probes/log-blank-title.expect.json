@@ -1,0 +1,306 @@
+{
+  "audit": {
+    "cases": {
+      "control first": [
+        {
+          "details": "as sent",
+          "title": "ssv control",
+          "type": "AUDIT"
+        }
+      ],
+      "control last": [
+        {
+          "details": "as sent",
+          "title": "ssv control positional",
+          "type": "AUDIT"
+        }
+      ],
+      "options, empty title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "AUDIT"
+        }
+      ],
+      "options, no title": [
+        {
+          "details": "empty",
+          "title": "{\"details\":\"<marker> audit case[options, no title]\"}",
+          "type": "AUDIT"
+        }
+      ],
+      "options, no title, second argument": [
+        {
+          "details": "ssv second",
+          "title": "{\"details\":\"<marker> audit case[options, no title, second argument]\"}",
+          "type": "AUDIT"
+        }
+      ],
+      "options, null title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "AUDIT"
+        }
+      ],
+      "options, undefined title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "AUDIT"
+        }
+      ],
+      "positional, empty title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "AUDIT"
+        }
+      ],
+      "positional, null title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "AUDIT"
+        }
+      ],
+      "positional, undefined title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "AUDIT"
+        }
+      ]
+    },
+    "controlsRead": true,
+    "rowsWithoutCase": []
+  },
+  "debug": {
+    "cases": {
+      "control first": [
+        {
+          "details": "as sent",
+          "title": "ssv control",
+          "type": "DEBUG"
+        }
+      ],
+      "control last": [
+        {
+          "details": "as sent",
+          "title": "ssv control positional",
+          "type": "DEBUG"
+        }
+      ],
+      "options, empty title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "DEBUG"
+        }
+      ],
+      "options, no title": [
+        {
+          "details": "empty",
+          "title": "{\"details\":\"<marker> debug case[options, no title]\"}",
+          "type": "DEBUG"
+        }
+      ],
+      "options, no title, second argument": [
+        {
+          "details": "ssv second",
+          "title": "{\"details\":\"<marker> debug case[options, no title, second argument]\"}",
+          "type": "DEBUG"
+        }
+      ],
+      "options, null title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "DEBUG"
+        }
+      ],
+      "options, undefined title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "DEBUG"
+        }
+      ],
+      "positional, empty title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "DEBUG"
+        }
+      ],
+      "positional, null title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "DEBUG"
+        }
+      ],
+      "positional, undefined title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "DEBUG"
+        }
+      ]
+    },
+    "controlsRead": true,
+    "rowsWithoutCase": []
+  },
+  "emergency": {
+    "cases": {
+      "control first": [
+        {
+          "details": "as sent",
+          "title": "ssv control",
+          "type": "EMERGENCY"
+        }
+      ],
+      "control last": [
+        {
+          "details": "as sent",
+          "title": "ssv control positional",
+          "type": "EMERGENCY"
+        }
+      ],
+      "options, empty title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "EMERGENCY"
+        }
+      ],
+      "options, no title": [
+        {
+          "details": "empty",
+          "title": "{\"details\":\"<marker> emergency case[options, no title]\"}",
+          "type": "EMERGENCY"
+        }
+      ],
+      "options, no title, second argument": [
+        {
+          "details": "ssv second",
+          "title": "{\"details\":\"<marker> emergency case[options, no title, second argument]\"}",
+          "type": "EMERGENCY"
+        }
+      ],
+      "options, null title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "EMERGENCY"
+        }
+      ],
+      "options, undefined title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "EMERGENCY"
+        }
+      ],
+      "positional, empty title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "EMERGENCY"
+        }
+      ],
+      "positional, null title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "EMERGENCY"
+        }
+      ],
+      "positional, undefined title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "EMERGENCY"
+        }
+      ]
+    },
+    "controlsRead": true,
+    "rowsWithoutCase": []
+  },
+  "error": {
+    "cases": {
+      "control first": [
+        {
+          "details": "as sent",
+          "title": "ssv control",
+          "type": "ERROR"
+        }
+      ],
+      "control last": [
+        {
+          "details": "as sent",
+          "title": "ssv control positional",
+          "type": "ERROR"
+        }
+      ],
+      "options, empty title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "ERROR"
+        }
+      ],
+      "options, no title": [
+        {
+          "details": "empty",
+          "title": "{\"details\":\"<marker> error case[options, no title]\"}",
+          "type": "ERROR"
+        }
+      ],
+      "options, no title, second argument": [
+        {
+          "details": "ssv second",
+          "title": "{\"details\":\"<marker> error case[options, no title, second argument]\"}",
+          "type": "ERROR"
+        }
+      ],
+      "options, null title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "ERROR"
+        }
+      ],
+      "options, undefined title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "ERROR"
+        }
+      ],
+      "positional, empty title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "ERROR"
+        }
+      ],
+      "positional, null title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "ERROR"
+        }
+      ],
+      "positional, undefined title": [
+        {
+          "details": "as sent",
+          "title": "Untitled",
+          "type": "ERROR"
+        }
+      ]
+    },
+    "controlsRead": true,
+    "rowsWithoutCase": []
+  }
+}

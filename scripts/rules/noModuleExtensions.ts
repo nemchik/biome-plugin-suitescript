@@ -14,6 +14,8 @@ export default {
   ],
   description:
     "No `.js` in the module names of `define` and `require` (fixable)",
+  details:
+    'Change every name of a module together, in the whole project. `define` and `require([...])` load the same file with or without `.js`, but `require("./helper.js")` with a single name loads nothing: it finds the module only if it was loaded as `./helper.js`, and throws "has not been loaded yet" if it was loaded as `./helper` (verified). So the fix is an unsafe one, which Biome applies only with `--write --unsafe`: run it on the whole project, not on one file.',
   example: "bad.js",
   preset: "recommended",
   sources: [
@@ -21,5 +23,5 @@ export default {
     btonasse("no-module-extensions"),
     amd("no-module-extensions"),
   ],
-  verifications: ["amd-module-loading"],
+  verifications: ["amd-module-loading", "require-single-name"],
 } satisfies RuleData;
