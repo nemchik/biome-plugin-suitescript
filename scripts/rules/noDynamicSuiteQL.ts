@@ -4,6 +4,8 @@ export default {
   cases: [
     ["r-suiteql.js", 2],
     ["suiteql-const-interpolation.js", 1],
+    ["noDynamicSuiteQL-long.js", 0],
+    ["noDynamicSuiteQL-long-dynamic.js", 3],
   ],
   description:
     "`runSuiteQL` queries use `?` placeholders, not concatenation or template literals",

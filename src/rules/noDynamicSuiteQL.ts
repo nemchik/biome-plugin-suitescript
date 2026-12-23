@@ -10,7 +10,8 @@ import { isStaticString } from "../lib/suitescript.ts";
 // is skipped: the OWASP skill's own examples build `IN (${placeholders})` and an
 // allowlisted `ORDER BY ${column}` into the text and bind the values through
 // `params`. A query spliced together only from same-file `const` strings (a table
-// name, which cannot be a `?` parameter) is fixed in the source, so it is skipped.
+// name, which cannot be a `?` parameter) is fixed in the source, so it is skipped,
+// up to 100 joins deep: a long query is often joined from many lines (#317).
 // ADR 0013: `error`, at the OWASP skill's level for string-built SuiteQL (OSCP-001,
 // Critical).
 export const noDynamicSuiteQL = defineRule({
@@ -25,7 +26,7 @@ export const noDynamicSuiteQL = defineRule({
     if (
       sql &&
       !isStaticString(sql) &&
-      !isConstString(sql, model) &&
+      !isConstString(sql, model, { maxDepth: 100 }) &&
       sql.kind !== "JS_IDENTIFIER_EXPRESSION"
     ) {
       registerDiagnostic(
