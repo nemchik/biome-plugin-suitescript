@@ -19,8 +19,9 @@ import { stringValue } from "./options.ts";
 const GLOBAL_OBJECT_NAMES = new Set(["global", "globalThis", "self", "window"]);
 
 // What a UMD wrapper checks for that a server script has. `globalThis`: verified
-// (docs/verification/results/server-globals.md). `define` is how NetSuite loads a module;
-// that it has a true `define.amd`, as the AMD specification asks, is unverified.
+// (docs/verification/results/server-globals.md). `define` is how NetSuite loads a module,
+// and `define.amd` is truthy, so a UMD wrapper takes its AMD branch: verified in a RESTlet
+// and a library it loads (docs/verification/results/umd-define-amd.md).
 const SERVER_HAS = new Set(["define", "globalThis"]);
 
 // CommonJS gives a file both or neither, and some wrappers check one and use the other.
