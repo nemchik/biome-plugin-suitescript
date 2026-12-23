@@ -183,9 +183,9 @@ export function objectNames(object: AnyJsAstNode): {
 }
 
 /**
- * Whether the file has a top-level `import` or `export`: an ES module source, which
- * NetSuite never reads as it is written. Its build wraps the file in a `define` and
- * decides the syntax of what NetSuite does read (ADR 0017). An `import()` or
+ * Whether the file has a top-level `import` or `export`: an ES module source,
+ * with or without a `define` of its own. Its build wraps the file in a `define` and
+ * decides the syntax of what NetSuite reads (ADR 0017). An `import()` or
  * `import.meta` alone does not count: an AMD file can have either.
  */
 export function hasModuleSyntax(root: AnyJsAstNode): boolean {

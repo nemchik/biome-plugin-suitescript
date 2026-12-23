@@ -21,11 +21,12 @@ export interface ModernSyntax {
 // refused the script record (verified 2026.2: es2015-syntax-in-2-0-entry.md,
 // unrunnable-entry-scripts.md); an arrow function was refused in a 2.0 client script too.
 // `refused` false marks a kind not tested, or one that deploys and fails only when its
-// line runs (`import()`, `import.meta`). Destructuring itself is not here: Rhino parses and runs array patterns
-// and object patterns written in full (`var { a: a } = o`, `({ a: a } = o)`). What it
-// refuses is the shorthand `{ a }` and, in a declaration's array pattern, a rest
-// element or a default value. An ES module `import` and `export` were refused too,
-// but are not here: a file with either is a build source, which is skipped.
+// line runs (`import()`, `import.meta`). Destructuring itself is not here: Rhino parses
+// and runs array patterns and object patterns written in full (`var { a: a } = o`,
+// `({ a: a } = o)`). What it refuses is the shorthand `{ a }` and, in a declaration's
+// array pattern, a rest element or a default value. An ES module `import` and `export`
+// were refused too, but are not here: a file with either is a build source, which is
+// skipped (#289).
 const BY_KIND: Record<string, ModernSyntax> = {
   JS_ARRAY_ASSIGNMENT_PATTERN_REST_ELEMENT: {
     label: "A rest element in destructuring",
