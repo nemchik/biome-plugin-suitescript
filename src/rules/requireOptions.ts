@@ -13,9 +13,10 @@ import { definedOptions } from "../lib/required-options.ts";
 // record.load, search.create, search.lookupFields and every function of N/format, N/render and
 // N/url with a required option (require-options-missing.md). The error is SSS_MISSING_REQD_ARGUMENT, but another one for
 // render.xmlToPdf and the functions of N/url. One exception: url.format works without `params`,
-// which the type definitions require, so the rule reports it in error. For every other function
-// and option it is unverified, inferred from those pages; the source is Oracle's method pages,
-// which list the error (record.load, section_4267258486, for one).
+// which the type definitions and Oracle's page require (C-056), so OPTIONAL_GAPS in
+// scripts/typings-gaps.ts takes it out of the data. For every other function and option it is
+// unverified, inferred from those pages; the source is Oracle's method pages, which list the
+// error (record.load, section_4267258486, for one).
 // The receiver is resolved from the
 // define() or import binding, so `record.load` is checked only when `record` is
 // N/record. Only an options object literal without a spread is checked, and a
