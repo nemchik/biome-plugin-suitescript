@@ -93,6 +93,17 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
+  test("noEntryPointPositionalParams names a parameter split over lines on one line", async () => {
+    const out = await lint(
+      rule("noEntryPointPositionalParams"),
+      "noEntryPointPositionalParams-split.js",
+    );
+    assertReports(
+      out,
+      /so '\{ response, status = 200, \}' is always undefined/,
+    );
+  });
+
   test("noUnsupportedServerPromise reports only a .promise the server does not have", async () => {
     const out = await lint(
       rule("noUnsupportedServerPromise"),

@@ -1,6 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { functionName, isFunction } from "../lib/ast.ts";
+import { functionName, isFunction, oneLine } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
 import { isDefineCall } from "../lib/define.ts";
 import { parametersOf } from "../lib/parameters.ts";
@@ -50,7 +50,7 @@ export const noEntryPointPositionalParams = defineRule({
     registerDiagnostic(
       second,
       "error",
-      `Entry point '${name}' gets one context object, so '${second.text}' is always undefined: read it from the context (for example context.response).`,
+      `Entry point '${name}' gets one context object, so '${oneLine(second)}' is always undefined: read it from the context (for example context.response).`,
     );
   },
 });
