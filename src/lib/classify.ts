@@ -20,7 +20,7 @@ import {
   parseDefine,
   parseNamedDefine,
 } from "./define.ts";
-import { amdReturnedNames } from "./entry-points.ts";
+import { readableReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
 import { type ScriptSide, sideOf } from "./module-script-types.ts";
 import type { ScriptType } from "./script-types.ts";
@@ -141,7 +141,8 @@ export interface Classification {
    * `namedFactory`, when that is the file's first `define`, or the file's exports when it is an ES module with no
    * `define` that declares its `@NScriptType` or is a `netSuiteEsModule`.
    * Undefined in a later `define` (NetSuite uses only the first), outside any such
-   * module, and when the names cannot be read statically.
+   * module, and when the names cannot be read statically. An assignment that may set more
+   * names hides only those (readableReturnedNames).
    */
   readonly returnedNames: string[] | undefined;
   /**
@@ -314,7 +315,7 @@ function fileFacts(root: AnyJsAstNode) {
       const first = findFirstDefine(r);
       const def = first && parseNamedDefine(first);
       const name = def && functionName(def.callback);
-      return name ? { name, returned: amdReturnedNames(def) } : undefined;
+      return name ? { name, returned: readableReturnedNames(def) } : undefined;
     });
   return {
     callsDefine,
@@ -330,7 +331,9 @@ function fileFacts(root: AnyJsAstNode) {
         // when the first's names cannot be read or imply nothing.
         const first = findFirstDefine(r);
         const def = first && parseDefine(first);
-        const names = def ? amdReturnedNames(def) : namedFactory()?.returned;
+        const names = def
+          ? readableReturnedNames(def)
+          : namedFactory()?.returned;
         return (names && inferScriptType(names))?.types;
       }),
     namedFactory,
@@ -359,7 +362,8 @@ const OUTSIDE = Symbol("outside");
 /**
  * The names the module NetSuite uses returns, when `node` is in it: the file's first
  * `define()` callback, inline or named, or the exports of an ES module NetSuite reads by
- * them. Undefined when they cannot be read statically; OUTSIDE when `node` is in a later
+ * them. Undefined when they cannot be read statically, but an assignment that may set more
+ * names hides only those (readableReturnedNames); OUTSIDE when `node` is in a later
  * `define` or in no such module.
  */
 function moduleReturnedNames(
@@ -371,7 +375,7 @@ function moduleReturnedNames(
     if (candidate.kind === "JS_CALL_EXPRESSION") {
       const def = parseDefine(candidate);
       if (!def) continue;
-      return isFirstDefine(candidate) ? amdReturnedNames(def) : OUTSIDE;
+      return isFirstDefine(candidate) ? readableReturnedNames(def) : OUTSIDE;
     }
     if (!isFunction(candidate)) continue;
     const named = file.namedFactory();

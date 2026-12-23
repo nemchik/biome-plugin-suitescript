@@ -70,6 +70,116 @@ describe("concurrent", { concurrency: true }, () => {
     });
   }
 
+  for (const [name, statement] of Object.entries({
+    "another object's property first": "runtime.x = o.onRequest = onRequest;",
+    "in parentheses": "o.handler = (o.onRequest = onRequest);",
+    "the entry point first": "o.onRequest = o.handler = onRequest;",
+    "the entry point last": "o.handler = o.onRequest = onRequest;",
+    "three names": "o.a = o.b = o.onRequest = onRequest;",
+  })) {
+    test(`a chained assignment sets every name in it: ${name}`, async () => {
+      const body = `const o = {}; ${statement} return o;`;
+      assert.equal(await reported(body), false);
+      // Every name can be read, and none is an entry point.
+      const wrong = body.replaceAll("o.onRequest", "o.other");
+      assert.equal(await reported(wrong), true);
+    });
+  }
+
+  for (const [name, statement] of Object.entries({
+    "a call that takes it": "o.other = Object.assign(o, { onRequest });",
+    "a call that takes it, at the end of a chain":
+      "o.other = o.more = Object.assign(o, { onRequest });",
+    "a class": "o.other = class { go() { return o.helper(); } };",
+    "a computed name in the chain": "o.other = o[runtime.x] = onRequest;",
+    "a function another name holds too":
+      "runtime.x = o.other = () => { o.onRequest = onRequest; };",
+    "a function bound to it": "o.other = onRequest.bind(o);",
+    "a function called at once":
+      "o.other = (() => { o.onRequest = onRequest; })();",
+    "a function called later through the object":
+      "o.other = () => { o.onRequest = onRequest; }; o.other();",
+    "a function in a wrapper": "o.other = runtime.x(() => o.helper());",
+    "a function in an object": "o.other = { run: () => o.helper() };",
+    "a plain read": "o.other = o.helper;",
+    "a second name for it": "o.self = runtime.x = o;",
+  })) {
+    test(`a right side that uses the object hides its names: ${name}`, async () => {
+      assert.equal(
+        await reported(`const o = {}; ${statement} return o;`),
+        false,
+      );
+    });
+  }
+
+  for (const [name, statement] of Object.entries({
+    "a function at the end of a chain": "o.other = o.more = () => o.helper();",
+    "a function expression": "o.other = function () { return o.helper(); };",
+    "a function that would set a name":
+      "o.other = () => { o.onRequest = onRequest; };",
+    "an arrow function": "o.other = () => o.helper();",
+  })) {
+    test(`a function that only runs later hides no names: ${name}`, async () => {
+      const body = `const o = {}; ${statement}`;
+      assert.equal(await reported(`${body} return o;`), true);
+      const right = `${body} o.onRequest = onRequest; return o;`;
+      assert.equal(await reported(right), false);
+    });
+  }
+
+  // The names decide whether an untagged file is a script or a library, whose module
+  // scope noRefusedModuleScopeCalls checks.
+  for (const [name, statement, library] of [
+    [
+      "a function that uses the object",
+      "o.pageInit = () => o.helper();",
+      false,
+    ],
+    ["a chain", "o.other = o.pageInit = () => o.helper();", false],
+    // The right side may set more names, but takes none of those read away.
+    [
+      "a plain read",
+      "o.pageInit = () => {}; o.fieldChanged = o.pageInit;",
+      false,
+    ],
+    ["a call that takes it", "o.pageInit = search.x.bind(o);", false],
+    [
+      "a function in a wrapper",
+      "o.pageInit = search.x(() => o.helper());",
+      false,
+    ],
+    [
+      "a function in an object",
+      "o.pageInit = () => {}; o.other = { run: () => o.helper() };",
+      false,
+    ],
+    ["a second name for it", "o.pageInit = () => {}; o.self = o;", false],
+    [
+      "a class",
+      "o.pageInit = () => {}; o.K = class { go() { return o.helper(); } };",
+      false,
+    ],
+    ["a computed name", "o.pageInit = o[search.x] = () => {};", false],
+    ["a plain read and no entry point", "o.other = o.helper;", true],
+    ["no entry point", "o.other = () => o.helper();", true],
+  ] as const) {
+    test(`an untagged file is told from a library by its names: ${name}`, async () => {
+      const config = JSON.stringify({
+        linter: { rules: { preset: "none" } },
+        plugins: rule("noRefusedModuleScopeCalls"),
+      });
+      const source = `define(["N/search"], (search) => {
+  const found = search.lookupFields({ type: "customer", id: 1, columns: ["email"] });
+  const o = { helper: () => found };
+  ${statement}
+  return o;
+});
+`;
+      const out = await lintProject(config, { "untagged.js": source });
+      assert.equal(matching(out, /search\.lookupFields/).length > 0, library);
+    });
+  }
+
   for (const [name, body] of Object.entries({
     "a nested return with no value": "if (runtime.x) return; return {};",
     "a return after the first top-level one":
