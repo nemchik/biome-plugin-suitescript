@@ -1,5 +1,94 @@
 # Changelog
 
+## [2.0.0](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v1.1.1...biome-plugin-suitescript-v2.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* rules and presets are renamed or deleted, and many rules report more or less. [Upgrading from 1.x to 2.0](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/upgrading-to-2.0.md) lists each change and what to do about it.
+* **rules:** 21 rules have new names. Biome stops with an error on an old name, so replace it in your config's plugins:
+    - `entryPoints` is now `noInvalidEntryPoints`
+    - `logRequireDetails` is now `preferLogDetails`
+    - `logRequireTitle` is now `requireLogTitle`
+    - `moduleVars` is now `preferMatchingModuleNames`
+    - `noApiCallInDefine` is now `noRefusedModuleScopeCalls`
+    - `noBrowserGlobals` is now `noUnavailableServerGlobals`
+    - `noDynamicRequire` is now `noDynamicModulePath`
+    - `noEmptyEntryPoints` is now `noCommentOnlyEntryPoints`
+    - `noInnerHtml` is now `noUnsanitizedHtml`
+    - `noInsecureHttpsUrl` is now `noPlainHttpUrl`
+    - `noInvalidModules` is now `noUnknownModules`
+    - `noMapReduceSearchResults` is now `noGetRangeAsInputData`
+    - `noRecordInLoop` is now `noLookupInLoop`
+    - `noRequireInsteadOfDefine` is now `requireDefine`
+    - `noServerPromiseUnsupported` is now `noUnsupportedServerPromise`
+    - `preferCreateColumnOptions` is now `noPositionalCreateColumn`
+    - `preferEntryPointInit` is now `noModuleScopeInit`
+    - `preferLookupFields` is now `noRecordLoadForLookup`
+    - `preferSubmitFields` is now `noRecordLoadForFieldUpdate`
+    - `preferUserEventTypeEnum` is now `requireUserEventTypeEnum`
+    - `requireApiVersion21` is now `preferLibraryApiVersion`
+* **rules:** 9 rules are deleted. Biome stops with an error on a deleted name, so remove it from your config's plugins:
+    - `noGlobalShadowing`: use Biome's `noShadow`, now on in `recommended` and `strict`
+    - `noServerConsole`: use `noUnavailableServerGlobals`, which reports `console` in server scripts
+    - `requireLogModule` and `requireUtilModule`: use `noMissingModules`
+    - `noLogModule` and `noUtilModule`: no replacement; load `N/log` and `N/util`
+    - `preferUtilTypeChecks`: use Biome's `useIsArray` for arrays, on in `recommended` and `strict`; the other type checks have no replacement
+    - `preferUtilEach`: turn on Biome's `noForEach` if you want it
+    - `preferUtilExtend`: turn on Biome's `useObjectSpread` if you want it
+* **presets:** the `all` preset is now `strict`, with no alias. Change `configs/all` to `configs/strict` in `extends`, and `presets/all` to `presets/strict` in `plugins`.
+* **presets:** `configs/recommended` and `configs/strict` turn on other Biome rules:
+    - on as warnings: `noShadow`, `noEmptyBlockStatements` and `noUnusedFunctionParameters` (1.x turned the last one off)
+    - on at Biome's own defaults: `noSecrets` (`info`, which does not fail a run)
+    - no longer on: the nursery rules `noImpliedEval` (both configs) and `useIncludes` (`strict`)
+* **noMissingModules:** reports only `crypto` (error), and `log` and `util` (warnings, new in `recommended`). Biome's `noUndeclaredVariables`, on in `recommended` and `strict`, reports the other module names.
+* **noSuiteScript1Api:** no longer reports bare `nlapi*` and `nlobj*` names, which Biome's `noUndeclaredVariables` reports, or anything in a file that `noUntaggedSuiteScript1` reports.
+* **noUnavailableServerGlobals:** (`noBrowserGlobals` in 1.x) reports 123 missing globals as errors, `console` included. It no longer reports `alert`, which Biome's `noAlert` covers, or code a server never reaches because it first checks for a missing global.
+* **noExtraParams:** no longer reports an extra parameter that nothing uses. Biome's `noUnusedFunctionParameters`, now on in `recommended` and `strict`, does.
+* **noCommentOnlyEntryPoints:** (`noEmptyEntryPoints` in 1.x) leaves an empty body to Biome's `noEmptyBlockStatements`, now on in `recommended` and `strict`, and `saveRecord` and `validate*` functions to `requireClientValidateReturn`.
+* **requireClientValidateReturn:** reports, as an error, a `saveRecord` or `validate*` function that returns a value on some paths only. Return true or false on every path. It no longer reports one that always throws.
+* **preferLibraryApiVersion:** (`requireApiVersion21` in 1.x) no longer reports scripts or old, empty or invalid tags. `requireApiVersion`, `noOldApiVersion` and `requireValidApiVersion` report those.
+
+### Features
+
+* **noCommentOnlyEntryPoints:** report only a body that holds nothing but comments ([#313](https://github.com/nemchik/biome-plugin-suitescript/issues/313)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noDynamicModulePath:** report a computed path passed to the `require` that `define` provides, whatever its name; accept a path fixed in a `const`, a list or a plain template, and a project's own `require` ([#312](https://github.com/nemchik/biome-plugin-suitescript/issues/312)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noExtraDeps:** report only `N/` modules, and accept a rest parameter ([#312](https://github.com/nemchik/biome-plugin-suitescript/issues/312)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noExtraParams:** report only the extra parameters a module uses, destructured ones included ([#305](https://github.com/nemchik/biome-plugin-suitescript/issues/305)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noHardcodedAccountUrls:** name a hard-coded access value (`h=` or `ns-at=`) in a NetSuite URL, also when the URL is built from parts ([#317](https://github.com/nemchik/biome-plugin-suitescript/issues/317)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noHardcodedSecrets:** skip `custsecret_` script IDs ([#314](https://github.com/nemchik/biome-plugin-suitescript/issues/314)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noLookupInLoop:** also report `search.lookupFields` and a module loaded under another name; skip a lookup that a loop runs once, and a variable that only shares a module's name ([#314](https://github.com/nemchik/biome-plugin-suitescript/issues/314)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noMissingModules:** report only `N/crypto`, `N/log` and `N/util`, once per file each ([#309](https://github.com/nemchik/biome-plugin-suitescript/issues/309)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noModuleExtensions:** also check `require()`, and skip web addresses ([#312](https://github.com/nemchik/biome-plugin-suitescript/issues/312)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noModuleScopeInit:** accept `search.createColumn()` and `error.create()` ([#314](https://github.com/nemchik/biome-plugin-suitescript/issues/314)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noStackInResponse:** also report a caught error that a RESTlet returns as text, such as `String(e)`, and `e.toString()` written to a response; skip text that is only tested, used as a key or logged ([#305](https://github.com/nemchik/biome-plugin-suitescript/issues/305)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noSuiteScript1Api:** report an untagged 1.0 file once, through `noUntaggedSuiteScript1` ([#293](https://github.com/nemchik/biome-plugin-suitescript/issues/293)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noToSource:** also report client scripts ([#314](https://github.com/nemchik/biome-plugin-suitescript/issues/314)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noUnavailableServerGlobals:** report `console` and every other global a server was found to lack ([#311](https://github.com/nemchik/biome-plugin-suitescript/issues/311)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noUnknownModuleMember:** report a misspelled name in `import { ... } from "N/record"` ([#312](https://github.com/nemchik/biome-plugin-suitescript/issues/312)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **preferLibraryApiVersion:** report only a library with no `@NApiVersion` ([#314](https://github.com/nemchik/biome-plugin-suitescript/issues/314)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **preferMatchingModuleNames:** accept one leading underscore ([#312](https://github.com/nemchik/biome-plugin-suitescript/issues/312)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **presets:** add `noGetRangeAsInputData`, `noHardcodedAccountUrls`, `noHardcodedInternalIds`, `noLookupInLoop`, `noModuleExtensions`, `noModuleScopeInit`, `noPositionalCreateColumn`, `noRecordLoadForFieldUpdate`, `noRecordLoadForLookup`, `requireLogTitle` and `requireUserEventTypeEnum` to `recommended`, as warnings ([#315](https://github.com/nemchik/biome-plugin-suitescript/issues/315)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **presets:** add `preferLibraryApiVersion`, opt-in in 1.x, to `strict` as a warning ([#315](https://github.com/nemchik/biome-plugin-suitescript/issues/315)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **presets:** change which of Biome's own rules the configs turn on ([#308](https://github.com/nemchik/biome-plugin-suitescript/issues/308)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **presets:** rename the `all` preset to `strict` ([#322](https://github.com/nemchik/biome-plugin-suitescript/issues/322)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* release 2.0, with one policy for every rule's name, level and preset ([#305](https://github.com/nemchik/biome-plugin-suitescript/issues/305)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **requireClientValidateReturn:** report a validator that can end without a value, also one written under another name ([#313](https://github.com/nemchik/biome-plugin-suitescript/issues/313)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **requireLogTitle:** also report an empty, `null` or `undefined` title; skip an options object with a spread ([#314](https://github.com/nemchik/biome-plugin-suitescript/issues/314)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **rules:** delete 9 rules ([#308](https://github.com/nemchik/biome-plugin-suitescript/issues/308), [#309](https://github.com/nemchik/biome-plugin-suitescript/issues/309), [#311](https://github.com/nemchik/biome-plugin-suitescript/issues/311)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **rules:** rename 21 rules so each name says what it wants ([#307](https://github.com/nemchik/biome-plugin-suitescript/issues/307)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+
+
+### Bug Fixes
+
+* **noDynamicSuiteQL:** accept a long query joined from fixed strings ([#317](https://github.com/nemchik/biome-plugin-suitescript/issues/317)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noModuleExtensions:** make the fix unsafe, because removing `.js` in one file can break another; apply it with `--write --unsafe` ([#317](https://github.com/nemchik/biome-plugin-suitescript/issues/317)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noRecordLoadForLookup:** skip a load that reads a field `search.lookupFields` refuses ([#317](https://github.com/nemchik/biome-plugin-suitescript/issues/317)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **noUnsanitizedHtml:** accept HTML built from variables that only ever hold fixed text ([#317](https://github.com/nemchik/biome-plugin-suitescript/issues/317)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **rules:** name a call split over several lines on one line in messages ([#317](https://github.com/nemchik/biome-plugin-suitescript/issues/317)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **rules:** no longer count a TypeScript `this` parameter as the first parameter, so rules match the right module or context ([#317](https://github.com/nemchik/biome-plugin-suitescript/issues/317)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+* **rules:** read the default name in `import record, { Type } from "N/record"`, so more calls are checked ([#305](https://github.com/nemchik/biome-plugin-suitescript/issues/305)) ([455814e](https://github.com/nemchik/biome-plugin-suitescript/commit/455814eddba309cb3de0a9d3722682e3b4f33a8c))
+
 ## [1.1.1](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v1.1.0...biome-plugin-suitescript-v1.1.1) (2026-12-22)
 
 
