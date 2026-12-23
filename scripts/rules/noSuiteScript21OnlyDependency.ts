@@ -4,7 +4,10 @@ export default {
   cases: [
     ["esm-2x-new-module.js", 1],
     ["esm-2x-new-module.ts", 1],
-    ["esm-2x-reexport.ts", 0],
+    ["esm-2x-reexport.js", 3],
+    ["esm-2x-reexport.ts", 1],
+    ["esm-2x-reexport-library.js", 0],
+    ["esm-2x-reexport-names.ts", 0],
     ["esm-export-assign.ts", 0],
     ["esm-export-default-function.ts", 0],
     ["esm-export-default.js", 0],
@@ -50,7 +53,7 @@ export default {
     "A 2.0 or 2.x server script with `@NScriptType` has no 2.1-only module (`N/llm`, `N/pgp`, `N/crypto/random`, ...) as a `define` dependency",
   details: [
     "NetSuite refuses its script record: verified for each module in a 2.0 server script, and for `N/llm` under 2.x. The others are counted under 2.x since NetSuite evaluates a 2.x file with the same module loader (ADR 0016's one-mechanism amendment).",
-    "In an ES module source with no `define`, an import its build keeps as a dependency counts: every one in JavaScript, a side-effect import in TypeScript.",
+    "In an ES module source with no `define`, an import or re-export its build keeps as a dependency counts: every one in JavaScript, and in TypeScript a side-effect import or an `export *`. A type-only one does not count.",
   ].join("\n\n"),
   preset: "minimal",
   sources: [

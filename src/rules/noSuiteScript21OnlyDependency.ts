@@ -20,12 +20,13 @@ import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 // `N/crypto/random` supports 2.0 in a client script, and whether a 2.x client script is
 // refused for `N/dataStore` was not tested. Libraries and a second `define` stay there
 // too. An ES module source with no `define` and a declared server `@NScriptType` is
-// read by the dependencies its build lists: every value import in JavaScript, a
-// side-effect import in TypeScript (a compiler drops an import whose bindings are used
-// only as types); other TypeScript imports stay with noSuiteScript21OnlyModule (#271).
+// read by the dependencies its build lists: every value import and re-export in
+// JavaScript, a side-effect import or an `export *` in TypeScript (a compiler drops an
+// import whose bindings are used only as types); other TypeScript imports and re-exports
+// stay with noSuiteScript21OnlyModule (#271, #290).
 // Tier 0, ADR 0004 names it among the rules that flag what a 2.0 or 2.x tag breaks.
 export const noSuiteScript21OnlyDependency = defineRule({
-  query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
+  query: ast("JS_CALL_EXPRESSION", "JS_IMPORT", "JS_EXPORT"),
   run(node, context) {
     for (const found of suiteScript21OnlyDependencies(node, context.filePath)) {
       if (!found.unrunnable) continue;

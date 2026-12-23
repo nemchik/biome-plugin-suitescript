@@ -26,7 +26,7 @@ Reported as error: N/llm is SuiteScript 2.1 only, but this file is tagged @NApiV
 
 NetSuite refuses its script record: verified for each module in a 2.0 server script, and for `N/llm` under 2.x. The others are counted under 2.x since NetSuite evaluates a 2.x file with the same module loader (ADR 0016's one-mechanism amendment).
 
-In an ES module source with no `define`, an import its build keeps as a dependency counts: every one in JavaScript, a side-effect import in TypeScript.
+In an ES module source with no `define`, an import or re-export its build keeps as a dependency counts: every one in JavaScript, and in TypeScript a side-effect import or an `export *`. A type-only one does not count.
 
 ## Rule source
 

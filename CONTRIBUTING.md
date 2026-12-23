@@ -76,7 +76,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `split.ts`: `SplitFinding`, the finding with an `unrunnable` verdict that each split pair's shared module returns ([docs/rule-priority.md](docs/rule-priority.md#splitting-a-rule)).
 - `strings.ts`: what makes a string at run time (literals, templates, `+`).
 - `suiteql.ts`: recognise `runSuiteQL` calls and read their query.
-- `suitescript-21-only.ts`: the `define` dependencies and imports (an ES module's, when its build keeps them) a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
+- `suitescript-21-only.ts`: the `define` dependencies, imports and re-exports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
 - `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file.
 - `typescript-source.ts`: whether the linted file is a TypeScript source.
