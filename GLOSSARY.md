@@ -108,6 +108,10 @@ _Avoid_: Conflict (the source tiers resolve a conflict between sources; a contra
 Something Oracle documents that the type definitions omit, patched locally until the type definitions catch up. An **option gap** is a missing function option; a **member gap** is a missing module member; an **enum-member gap** is a missing member of a module enum. Each cites Oracle's page, or for a member that only a verification shows exists, its results page, and is removed once the type definitions have it.
 _Avoid_: Workaround, override
 
+**Requirement gap**:
+A function option that the type definitions require and NetSuite does not, which a results page shows. It is made optional locally, and removed once the type definitions do the same. It is not a **Typings gap**, because nothing is missing from the type definitions.
+_Avoid_: Optional gap (too close to option gap)
+
 **Generic JavaScript rule**:
 A rule that applies to JavaScript in general rather than to SuiteScript. It is added only when it explicitly benefits SuiteScript and Biome does not already cover it.
 _Avoid_: General rule
