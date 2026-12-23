@@ -24,7 +24,7 @@ define(["N/nope"], (nope) => ({ run: () => nope.run() }));
 export const EXPECTED = "NetSuite has no module 'N/nope'";
 
 /** Why npm cannot install the version as `latest` yet, or undefined when it can. */
-async function notServed(
+async function whyNotServed(
   version: string,
   registry: string,
 ): Promise<string | undefined> {
@@ -55,7 +55,7 @@ export async function waitUntilServed(
 ): Promise<void> {
   const end = Date.now() + limitMs;
   for (;;) {
-    const reason = await notServed(version, registry);
+    const reason = await whyNotServed(version, registry);
     if (!reason) return;
     if (Date.now() >= end) {
       throw new Error(
@@ -68,7 +68,7 @@ export async function waitUntilServed(
 }
 
 /** Installs the version from npm in an empty folder and throws unless it reports the bad script. */
-export function tryOut(version: string): void {
+function tryOut(version: string): void {
   const dir = mkdtempSync(join(tmpdir(), "bps-release-"));
   try {
     // One string, because Windows runs npm.cmd only through a shell.
@@ -78,6 +78,7 @@ export function tryOut(version: string): void {
     );
     writeFileSync(join(dir, "biome.json"), CONFIG);
     writeFileSync(join(dir, "bad.js"), BAD_SCRIPT);
+    // Not through scripts/diagnostics.ts, which lints with this checkout and its Biome, not npm's.
     const biome = join(dir, "node_modules/@biomejs/biome/bin/biome");
     const { stderr, stdout } = spawnSync(
       process.execPath,
