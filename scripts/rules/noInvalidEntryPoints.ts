@@ -58,6 +58,9 @@ export default {
     // Two identical defines: only the first is checked (#287).
     ["identical-defines.js", 1],
     ["identical-defines-wrong-entry.js", 0],
+    ["matrix-returned-object-reused-untagged.js", 0],
+    ["matrix-returned-object-reused-tagged.js", 0],
+    ["matrix-returned-object-reused-foreign.js", 1],
   ],
   description:
     "Returned entry points belong to the script type, include its required ones and use no 1.0 name (`recalc`, never called: verified)",

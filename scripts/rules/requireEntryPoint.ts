@@ -71,6 +71,10 @@ export default {
     ["named-factory-wrong-entry.js", 0],
     // Two identical defines: only the first is reported (#287).
     ["identical-defines-wrong-entry.js", 1],
+    ["matrix-returned-object-reused-tagged.js", 0],
+    ["matrix-returned-object-reused-foreign.js", 0],
+    ["matrix-chain-from-another-object.js", 1],
+    ["matrix-asserted-function.ts", 1],
   ],
   description:
     "A client or server script with `@NScriptType` returns at least one entry point of that type from its first `define`",

@@ -90,13 +90,18 @@ describe("concurrent", { concurrency: true }, () => {
     "a call that takes it": "o.other = Object.assign(o, { onRequest });",
     "a call that takes it, at the end of a chain":
       "o.other = o.more = Object.assign(o, { onRequest });",
+    "a class": "o.other = class { go() { return o.helper(); } };",
     "a computed name in the chain": "o.other = o[runtime.x] = onRequest;",
     "a function another name holds too":
       "runtime.x = o.other = () => { o.onRequest = onRequest; };",
+    "a function bound to it": "o.other = onRequest.bind(o);",
     "a function called at once":
       "o.other = (() => { o.onRequest = onRequest; })();",
     "a function called later through the object":
       "o.other = () => { o.onRequest = onRequest; }; o.other();",
+    "a function in a wrapper": "o.other = runtime.x(() => o.helper());",
+    "a function in an object": "o.other = { run: () => o.helper() };",
+    "a plain read": "o.other = o.helper;",
     "a second name for it": "o.self = runtime.x = o;",
   })) {
     test(`a right side that uses the object hides its names: ${name}`, async () => {
@@ -131,6 +136,31 @@ describe("concurrent", { concurrency: true }, () => {
       false,
     ],
     ["a chain", "o.other = o.pageInit = () => o.helper();", false],
+    // The right side may set more names, but takes none of those read away.
+    [
+      "a plain read",
+      "o.pageInit = () => {}; o.fieldChanged = o.pageInit;",
+      false,
+    ],
+    ["a call that takes it", "o.pageInit = search.x.bind(o);", false],
+    [
+      "a function in a wrapper",
+      "o.pageInit = search.x(() => o.helper());",
+      false,
+    ],
+    [
+      "a function in an object",
+      "o.pageInit = () => {}; o.other = { run: () => o.helper() };",
+      false,
+    ],
+    ["a second name for it", "o.pageInit = () => {}; o.self = o;", false],
+    [
+      "a class",
+      "o.pageInit = () => {}; o.K = class { go() { return o.helper(); } };",
+      false,
+    ],
+    ["a computed name", "o.pageInit = o[search.x] = () => {};", false],
+    ["a plain read and no entry point", "o.other = o.helper;", true],
     ["no entry point", "o.other = () => o.helper();", true],
   ] as const) {
     test(`an untagged file is told from a library by its names: ${name}`, async () => {

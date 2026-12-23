@@ -1,6 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { isFunction } from "./ast.ts";
-import { unwrap } from "./bindings.ts";
+import { bareValue, unwrap } from "./bindings.ts";
 import { objectNames } from "./biome-modules.ts";
 import type { ParsedDefine } from "./define.ts";
 import { stringValue } from "./options.ts";
@@ -40,15 +40,16 @@ function returnsIn(node: AnyJsAstNode): AnyJsAstNode[] {
 }
 
 /**
- * Names returned by a define() callback, or undefined when they cannot be
- * determined statically (spreads, computed keys, calls, conditionals, or a returned
- * variable that any other statement could change). A callback with several returns, such
- * as one inside an `if`, returns the names of them all, and one return that cannot be
- * read hides the rest. A return after the first top-level one never runs.
+ * The names a define() callback returns, with an undefined for each assignment to the
+ * returned object that may set more names than can be read. Undefined instead when nothing
+ * can be told (spreads, computed keys, calls, conditionals, or a returned variable that
+ * any other statement could change). A callback with several returns, such as one inside
+ * an `if`, returns the names of them all, and one return that cannot be read hides the
+ * rest. A return after the first top-level one never runs.
  */
-export function amdReturnedNames(
+function returnedNames(
   def: Pick<ParsedDefine, "body">,
-): string[] | undefined {
+): (string | undefined)[] | undefined {
   if (!def.body) return undefined;
   if (def.body.kind !== "JS_FUNCTION_BODY") return namesOf(def.body, []);
   const statements =
@@ -61,7 +62,7 @@ export function amdReturnedNames(
   );
   const reached =
     firstReturn < 0 ? statements : statements.slice(0, firstReturn + 1);
-  const names: string[] = [];
+  const names: (string | undefined)[] = [];
   for (const statement of reached.flatMap(returnsIn)) {
     const found = namesOf(statement.children()[0], statements);
     if (!found) return undefined;
@@ -70,14 +71,32 @@ export function amdReturnedNames(
   return names;
 }
 
+/** The names a define() callback returns. Undefined when one of them cannot be read. */
+export function amdReturnedNames(
+  def: Pick<ParsedDefine, "body">,
+): string[] | undefined {
+  const names = returnedNames(def);
+  const readable = names?.filter((name) => name !== undefined);
+  return readable?.length === names?.length ? readable : undefined;
+}
+
+/**
+ * The names in `amdReturnedNames` that can be read, also when an assignment may set
+ * others: enough to tell what a file is, since a name that cannot be read takes none away.
+ */
+export const readableReturnedNames = (
+  def: Pick<ParsedDefine, "body">,
+): string[] | undefined =>
+  returnedNames(def)?.filter((name) => name !== undefined);
+
 /**
  * The names of the object that a callback with these top-level `statements` returns as
- * `value`: none for a `return` with no value, undefined when they cannot be read.
+ * `value`, as in `returnedNames`: none for a `return` with no value.
  */
 function namesOf(
   value: AnyJsAstNode | undefined,
   statements: readonly AnyJsAstNode[],
-): string[] | undefined {
+): (string | undefined)[] | undefined {
   const returned = unwrap(value);
   if (returned?.kind === "JS_OBJECT_EXPRESSION") {
     const { names, opaque } = objectNames(returned);
@@ -95,7 +114,7 @@ function namesOf(
   const mentions = new RegExp(
     `(^|[^\\w$.])${escapeRegExp(variable)}(?![\\w$])`,
   );
-  const names: string[] = [];
+  const names: (string | undefined)[] = [];
   let declared = false;
   for (const s of statements) {
     if (s.kind === "JS_RETURN_STATEMENT") continue;
@@ -121,7 +140,9 @@ function namesOf(
     }
     // `o.a = o.b = value` sets both names, and `value` must not name `o` (#359), except
     // in a function that only `o` holds: it sets no name before something calls it, and
-    // a statement that calls it here names `o` itself.
+    // a statement that calls it here names `o` itself. A `value` that names `o` may set
+    // more names, but takes none of those read away.
+    const before = names.length;
     let onlyOnObject = true;
     let rest = s.kind === "JS_EXPRESSION_STATEMENT" ? s.children()[0] : s;
     while (rest?.kind === "JS_ASSIGNMENT_EXPRESSION") {
@@ -129,12 +150,15 @@ function namesOf(
       const [object, property] =
         target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT" ? target.children() : [];
       if (object?.text === variable && property) names.push(property.text);
-      else if (target && mentions.test(target.text)) return undefined;
+      else if (target && mentions.test(target.text)) break;
       else onlyOnObject = false;
-      rest = unwrap(right);
+      rest = bareValue(right);
       if (rest && isFunction(rest) && onlyOnObject) rest = undefined;
     }
-    if (rest && mentions.test(rest.text)) return undefined;
+    if (rest && mentions.test(rest.text)) {
+      if (names.length === before) return undefined;
+      names.push(undefined);
+    }
   }
   // A parameter (a library returned whole) or anything not declared here.
   return declared ? names : undefined;

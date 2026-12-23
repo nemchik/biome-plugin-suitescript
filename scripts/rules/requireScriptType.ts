@@ -64,6 +64,7 @@ export default {
     ["matrix-untagged-client-es-netsuite.js", 1],
     ["matrix-untagged.cjs", 1],
     ["requireScriptType-import-type.ts", 1],
+    ["matrix-returned-object-reused-untagged.js", 1],
   ],
   description:
     "`@NScriptType` has a valid value, appears once in its block, and is declared by a script whose entry points imply a type",
