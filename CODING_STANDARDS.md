@@ -33,4 +33,5 @@ Do not re-run these by hand; a failing one fails `npm test` or CI.
 - Generated files in sync (`biome-manifest.json`, `configs/`): `npm run build && git diff --exit-code` in `.github/workflows/ci.yml`. The module and typings data: `npm run sync-modules -- --check` and `npm run sync-typings -- --check` in the same workflow.
 - Actions pinned to a SHA with a semver comment, and the SuiteCloud license variable set only where ADR 0008 allows: `test/actions.test.ts`.
 - Pull request title in Conventional Commits form: `.github/workflows/pr-title.yml`.
+- Breaking notes a squash merge would drop from the changelog: `.github/workflows/breaking-notes.yml`.
 - Formatting, lint and types: `biome ci --error-on-warnings` in `.github/workflows/code-quality.yml`, and `tsc` through `npm run typecheck`.

@@ -85,3 +85,20 @@ test("the PR title check runs on every title change under a stable job name a ru
   assert.match(workflow, /^ {2}pr-title:\r?\n {4}name: PR title\r?$/m);
   assert.match(workflow, /uses: amannn\/action-semantic-pull-request@/);
 });
+
+test("the breaking notes check runs on every title and text change, read-only, and puts no pull request text in a shell command", () => {
+  const workflow = readFileSync(
+    join(github, "workflows", "breaking-notes.yml"),
+    "utf8",
+  );
+  assert.match(
+    workflow,
+    /pull_request:\s*\n\s*branches: \[main\]\s*\n\s*types:\s*\[opened, edited, reopened, synchronize\]/,
+  );
+  assert.match(workflow, /^ {2}breaking-notes:\r?\n {4}name: Breaking notes/m);
+  assert.doesNotMatch(workflow, /pull_request_target:|: write/);
+  assert.deepEqual(
+    [...workflow.matchAll(/\$\{\{\s*(.*?)\s*\}\}/g)].map((match) => match[1]),
+    ["github.token", "inputs.pull-request || github.event.pull_request.number"],
+  );
+});
