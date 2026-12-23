@@ -44,7 +44,7 @@ const TRAILER =
 
 /** A note ends at a trailer, another footer, a marker or a blank line that no list follows. */
 const FOOTER = new RegExp(
-  `^BREAKING[ -]CHANGE:(.+?)(?=\\n\\s*\\n(?!- )|\\n${TRAILER}|\\nBREAKING CHANGE:|\\nEND_|$(?![\\s\\S]))`,
+  `^BREAKING[ -]CHANGE:(.+?)(?=\\n[ \\t]*\\n(?!- )|\\n${TRAILER}|\\nBREAKING CHANGE:|\\nEND_|$(?![\\s\\S]))`,
   "gms",
 );
 
@@ -52,7 +52,7 @@ const FOOTER = new RegExp(
 const ADDED = new RegExp(`^(?: \\(#\\d+\\))?(?: ${TRAILER}.*)?$`);
 
 const NEXT_COMMIT =
-  /\n(?=[\w-]+(?:\([^)\n]*\))?!: )|(?:\n\s*\n|_NESTED_COMMIT\s*\n)(?=(?:feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:\([^)\n]*\))?: )/;
+  /\n(?=[\w-]+(?:\([^)\n]*\))?!: )|(?:\n[ \t]*\n|_NESTED_COMMIT[ \t]*\n)(?=(?:feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:\([^)\n]*\))?: )/;
 
 /**
  * The breaking notes a text declares, each on one line: every `BREAKING CHANGE:` footer, or the
@@ -174,7 +174,9 @@ export async function checkPullRequest(
   if (!problems) {
     // GitHub ends some squash commits with the co-authors under a line of dashes and leaves them
     // out of others, and release-please reads the last footer differently without them.
-    const bare = message.replace(/\n+-{9}\n+(?:Co-authored-by: .*\n*)+$/i, "");
+    const bare = message
+      .trimEnd()
+      .replace(/\n-{9}(?:\n+Co-authored-by: .*)+$/i, "");
     const lost = [message, bare].flatMap((text) => {
       const { notes } = parse(text, pullRequest);
       return pullRequest.commits.flatMap((commit) =>
