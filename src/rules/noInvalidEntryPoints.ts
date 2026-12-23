@@ -1,7 +1,12 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { entryPointFindings } from "../lib/entry-point-findings.ts";
 
-// Checks the entry points a module returns against its script type. With a valid
+// Checks the entry points a module returns against its script type. Tier 1, Oracle's
+// upgrade skill (`netsuite-suitescript-upgrade/references/script-type-changes.md`), gives
+// each type's entry points as required names, for example a Suitelet's "`onRequest`
+// (required name)". Tier 3, Oracle help, "Entry Point Script Validation"
+// (chapter_4527904430) and its errors (section_4503568059). Tier 4: acdvs and btonasse
+// `entry-points`. With a valid
 // @NScriptType the declared type wins: entry points it does not support, or a
 // missing required one, are reported (spec #192, user stories 59 and 60). Without
 // one, the type is inferred from the entry points, which must belong to one type

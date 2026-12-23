@@ -9,7 +9,7 @@ A single lint check, written in GritQL or JavaScript, that a consumer enables by
 _Avoid_: Check, plugin (a plugin is the package or one `plugins` entry, not one check)
 
 **Preset**:
-A named group of rules a consumer enables together (`minimal`, `recommended`, `strict`). Presets nest: every `minimal` rule is in `recommended`, and every `recommended` rule is in `strict`. `strict` adds the **Preference rules** and the warnings that depend on the type definitions, which can lag a NetSuite release (`noUnknownOptions`, `noInvalidEnumMember`). `noUnknownModuleMember` depends on them too, but it is in `recommended`, because code that reads a misspelled member breaks. It is not every rule: an **Opt-in rule** is in no preset.
+A named group of rules a consumer enables together (`minimal`, `recommended`, `strict`). Presets nest: every `minimal` rule is in `recommended`, and every `recommended` rule is in `strict`. `strict` adds the **Preference rules** and the warnings that depend on the type definitions, which can lag a NetSuite release (`noUnknownOptions`, `noInvalidEnumMember`). `noUnknownModuleMember` depends on them too, but it is in `recommended`, because code that reads a misspelled member breaks. `strict` is not every rule: an **Opt-in rule** is in no preset.
 _Avoid_: Config, ruleset
 
 **Unrunnable** (file):

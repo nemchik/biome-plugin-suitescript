@@ -1,10 +1,10 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { requiresInsteadOfDefine } from "../lib/require-instead-of-define.ts";
 
-// Oracle (entry point script validation): "The following script is invalid
-// because it uses a require statement instead of a define statement. If you try
-// to upload a script that includes a require statement, the system returns the
-// error 'SuiteScript 2.0 entry point scripts must implement one script type
+// Tier 3, Oracle help, entry point script validation (section_4527901694): "The
+// following script is invalid because it uses a require statement instead of a define
+// statement. If you try to upload a script that includes a require statement, the system
+// returns the error 'SuiteScript 2.0 entry point scripts must implement one script type
 // function.'" Only a top-level require([...], callback) in a file with no
 // define() is flagged: a require inside a function or a define() callback is not a
 // require in place of define, and neither is one in an ES module source (top-level

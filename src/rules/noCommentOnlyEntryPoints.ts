@@ -5,8 +5,9 @@ import { ALL_ENTRY_POINTS, GENERIC_ENTRY_POINTS } from "../lib/inference.ts";
 import { CLIENT_VALIDATORS } from "../lib/script-types.ts";
 import { fileComments } from "../lib/tags.ts";
 
-// Oracle: "Do not deploy scripts with blank entry functions. They still load and
-// may affect performance without doing any work." Only modules whose script type
+// Tier 3, Oracle help, script architecture (subsect_0804042112): "Do not deploy scripts
+// with blank entry functions. They still load and may affect performance without doing
+// any work." Only modules whose script type
 // is inferred are checked, so libraries with an empty `get` or `run` are ignored.
 // A function the module does not return (a template stub left out of the returned
 // object) is not an entry point and is skipped.

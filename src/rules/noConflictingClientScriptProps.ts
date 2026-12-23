@@ -2,9 +2,9 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isFunction, oneLine } from "../lib/ast.ts";
 
-// Oracle (Form.clientScriptModulePath and clientScriptFileId): PROPERTY_VALUE_CONFLICT,
-// "You attempted to set this value when the Form.clientScriptFileId property value
-// has already been specified." Setting both on the same form fails.
+// Tier 3, Oracle help, Form.clientScriptModulePath (section_4625445350) and
+// Form.clientScriptFileId: PROPERTY_VALUE_CONFLICT, "You attempted to set this value when
+// the Form.clientScriptFileId property value has already been specified." Setting both on the same form fails.
 export const noConflictingClientScriptProps = defineRule({
   query: ast("JS_ASSIGNMENT_EXPRESSION"),
   run(node) {
