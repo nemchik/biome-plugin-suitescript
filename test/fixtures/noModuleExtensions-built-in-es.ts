@@ -1,5 +1,5 @@
 // ES imports and re-exports of a built-in module named with `.js`: reported, except those
-// that load nothing. An own module keeps its extension, which the build reads.
+// that load nothing by default (`verbatimModuleSyntax` keeps `N/search.js`). An own module keeps its extension, which the build reads.
 import type { File } from "N/file.js";
 import * as record from "N/record.js";
 import { type Column } from "N/search.js";
