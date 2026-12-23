@@ -6,6 +6,12 @@ const FUNCTION_KINDS = [
   "JS_ARROW_FUNCTION_EXPRESSION",
 ];
 
+const BINDING_KINDS: string[] = [
+  "JS_IDENTIFIER_BINDING",
+  "JS_OBJECT_BINDING_PATTERN",
+  "JS_ARRAY_BINDING_PATTERN",
+];
+
 /** True for a call to `define(...)`. */
 export function isDefineCall(
   node: AnyJsAstNode | undefined,
@@ -29,6 +35,8 @@ export interface ParsedDefine {
   callback: AnyJsAstNode;
   /** The parameters before any rest parameter; undefined for a destructured one. */
   params: (AnyJsAstNode | undefined)[];
+  /** The same parameters by position, with a destructured one as its pattern. */
+  bindings: (AnyJsAstNode | undefined)[];
   /** Whether a rest parameter (`...modules`) receives every dependency after `params`. */
   rest: boolean;
   body: AnyJsAstNode | undefined;
@@ -97,16 +105,16 @@ export function parseFactory(
   const elements = deps.children()[0]?.children() ?? [];
 
   const callbackChildren = callback.children();
-  let params: (AnyJsAstNode | undefined)[] = [];
+  let bindings: (AnyJsAstNode | undefined)[] = [];
   let rest = false;
   const parameters = callbackChildren.find((c) => c.kind === "JS_PARAMETERS");
   if (parameters) {
     const all = parameters.children()[0]?.children() ?? [];
     const positional = all.filter((p) => p.kind !== "JS_REST_PARAMETER");
     rest = positional.length < all.length;
-    params = positional.map((p) =>
+    bindings = positional.map((p) =>
       p.kind === "JS_FORMAL_PARAMETER"
-        ? p.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING")
+        ? p.children().find((c) => BINDING_KINDS.includes(c.kind))
         : undefined,
     );
   } else if (callback.kind === "JS_ARROW_FUNCTION_EXPRESSION") {
@@ -114,8 +122,11 @@ export function parseFactory(
     const single = callbackChildren.find(
       (c) => c.kind === "JS_IDENTIFIER_BINDING",
     );
-    if (single) params = [single];
+    if (single) bindings = [single];
   }
+  const params = bindings.map((b) =>
+    b?.kind === "JS_IDENTIFIER_BINDING" ? b : undefined,
+  );
 
   const body = callbackChildren.find(
     (c) =>
@@ -124,6 +135,7 @@ export function parseFactory(
   );
 
   return {
+    bindings,
     body,
     call,
     callback,
