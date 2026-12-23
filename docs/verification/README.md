@@ -21,7 +21,7 @@ What an unverified contradiction may block, and how a recommendation conflict or
 
 **A claim is as wide as its test.** Every verified platform claim, in a rule's text, a doc or a pull request, names the results page that tested the same code shape, under the same conditions, with the same outcome (for a rule's message, its source comment names the page). For example, a test of `define([], factory)` backs that shape only, and a test showing that what a second `define` returns is ignored does not show that the call is ignored.
 
-Narrow a wider claim to what was tested, or mark it "unverified, inferred from <page>" and say what was not tested. A generalisation that [ADR 0016](../adr/0016-minimal-reports-only-verified-unrunnable-files.md) allows counts as verified: write "inferred from <page>" and cite the ADR.
+Narrow a wider claim to what was tested, or mark it `unverified, inferred from <page>` and say what was not tested. A generalisation that [ADR 0016](../adr/0016-minimal-reports-only-verified-unrunnable-files.md) allows counts as verified: write `inferred from <page>` and cite the ADR.
 
 **Claims not yet written up.** To find what still needs a test, search `src/rules` for "unverified", "not confirmed", "not been checked" and "LOW CONFIDENCE", list the unverified contradictions (`grep -B1 'Status:\*\* unverified' contradictions.md`), and check the open issues. A claim that needs a runtime check gets its own issue when you find it.
 
