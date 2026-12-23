@@ -436,7 +436,7 @@ These were in nursery in Biome 2.6.11:
 
 ## 8. Lint TypeScript sources, not the compiled AMD
 
-If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and never the compiled output, not even to cover what the rules below miss on the sources ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). The compiler renames what the rules look for (`log` becomes `_log`, `record.create()` becomes `(0, _record.create)()`), Biome's own rules misfire on the output, and a finding there points at a line nobody edits. Most rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote. Two kinds of rule do not: the rules that look [only at `define()` and `require()` calls](how-rules-work.md#define-require-and-import) report nothing in an `import`/`export` source, which has no `define` of its own, and `noModernSyntaxInSuiteScript20` and `noSuiteScript20SyntaxError` skip `.ts` files (NetSuite parses the compiled JavaScript, whose syntax the build target decides).
+If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and never the compiled output, not even to cover what the rules below miss on the sources ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). The compiler renames what the rules look for (`log` becomes `_log`, `record.create()` becomes `(0, _record.create)()`), Biome's own rules misfire on the output, and a finding there points at a line nobody edits. Most rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote. Two kinds of rule do not: the rules that look [only at `define()` and `require()` calls](how-rules-work.md#define-require-and-import) report nothing in an `import`/`export` source, which has no `define` of its own, and `noModernSyntaxInSuiteScript20` and `noSuiteScript20SyntaxError` skip `.ts` files and ES-module `.js` files (NetSuite parses the compiled JavaScript, whose syntax the build target decides).
 
 **What `minimal` checks in a TypeScript source.** A source with no `define()` that declares its `@NScriptType` or imports an `N/` module is read as the `define` its build makes (swc and tsc put every top-level statement in the `define` callback; [#271](https://github.com/nemchik/biome-plugin-suitescript/issues/271)):
 
@@ -445,7 +445,7 @@ If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.t
 - `noUnknownModuleDependency` and `noSuiteScript21OnlyDependency`: a module the build keeps as a `define` dependency. In TypeScript that is a side-effect import, such as `import "N/types"`, and for `noUnknownModuleDependency` an `export * from "N/types"` too; both pass `tsc`. Re-exports are not read for 2.1-only modules. An import with bindings is left to the `recommended` rules, because a compiler drops it when the bindings are used only as types. `tsc` reports most other unknown modules (TS2307).
 - `requireValidApiVersion` and `noUnsupportedScriptType`: the tags, as in JavaScript.
 
-`noAmdNameInScript` and `requireDefineInScript` have nothing to read in an ES module (the build writes the `define`), and `noSuiteScript20SyntaxError` skips `.ts` files.
+`noAmdNameInScript` and `requireDefineInScript` have nothing to read in an ES module (the build writes the `define`), and `noSuiteScript20SyntaxError` skips it, in `.ts` and `.js`.
 
 **Guards on the TypeScript side.** A few compiler settings and habits cover what a lint rule cannot:
 
