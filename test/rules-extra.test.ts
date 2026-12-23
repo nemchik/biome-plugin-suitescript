@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { FIXTURES, lint } from "../scripts/diagnostics.ts";
+import { FIXTURES, lint, lintProject } from "../scripts/diagnostics.ts";
 import { CASES, RULES } from "../scripts/rule-sources.ts";
 import { SERVER_PROMISE_MEMBERS } from "../src/lib/server-promise-members.ts";
 import {
@@ -679,8 +679,90 @@ describe("concurrent", { concurrency: true }, () => {
     );
     assertAll(modern, "error");
     assert.deepEqual(messages(modern), [
-      "An arrow function is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion 2.x: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.",
+      "This library is tagged @NApiVersion 2.x but has SuiteScript 2.1 syntax in 1 place, on line 7: an arrow function. A library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.",
     ]);
+  });
+
+  test("a 2.0 or 2.x library gets one report for its 2.1 syntax, on the tag, naming each kind and the first line (#294)", async () => {
+    const out = await lint(
+      rule("noModernSyntaxInSuiteScript20"),
+      "noModernSyntaxInSuiteScript20-library.js",
+    );
+    assert.deepEqual(
+      out.map((d) => [d.line, d.column, d.severity, d.message]),
+      [
+        [
+          4,
+          2,
+          "error",
+          "This library is tagged @NApiVersion 2.x but has SuiteScript 2.1 syntax in 7 places, the first on line 7: a let declaration (2), an arrow function (2), a template literal (1), the ?? operator (1), a shorthand property (1). A library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.",
+        ],
+      ],
+    );
+  });
+
+  test("a script with an implied type keeps one report for each 2.1 construct", async () => {
+    const out = await lint(
+      rule("noModernSyntaxInSuiteScript20"),
+      "noModernSyntaxInSuiteScript20-implied.js",
+    );
+    assert.deepEqual(
+      out.map((d) => d.line),
+      [7, 8],
+    );
+    assertReports(out, /^A let declaration is .* but this file is tagged/);
+  });
+
+  test("one ignore comment above the tag's block accepts a library's 2.1 syntax", async () => {
+    const config = JSON.stringify({
+      linter: { rules: { preset: "none" } },
+      plugins: rule("noModernSyntaxInSuiteScript20", "noOldApiVersion"),
+    });
+    const ignore = "// biome-ignore lint/plugin: vendored";
+    // Line endings too: the count of lines must not depend on them.
+    const body = (comment: string, eol = "\n") =>
+      [
+        "define([], () => {",
+        ...(comment ? [`  ${comment}`] : []),
+        "  /**",
+        "   * @NApiVersion 2.x",
+        "   */",
+        "  const f = () => 1;",
+        "  return { f };",
+        "});",
+        "",
+      ].join(eol);
+    const header = [
+      ignore,
+      "/**",
+      " * @NApiVersion 2.0",
+      " */",
+      "define([], () => {",
+      "  let a = 1;",
+      "  return { a };",
+      "});",
+      "",
+    ].join("\n");
+    const out = await lintProject(config, {
+      "body.js": body(ignore),
+      "crlf.js": body("", "\r\n").replace("() => {", "function () {"),
+      "end-of-file.js": `define([], () => 1);\n${ignore}\n/** @NApiVersion 2.x */\n`,
+      "header.js": header,
+      "reported.js": body(""),
+      "trailing.js": `${ignore}\nvar a = 1; /** @NApiVersion 2.x */\nlet b = a;\n`,
+    });
+    // Nothing in the ignored files, an unused ignore comment included.
+    assert.deepEqual(
+      out.map((d) => [d.file, d.line, d.category]),
+      [
+        ["crlf.js", 2, "plugin"],
+        ["crlf.js", 2, "plugin"],
+        ["reported.js", 2, "plugin"],
+        ["reported.js", 2, "plugin"],
+      ],
+    );
+    assertReports(out, /in 3 places, the first on line 1: an arrow function/);
+    assertReports(out, /in 2 places, the first on line 5: an arrow function/);
   });
 
   test("a 2.0 entry script keeps the messages about its own tag", async () => {
