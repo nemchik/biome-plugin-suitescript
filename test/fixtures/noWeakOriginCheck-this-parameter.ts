@@ -14,7 +14,7 @@ define([], () => {
     });
     // Reported: a substring check.
     window.addEventListener("message", function (this: any, event: any) {
-      if (event.origin.includes("company.com")) window.name = event.data;
+      if (event.origin.includes("company")) window.name = event.data;
     });
     // Left alone.
     window.addEventListener("message", function (this: any, event: any) {
