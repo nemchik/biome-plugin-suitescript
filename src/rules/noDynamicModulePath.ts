@@ -7,20 +7,9 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { resolveConst, TYPE_ASSERTIONS, unwrap } from "../lib/bindings.ts";
+import { bareValue, resolveConst } from "../lib/bindings.ts";
 import { callArguments } from "../lib/options.ts";
 import { isModuleRequire } from "../lib/require-calls.ts";
-
-/** The value inside parentheses and type assertions (`["N/record"] as const`). */
-function bareValue(node: AnyJsAstNode | undefined): AnyJsAstNode | undefined {
-  let current = unwrap(node);
-  while (current && TYPE_ASSERTIONS.includes(current.kind)) {
-    current = unwrap(
-      current.children().find((c) => c.kind.endsWith("_EXPRESSION")),
-    );
-  }
-  return current;
-}
 
 const LIST_CHANGES = new Set([
   "copyWithin",

@@ -60,18 +60,21 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
-  test("noStackInResponse says a caught error written as a string carries its stack", async () => {
-    const out = await lint(
-      rule("noStackInResponse"),
-      "noStackInResponse-suitelet.js",
-    );
-    assert.equal(
+  test("noStackInResponse says a caught error turned into a string may carry its stack, written or returned", async () => {
+    const linesOf = async (fixture: string) =>
       matching(
-        out,
-        /A NetSuite error turned into a string is its JSON, stack included/,
-      ).length,
-      3,
+        await lint(rule("noStackInResponse"), fixture),
+        /turned into a string may carry its stack.*e\.message/,
+      ).map((d) => d.line);
+    assert.deepEqual(
+      await linesOf("noStackInResponse-suitelet.js"),
+      [16, 17, 18, 19, 20],
     );
+    assert.deepEqual(
+      await linesOf("noStackInResponse-text.js"),
+      [11, 12, 13, 14, 15, 23, 32],
+    );
+    assert.deepEqual(await linesOf("noStackInResponse-text.ts"), [12, 13]);
   });
 
   test("noRecordLoadForLookup names the search column only for a load that reads createddate", async () => {

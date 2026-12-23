@@ -25,6 +25,19 @@ export const TYPE_ASSERTIONS = [
   "TS_TYPE_ASSERTION_EXPRESSION",
 ];
 
+/** The value inside parentheses and type assertions (`["N/record"] as const`). */
+export function bareValue(
+  node: AnyJsAstNode | undefined,
+): AnyJsAstNode | undefined {
+  let current = unwrap(node);
+  while (current && TYPE_ASSERTIONS.includes(current.kind)) {
+    current = unwrap(
+      current.children().find((c) => c.kind.endsWith("_EXPRESSION")),
+    );
+  }
+  return current;
+}
+
 /** The local binding an identifier expression (`x`) refers to. */
 function bindingOf(
   node: AnyJsAstNode | undefined,

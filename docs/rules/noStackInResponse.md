@@ -26,7 +26,7 @@ Reported as warning: Do not send a stack trace to the client. (`noStackInRespons
 
 Reported inside `response.write`/`writeLine` arguments or returned from a RESTlet entry point: `.stack`, and `JSON.stringify(e)` of a caught error, which carries the stack (verified).
 
-Reported inside `response.write`/`writeLine` arguments only: a caught error turned into a string (`String(e)`, a template or `+`), which gives the same JSON for a NetSuite error (verified). A RESTlet that returns such a string sends the stack too, but the rule does not report it.
+Reported in the same places: a caught error turned into a string (`String(e)`, `e.toString()`, a template or `+`). For a NetSuite error that gives the same JSON, stack included; for a plain JavaScript error it gives only the name and message (verified). The rule can't tell which one was caught, so send `e.message`.
 
 Only files that declare `@NScriptType Suitelet` or `Restlet` are checked, not untagged ones.
 

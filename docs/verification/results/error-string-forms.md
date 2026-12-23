@@ -410,4 +410,4 @@ There is no `error-string-forms.expect.json`: the lengths depend on the paths an
 
 ## Decision
 
-No change to what [`noStackInResponse`](../../rules/noStackInResponse.md) reports. It reports the string forms when they are written with `response.write`, not when a RESTlet entry point returns them. That is no longer because the behavior is unverified: whether to report them is the maintainer's decision (#317). The rule's comment and page say so.
+[`noStackInResponse`](../../rules/noStackInResponse.md) reports all four forms of a caught error, when a RESTlet entry point returns them and when they are written with `response.write` or `writeLine` (maintainer's decision, #305). Before, it reported three of them, not `e.toString()`, and only when written. The rule can't tell a NetSuite error from a plain one, so its message says the string may carry the stack, and advises `e.message`.

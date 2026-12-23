@@ -107,6 +107,7 @@ When `noUnusedFunctionParameters` reports a `define()` callback parameter, the m
 - `noToSource` reports `toSource()` in client scripts too (error).
 - `noExtraParams` reports a destructured extra parameter the module uses, such as `load` in `define(["N/record"], (record, { load }) => load)` (error).
 - `noHardcodedAccountUrls` names the access hash (`h=`) in a `media.nl` or `scriptlet.nl` URL and the anti-tampering value (`ns-at=`) in a `scriptlet.nl` URL, and reports the string that holds one when the URL is built from parts (warning).
+- `noStackInResponse` reports a caught error that a RESTlet returns as text: `String(e)`, `e.toString()`, a template with `${e}` or `"..." + e`. It also reports `e.toString()` written to a response (warning).
 - `noModuleExtensions` also reads `require()`, `noLookupInLoop` also reports `search.lookupFields`, and `requireLogTitle` also reports an empty title.
 
 ## Rules that report less

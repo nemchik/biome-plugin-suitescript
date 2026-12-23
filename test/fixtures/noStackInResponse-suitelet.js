@@ -12,10 +12,12 @@ define(["N/record"], (record) => {
 			context.response.writeLine({ output: `Failed: ${e.stack}` });
 			// Reported: a serialised error carries its stack.
 			context.response.write({ output: JSON.stringify(e) });
-			// Reported: a caught error turned into a string is its JSON, stack included.
+			// Reported: a caught error turned into a string may carry its stack.
 			context.response.write({ output: String(e) });
 			context.response.write(`Failed: ${e}`);
 			context.response.writeLine({ output: "Failed: " + e });
+			context.response.write({ output: e.toString() });
+			context.response.writeLine({ output: `Failed: ${e.toString()}` });
 			// Not reported: a string made of something else, and a bare error (write throws).
 			const id = context.request.parameters.id;
 			context.response.write({ output: String(id) + `${id}` });

@@ -1,7 +1,7 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { functionName, isFunction } from "../lib/ast.ts";
-import { isCaughtValue } from "../lib/bindings.ts";
+import { bareValue, isCaughtValue } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { callArguments } from "../lib/options.ts";
 
@@ -46,20 +46,28 @@ function isSerialisedError(node: AnyJsAstNode): boolean {
   );
 }
 
-/** Whether `node` is the identifier of a caught value. */
-const isCaughtIdentifier = (node: AnyJsAstNode | undefined) =>
-  node?.kind === "JS_IDENTIFIER_EXPRESSION" &&
-  isCaughtValue(node, node.text.trim());
+/** Whether `node` is the identifier of a caught value, also through a cast (`(e as Error)`). */
+function isCaughtIdentifier(node: AnyJsAstNode | undefined): boolean {
+  const value = bareValue(node);
+  return (
+    value?.kind === "JS_IDENTIFIER_EXPRESSION" &&
+    isCaughtValue(value, value.text.trim())
+  );
+}
 
 /**
- * Whether `node` turns a caught value `e` into a string: `String(e)`, a template
- * element `${e}`, or a `+` with `e` on either side.
+ * Whether `node` turns a caught value `e` into a string: `String(e)`, `e.toString()`,
+ * a template element `${e}`, or a `+` with `e` on either side.
  */
 function isStringifiedError(node: AnyJsAstNode): boolean {
   if (node.kind === "JS_CALL_EXPRESSION") {
+    const { callee } = node;
+    if (callee?.kind === "JS_STATIC_MEMBER_EXPRESSION")
+      return (
+        callee.member?.text === "toString" && isCaughtIdentifier(callee.object)
+      );
     return (
-      node.callee?.text === "String" &&
-      isCaughtIdentifier(callArguments(node)[0])
+      callee?.text === "String" && isCaughtIdentifier(callArguments(node)[0])
     );
   }
   if (node.kind === "JS_TEMPLATE_ELEMENT") {
@@ -85,15 +93,13 @@ function isStringifiedError(node: AnyJsAstNode): boolean {
 // also inside `cause` for a platform error), while a native Error serialises to `{}`
 // (docs/verification/results/error-serialisation.md); a catch can see either, and
 // NetSuite's own calls throw SuiteScriptErrors. A caught error turned into a string
-// (`String(e)`, `${e}`, `"..." + e`) and written counts as well: a SuiteScriptError's
-// string form is the same JSON, stack included
-// (docs/verification/results/suitelet-write-error.md). A bare error passed to `write`
-// (as `options` or as `output`) is not reported: `write` throws WRONG_PARAMETER_TYPE,
-// so nothing reaches the client (same page). The string forms are reported only when
-// written, not when returned from a RESTlet. They carry the stack there too, for a NetSuite
-// error but not for a plain one, whose string is its name and message
-// (docs/verification/results/error-string-forms.md); whether to report them there is the
-// maintainer's decision (#317).
+// (`String(e)`, `${e}`, `"..." + e`, `e.toString()`) counts as well, written or returned:
+// a NetSuite error's string form is the same JSON, stack included, while a plain error's
+// is its name and message (docs/verification/results/suitelet-write-error.md,
+// error-string-forms.md). The rule can't tell which was caught, so the message says the
+// text "may" carry the stack. The maintainer decided to report the returned ones (#305).
+// A bare error passed to `write` (as `options` or as `output`) is not reported: `write`
+// throws WRONG_PARAMETER_TYPE, so nothing reaches the client (suitelet-write-error.md).
 // Logging `e.stack` is allowed (C-024, not testable), so a logged stack is not reported.
 // ADR 0013: `warn`, at the OWASP skill's level for verbose errors (OSCP-021,
 // Medium). Its quick reference rates stack traces High (P32); `SKILL.md` outranks it:
@@ -115,9 +121,7 @@ export const noStackInResponse = defineRule({
     const type = classify(node).declaredType;
     if (type?.name !== "Suitelet" && type?.name !== "Restlet") return;
     const restletReturn =
-      !stringified &&
-      type.name === "Restlet" &&
-      isReturnedFrom(node, type.entryPoints);
+      type.name === "Restlet" && isReturnedFrom(node, type.entryPoints);
     if (!isWritten(node) && !restletReturn) return;
     registerDiagnostic(
       node,
@@ -125,7 +129,7 @@ export const noStackInResponse = defineRule({
       serialised
         ? "A serialised NetSuite error carries its stack trace: send only the message (e.message)."
         : stringified
-          ? "A NetSuite error turned into a string is its JSON, stack included: send only the message (e.message)."
+          ? "A caught error turned into a string may carry its stack, as a NetSuite error's does: send only the message (e.message)."
           : "Do not send a stack trace to the client.",
     );
   },

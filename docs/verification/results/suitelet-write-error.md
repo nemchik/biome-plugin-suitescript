@@ -109,5 +109,5 @@ The probe has no expected output: the body holds line numbers of the runner's ow
 
 ## Decision
 
-- `noStackInResponse` also reports a caught error turned into a string (`String(e)`, `${e}`, `"..." + e`) inside `response.write`/`writeLine` arguments in a Suitelet or RESTlet file (#192, maintainer decision 2), with its own message. It is reported only when written: a string returned from a RESTlet entry point is unverified and left alone. Later (#317): verified to carry the stack for a NetSuite error; whether to report it is the maintainer's decision.
+- `noStackInResponse` also reports a caught error turned into a string (`String(e)`, `${e}`, `"..." + e`) inside `response.write`/`writeLine` arguments in a Suitelet or RESTlet file (#192, maintainer decision 2), with its own message. It is reported only when written: a string returned from a RESTlet entry point is unverified and left alone. Later (#317): verified to carry the stack for a NetSuite error ([error-string-forms](error-string-forms.md)), so the rule reports it there too, and `e.toString()` in both places (#305).
 - A bare error passed to `write` stays unreported: it throws, so nothing leaks.
