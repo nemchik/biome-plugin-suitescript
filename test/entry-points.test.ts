@@ -91,8 +91,12 @@ describe("concurrent", { concurrency: true }, () => {
     "a call that takes it, at the end of a chain":
       "o.other = o.more = Object.assign(o, { onRequest });",
     "a computed name in the chain": "o.other = o[runtime.x] = onRequest;",
+    "a function another name holds too":
+      "runtime.x = o.other = () => { o.onRequest = onRequest; };",
     "a function called at once":
       "o.other = (() => { o.onRequest = onRequest; })();",
+    "a function called later through the object":
+      "o.other = () => { o.onRequest = onRequest; }; o.other();",
     "a second name for it": "o.self = runtime.x = o;",
   })) {
     test(`a right side that uses the object hides its names: ${name}`, async () => {
@@ -100,6 +104,49 @@ describe("concurrent", { concurrency: true }, () => {
         await reported(`const o = {}; ${statement} return o;`),
         false,
       );
+    });
+  }
+
+  for (const [name, statement] of Object.entries({
+    "a function at the end of a chain": "o.other = o.more = () => o.helper();",
+    "a function expression": "o.other = function () { return o.helper(); };",
+    "a function that would set a name":
+      "o.other = () => { o.onRequest = onRequest; };",
+    "an arrow function": "o.other = () => o.helper();",
+  })) {
+    test(`a function that only runs later hides no names: ${name}`, async () => {
+      const body = `const o = {}; ${statement}`;
+      assert.equal(await reported(`${body} return o;`), true);
+      const right = `${body} o.onRequest = onRequest; return o;`;
+      assert.equal(await reported(right), false);
+    });
+  }
+
+  // The names decide whether an untagged file is a script or a library, whose module
+  // scope noRefusedModuleScopeCalls checks.
+  for (const [name, statement, library] of [
+    [
+      "a function that uses the object",
+      "o.pageInit = () => o.helper();",
+      false,
+    ],
+    ["a chain", "o.other = o.pageInit = () => o.helper();", false],
+    ["no entry point", "o.other = () => o.helper();", true],
+  ] as const) {
+    test(`an untagged file is told from a library by its names: ${name}`, async () => {
+      const config = JSON.stringify({
+        linter: { rules: { preset: "none" } },
+        plugins: rule("noRefusedModuleScopeCalls"),
+      });
+      const source = `define(["N/search"], (search) => {
+  const found = search.lookupFields({ type: "customer", id: 1, columns: ["email"] });
+  const o = { helper: () => found };
+  ${statement}
+  return o;
+});
+`;
+      const out = await lintProject(config, { "untagged.js": source });
+      assert.equal(matching(out, /search\.lookupFields/).length > 0, library);
     });
   }
 

@@ -1,4 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { isFunction } from "./ast.ts";
 import { unwrap } from "./bindings.ts";
 import { objectNames } from "./biome-modules.ts";
 import type { ParsedDefine } from "./define.ts";
@@ -118,7 +119,10 @@ function namesOf(
       }
       continue;
     }
-    // `o.a = o.b = value` sets both names, and `value` must not name `o` (#359).
+    // `o.a = o.b = value` sets both names, and `value` must not name `o` (#359), except
+    // in a function that only `o` holds: it sets no name before something calls it, and
+    // a statement that calls it here names `o` itself.
+    let onlyOnObject = true;
     let rest = s.kind === "JS_EXPRESSION_STATEMENT" ? s.children()[0] : s;
     while (rest?.kind === "JS_ASSIGNMENT_EXPRESSION") {
       const [target, right] = rest.children();
@@ -126,7 +130,9 @@ function namesOf(
         target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT" ? target.children() : [];
       if (object?.text === variable && property) names.push(property.text);
       else if (target && mentions.test(target.text)) return undefined;
+      else onlyOnObject = false;
       rest = unwrap(right);
+      if (rest && isFunction(rest) && onlyOnObject) rest = undefined;
     }
     if (rest && mentions.test(rest.text)) return undefined;
   }
