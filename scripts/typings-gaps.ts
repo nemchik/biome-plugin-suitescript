@@ -4,11 +4,11 @@
 // it once the typings have the option or member (the typings test fails when one is no
 // longer needed). The option list is empty while the typings cover every option Oracle
 // documents. An enum-member gap may instead cite a verification, for a member that
-// exists at runtime but that neither Oracle's page nor the typings list. An optional
-// gap is the reverse, an option the typings require and NetSuite does not, and always
-// cites a verification.
+// exists at runtime but that neither Oracle's page nor the typings list. A
+// requirement gap is not a missing thing: it is an option the typings require and NetSuite
+// does not, and it always cites a verification.
 
-/** Options of one function: those the typings lack (an option gap), or an optional gap. */
+/** Options of one function: those the typings lack (an option gap) or wrongly require. */
 export interface Gap {
   module: string;
   fn: string;
@@ -20,8 +20,8 @@ const HELP = "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/";
 
 export const GAPS: Gap[] = [];
 
-/** Options the typings require that a call works without (an optional gap). */
-export const OPTIONAL_GAPS: Gap[] = [
+/** Options the typings require that a call works without (a requirement gap). */
+export const REQUIREMENT_GAPS: Gap[] = [
   {
     fn: "format",
     // C-056 (docs/verification/contradictions.md): Oracle's page requires it too.

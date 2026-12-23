@@ -324,5 +324,5 @@ It ran in a RESTlet. There is no `require-options-missing.expect.json`.
 ## Decision
 
 - [`requireOptions`](../../rules/requireOptions.md) stays an `error`: a call without a required option fails. Its comment and page name the functions tested, and no longer say that the error is always `SSS_MISSING_REQD_ARGUMENT`.
-- `url.format` without `params` is a false report. Decided in #362: `requireOptions` no longer asks for that option; an optional gap in `scripts/typings-gaps.ts` takes it out of the generated data.
+- `url.format` without `params` is a false report. Decided in #362: `requireOptions` no longer asks for that option; a requirement gap in `scripts/typings-gaps.ts` takes it out of the generated data.
 - Every function not listed here or on the pages the rule cites stays unverified.

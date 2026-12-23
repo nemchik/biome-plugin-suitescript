@@ -5,7 +5,7 @@ import {
   ENUM_GAPS,
   EXPORT_GAPS,
   GAPS,
-  OPTIONAL_GAPS,
+  REQUIREMENT_GAPS,
 } from "../scripts/typings-gaps.ts";
 import { TYPINGS } from "../src/lib/typings-data.ts";
 
@@ -54,9 +54,9 @@ test("each known typings gap is still a gap (remove it from scripts/typings-gaps
   }
 });
 
-test("each known optional gap is still a gap (remove it from scripts/typings-gaps.ts once fixed)", () => {
+test("each known requirement gap is still a gap (remove it from scripts/typings-gaps.ts once fixed)", () => {
   const raw = extractTypings(false);
-  for (const gap of OPTIONAL_GAPS) {
+  for (const gap of REQUIREMENT_GAPS) {
     const alternatives = raw[gap.module]?.functions[gap.fn];
     assert.ok(Array.isArray(alternatives), `${gap.module} ${gap.fn} exists`);
     for (const option of gap.options) {
@@ -70,7 +70,7 @@ test("each known optional gap is still a gap (remove it from scripts/typings-gap
   }
 });
 
-test("an optional gap leaves the option known and not required", () => {
+test("a requirement gap leaves the option known and not required", () => {
   assert.deepEqual(TYPINGS["N/url"]?.functions.format, [
     [["domain"], ["domain", "params"]],
   ]);

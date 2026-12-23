@@ -8,7 +8,12 @@ import { fileURLToPath } from "node:url";
 import { parseSync } from "oxc-parser";
 import { MODULES } from "../src/lib/modules.ts";
 import type { Alternative, Typings } from "../src/lib/typings.ts";
-import { ENUM_GAPS, EXPORT_GAPS, GAPS, OPTIONAL_GAPS } from "./typings-gaps.ts";
+import {
+  ENUM_GAPS,
+  EXPORT_GAPS,
+  GAPS,
+  REQUIREMENT_GAPS,
+} from "./typings-gaps.ts";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const typesDir = join(root, "node_modules/@hitc/netsuite-types/N");
@@ -542,7 +547,7 @@ export function extractTypings(applyGaps = true): Typings {
         ].sort();
       }
     }
-    for (const gap of OPTIONAL_GAPS) {
+    for (const gap of REQUIREMENT_GAPS) {
       const alternatives = out[gap.module]?.functions[gap.fn];
       if (!alternatives) continue;
       for (const alternative of alternatives) {
