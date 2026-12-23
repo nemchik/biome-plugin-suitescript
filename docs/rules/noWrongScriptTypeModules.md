@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 define(['N/currentRecord', 'N/ui/dialog', 'N/record'], (currentRecord, dialog, record) => {
 ```
 
-Reported as error: N/currentRecord is only available in client scripts. (`side-server.js`, line 1).
+Reported as error: N/currentRecord is only supported in client scripts. (`side-server.js`, line 1).
 
 ## Details
 
