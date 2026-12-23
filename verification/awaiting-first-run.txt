@@ -1,2 +1,10 @@
 # Probes written for a deploy that has not run yet, one slug per line, sorted.
 # A results page comes with each probe's first run; delete its line then.
+error-string-forms
+https-post-put-delete-headers
+log-blank-title
+lookup-fields-transaction-columns
+require-single-name
+submit-fields-transaction-body
+umd-define-amd
+url-resolve-internal-pages
