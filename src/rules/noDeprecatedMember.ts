@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { oneLine } from "../lib/ast.ts";
 import {
   moduleCall,
   moduleOfReceiver,
@@ -51,7 +52,7 @@ export const noDeprecatedMember = defineRule({
         registerDiagnostic(
           member,
           "warning",
-          `${node.text} is deprecated in the type definitions.${reason(deprecated[member.text] ?? "")}`,
+          `${oneLine(node)} is deprecated in the type definitions.${reason(deprecated[member.text] ?? "")}`,
         );
       }
       return;

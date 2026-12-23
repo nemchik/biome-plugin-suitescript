@@ -6,7 +6,7 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { isFunction } from "./ast.ts";
+import { isFunction, oneLine } from "./ast.ts";
 import { dependencies } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
 import { stringValue } from "./options.ts";
@@ -51,7 +51,7 @@ export function moduleOfReceiver(
 export interface ModuleCall {
   module: string;
   fn: string;
-  /** What the callee reads, for messages (`record.load`). */
+  /** What the callee reads, on one line for messages (`record.load`). */
   callee: string;
   typings: ModuleTypings;
   alternatives: Alternative[] | 0;
@@ -85,7 +85,7 @@ export function moduleCall(
   }
   return {
     alternatives: typings.functions[member.text] as Alternative[] | 0,
-    callee: callee.text,
+    callee: oneLine(callee),
     fn: member.text,
     module,
     typings,
