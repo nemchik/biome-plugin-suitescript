@@ -22,6 +22,10 @@ el.innerHTML = userInput;
 
 Reported as error: Do not write unsanitized HTML; use textContent for untrusted data. (`r-client.js`, line 5).
 
+## Details
+
+Static HTML is a string literal, a template or a concatenation, and may read variables declared in the same file whose only value is static HTML. A variable that anything else writes (an assignment, a loop, a second declaration) is reported.
+
 ## Rule source
 
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)

@@ -1,11 +1,18 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { constInitializer, declarationOf } from "../lib/bindings.ts";
+import {
+  constInitializer,
+  declarationOf,
+  isConstString,
+  onlyValueOf,
+} from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { callArguments } from "../lib/options.ts";
 import { isStaticString } from "../lib/suitescript.ts";
 
 const SINKS = ["innerHTML", "outerHTML"];
 const CALL_SINKS = /\.(insertAdjacentHTML|write|writeln)$/;
+/** Markup is often joined from many lines, each a step deeper. */
+const STATIC = { follow: onlyValueOf, maxDepth: 100 };
 const SANITIZED = /sanitize|escape|encode|purify/i;
 
 // Oracle's OWASP skill: "No `innerHTML` with unsanitized content (use
@@ -13,8 +20,9 @@ const SANITIZED = /sanitize|escape|encode|purify/i;
 // `outerHTML` and `insertAdjacentHTML`. Its own safe example assigns a static
 // string, so only a value that is not a literal is flagged, and a value wrapped
 // in a call named like a sanitizer is skipped. Server scripts are left to
-// noUnavailableServerGlobals. A value read from a same-file `const` initialised with a
-// literal (or an expression-free template literal) is static too.
+// noUnavailableServerGlobals. A value read from a same-file variable is static too, alone
+// or in a concatenation or template, when static text is the only value the variable is
+// ever given: a `const`, or a `let` or `var` that nothing else writes (#317).
 // ADR 0013: `error`, at the OWASP skill's level for DOM XSS via innerHTML
 // (OSCP-012, High). Its quick reference rates it Medium (P07); `SKILL.md` outranks
 // it: docs/verification/contradictions.md, C-035 (not testable).
@@ -45,6 +53,7 @@ export const noUnsanitizedHtml = defineRule({
       isStaticString(constInitializer(declarationOf(value, model)))
     )
       return;
+    if (isConstString(value, model, STATIC)) return;
     if (value.kind === "JS_CALL_EXPRESSION" && SANITIZED.test(value.text))
       return;
     if (classify(node).side === "server") return;

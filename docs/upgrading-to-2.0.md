@@ -110,6 +110,7 @@ Most of these are false reports or second reports that are gone:
 - `noExtraDeps` reports only `N/` modules, because a project file may be loaded for what it does when it loads.
 - `noDynamicModulePath` accepts a `const` that holds a fixed path, or a list of them.
 - `preferLibraryApiVersion` reports only a library with no `@NApiVersion`. `requireApiVersion`, `requireValidApiVersion` and `noOldApiVersion` cover the rest.
+- `noUnsanitizedHtml` accepts HTML joined from variables that only ever hold fixed text.
 - `noModuleScopeInit` accepts `search.createColumn()` and `error.create()`, `noHardcodedSecrets` accepts `custsecret_` script IDs, and `preferMatchingModuleNames` accepts a leading underscore.
 
 **If you list rules one by one** instead of using `configs/recommended` or `configs/strict`, turn on the rules named above that take over a check: `noUndeclaredVariables`, `noEmptyBlockStatements`, `noAlert` and `noShadow` under `linter.rules`, and `noUntaggedSuiteScript1` under `plugins`.
