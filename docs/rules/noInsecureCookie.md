@@ -29,4 +29,4 @@ Reported as error: Set-Cookie needs the HttpOnly, Secure and SameSite attributes
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
 - Verified: [suitelet-set-cookie](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitelet-set-cookie.md)
 
-Enable it with `"plugins": ["biome-plugin-suitescript/noInsecureCookie"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
+Enable it with `"plugins": ["biome-plugin-suitescript/noInsecureCookie"]`. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

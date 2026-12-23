@@ -1,4 +1,5 @@
-// ES matrix (#271): a re-export of a 2.1-only module is not read by the 2.1-only rules.
+// ES matrix (#271, #290): every compiler keeps `export * from`, so its build lists the
+// 2.1-only module as a `define` dependency.
 /**
  * @NApiVersion 2.x
  * @NScriptType Suitelet

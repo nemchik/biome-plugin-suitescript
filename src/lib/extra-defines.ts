@@ -3,7 +3,7 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { descendants } from "./ast.ts";
+import { descendants, fileRoot } from "./ast.ts";
 import { declaresGlobal } from "./bindings.ts";
 import { classify } from "./classify.ts";
 import { isDefineCall, parseDefine } from "./define.ts";
@@ -105,7 +105,7 @@ function unrunnable(call: JsCallExpression, esModule: boolean): boolean {
   return (
     file.firstDefine &&
     !!file.declaredServerType &&
-    !entryPointFindings(outer).some((f) => f.unrunnable)
+    !entryPointFindings(fileRoot(outer)).some((f) => f.unrunnable)
   );
 }
 

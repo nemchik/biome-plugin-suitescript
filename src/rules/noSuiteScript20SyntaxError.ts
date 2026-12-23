@@ -33,9 +33,11 @@ import { FILE_ROOTS } from "../lib/tags.ts";
 // step 5). A 2.x record runs on 2.1 when "Execute SuiteScript 2.x Server Scripts as" is
 // 2.1, and a client script runs in the user's browser, at the browser's language level
 // (ecmascript-level.md), so nothing says either fails there.
-// A TypeScript source is skipped: NetSuite parses the compiled file, whose syntax the
-// build target decides. Tier 0, ADR 0004 names it among the rules that flag what a 2.0
-// or 2.x tag breaks. The split is decided once, in src/lib/modern-syntax.ts.
+// A TypeScript or ES module source (a top-level `import` or `export`, #289) is skipped:
+// NetSuite parses the compiled file, whose syntax the build target decides (ADR 0017).
+// noOldApiVersion still reports its tag. Tier 0, ADR 0004 names this rule among those
+// that flag what a 2.0 or 2.x tag breaks. The split is decided once, in
+// src/lib/modern-syntax.ts.
 export const noSuiteScript20SyntaxError = defineRule({
   query: ast(...FILE_ROOTS),
   run(root, context) {

@@ -7,7 +7,12 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { descendants, functionName, isFunction } from "../lib/ast.ts";
+import {
+  calleeText,
+  descendants,
+  functionName,
+  isFunction,
+} from "../lib/ast.ts";
 import { sameKindAndText } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { moduleCall } from "../lib/module-calls.ts";
@@ -89,7 +94,7 @@ const CASTS = new Set([
 /** The value a cast call (`Number(x)`, `parseInt(x, 10)`) converts, if it is one. */
 function castValue(node: AnyJsAstNode | undefined): AnyJsAstNode | undefined {
   if (node?.kind !== "JS_CALL_EXPRESSION") return undefined;
-  if (!CASTS.has(node.callee?.text.replace(/\s/g, "") ?? "")) return undefined;
+  if (!CASTS.has(calleeText(node))) return undefined;
   return callArguments(node)[0];
 }
 

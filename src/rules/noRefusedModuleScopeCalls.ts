@@ -34,8 +34,8 @@ import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 // that is rare, and 2.0 or 2.x loaders are out of scope (ADR 0004), so libraries are
 // reported (ADR 0016, "Libraries, as they are normally loaded").
 // An ES module source with no `define` (TypeScript, or JavaScript with `import` and
-// `export`) that declares its `@NScriptType` or imports an `N/` module is read the same
-// way: its build wraps every top-level statement in the `define` factory (the swc
+// `export`) that declares its `@NScriptType` or imports or re-exports an `N/` module is
+// read the same way: its build wraps every top-level statement in the `define` factory (the swc
 // 1.16.31 and tsc 5.9.3 AMD output in
 // docs/verification/results/compiled-entry-point-shapes.md), so its module scope is that factory, its imports the factory's
 // parameters, and a call through a named import (`create()` from N/record, compiled to

@@ -1,6 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { fileRoot, functionName, isFunction } from "../lib/ast.ts";
+import { calleeText, fileRoot, functionName, isFunction } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
 import { fileComments, suiteScript20Tag } from "../lib/tags.ts";
 
@@ -13,8 +13,7 @@ function isString(node: AnyJsAstNode): boolean {
     return !!inner && isString(inner);
   }
   return (
-    node.kind === "JS_CALL_EXPRESSION" &&
-    node.callee?.text.replace(/\s/g, "") === "JSON.stringify"
+    node.kind === "JS_CALL_EXPRESSION" && calleeText(node) === "JSON.stringify"
   );
 }
 

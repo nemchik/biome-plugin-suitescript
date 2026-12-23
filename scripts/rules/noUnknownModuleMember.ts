@@ -10,6 +10,9 @@ export default {
     ["noUnknownModuleMember-import.ts", 2],
     ["noUnknownModuleMember-import-default.js", 3],
     ["define-this-parameter.ts", 0],
+    ["matrix-mixed-import.ts", 1],
+    ["matrix-split-calls-client.js", 1],
+    ["matrix-split-calls.js", 1],
   ],
   description:
     "Only members the type definitions export are read or imported from an `N/` module (`record.loadRecord` is not one)",

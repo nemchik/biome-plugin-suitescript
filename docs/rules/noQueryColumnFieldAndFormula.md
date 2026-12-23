@@ -22,6 +22,10 @@ query.createColumn({ fieldId: 'id', formula: 'x' });
 
 Reported as error: A query column cannot set both fieldId and formula. (`pages-bad.js`, line 9).
 
+## Details
+
+Oracle says the two cannot be set at the same time. What NetSuite does with a column that sets both is unverified.
+
 ## Rule source
 
 - Tier 3: [Oracle help: Column.fieldId](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510788976.html)

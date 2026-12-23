@@ -5,7 +5,7 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { descendants, functionName } from "../lib/ast.ts";
+import { calleeText, descendants, functionName } from "../lib/ast.ts";
 import {
   constInitializer,
   declarationOf,
@@ -113,7 +113,7 @@ function isLoggedWhole(node: AnyJsAstNode, top: AnyJsAstNode): boolean {
     if (STOPS.includes(ancestor.kind)) return false;
     if (
       ancestor.kind === "JS_CALL_EXPRESSION" &&
-      ancestor.callee?.text !== "JSON.stringify"
+      calleeText(ancestor) !== "JSON.stringify"
     )
       return false;
     if (sameKindAndText(ancestor, top)) return true;

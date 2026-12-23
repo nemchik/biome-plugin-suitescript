@@ -36,4 +36,4 @@ Reported when the `type` or `id` comes straight from the request, or is a string
 - Tier 1: [OWASP skill: quick reference](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/quick-reference.md)
 - Verified: [file-create-name-traversal](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/file-create-name-traversal.md)
 
-Enable it with `"plugins": ["biome-plugin-suitescript/noRequestDrivenAccess"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
+Enable it with `"plugins": ["biome-plugin-suitescript/noRequestDrivenAccess"]`. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

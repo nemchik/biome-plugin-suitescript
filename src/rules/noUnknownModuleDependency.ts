@@ -16,9 +16,10 @@ import { invalidModules } from "../lib/unknown-modules.ts";
 // real module missing from both is reported in error; the rule's page says to open an
 // issue (ADR 0016, amendment "the known module list is assumed complete"). `require`
 // calls and a second `define` were not tested this way and stay with noUnknownModules.
-// An ES module source with no `define` that declares its `@NScriptType` or imports an
-// `N/` module is reported for the modules its build lists as `define` dependencies:
-// every value import and re-export in JavaScript, and in TypeScript a side-effect
+// An ES module source with no `define` that declares its `@NScriptType` or imports or
+// re-exports an `N/` module is reported for the modules its build lists as `define` dependencies:
+// every value import and re-export in JavaScript but one with empty braces, which tsc
+// 5.9.3 drops (#290), and in TypeScript a side-effect
 // `import "N/types"` or an `export * from "N/types"`, which pass tsc and which swc
 // 1.16.31 keeps as dependencies (#270, #271). A TypeScript import with bindings is left
 // to noUnknownModules: a compiler drops it when they are used only as types.

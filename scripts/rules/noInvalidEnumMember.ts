@@ -6,6 +6,8 @@ export default {
     ["r-hashalg.js", 1],
     ["r-record-type.js", 1],
     ["r-server.js", 2],
+    ["matrix-mixed-import.ts", 1],
+    ["matrix-split-calls-response.js", 1],
   ],
   description:
     "A member of a module enum (`record.Type.CUSTOMR`) is one the type definitions list",

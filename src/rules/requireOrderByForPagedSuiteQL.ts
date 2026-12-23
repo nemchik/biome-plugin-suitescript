@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import { staticSuiteql } from "../lib/suiteql.ts";
 
 // Oracle (query.runSuiteQLPaged): "You must specify a sorting order in the query
@@ -13,8 +14,7 @@ import { staticSuiteql } from "../lib/suiteql.ts";
 export const requireOrderByForPagedSuiteQL = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!/(^|\.)runSuiteQLPaged(\.promise)?$/.test(node.callee?.text ?? ""))
-      return;
+    if (!/(^|\.)runSuiteQLPaged(\.promise)?$/.test(calleeText(node))) return;
     const sql = staticSuiteql(node);
     if (sql && !/\bORDER\s+BY\b/i.test(sql)) {
       registerDiagnostic(

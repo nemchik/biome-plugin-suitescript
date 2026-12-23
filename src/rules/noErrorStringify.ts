@@ -5,6 +5,7 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
 import { callArguments } from "../lib/options.ts";
 
@@ -56,7 +57,7 @@ function initializer(
 export const noErrorStringify = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
-    if (node.callee?.text !== "JSON.stringify") return;
+    if (calleeText(node) !== "JSON.stringify") return;
     const first = callArguments(node)[0];
     if (!first) return;
     const error = initializer(first, model) ?? first;

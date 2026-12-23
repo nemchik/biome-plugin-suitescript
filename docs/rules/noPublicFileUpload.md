@@ -28,4 +28,4 @@ Reported as warning: isOnline: true makes the file publicly accessible. (`r-serv
 - Tier 0: [ADR 0005](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0005-guessing-rules-are-in-no-preset.md)
 - Tier 1: [OWASP skill: file upload](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/07-file-upload-download.md)
 
-Enable it with `"plugins": ["biome-plugin-suitescript/noPublicFileUpload"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
+Enable it with `"plugins": ["biome-plugin-suitescript/noPublicFileUpload"]`. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

@@ -4,6 +4,8 @@ export default {
   cases: [
     ["r-server.js", 1],
     ["suiteql-const.js", 2],
+    ["matrix-split-calls.js", 1],
+    ["matrix-split-after-dot.js", 1],
   ],
   description:
     "No `SELECT *` in a literal SuiteQL query, inline or in a same-file `const`",

@@ -1,7 +1,8 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { hasModuleSyntax } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import type { SplitFinding } from "./split.ts";
-import { fileComments, suiteScript20Tag, type Tag } from "./tags.ts";
+import { fileComments, firstLine, suiteScript20Tag, type Tag } from "./tags.ts";
 import { isTypeScriptSource } from "./typescript-source.ts";
 
 /** ECMAScript 2015+ syntax in a file tagged 2.0 or 2.x. */
@@ -16,15 +17,16 @@ export interface ModernSyntax {
   refused: boolean;
 }
 
-// Each kind with `refused` true was tested in a 2.0 Suitelet, on its own (an ES module
-// `import` and `export` each alone too), and NetSuite refused the script record
-// (verified 2026.2: es2015-syntax-in-2-0-entry.md, unrunnable-entry-scripts.md); an arrow
-// function was refused in a 2.0 client script too. `refused` false marks a kind not
-// tested, or one that deploys and fails only when its line runs (`import()`,
-// `import.meta`). Destructuring itself is not here: Rhino parses and runs array patterns
-// and object patterns written in full (`var { a: a } = o`, `({ a: a } = o)`). What it
-// refuses is the shorthand `{ a }` and, in a declaration's array pattern, a rest
-// element or a default value.
+// Each kind with `refused` true was tested in a 2.0 Suitelet, on its own, and NetSuite
+// refused the script record (verified 2026.2: es2015-syntax-in-2-0-entry.md,
+// unrunnable-entry-scripts.md); an arrow function was refused in a 2.0 client script too.
+// `refused` false marks a kind not tested, or one that deploys and fails only when its
+// line runs (`import()`, `import.meta`). Destructuring itself is not here: Rhino parses
+// and runs array patterns and object patterns written in full (`var { a: a } = o`,
+// `({ a: a } = o)`). What it refuses is the shorthand `{ a }` and, in a declaration's
+// array pattern, a rest element or a default value. An ES module `import` and `export`
+// were refused too, but are not here: a file with either is a build source, which is
+// skipped (#289).
 const BY_KIND: Record<string, ModernSyntax> = {
   JS_ARRAY_ASSIGNMENT_PATTERN_REST_ELEMENT: {
     label: "A rest element in destructuring",
@@ -39,9 +41,7 @@ const BY_KIND: Record<string, ModernSyntax> = {
   JS_CLASS_DECLARATION: { label: "A class", refused: true },
   JS_CLASS_EXPRESSION: { label: "A class", refused: true },
   JS_COMPUTED_MEMBER_NAME: { label: "A computed property name", refused: true },
-  JS_EXPORT: { label: "An ES module export", refused: true },
   JS_FOR_OF_STATEMENT: { label: "A for...of loop", refused: true },
-  JS_IMPORT: { label: "An ES module import", refused: true },
   // Parsed, then a ReferenceError when the line runs: path-dependent.
   JS_IMPORT_CALL_EXPRESSION: { label: "A dynamic import()", refused: false },
   JS_IMPORT_META_EXPRESSION: { label: "import.meta", refused: false },
@@ -87,27 +87,31 @@ const OPERATORS: Record<string, string> = {
  * or noSuiteScript20SyntaxError's when unrunnable.
  */
 export interface ModernSyntaxFinding extends SplitFinding {
-  node: AnyJsAstNode;
+  /** What was found, for the message: one construct, or for a library all of them. */
   label: string;
 }
 
 /**
  * The file's 2.0 or 2.x `@NApiVersion` tag and the ECMAScript 2015+ syntax below `root`,
- * in source order; undefined when the file is not tagged 2.0 or 2.x, or is a TypeScript
- * source (NetSuite runs the compiled file, whose syntax the build target decides).
+ * in source order; undefined when the file is not tagged 2.0 or 2.x, or is a build
+ * source, TypeScript or an ES module (NetSuite runs the compiled file, whose syntax the
+ * build target decides, ADR 0017).
  * Unrunnable: a kind marked `refused` in a script with a valid `@NScriptType`, server or
  * client, since NetSuite cannot parse it to create the script record (2.x included: the
  * same Rhino parser reads both, ADR 0016). Not: libraries, scripts whose type is only
  * implied, and the kinds not refused.
+ * A library gets one finding for the whole file, on the tag's comment (#294): the fix is
+ * one tag, however much syntax there is.
  */
 export function modernSyntaxFindings(
   root: AnyJsAstNode,
   filePath: string,
 ): { tag: Tag; findings: ModernSyntaxFinding[] } | undefined {
-  if (isTypeScriptSource(filePath)) return undefined;
+  if (isTypeScriptSource(filePath) || hasModuleSyntax(root)) return undefined;
   const tag = suiteScript20Tag(fileComments(root));
   if (!tag) return undefined;
-  const declared = !!classify(root).declaredType;
+  const { declaredType, library } = classify(root);
+  const declared = !!declaredType;
   const findings: ModernSyntaxFinding[] = [];
   const visit = (node: AnyJsAstNode) => {
     const found = modernSyntax(node);
@@ -121,7 +125,32 @@ export function modernSyntaxFindings(
     for (const child of node.children()) visit(child);
   };
   visit(root);
+  if (library && findings.length > 0) {
+    const label = summary(
+      findings,
+      firstLine(root, (node) => !!modernSyntax(node)),
+    );
+    return {
+      findings: [{ label, node: tag.comment, unrunnable: false }],
+      tag,
+    };
+  }
   return { findings, tag };
+}
+
+/** `3 places, the first on line 7: a let declaration (2), an arrow function (1)`. */
+function summary(findings: ModernSyntaxFinding[], line: number): string {
+  const counts = new Map<string, number>();
+  for (const { label } of findings) {
+    const kind = label.replace(/^(?:An?|The|Optional|Spread)\b/, (word) =>
+      word.toLowerCase(),
+    );
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  }
+  if (findings.length === 1)
+    return `1 place, on line ${line}: ${[...counts.keys()]}`;
+  const kinds = [...counts].map(([kind, count]) => `${kind} (${count})`);
+  return `${findings.length} places, the first on line ${line}: ${kinds.join(", ")}`;
 }
 
 /** What ECMAScript 2015+ syntax a node is, or undefined when it is ECMAScript 5.1. */

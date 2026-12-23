@@ -1,9 +1,28 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import {
+  type AnyJsAstNode,
+  ast,
+  defineRule,
+  registerDiagnostic,
+} from "@biomejs/runtime/plugin";
 import { functionName } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
 import { ALL_ENTRY_POINTS, GENERIC_ENTRY_POINTS } from "../lib/inference.ts";
+import { functionsOutsideDefineCopies } from "../lib/module-functions.ts";
 import { CLIENT_VALIDATORS } from "../lib/script-types.ts";
 import { fileComments } from "../lib/tags.ts";
+
+/** The entry point `fn` is, when its body holds only comments. */
+function commentOnlyEntryPoint(fn: AnyJsAstNode): string | undefined {
+  const name = functionName(fn);
+  if (!name || !ALL_ENTRY_POINTS.has(name) || GENERIC_ENTRY_POINTS.has(name))
+    return undefined;
+  if (CLIENT_VALIDATORS.includes(name)) return undefined;
+  const body = fn.children().find((c) => c.kind === "JS_FUNCTION_BODY");
+  const empty = body?.children().every((c) => c.children().length === 0);
+  if (!body || !empty || fileComments(body).length === 0) return undefined;
+  const file = classify(fn);
+  return file.side && file.mayBeEntryPoint(name) ? name : undefined;
+}
 
 // Tier 3, Oracle help, script architecture (subsect_0804042112): "Do not deploy scripts
 // with blank entry functions. They still load and may affect performance without doing
@@ -18,26 +37,16 @@ import { fileComments } from "../lib/tags.ts";
 // two apart. saveRecord and the validate* functions are requireClientValidateReturn's:
 // with an empty body they return no value.
 export const noCommentOnlyEntryPoints = defineRule({
-  query: ast(
-    "JS_FUNCTION_DECLARATION",
-    "JS_FUNCTION_EXPRESSION",
-    "JS_ARROW_FUNCTION_EXPRESSION",
-    "JS_METHOD_OBJECT_MEMBER",
-  ),
-  run(node) {
-    const name = functionName(node);
-    if (!name || !ALL_ENTRY_POINTS.has(name) || GENERIC_ENTRY_POINTS.has(name))
-      return;
-    if (CLIENT_VALIDATORS.includes(name)) return;
-    const body = node.children().find((c) => c.kind === "JS_FUNCTION_BODY");
-    const empty = body?.children().every((c) => c.children().length === 0);
-    if (!body || !empty || fileComments(body).length === 0) return;
-    const file = classify(node);
-    if (!file.side || !file.mayBeEntryPoint(name)) return;
-    registerDiagnostic(
-      node,
-      "warning",
-      `Entry point '${name}' is empty: it holds only comments.`,
-    );
+  query: ast("JS_MODULE", "JS_SCRIPT"),
+  run(root) {
+    for (const node of functionsOutsideDefineCopies(root)) {
+      const name = commentOnlyEntryPoint(node);
+      if (!name) continue;
+      registerDiagnostic(
+        node,
+        "warning",
+        `Entry point '${name}' is empty: it holds only comments.`,
+      );
+    }
   },
 });

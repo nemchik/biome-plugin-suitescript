@@ -21,7 +21,11 @@ describe("concurrent", { concurrency: true }, () => {
     const out = await lint(CLASSIFIED, "classification-later-define-script.js");
     assertReports(out, /lists this library as a dependency/, "error");
     assertReports(out, /@NApiVersion 2\.0 on a library/, "warning");
-    assertReports(out, /but this library is tagged @NApiVersion 2\.0/, "error");
+    assertReports(
+      out,
+      /This library is tagged @NApiVersion 2\.0 but has/,
+      "error",
+    );
     assertNotReports(out, /Missing @NScriptType/);
     // Code in the later define has no script side: the file is a library.
     assertNotReports(out, /in server scripts/);
@@ -41,6 +45,15 @@ describe("concurrent", { concurrency: true }, () => {
     assertReports(out, /Missing @NApiVersion 2\.1 tag/, "error");
     assertReports(out, /search\.lookupFields\(\) costs governance units/);
     assertNotReports(out, /lists this library as a dependency/);
+  });
+
+  test("a factory given by name makes the file a script, and its code has the script's side", async () => {
+    const out = await lint(CLASSIFIED, "named-factory-untagged.js");
+    assertReports(out, /Missing @NScriptType tag; .* imply Suitelet/, "error");
+    assertReports(out, /Missing @NApiVersion 2\.1 tag/, "error");
+    assertReports(out, /'window' does not exist in server scripts/);
+    // Outside the factory, so on no known side.
+    assertNotReports(out, /'document' does not exist/);
   });
 
   test("only the first define is read, even when its returned names cannot be read", async () => {

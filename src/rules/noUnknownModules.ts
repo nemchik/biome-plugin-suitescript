@@ -8,10 +8,11 @@ import { invalidModules } from "../lib/unknown-modules.ts";
 // define() or require() dependency, a plain import in a .js file, a side-effect
 // `import "N/types"`, or a re-export (`export * from`, `export * as`, `export { X }
 // from` without `type`, #270), is an error. `import type`, `export type` and imports
-// or re-exports whose specifiers are all `type` are erased, and a JSDoc `import()` is
-// a comment, so none of them is seen. A plain import with bindings in a .ts file is
-// left to Biome's native useImportType (in Biome's recommended set, with a safe fix),
-// which flags exactly the type-only case. Upstream issue 474 of the type definitions repository shows
+// or re-exports whose specifiers are all `type` (erased unless `verbatimModuleSyntax`
+// is on) are not reported for it, nor is a JSDoc `import()`, a comment. A plain
+// import with bindings in a .ts file is left to Biome's native useImportType (in Biome's
+// recommended set, with a safe fix), which flags exactly the type-only case. Upstream
+// issue 474 of the type definitions repository shows
 // Babel 8 keeping a plain type-only import as a define() dependency. NetSuite fails
 // to load N/types: `require` throws `MODULE_DOES_NOT_EXIST`
 // (docs/verification/results/n-types-load.md).

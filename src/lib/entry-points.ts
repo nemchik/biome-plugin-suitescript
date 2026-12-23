@@ -11,7 +11,9 @@ import { stringValue } from "./options.ts";
  * (verified 2026.2, docs/verification/results/unrunnable-entry-scripts.md, fourth and
  * sixth rounds). The rules that check returned entry points skip such a module.
  */
-export function mayExportEntryPoints(def: ParsedDefine): boolean {
+export function mayExportEntryPoints(
+  def: Pick<ParsedDefine, "elements">,
+): boolean {
   return def.elements.some((e) => {
     const name = stringValue(e);
     return name === "exports" || name === "module";
@@ -23,7 +25,9 @@ export function mayExportEntryPoints(def: ParsedDefine): boolean {
  * determined statically (spreads, computed keys, calls, conditionals, or a returned
  * variable that any other statement could change).
  */
-export function amdReturnedNames(def: ParsedDefine): string[] | undefined {
+export function amdReturnedNames(
+  def: Pick<ParsedDefine, "body">,
+): string[] | undefined {
   if (!def.body) return undefined;
   let statements: readonly AnyJsAstNode[] = [];
   let returned: AnyJsAstNode | undefined;

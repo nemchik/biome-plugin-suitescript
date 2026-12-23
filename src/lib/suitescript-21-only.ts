@@ -32,22 +32,28 @@ export interface TooNewDependency extends SplitFinding {
 }
 
 /**
- * The 2.1-only modules a `define()` call or an `import` loads in a file tagged
- * `@NApiVersion 2.0` or `2.x`, with the message to report. `N/crypto/random` is left
- * alone in a client script. Unrunnable as a dependency of the first `define` of a
- * server script with `@NScriptType`: NetSuite refuses its script record
- * (docs/verification/results/suitescript-2-1-only-modules.md,
- * unrunnable-entry-scripts.md, eighth round), and as an import of an ES module source
- * of such a script that its build lists as a `define` dependency (isCompiledDependency:
- * in TypeScript only a side-effect import, since a compiler drops an import whose
- * bindings are used only as types). Other imports, libraries, client scripts, scripts
- * with an implied type and a second `define` are not.
+ * The 2.1-only modules a `define()` call, an `import` or an `export ... from` loads in
+ * a file tagged `@NApiVersion 2.0` or `2.x`, with the message to report.
+ * `N/crypto/random` is left alone in a client script. Unrunnable as a dependency of the
+ * first `define` of a server script with `@NScriptType`: NetSuite refuses its script
+ * record (docs/verification/results/suitescript-2-1-only-modules.md,
+ * unrunnable-entry-scripts.md, eighth round), and as an import or re-export of an ES
+ * module source of such a script that its build lists as a `define` dependency
+ * (isCompiledDependency: in TypeScript only a side-effect import or an `export *`,
+ * since a compiler drops an import whose bindings are used only as types). Other
+ * imports and re-exports, libraries, client scripts, scripts with an implied type and a
+ * second `define` are not. An `import type` or `export type` is not reported: it loads
+ * nothing (`erased`). Nor is anything in an ambient block.
  */
 export function suiteScript21OnlyDependencies(
   node: AnyJsAstNode,
   filePath: string,
 ): TooNewDependency[] {
-  const deps = dependencies(node).filter(
+  const source = moduleSource(node);
+  if (source?.ambient) return [];
+  const reexport =
+    node.kind === "JS_EXPORT" && source && !source.erased ? [source] : [];
+  const deps = [...dependencies(node), ...reexport].filter(
     (d) =>
       d.name && (SUITESCRIPT_21_ONLY.has(d.name) || d.name === SERVER_21_ONLY),
   );
@@ -57,7 +63,6 @@ export function suiteScript21OnlyDependencies(
   if (!tag) return [];
   const file = classify(node);
   const client = file.side === "client";
-  const source = node.kind === "JS_IMPORT" ? moduleSource(node) : undefined;
   const unrunnable = source
     ? !!file.declaredServerType &&
       file.esScript &&

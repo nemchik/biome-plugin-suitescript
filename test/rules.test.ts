@@ -144,9 +144,9 @@ describe("concurrent", { concurrency: true }, () => {
     const server = await lint(STRICT, "side-server.js");
     assertReports(
       server,
-      /N\/currentRecord is only available in client scripts/,
+      /N\/currentRecord is only supported in client scripts/,
     );
-    assertReports(server, /N\/ui\/dialog is only available in client scripts/);
+    assertReports(server, /N\/ui\/dialog is only supported in client scripts/);
     assertNotReports(server, /N\/record is only/);
   });
 

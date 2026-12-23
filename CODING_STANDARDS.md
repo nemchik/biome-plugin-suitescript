@@ -7,7 +7,7 @@ For the Standards axis of a code review. It points to where this repository's st
 - [AGENTS.md](AGENTS.md), "Code": a generated file is never edited by hand; its generator and header say which. Applies to any change that touches a generated file.
 - [AGENTS.md](AGENTS.md), "GitHub Actions": action pins, tool versions and the SuiteCloud license. Applies to a change under `.github/` or to `devEngines`.
 - [docs/rule-priority.md](docs/rule-priority.md): source tiers, rule names, severity, preset placement, native Biome rules and the contradiction policy. Applies to a rule added or changed.
-- [docs/verification/README.md](docs/verification/README.md): when a platform claim needs a verification and what a results page holds. Applies to a rule or doc that says what NetSuite does.
+- [docs/verification/README.md](docs/verification/README.md): when a platform claim needs a verification, that a claim is as wide as its test, and what a results page holds. Applies to a rule, doc or pull request body that says what NetSuite does: open the page each claim names and compare.
 - [docs/verification/automation.md](docs/verification/automation.md): how probes run and the lessons learned. Applies to a probe or runner change.
 - [ADR 0005](docs/adr/0005-guessing-rules-are-in-no-preset.md): a rule that guesses is in no preset. Applies to a rule's preset.
 - [ADR 0012](docs/adr/0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md): what 1.0 means and which changes are major or minor. Applies to a rule, config or preset removed or renamed, and to the commit type.
@@ -33,4 +33,5 @@ Do not re-run these by hand; a failing one fails `npm test` or CI.
 - Generated files in sync (`biome-manifest.json`, `configs/`): `npm run build && git diff --exit-code` in `.github/workflows/ci.yml`. The module and typings data: `npm run sync-modules -- --check` and `npm run sync-typings -- --check` in the same workflow.
 - Actions pinned to a SHA with a semver comment, and the SuiteCloud license variable set only where ADR 0008 allows: `test/actions.test.ts`.
 - Pull request title in Conventional Commits form: `.github/workflows/pr-title.yml`.
+- Breaking notes a squash merge would drop from the changelog: `.github/workflows/breaking-notes.yml`.
 - Formatting, lint and types: `biome ci --error-on-warnings` in `.github/workflows/code-quality.yml`, and `tsc` through `npm run typecheck`.

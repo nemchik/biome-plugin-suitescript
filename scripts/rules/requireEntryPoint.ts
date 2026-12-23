@@ -60,12 +60,18 @@ export default {
     ["factory-callback.js", 0],
     ["lib.ts", 0],
     ["entry-points-exports.js", 0],
+    // Not verified for a factory given by name: noInvalidEntryPoints reports it (#286).
+    ["named-factory-const-arrow.js", 0],
+    ["named-factory-wrong-entry.js", 0],
+    // Two identical defines: only the first is reported (#287).
+    ["identical-defines-wrong-entry.js", 1],
   ],
   description:
     "A client or server script with `@NScriptType` returns at least one entry point of that type from its first `define`",
   details: [
     "NetSuite refuses the script record otherwise: verified for a client script and a Suitelet, and by ADR 0016 for every server script type.",
     "EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified.",
+    "A `define` given its factory by name (`define([], factory)`) is `noInvalidEntryPoints`': that NetSuite refuses its script record too is unverified.",
     "An ES module source with no `define` is read by its runtime exports, which its build sets on `exports`. One that exports none of its type's entry points by name is reported, including a misnamed export and `export default { onRequest }`, which NetSuite does not unwrap (verified with swc and tsc output).",
   ].join("\n\n"),
   preset: "minimal",

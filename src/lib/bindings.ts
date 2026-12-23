@@ -7,6 +7,7 @@ import type {
   JsTemplateExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { calleeText } from "./ast.ts";
 
 /** Strips parentheses around an expression. */
 export function unwrap(
@@ -141,13 +142,12 @@ export function isCallOrBoundCall(
 ): boolean {
   const node = unwrap(expression);
   if (!node) return false;
-  if (node.kind === "JS_CALL_EXPRESSION")
-    return callee.test(node.callee?.text ?? "");
+  if (node.kind === "JS_CALL_EXPRESSION") return callee.test(calleeText(node));
   if (node.kind !== "JS_IDENTIFIER_EXPRESSION") return false;
   const initializer = boundInitializer(node, model);
   return (
     initializer?.kind === "JS_CALL_EXPRESSION" &&
-    callee.test(initializer.callee?.text ?? "")
+    callee.test(calleeText(initializer))
   );
 }
 

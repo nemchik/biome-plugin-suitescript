@@ -1,8 +1,11 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
+import { descendants, fileRoot } from "./ast.ts";
+import { constInitializer } from "./bindings.ts";
 import { stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
 
 const FUNCTION_KINDS = [
+  "JS_FUNCTION_DECLARATION", // only a named factory (parseNamedDefine)
   "JS_FUNCTION_EXPRESSION",
   "JS_ARROW_FUNCTION_EXPRESSION",
 ];
@@ -72,6 +75,15 @@ function declaredArray(
   return root ? visit(root) : undefined;
 }
 
+/** The arguments of a `define()` call with the two or three of the AMD shape. */
+function defineArguments(
+  call: JsCallExpression,
+): readonly AnyJsAstNode[] | undefined {
+  if (!isDefineCall(call)) return undefined;
+  const args = call.arguments?.children()[0]?.children() ?? [];
+  return args.length === 2 || args.length === 3 ? args : undefined;
+}
+
 /**
  * Parses an AMD `define([...], function (...) {})` call.
  *
@@ -80,13 +92,82 @@ function declaredArray(
  * optional leading module id is allowed).
  */
 export function parseDefine(call: JsCallExpression): ParsedDefine | undefined {
-  if (!isDefineCall(call)) return undefined;
-
-  const args = call.arguments?.children()[0]?.children() ?? [];
-  if (args.length < 2 || args.length > 3) return undefined;
+  const args = defineArguments(call);
+  if (!args) return undefined;
 
   const parsed = parseFactory(call, args.at(-2), args.at(-1));
   return parsed && { ...parsed, id: args.length === 3 ? args[0] : undefined };
+}
+
+/** The function declaration, or the `const` function or arrow, that `statement` names `name`. */
+function functionNamed(
+  statement: AnyJsAstNode,
+  name: string,
+): AnyJsAstNode | undefined {
+  const isName = (c: AnyJsAstNode) =>
+    c.kind === "JS_IDENTIFIER_BINDING" && c.text === name;
+  if (statement.kind === "JS_FUNCTION_DECLARATION")
+    return statement.children().some(isName) ? statement : undefined;
+  if (statement.kind !== "JS_VARIABLE_STATEMENT") return undefined;
+  const declarators = statement.children()[0]?.children()[0]?.children() ?? [];
+  const value = constInitializer(
+    declarators.flatMap((d) => d.children()).find(isName),
+  );
+  // Not one in parentheses, which nothing else here follows to its name.
+  return value?.parent?.kind === "JS_INITIALIZER_CLAUSE" &&
+    FUNCTION_KINDS.includes(value.kind)
+    ? value
+    : undefined;
+}
+
+/**
+ * The function `name` holds at `call`, when it can hold no other: a function declaration
+ * that is never assigned again, or a `const` function or arrow, in a block around the
+ * call. Undefined when anything else in the file declares the name (a UMD wrapper's
+ * `factory` parameter, say), even where the call cannot see it. It reads the syntax alone,
+ * since `classify` has no semantic model.
+ */
+function functionAt(
+  call: JsCallExpression,
+  name: string,
+): AnyJsAstNode | undefined {
+  const found = call
+    .ancestors()
+    .filter(
+      (a) => a.kind === "JS_STATEMENT_LIST" || a.kind === "JS_MODULE_ITEM_LIST",
+    )
+    .flatMap((list) => list.children())
+    .map((statement) => functionNamed(statement, name))
+    .find((fn) => fn !== undefined);
+  if (!found) return undefined;
+  // `const factory = function factory() {}` declares the name inside the function too.
+  const ownName =
+    found.kind === "JS_FUNCTION_EXPRESSION" &&
+    found
+      .children()
+      .some((c) => c.kind === "JS_IDENTIFIER_BINDING" && c.text === name);
+  let declarations = ownName ? -1 : 0;
+  for (const n of descendants(fileRoot(call))) {
+    if (n.kind === "JS_IDENTIFIER_ASSIGNMENT" && n.text === name)
+      return undefined;
+    if (n.kind === "JS_IDENTIFIER_BINDING" && n.text === name) declarations++;
+  }
+  return declarations === 1 ? found : undefined;
+}
+
+/**
+ * Parses a `define([...], factory)` call whose factory is a function given by its name
+ * (`functionAt`). Undefined for any other call, an inline factory's included: that is
+ * `parseDefine`'s. `classify` and the entry point findings read what a named factory returns;
+ * nothing matches its parameters to the dependencies.
+ */
+export function parseNamedDefine(
+  call: JsCallExpression,
+): Omit<ParsedDefine, "id"> | undefined {
+  const args = defineArguments(call);
+  const factory = args?.at(-1);
+  if (!args || factory?.kind !== "JS_IDENTIFIER_EXPRESSION") return undefined;
+  return parseFactory(call, args.at(-2), functionAt(call, factory.text));
 }
 
 /** The dependencies and callback of `call`: a `define`, or a `require([...], callback)`. */
