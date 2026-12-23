@@ -1,0 +1,68 @@
+{
+  "after require([path.js], callback)": {
+    "calls": {
+      "require([path.js], callback)": "the module",
+      "require(path.js)": "the module",
+      "require(path)": "THROWS: Error: Module name \"/SuiteScripts/suitescript-verify/scratch/<prefix>callback-js-first\" has not been loaded yet for context: /SuiteScripts/suitescript-verify/restlethost.js"
+    },
+    "factory runs": 1,
+    "same instance": "not comparable: a call gave no module"
+  },
+  "after require([path], callback)": {
+    "calls": {
+      "require([path], callback)": "the module",
+      "require(path.js)": "THROWS: Error: Module name \"/SuiteScripts/suitescript-verify/scratch/<prefix>callback-first.js\" has not been loaded yet for context: /SuiteScripts/suitescript-verify/restlethost.js",
+      "require(path)": "the module"
+    },
+    "factory runs": 1,
+    "same instance": "not comparable: a call gave no module"
+  },
+  "cold: with .js, then without": {
+    "calls": {
+      "require(path.js)": "THROWS: Error: Module name \"/SuiteScripts/suitescript-verify/scratch/<prefix>js-first.js\" has not been loaded yet for context: /SuiteScripts/suitescript-verify/restlethost.js",
+      "require(path.js) again": "THROWS: Error: Module name \"/SuiteScripts/suitescript-verify/scratch/<prefix>js-first.js\" has not been loaded yet for context: /SuiteScripts/suitescript-verify/restlethost.js",
+      "require(path)": "THROWS: Error: Module name \"/SuiteScripts/suitescript-verify/scratch/<prefix>js-first\" has not been loaded yet for context: /SuiteScripts/suitescript-verify/restlethost.js"
+    },
+    "factory runs": "not counted",
+    "same instance": "not comparable: a call gave no module"
+  },
+  "cold: without .js, then with": {
+    "calls": {
+      "require(path.js)": "THROWS: Error: Module name \"/SuiteScripts/suitescript-verify/scratch/<prefix>plain-first.js\" has not been loaded yet for context: /SuiteScripts/suitescript-verify/restlethost.js",
+      "require(path)": "THROWS: Error: Module name \"/SuiteScripts/suitescript-verify/scratch/<prefix>plain-first\" has not been loaded yet for context: /SuiteScripts/suitescript-verify/restlethost.js"
+    },
+    "factory runs": "not counted",
+    "same instance": "not comparable: a call gave no module"
+  },
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "inside a module: relative names, after a plain dependency": {
+    "calls": {
+      "define dependency": "the module",
+      "require(./name.js)": "THROWS: Error: Module name \"/SuiteScripts/suitescript-verify/scratch/<prefix>dependency.js\" has not been loaded yet for context: /SuiteScripts/suitescript-verify/restlethost.js",
+      "require(./name)": "the module"
+    },
+    "factory runs": 1,
+    "same instance": "not comparable: a call gave no module"
+  },
+  "inside a module: relative names, cold": {
+    "calls": {
+      "require(./name.js)": "THROWS: Error: Module name \"/SuiteScripts/suitescript-verify/scratch/<prefix>relative-cold.js\" has not been loaded yet for context: /SuiteScripts/suitescript-verify/restlethost.js",
+      "require(./name)": "THROWS: Error: Module name \"/SuiteScripts/suitescript-verify/scratch/<prefix>relative-cold\" has not been loaded yet for context: /SuiteScripts/suitescript-verify/restlethost.js"
+    },
+    "factory runs": "not counted",
+    "same instance": "not comparable: a call gave no module"
+  },
+  "missing module, both names (control)": {
+    "calls": {
+      "with .js": "THROWS: MODULE_DOES_NOT_EXIST: Module does not exist: /SuiteScripts/<prefix>none.js",
+      "without .js": "THROWS: MODULE_DOES_NOT_EXIST: Module does not exist: /SuiteScripts/<prefix>none.js"
+    },
+    "factory runs": "not counted",
+    "same instance": "not comparable: a call gave no module"
+  }
+}

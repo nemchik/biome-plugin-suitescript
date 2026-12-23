@@ -398,7 +398,7 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Contradiction:** Is a `JSESSIONID` header set on an `N/https` request discarded? Oracle's "General Blocked HTTPS Headers" list says values set for it "are discarded", with Connection, Content-Length, Host, Trailer, Transfer-Encoding, Upgrade and Via; through `https.requestSuitelet` the value set reached the target unchanged, while the other seven did not.
 - **Sources:** [Oracle, N/https Module, General Blocked HTTPS Headers](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4418229131.html) vs the verified behavior
 - **Results or issue:** [https-blocked-headers](results/https-blocked-headers.md), [https-get-headers-harmless](results/https-get-headers-harmless.md), [https-request-headers-harmless](results/https-request-headers-harmless.md), #192
-- **Decision:** Verified for `https.requestSuitelet` (Suitelet, hand check), `https.get` and `https.request` (method GET; RESTlet probes against a public echo, with the `-host-length` and `-chunked` pages beside each) at 2026.2: `JSESSIONID` passes through; the other seven are discarded silently. The maintainer dropped `JSESSIONID` from `noBlockedHttpsHeader`, which keeps the seven as `error`. `https.post`, `https.put`, `https.delete` and the other methods are untested.
+- **Decision:** Verified for `https.requestSuitelet` (Suitelet, hand check), `https.get` and `https.request` (method GET; RESTlet probes against a public echo, with the `-host-length` and `-chunked` pages beside each) at 2026.2: `JSESSIONID` passes through; the other seven are discarded silently. The maintainer dropped `JSESSIONID` from `noBlockedHttpsHeader`, which keeps the seven as `error`. `https.post`, `https.put` and `https.delete` discard the seven too ([https-post-put-delete-headers](results/https-post-put-delete-headers.md)); `JSESSIONID` was not sent with them. The other methods are untested.
 
 ### C-049
 
@@ -413,8 +413,8 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Status:** verified
 - **Contradiction:** What does a log call with no `title` key show? Oracle's `log.debug` page says that if you set `title` to `null` or an empty string, "or omit it, the word 'Untitled' appears for the log entry"; with the key left out, the log stored the options object as JSON in the title and no details.
 - **Sources:** [Oracle, log.debug](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430385329.html) vs the verified behavior
-- **Results or issue:** [log-title-length](results/log-title-length.md), #310
-- **Decision:** Verified for `log.audit` in a RESTlet at 2026.2: Oracle is right for an empty string and `null` (and `undefined` does the same), and wrong for a left-out title, where the details move into the title as JSON and the details are left empty. `requireLogTitle` reports all four, and its message says what each one stores (#314).
+- **Results or issue:** [log-title-length](results/log-title-length.md), [log-blank-title](results/log-blank-title.md), #310, #317
+- **Decision:** Verified for `log.audit` in a RESTlet, and for `audit`, `debug`, `error` and `emergency` in both call forms in a Suitelet, at 2026.2: Oracle is right for an empty string and `null` (and `undefined` does the same), and wrong for a left-out title, where the details move into the title as JSON and the details are left empty. `requireLogTitle` reports all four, and its message says what each one stores (#314).
 
 ### C-051
 
@@ -423,3 +423,11 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Sources:** [Oracle, Custom Module Dependency Paths](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430268304.html) vs its own path type table
 - **Results or issue:** [amd-module-loading](results/amd-module-loading.md), #315
 - **Decision:** An example, not advice, so this is not a recommendation conflict: the advice stands, and `noModuleExtensions` follows it as `warn` in `recommended`. A path with `.js` loads the same module (verified for a relative path; a bundle path was not tested).
+
+### C-052
+
+- **Status:** verified
+- **Contradiction:** Can `record.submitFields` update a transaction's `trandate` and `shippingcost`? Oracle's records reference marks both `nlapiSubmitField: false` and says that attribute is "Whether the field can be updated through `submitFields()`"; `submitFields` saved both.
+- **Sources:** [records reference](../../.agents/skills/netsuite-suitescript-records-reference/SKILL.md#L56) vs the verified behavior
+- **Results or issue:** [submit-fields-transaction-body](results/submit-fields-transaction-body.md), #317
+- **Decision:** Verified on an estimate in a RESTlet at 2026.2: `trandate` (a `Date` or a string in the user's format) and `shippingcost` are saved, alone and in one call. The reference is wrong for these two; the other fields it marks that way and other transaction types were not tested. `noRecordLoadForFieldUpdate` keeps reporting them.

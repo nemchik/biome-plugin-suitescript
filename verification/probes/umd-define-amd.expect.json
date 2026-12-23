@@ -1,0 +1,34 @@
+{
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "library, at its top level": {
+    "define": "function",
+    "define.amd": "object",
+    "define.amd is truthy": true,
+    "exports": "undefined",
+    "module": "undefined",
+    "require": "function"
+  },
+  "probe, in run": {
+    "define": "function",
+    "define.amd": "object",
+    "define.amd is truthy": true,
+    "define.amd keys": ["jQuery"]
+  },
+  "probe, while loading": {
+    "define": "function",
+    "define.amd": "object",
+    "define.amd is truthy": true,
+    "define.amd keys": ["jQuery"]
+  },
+  "UMD wrapper, AMD first": {
+    "branch": "AMD"
+  },
+  "UMD wrapper, CommonJS first": {
+    "branch": "AMD"
+  }
+}
