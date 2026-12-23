@@ -47,6 +47,18 @@ git branch -d <branch>
 
 `git worktree remove` refuses while the worktree has uncommitted or untracked files: commit or discard them first. `--force` discards them; a locked worktree needs it twice (`-f -f`). `git branch -d` refuses a branch that isn't merged into its upstream or `HEAD`; a branch merged by squash always looks unmerged, so check its pull request is merged, then use `-D`.
 
+### The folder stays behind on Windows
+
+On Windows, `git worktree remove` can report success and leave the folder, holding only `.claude/skills/`. `npm run skills:install` makes its links as junctions there, and `git worktree remove` leaves junctions in place without a message (it deletes symlinks). Git has already forgotten the worktree, so running it again does not help.
+
+Delete what is left from the main checkout, with the same command in Git Bash, cmd and PowerShell 7:
+
+```sh
+node -e "const fs=require('fs'),w=process.argv[1],s=w+'/.claude/skills';for(const f of fs.readdirSync(s))fs.rmdirSync(s+'/'+f);for(const d of [s,w+'/.claude',w])fs.rmdirSync(d)" ../biome-plugin-suitescript-wt/<branch>
+```
+
+It removes each link without following it, then the emptied folders. `rmdirSync` cannot delete a file, so the command stops at the first real file, or folder with something in it, with an error that names it (`ENOTEMPTY` or `ENOENT`). Move that file out and run the command again.
+
 ## End of session cleanup
 
 From the main checkout:
