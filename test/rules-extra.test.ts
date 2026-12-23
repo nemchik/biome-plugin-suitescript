@@ -253,7 +253,7 @@ describe("concurrent", { concurrency: true }, () => {
     assert.deepEqual(await lines("noHardcodedAccountUrls-hash.js", nsAt), []);
     assert.equal(
       (await lines("noHardcodedAccountUrls-hash.js", hash)).length,
-      8,
+      9,
     );
   });
 
