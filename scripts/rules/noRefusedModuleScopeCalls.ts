@@ -2,6 +2,8 @@ import { help, type RuleData, safe } from "../sources.ts";
 
 export default {
   cases: [
+    // An entry point beside `export *`: a script without its tag, not a library (#352).
+    ["es-exports-star.js", 0],
     ["esm-2x-new-module.js", 0],
     ["esm-2x-new-module.ts", 0],
     ["esm-2x-reexport.ts", 0],

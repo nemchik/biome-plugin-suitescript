@@ -167,6 +167,6 @@ Not tested:
 
 ## Cleanup
 
-**CLEANUP-PENDING:** the maintainer is deleting these objects by hand; not confirmed yet.
-
 Created in the sandbox: the toolsets `custtoolset_bpshcft_control`, `custtoolset_bpshcft_http`, `custtoolset_bpshcft_https`, `custtoolset_bpshcft_llm` and `custtoolset_bpshcft_sftp`, and ten files in `/SuiteScripts/bpshcft/` (a script and a schema for each).
+
+On 2026-12-23 an agent, with the maintainer's approval, deleted everything through the NetSuite UI: the toolsets on Customization > Scripting > Custom Tools, which also removed each toolset's script record, deployment, script file and schema file, and then the `/SuiteScripts/bpshcft/` folder, once the files of [named-factory-entry-scripts](named-factory-entry-scripts.md) were gone too. A SuiteQL query afterwards on `script`, `scriptdeployment`, `file` and `mediaitemfolder` found nothing with `bpshcft` in its script id or name.

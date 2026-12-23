@@ -171,6 +171,6 @@ A named factory in these two forms that returns no entry point makes a 2.1 Suite
 
 ## Cleanup
 
-**CLEANUP-PENDING:** the maintainer is deleting these objects by hand; not confirmed yet.
+Created in the sandbox: the script records `customscript_bpshcft_fn_on` and `customscript_bpshcft_const_on` with one deployment each, and five files in `/SuiteScripts/bpshcft/`. The refused cases left only their files. No setting was changed.
 
-Not finished when this page was written: the browser session needed for deleting stopped responding. Still in the sandbox: the script records `customscript_bpshcft_fn_on` and `customscript_bpshcft_const_on` with one deployment each, and the five files in `/SuiteScripts/bpshcft/`. The refused cases left only their files. No setting was changed.
+On 2026-12-23 an agent, with the maintainer's approval, deleted everything through the NetSuite UI: the two Suitelet deployments, then their script records, then the five files, then the `/SuiteScripts/bpshcft/` folder, which the toolsets of [custom-tool-modules](custom-tool-modules.md) had also used. A SuiteQL query afterwards on `script`, `scriptdeployment`, `file` and `mediaitemfolder` found nothing with `bpshcft` in its script id or name.

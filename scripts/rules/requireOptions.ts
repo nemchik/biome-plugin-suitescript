@@ -9,11 +9,12 @@ export default {
     ["matrix-mixed-import.ts", 1],
     ["matrix-split-calls.js", 1],
     ["matrix-this-parameter.ts", 1],
+    ["requireOptions-url-format.js", 2],
   ],
   description:
     "Every required option of a module function (`record.load`, `search.create`, `email.send`, ...) is present",
   details:
-    "The type definitions say which options are required. That a call without one throws is verified in a RESTlet for `https.requestSuitelet` (`scriptId`, `deploymentId`), `crypto.createHmac` (`key`), and, with an empty options object, `action.execute` (the error names `recordType`), `documentCapture.documentToText` and `documentCapture.documentToStructure` (`file`), `machineTranslation.translate` (`targetLanguage`), `https.get` and `http.get` (`url`). It is also verified, with one option left out at a time, for `record.load`, `search.create`, `search.lookupFields` and the functions of `N/format`, `N/render` and `N/url`. The error is `SSS_MISSING_REQD_ARGUMENT`, but another one for `render.xmlToPdf` and the functions of `N/url`. `url.format` is an exception: it works without `params`, which the type definitions require, so the rule reports a call that works. For the other functions and options it is unverified, inferred from those pages.",
+    "The type definitions say which options are required. That a call without one throws is verified in a RESTlet for `https.requestSuitelet` (`scriptId`, `deploymentId`), `crypto.createHmac` (`key`), and, with an empty options object, `action.execute` (the error names `recordType`), `documentCapture.documentToText` and `documentCapture.documentToStructure` (`file`), `machineTranslation.translate` (`targetLanguage`), `https.get` and `http.get` (`url`). It is also verified, with one option left out at a time, for `record.load`, `search.create`, `search.lookupFields` and the functions of `N/format`, `N/render` and `N/url`. The error is `SSS_MISSING_REQD_ARGUMENT`, but another one for `render.xmlToPdf` and the functions of `N/url`. `params` of `url.format` is not reported: the type definitions and Oracle's page require it, but the call works without it. For the other functions and options it is unverified, inferred from those pages.",
   preset: "recommended",
   sources: [typingsDirectory()],
   verifications: [

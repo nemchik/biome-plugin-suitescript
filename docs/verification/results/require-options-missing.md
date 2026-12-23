@@ -6,7 +6,7 @@
 - **Method:** deployed RESTlet (the suitescript-verify runner)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/require-options-missing.js](../../../verification/probes/require-options-missing.js)
-- **Contradictions settled:** none
+- **Contradictions settled:** [C-056](../contradictions.md#c-056)
 - **Issue:** [#323](https://github.com/nemchik/biome-plugin-suitescript/issues/323), [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347)
 
 ## Test
@@ -315,7 +315,7 @@ Every option the type definitions require was left out once, for `record.load`, 
 | `url.resolveScript` without `deploymentId`                                                         | `SSS_INVALID_SCRIPTLET_ID`                     |
 | `url.resolveTaskLink` without `id`                                                                 | `INVALID_TASK_ID`                              |
 
-- **`params` of `url.format` is not required.** The type definitions declare it so, and `requireOptions` follows them, so it reports a call that works.
+- **`params` of `url.format` is not required.** The type definitions declare it so, as does Oracle's page (C-056). `requireOptions` followed them, so it reported a call that works.
 - **The controls of `record.load` and of most `N/render` functions threw too**, since they name a record or template that does not exist, but with other errors (`RCRD_DSNT_EXIST`, `UNEXPECTED_ERROR`). The error without the option names the option, so the two are not the same failure.
 - **The `without filters` line of `search.create`** is not an option the script lists. The script hands its options object to the control call and reads the object's keys afterwards, so `search.create` itself added `filters` to the object it was given. A second run gave the same output. `filters` is optional, and the call without it was accepted.
 
@@ -324,5 +324,5 @@ It ran in a RESTlet. There is no `require-options-missing.expect.json`.
 ## Decision
 
 - [`requireOptions`](../../rules/requireOptions.md) stays an `error`: a call without a required option fails. Its comment and page name the functions tested, and no longer say that the error is always `SSS_MISSING_REQD_ARGUMENT`.
-- `url.format` without `params` is a false report. The rule does not change in this pull request; whether to leave that option out is the maintainer's decision.
+- `url.format` without `params` is a false report. Decided in #362: `requireOptions` no longer asks for that option; a requirement gap in `scripts/typings-gaps.ts` takes it out of the generated data.
 - Every function not listed here or on the pages the rule cites stays unverified.

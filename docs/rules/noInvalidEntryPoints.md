@@ -28,6 +28,8 @@ The script type is the declared `@NScriptType` or, without one, the single type 
 
 A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s, for the types where NetSuite is verified to refuse it.
 
+A module that may set its entry points on `exports` is not checked: a `define` that lists `exports` or `module`, or an ES module that uses `exports` and declares none of its own.
+
 A factory given by name (`define([], factory)`) is followed to its function declaration, if nothing assigns it again, or its `const` function, unless the file declares the name anywhere else (a UMD wrapper's parameter). When it returns no entry point of the declared type, this rule reports it, not `requireEntryPoint`. NetSuite refuses that script record too, verified for a 2.1 Suitelet whose factory is a function declaration or a `const` arrow function ([named-factory-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/named-factory-entry-scripts.md)).
 
 ## Rule source

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { TYPINGS } from "../src/lib/typings-data.ts";
+import { extractTypings } from "../scripts/typings-extract.ts";
 
 // Runs a probe's `run()` in Node against stub N/ modules, to catch probe bugs
 // before a deploy. Each stub copies a behavior a sandbox run recorded (#228's
@@ -2593,12 +2593,14 @@ function runMissingOptions(call: (name: string, options: Result) => unknown) {
   return { calls, result };
 }
 
-test("require-options-missing leaves out each option requireOptions asks for, one at a time", () => {
+test("require-options-missing leaves out each option the type definitions require, one at a time", () => {
+  // Without the gaps: the probe is what shows that `params` of url.format is one (C-056).
+  const typings = extractTypings(false);
   const { calls, result } = runMissingOptions(() => null);
   const names = Object.keys(result).filter((key) => key !== "engine");
   const needed = (name: string): string[] | undefined => {
     const [module, fn] = name.split(".");
-    const alternatives = TYPINGS[`N/${module}`]?.functions[fn ?? ""];
+    const alternatives = typings[`N/${module}`]?.functions[fn ?? ""];
     return Array.isArray(alternatives) ? alternatives[0]?.[0] : undefined;
   };
   for (const name of names) {
@@ -2625,7 +2627,7 @@ test("require-options-missing leaves out each option requireOptions asks for, on
   }
   // Every function of these three modules that has a required option is covered.
   for (const module of ["format", "render", "url"]) {
-    for (const fn of Object.keys(TYPINGS[`N/${module}`]?.functions ?? {})) {
+    for (const fn of Object.keys(typings[`N/${module}`]?.functions ?? {})) {
       const name = `${module}.${fn}`;
       if (needed(name)?.length) assert.ok(names.includes(name), name);
     }

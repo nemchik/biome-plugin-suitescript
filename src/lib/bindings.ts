@@ -8,6 +8,7 @@ import type {
   SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { calleeText } from "./ast.ts";
+import { hasModuleSyntax } from "./biome-modules.ts";
 
 /** Strips parentheses around an expression. */
 export function unwrap(
@@ -262,12 +263,13 @@ export function isConstString(
  * an ambient TypeScript declaration (`declare function define`, `declare var define`,
  * `declare global { ... }`), or a file-level `var define;` with no initializer, which
  * leaves an existing global unchanged when the file runs as a script. A `var define;`
- * inside a function is local (`undefined`), so it shadows the global.
+ * inside a function, or in an ES module (hasModuleSyntax), is local (`undefined`), so it
+ * shadows the global.
  */
 export function declaresGlobal(binding: AnyJsAstNode): boolean {
   const up = [...binding.ancestors()];
   if (up.some((a) => a.kind.startsWith("TS_DECLARE"))) return true;
-  const [declarator, , declaration, statement, list] = up;
+  const [declarator, , declaration, statement, list, root] = up;
   return (
     declarator?.kind === "JS_VARIABLE_DECLARATOR" &&
     !declarator.children().some((c) => c.kind === "JS_INITIALIZER_CLAUSE") &&
@@ -275,6 +277,8 @@ export function declaresGlobal(binding: AnyJsAstNode): boolean {
     statement?.kind === "JS_VARIABLE_STATEMENT" &&
     (list?.kind === "JS_MODULE_ITEM_LIST" ||
       list?.kind === "JS_STATEMENT_LIST") &&
-    up.length === 6
+    up.length === 6 &&
+    !!root &&
+    !hasModuleSyntax(root)
   );
 }
