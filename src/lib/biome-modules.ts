@@ -46,9 +46,9 @@ export interface NamedImport {
 
 /**
  * A module an ES `import` or `export ... from` names, as a compiler sees it. The
- * compiled `define` lists the module only when `typeOnly` is false, and even then a
- * TypeScript compiler drops an import whose bindings are used only as types; it keeps
- * one that is `alwaysKept`.
+ * compiled `define` never lists the module when it is `erased`, and by default not when
+ * it is `typeOnly`. Even when it is neither, a TypeScript compiler drops an import whose
+ * bindings are used only as types; it keeps one that is `alwaysKept`.
  */
 export interface ModuleSource {
   name: string;

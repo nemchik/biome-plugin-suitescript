@@ -80,8 +80,9 @@ function requireNames(node: AnyJsAstNode): AnyJsAstNode[] {
  * `export *`; an import with bindings may be dropped by the compiler when they are used
  * only as types, so it is kept, and one of a type-only module is left to Biome's
  * useImportType, which flags exactly that case. `import type`, `export type` and
- * specifiers that are each `type` load nothing: a type-only module there is not
- * reported (#270).
+ * specifiers that are each `type` load nothing (the last unless `verbatimModuleSyntax`
+ * is on): a type-only module there is not reported (#270). An unknown name is, since the
+ * name itself is wrong.
  */
 function esInvalidModules(
   item: AnyJsAstNode,
