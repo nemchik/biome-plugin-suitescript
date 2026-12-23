@@ -124,6 +124,10 @@ function accessMessage(node: AnyJsAstNode): string | undefined {
 // URL, not `h=`: `...scriptlet.nl?script=123&deploy=123&ns-at=[...anti-tampering...]`. It is
 // reported like `h=`, under Oracle's name for it; what it does is unverified too. An
 // external Suitelet URL with `h=` is taken to be an older one (unverified).
+//
+// `url.resolveRecord` builds a script's page (type `script` or the script's own type) and a
+// deployment's (`scriptdeployment`), but refuses `role`, `savedsearch` and `file`
+// (docs/verification/results/url-resolve-internal-pages.md), so the rule's page says so.
 export const noHardcodedAccountUrls = defineRule({
   query: ast("JS_STRING_LITERAL_EXPRESSION", "JS_TEMPLATE_CHUNK_ELEMENT"),
   run(node) {

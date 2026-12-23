@@ -24,6 +24,8 @@ Reported as warning: Hard-coded NetSuite account domain; it differs between acco
 
 ## Details
 
+For a script's page (`script.nl`) pass `url.resolveRecord()` the record type `script`, or the script's own type such as `suitelet`; for a deployment's page (`scriptrecord.nl`) pass `scriptdeployment`. It refuses `role`, `savedsearch` and `file`, so it cannot build those pages; a file's own URL is its `url` in `N/file` (verified).
+
 A `media.nl` or external `scriptlet.nl` URL can carry an access hash (`h=`), and an external `scriptlet.nl` URL an anti-tampering value (`ns-at=`). Either is the more important problem, so the message names it, also when the URL is built from parts. Read the URL at run time: `file.load({ id }).url` for a file, `url.resolveScript({ scriptId, deploymentId, returnExternalUrl: true })` for a Suitelet. Oracle says a client script can only get the internal URL that way, so read an external one in a server script and pass it on.
 
 Oracle shows the hash in the URL of a file with "Available Without Login" checked, but does not say what it does. That a request without a login needs it is unverified.
@@ -37,5 +39,6 @@ Oracle shows `ns-at=` in the external URL of a Suitelet and calls it anti-tamper
 - Tier 3: [Oracle help: Including Images in Online Forms](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_162316202006.html)
 - Tier 3: [Oracle help: url.resolveScript](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4358672433.html)
 - Tier 1: [upgrade skill, `nlapiResolveURL`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/breaking-changes.md)
+- Verified: [url-resolve-internal-pages](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/url-resolve-internal-pages.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noHardcodedAccountUrls"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
