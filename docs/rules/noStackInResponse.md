@@ -26,7 +26,7 @@ Reported as warning: Do not send a stack trace to the client. (`noStackInRespons
 
 Reported inside `response.write`/`writeLine` arguments or returned from a RESTlet entry point: `.stack`, and `JSON.stringify(e)` of a caught error, which carries the stack (verified).
 
-Reported inside `response.write`/`writeLine` arguments only: a caught error turned into a string (`String(e)`, a template or `+`), which gives the same JSON (verified).
+Reported inside `response.write`/`writeLine` arguments only: a caught error turned into a string (`String(e)`, a template or `+`), which gives the same JSON for a NetSuite error (verified). A RESTlet that returns such a string sends the stack too, but the rule does not report it.
 
 Only files that declare `@NScriptType Suitelet` or `Restlet` are checked, not untagged ones.
 
@@ -36,5 +36,6 @@ Only files that declare `@NScriptType Suitelet` or `Restlet` are checked, not un
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
 - Verified: [error-serialisation](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/error-serialisation.md)
 - Verified: [suitelet-write-error](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitelet-write-error.md)
+- Verified: [error-string-forms](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/error-string-forms.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noStackInResponse"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
