@@ -44,9 +44,10 @@ import { FILE_ROOTS } from "../lib/tags.ts";
 // seen refusing (`refused` in src/lib/modern-syntax.ts) are noSuiteScript20SyntaxError's.
 // This rule keeps libraries, scripts with an implied type, the kinds not tested (rest
 // and default values in other patterns, unverified) and `import()` and `import.meta`,
-// which fail only when their line runs. A TypeScript source is skipped: NetSuite runs
-// the compiled file, whose syntax the build target decides (#257 review). The split is
-// decided once, in src/lib/modern-syntax.ts.
+// which fail only when their line runs. A TypeScript or ES module source (a top-level
+// `import` or `export`, #289) is skipped: NetSuite runs the compiled file, whose syntax
+// the build target decides (#257 review, ADR 0017). The split is decided once, in
+// src/lib/modern-syntax.ts.
 export const noModernSyntaxInSuiteScript20 = defineRule({
   query: ast(...FILE_ROOTS),
   run(root, context) {

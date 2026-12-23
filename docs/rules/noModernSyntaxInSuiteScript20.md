@@ -30,6 +30,8 @@ In a library, the entry script that loads it picks the engine, and the code fail
 
 What NetSuite cannot parse in a script with `@NScriptType` is `noSuiteScript20SyntaxError`'s.
 
+A TypeScript or ES module source (a top-level `import` or `export`) is skipped: its build decides the syntax NetSuite reads (ADR 0017).
+
 ## Rule source
 
 - Tier 0: [ADR 0004](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0004-assume-suitescript-2-1-only.md)

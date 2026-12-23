@@ -17,16 +17,18 @@ A 2.0 or 2.x script with `@NScriptType` has no syntax NetSuite can't parse under
 Flagged when this rule alone is enabled:
 
 ```js
-import * as llm from 'N/llm';
+var K = class {};
 ```
 
-Reported as error: An ES module import is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion 2.x: NetSuite cannot parse it, so it refuses the script record. Change the tag to 2.1. (`esm-2x-new-module.js`, line 6).
+Reported as error: A class is SuiteScript 2.1 syntax, but this script is tagged @NApiVersion 2.0: NetSuite cannot parse it, so it refuses the script record, and a record already on it fails at run time under SuiteScript 2.0. Change the tag to 2.1. (`noSuiteScript20SyntaxError-more.js`, line 9).
 
 ## Details
 
 The syntax is ECMAScript 2015 and later, shorthand `{ a }` included, and NetSuite refuses the script record.
 
 Verified for each kind, one at a time, in a 2.0 server script, and for an arrow function in a client script. Under 2.x it is verified for an arrow function and `let`; the other kinds are counted since NetSuite reads a 2.x file with the same parser (ADR 0016's one-mechanism amendment).
+
+A TypeScript or ES module source (a top-level `import` or `export`) is skipped: its build decides the syntax NetSuite reads (ADR 0017). `noOldApiVersion` still reports its tag.
 
 ## Rule source
 

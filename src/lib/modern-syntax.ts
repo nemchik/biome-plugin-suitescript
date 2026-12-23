@@ -1,4 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { hasModuleSyntax } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import type { SplitFinding } from "./split.ts";
 import { fileComments, suiteScript20Tag, type Tag } from "./tags.ts";
@@ -16,15 +17,15 @@ export interface ModernSyntax {
   refused: boolean;
 }
 
-// Each kind with `refused` true was tested in a 2.0 Suitelet, on its own (an ES module
-// `import` and `export` each alone too), and NetSuite refused the script record
-// (verified 2026.2: es2015-syntax-in-2-0-entry.md, unrunnable-entry-scripts.md); an arrow
-// function was refused in a 2.0 client script too. `refused` false marks a kind not
-// tested, or one that deploys and fails only when its line runs (`import()`,
-// `import.meta`). Destructuring itself is not here: Rhino parses and runs array patterns
+// Each kind with `refused` true was tested in a 2.0 Suitelet, on its own, and NetSuite
+// refused the script record (verified 2026.2: es2015-syntax-in-2-0-entry.md,
+// unrunnable-entry-scripts.md); an arrow function was refused in a 2.0 client script too.
+// `refused` false marks a kind not tested, or one that deploys and fails only when its
+// line runs (`import()`, `import.meta`). Destructuring itself is not here: Rhino parses and runs array patterns
 // and object patterns written in full (`var { a: a } = o`, `({ a: a } = o)`). What it
 // refuses is the shorthand `{ a }` and, in a declaration's array pattern, a rest
-// element or a default value.
+// element or a default value. An ES module `import` and `export` were refused too,
+// but are not here: a file with either is a build source, which is skipped.
 const BY_KIND: Record<string, ModernSyntax> = {
   JS_ARRAY_ASSIGNMENT_PATTERN_REST_ELEMENT: {
     label: "A rest element in destructuring",
@@ -39,9 +40,7 @@ const BY_KIND: Record<string, ModernSyntax> = {
   JS_CLASS_DECLARATION: { label: "A class", refused: true },
   JS_CLASS_EXPRESSION: { label: "A class", refused: true },
   JS_COMPUTED_MEMBER_NAME: { label: "A computed property name", refused: true },
-  JS_EXPORT: { label: "An ES module export", refused: true },
   JS_FOR_OF_STATEMENT: { label: "A for...of loop", refused: true },
-  JS_IMPORT: { label: "An ES module import", refused: true },
   // Parsed, then a ReferenceError when the line runs: path-dependent.
   JS_IMPORT_CALL_EXPRESSION: { label: "A dynamic import()", refused: false },
   JS_IMPORT_META_EXPRESSION: { label: "import.meta", refused: false },
@@ -93,8 +92,9 @@ export interface ModernSyntaxFinding extends SplitFinding {
 
 /**
  * The file's 2.0 or 2.x `@NApiVersion` tag and the ECMAScript 2015+ syntax below `root`,
- * in source order; undefined when the file is not tagged 2.0 or 2.x, or is a TypeScript
- * source (NetSuite runs the compiled file, whose syntax the build target decides).
+ * in source order; undefined when the file is not tagged 2.0 or 2.x, or is a build
+ * source, TypeScript or an ES module (NetSuite runs the compiled file, whose syntax the
+ * build target decides, ADR 0017).
  * Unrunnable: a kind marked `refused` in a script with a valid `@NScriptType`, server or
  * client, since NetSuite cannot parse it to create the script record (2.x included: the
  * same Rhino parser reads both, ADR 0016). Not: libraries, scripts whose type is only
@@ -104,7 +104,7 @@ export function modernSyntaxFindings(
   root: AnyJsAstNode,
   filePath: string,
 ): { tag: Tag; findings: ModernSyntaxFinding[] } | undefined {
-  if (isTypeScriptSource(filePath)) return undefined;
+  if (isTypeScriptSource(filePath) || hasModuleSyntax(root)) return undefined;
   const tag = suiteScript20Tag(fileComments(root));
   if (!tag) return undefined;
   const declared = !!classify(root).declaredType;

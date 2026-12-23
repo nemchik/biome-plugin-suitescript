@@ -3,6 +3,9 @@ import { help, type RuleData, suitescriptCompat, upgrade } from "../sources.ts";
 export default {
   cases: [
     ["syntax-2x-typescript.ts", 0],
+    ["es-2x-script-modern-syntax.js", 0],
+    ["es-2x-library-modern-syntax.js", 0],
+    ["es-2x-and-define-modern-syntax.js", 0],
     ["noSuiteScript20SyntaxError-more.js", 0],
     ["noOldApiVersion-library.js", 1],
     ["noModernSyntaxInSuiteScript20.js", 0],
@@ -10,6 +13,7 @@ export default {
     ["noSuiteScript20SyntaxError-client.js", 0],
     ["noModernSyntaxInSuiteScript20-ok.js", 0],
     ["noModernSyntaxInSuiteScript20-21.js", 0],
+    ["amd-2x-script-modern-syntax.js", 1],
   ],
   description:
     "No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, shorthand properties, ...) in a file tagged `@NApiVersion` 2.0 or 2.x",
@@ -17,6 +21,7 @@ export default {
     "In a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script. `import()` and `import.meta` fail when they run.",
     "`const` is accepted and not reported (C-026), and destructuring written in full runs (verified). Rest and default values in some destructuring patterns are unverified.",
     "What NetSuite cannot parse in a script with `@NScriptType` is `noSuiteScript20SyntaxError`'s.",
+    "A TypeScript or ES module source (a top-level `import` or `export`) is skipped: its build decides the syntax NetSuite reads (ADR 0017).",
   ].join("\n\n"),
   preset: "recommended",
   sources: [

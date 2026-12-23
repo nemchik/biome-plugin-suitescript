@@ -2,7 +2,7 @@ import { help, type RuleData, suitescriptCompat, upgrade } from "../sources.ts";
 
 export default {
   cases: [
-    ["esm-2x-new-module.js", 2],
+    ["esm-2x-new-module.js", 0],
     ["esm-2x-new-module.ts", 0],
     ["esm-2x-reexport.ts", 0],
     ["esm-export-assign.ts", 0],
@@ -40,6 +40,9 @@ export default {
     ["minimal-nested-define-inner-entry.js", 0],
     ["minimal-nested-define-outer-entry.js", 0],
     ["syntax-2x-typescript.ts", 0],
+    ["es-2x-script-modern-syntax.js", 0],
+    ["es-2x-library-modern-syntax.js", 0],
+    ["es-2x-and-define-modern-syntax.js", 0],
     ["noSuiteScript20SyntaxError-more.js", 9],
     ["noModernSyntaxInSuiteScript20.js", 17],
     ["noSuiteScript20SyntaxError-runs.js", 0],
@@ -47,12 +50,14 @@ export default {
     ["noOldApiVersion-library.js", 0],
     ["noModernSyntaxInSuiteScript20-ok.js", 0],
     ["noModernSyntaxInSuiteScript20-21.js", 0],
+    ["amd-2x-script-modern-syntax.js", 6],
   ],
   description:
     "A 2.0 or 2.x script with `@NScriptType` has no syntax NetSuite can't parse under 2.0 (arrow functions, `let`, classes, spread, `??`, ...)",
   details: [
     "The syntax is ECMAScript 2015 and later, shorthand `{ a }` included, and NetSuite refuses the script record.",
     "Verified for each kind, one at a time, in a 2.0 server script, and for an arrow function in a client script. Under 2.x it is verified for an arrow function and `let`; the other kinds are counted since NetSuite reads a 2.x file with the same parser (ADR 0016's one-mechanism amendment).",
+    "A TypeScript or ES module source (a top-level `import` or `export`) is skipped: its build decides the syntax NetSuite reads (ADR 0017). `noOldApiVersion` still reports its tag.",
   ].join("\n\n"),
   preset: "minimal",
   sources: [
