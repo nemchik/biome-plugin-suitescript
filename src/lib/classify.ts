@@ -11,7 +11,6 @@ import { descendants, fileRoot, functionName, isFunction } from "./ast.ts";
 import {
   esExportNames,
   hasModuleSyntax,
-  moduleItems,
   moduleSource,
   readableExportNames,
 } from "./biome-modules.ts";
@@ -26,7 +25,7 @@ import { amdReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
 import { type ScriptSide, sideOf } from "./module-script-types.ts";
 import type { ScriptType } from "./script-types.ts";
-import { fileComments, findTag, isToken } from "./tags.ts";
+import { fileComments, findTag, isToken, rootItems } from "./tags.ts";
 
 /**
  * What the file around a node is, and what the module around the node returns. The
@@ -213,7 +212,7 @@ function fileSource(root: AnyJsAstNode): string {
  */
 function namesNetSuiteModule(root: AnyJsAstNode): boolean {
   if (root.kind !== "JS_MODULE") return false;
-  return moduleItems(root).some((item) => {
+  return rootItems(root).some((item) => {
     const name = moduleSource(item)?.name;
     return name === "N" || !!name?.startsWith("N/");
   });

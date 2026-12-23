@@ -9,7 +9,7 @@ import type {
   JsFunctionExpression,
   JsMethodObjectMember,
 } from "@biomejs/runtime/plugin";
-import { unquote } from "./options.ts";
+import { propertyKeyName } from "./options.ts";
 
 /** The file root above `node`, or `node` itself when it is the root. */
 export function fileRoot(node: AnyJsAstNode): AnyJsAstNode {
@@ -27,25 +27,39 @@ const FUNCTION_KINDS = [
 export function functionName(fn: AnyJsAstNode): string | undefined {
   if (fn.kind === "JS_FUNCTION_DECLARATION")
     return fn.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING")?.text;
-  if (fn.kind === "JS_METHOD_OBJECT_MEMBER") {
-    const name = fn.children()[0]?.text;
-    return name ? unquote(name) : undefined;
-  }
+  if (fn.kind === "JS_METHOD_OBJECT_MEMBER") return propertyKeyName(fn);
   const parent = fn.parent;
-  if (parent?.kind === "JS_PROPERTY_OBJECT_MEMBER") {
-    const name = parent.children()[0]?.text;
-    return name ? unquote(name) : undefined;
-  }
+  if (parent?.kind === "JS_PROPERTY_OBJECT_MEMBER")
+    return propertyKeyName(parent);
   if (parent?.kind === "JS_INITIALIZER_CLAUSE")
     return parent.parent
       ?.children()
       .find((c) => c.kind === "JS_IDENTIFIER_BINDING")?.text;
   if (parent?.kind === "JS_ASSIGNMENT_EXPRESSION") {
-    const target = parent.children()[0];
-    if (target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT")
-      return target.children()[1]?.text;
+    return assignedProperty(parent);
   }
   return undefined;
+}
+
+/** The property an assignment sets: `name` in `o.name = value`, undefined for a variable. */
+export function assignedProperty(node: AnyJsAstNode): string | undefined {
+  const target =
+    node.kind === "JS_ASSIGNMENT_EXPRESSION" ? node.children()[0] : undefined;
+  return target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT"
+    ? target.children()[1]?.text
+    : undefined;
+}
+
+/**
+ * The name `node` stores a value under: a variable it declares or assigns, an object
+ * literal's property or a property it sets. Undefined for a node that stores nothing.
+ */
+export function storedName(node: AnyJsAstNode): string | undefined {
+  if (node.kind === "JS_VARIABLE_DECLARATOR") return node.id?.text;
+  if (node.kind === "JS_PROPERTY_OBJECT_MEMBER") return propertyKeyName(node);
+  if (node.kind !== "JS_ASSIGNMENT_EXPRESSION") return undefined;
+  // Any other target (`tokens[0]`, a pattern) by the text after its last dot.
+  return assignedProperty(node) ?? node.children()[0]?.text.split(".").pop();
 }
 
 /** Names of the functions enclosing `node`, innermost first. */

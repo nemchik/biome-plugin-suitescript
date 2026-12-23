@@ -8,8 +8,9 @@ import {
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import { fileRoot } from "../lib/ast.ts";
-import { sameKindAndText } from "../lib/bindings.ts";
+import { isCaughtValue, sameKindAndText } from "../lib/bindings.ts";
 import { V1_NAME } from "../lib/suitescript.ts";
+import { escapeRegExp } from "../lib/tags.ts";
 import { untaggedV1Reference } from "../lib/untagged-suitescript1.ts";
 
 // SuiteScript 2.1 only: nlapiXxx functions and nlobjXxx objects are 1.0 leftovers.
@@ -170,7 +171,7 @@ function v1Use(node: AnyJsAstNode): string | undefined {
     return `'${member.text}()' is a SuiteScript 1.0 method; use the SuiteScript 2.1 equivalent.`;
   if (
     V1_ERROR_METHODS.has(member.text) &&
-    isCatchParameter(node, object.text) &&
+    isCaughtValue(node, object.text) &&
     !isFeatureChecked(node, object.text, V1_ERROR_METHODS)
   )
     return `'${member.text}()' is SuiteScript 1.0; in 2.1 the error exposes a property.`;
@@ -186,18 +187,6 @@ export const noSuiteScript1Api = defineRule({
   },
 });
 
-function isCatchParameter(
-  node: { ancestors(): Iterable<{ kind: string; text: string }> },
-  name: string,
-): boolean {
-  for (const ancestor of node.ancestors()) {
-    if (ancestor.kind === "JS_CATCH_CLAUSE") {
-      return new RegExp(`^catch\\s*\\(\\s*${name}\\b`).test(ancestor.text);
-    }
-  }
-  return false;
-}
-
 /**
  * Whether `node` only runs after a check that `<object>.<one of methods>` exists:
  * it sits in the consequent of an `if` or `?:`, or the right of an `&&`, whose
@@ -208,9 +197,8 @@ function isFeatureChecked(
   object: string,
   methods: ReadonlySet<string>,
 ): boolean {
-  const escaped = object.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const check = new RegExp(
-    `(^|[^\\w$.])${escaped}\\.(${[...methods].join("|")})\\b`,
+    `(^|[^\\w$.])${escapeRegExp(object)}\\.(${[...methods].join("|")})\\b`,
   );
   let child: AnyJsAstNode = node;
   for (const ancestor of node.ancestors()) {

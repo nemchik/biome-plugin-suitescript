@@ -5,17 +5,18 @@ import { staticSuiteql } from "../lib/suiteql.ts";
 // Oracle (query.runSuiteQLPaged): "You must specify a sorting order in the query
 // definition when using this method to avoid duplicate or missing results. The
 // query definition must provide a unique and unambiguous sorting order with a
-// specified precedence." Only a query built from literals can be checked.
+// specified precedence." Only a query built from literals can be checked,
+// in the call or in a `const` it reads.
 // ADR 0013: `error`, because duplicate or missing results are a silent wrong
 // result. Oracle's claim; not reproduced (2026.2,
 // docs/verification/results/suiteql-paged-order-by.md): 10 passes of 15 pages with no
 // ORDER BY, a non-unique one and DISTINCT gave no duplicate or missing row in a quiet
 // sandbox, which does not rule it out.
 export const requireOrderByForPagedSuiteQL = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
+  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  run(node, { model }) {
     if (!/(^|\.)runSuiteQLPaged(\.promise)?$/.test(calleeText(node))) return;
-    const sql = staticSuiteql(node);
+    const sql = staticSuiteql(node, model);
     if (sql && !/\bORDER\s+BY\b/i.test(sql)) {
       registerDiagnostic(
         node,

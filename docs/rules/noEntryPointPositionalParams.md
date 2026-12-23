@@ -31,5 +31,6 @@ The rest are `undefined` (verified).
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/conversion-guide.md)
 - Tier 1: [upgrade skill: script type changes](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/script-type-changes.md)
 - Verified: [entry-point-positional-params](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/entry-point-positional-params.md)
+- Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noEntryPointPositionalParams"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

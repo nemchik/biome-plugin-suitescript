@@ -26,6 +26,8 @@ Reported as error: @NScriptType Suitelet exports no Suitelet entry point by name
 
 NetSuite refuses the script record otherwise: verified for a client script and a Suitelet, and by ADR 0016 for every server script type.
 
+Every `return` the factory can reach counts, also one inside an `if` or another statement. When one of them cannot be read (a call, a spread), the script is not reported.
+
 EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified.
 
 A `define` given its factory by name (`define([], factory)`) is `noInvalidEntryPoints`': that NetSuite refuses its script record too is unverified.

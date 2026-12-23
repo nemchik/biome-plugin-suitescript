@@ -49,6 +49,8 @@ export default {
     ["named-factory-const.js", 1],
     ["named-factory-const-arrow.js", 1],
     ["named-factory-wrong-entry.js", 1],
+    // A return inside a nested statement (#344).
+    ["named-factory-return-in-if.js", 0],
     ["named-factory-reassigned.js", 0],
     ["named-factory-let.js", 0],
     ["named-factory-umd.js", 0],

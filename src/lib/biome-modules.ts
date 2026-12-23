@@ -1,18 +1,8 @@
 // Helpers over Biome's JS plugin AST for AMD `define()` and ES `import`/`export`.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { type Dependency, pairs, parseDefine } from "./define.ts";
-import { unquote } from "./options.ts";
+import { objectMembers, propertyKeyName, unquote } from "./options.ts";
 import { isToken, rootItems } from "./tags.ts";
-
-/** The top-level items of an ES module (or of an AMD file parsed as one). */
-export function moduleItems(moduleNode: AnyJsAstNode): readonly AnyJsAstNode[] {
-  return (
-    moduleNode
-      .children()
-      .find((c) => c.kind === "JS_MODULE_ITEM_LIST")
-      ?.children() ?? []
-  );
-}
 
 /**
  * The modules a node loads: a define() call's dependencies, or an `import` statement's
@@ -184,17 +174,12 @@ export function isCompiledDependency(
   return typescript ? source.alwaysKept : !source.noSpecifiers;
 }
 
-function memberName(member: AnyJsAstNode): string | undefined {
-  const name = member.children()[0]?.text;
-  return name === undefined ? undefined : unquote(name);
-}
-
 /** Property names of an object literal; `opaque` when a spread or a computed key hides some. */
 export function objectNames(object: AnyJsAstNode): {
   names: string[];
   opaque: boolean;
 } {
-  const members = object.children()[0]?.children() ?? [];
+  const members = objectMembers(object);
   const names: string[] = [];
   let opaque = false;
   for (const m of members) {
@@ -204,7 +189,7 @@ export function objectNames(object: AnyJsAstNode): {
     ) {
       opaque = true;
     } else {
-      const name = memberName(m);
+      const name = propertyKeyName(m);
       if (name) names.push(name);
     }
   }
@@ -258,7 +243,7 @@ function declaredName(declaration: AnyJsAstNode): string | undefined {
  */
 function runtimeExports(moduleNode: AnyJsAstNode): (string | undefined)[] {
   const names: (string | undefined)[] = [];
-  for (const item of moduleItems(moduleNode)) {
+  for (const item of rootItems(moduleNode)) {
     if (item.kind !== "JS_EXPORT") continue;
     const clause = item.children().find((c) => c.kind !== "JS_DECORATOR_LIST");
     if (!clause || TYPE_ONLY_EXPORTS.has(clause.kind)) continue;

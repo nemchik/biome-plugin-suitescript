@@ -46,7 +46,10 @@ function fieldRead(
 //
 // A lookup refuses a transaction's `subtotal`, `taxamountoverride` and `createddate`
 // (SSS_INVALID_SRCH_COL), and one refused column loses the whole call. Verified on invoices
-// and assembly builds (docs/verification/results/lookup-fields-transaction-columns.md); that
+// and assembly builds (docs/verification/results/lookup-fields-transaction-columns.md), and on
+// sales and purchase orders, cash sales, credit memos, return authorizations, item
+// fulfillments and receipts, vendor bills, customer payments and journal entries
+// (docs/verification/results/lookup-fields-transaction-types.md); that
 // other transaction types do the same is unverified. So a load that reads one of the first
 // two is not reported, whatever the record type (Oracle's records reference lists `subtotal`
 // on transactions only, and `taxamountoverride` nowhere), and for `createddate` the message

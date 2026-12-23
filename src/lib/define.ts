@@ -362,7 +362,7 @@ function defineArguments(
   call: JsCallExpression,
 ): readonly AnyJsAstNode[] | undefined {
   if (!isDefineCall(call)) return undefined;
-  const args = call.arguments?.children()[0]?.children() ?? [];
+  const args = callArguments(call);
   return args.length === 2 || args.length === 3 ? args : undefined;
 }
 

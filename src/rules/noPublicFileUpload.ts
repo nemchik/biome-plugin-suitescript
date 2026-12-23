@@ -1,4 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { assignedProperty } from "../lib/ast.ts";
+import { propertyKeyName } from "../lib/options.ts";
 
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.
 // Oracle's OWASP skill: uploads are stored in restricted folders and
@@ -8,13 +10,11 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 export const noPublicFileUpload = defineRule({
   query: ast("JS_PROPERTY_OBJECT_MEMBER", "JS_ASSIGNMENT_EXPRESSION"),
   run(node) {
-    const [target, value] = node.children();
     const name =
       node.kind === "JS_ASSIGNMENT_EXPRESSION"
-        ? target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT"
-          ? target.children()[1]?.text
-          : undefined
-        : target?.text;
+        ? assignedProperty(node)
+        : propertyKeyName(node);
+    const value = node.children()[1];
     if (name === "isOnline" && value?.text === "true") {
       registerDiagnostic(
         value,

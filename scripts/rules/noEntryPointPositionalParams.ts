@@ -14,6 +14,8 @@ export default {
     ["matrix-renamed-restlet.js", 0],
     ["matrix-renamed-suitelet.js", 0],
     ["matrix-renamed-user-event.js", 0],
+    ["noEntryPointPositionalParams-named-factory.js", 1],
+    ["noEntryPointPositionalParams-later-define.js", 0],
   ],
   description:
     "No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object",
@@ -26,5 +28,5 @@ export default {
       "references/script-type-changes.md",
     ),
   ],
-  verifications: ["entry-point-positional-params"],
+  verifications: ["entry-point-positional-params", "unrunnable-entry-scripts"],
 } satisfies RuleData;

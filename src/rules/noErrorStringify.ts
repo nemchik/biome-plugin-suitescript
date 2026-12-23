@@ -1,11 +1,6 @@
-import {
-  type AnyJsAstNode,
-  ast,
-  defineRule,
-  registerDiagnostic,
-  type SemanticModel,
-} from "@biomejs/runtime/plugin";
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calleeText } from "../lib/ast.ts";
+import { declarationOf, initializerOf, unwrap } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { callArguments } from "../lib/options.ts";
 
@@ -38,30 +33,13 @@ import { callArguments } from "../lib/options.ts";
 const ERROR_WITH_ARGUMENT =
   /^new\s+(Error|EvalError|RangeError|ReferenceError|SyntaxError|TypeError|URIError)\s*\((?!\s*\))/;
 
-/** The expression an identifier's `const`/`let`/`var` declaration initialises it with. */
-function initializer(
-  node: AnyJsAstNode,
-  model: SemanticModel,
-): AnyJsAstNode | undefined {
-  if (node.kind !== "JS_IDENTIFIER_EXPRESSION") return undefined;
-  const reference = node.children()[0];
-  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
-  const declarator = model.binding(reference)?.syntax().parent;
-  if (declarator?.kind !== "JS_VARIABLE_DECLARATOR") return undefined;
-  return declarator
-    .children()
-    .find((c) => c.kind === "JS_INITIALIZER_CLAUSE")
-    ?.children()[0];
-}
-
 export const noErrorStringify = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
     if (calleeText(node) !== "JSON.stringify") return;
     const first = callArguments(node)[0];
-    if (!first) return;
-    const error = initializer(first, model) ?? first;
-    if (!ERROR_WITH_ARGUMENT.test(error.text)) return;
+    const error = initializerOf(declarationOf(first, model)) ?? unwrap(first);
+    if (!first || !error || !ERROR_WITH_ARGUMENT.test(error.text)) return;
     if (classify(node).side === "client") return;
     registerDiagnostic(
       first,

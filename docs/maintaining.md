@@ -20,6 +20,16 @@ After the publish, the `try-release` job waits up to 20 minutes until npm serves
 
 The code-owner rule in `.github/CODEOWNERS` makes review of `.agents/` and `skills-lock.json` mandatory.
 
+## Merge settings
+
+These are repository settings, so no file shows them ([#49](https://github.com/nemchik/biome-plugin-suitescript/issues/49)):
+
+- **Pull requests:** squash merging only. The squash commit takes the pull request title and the commit messages ("Pull request title and commit details"), so the title that `PR title` checked is the one release-please reads.
+- **Ruleset "main CI":** `main` cannot be deleted or force-pushed, and a merge needs `test (locked)`, `test (latest)`, `quality`, `typecheck`, `PR title` and `Breaking notes`. It names each check by its job name, so rename a job in both places.
+- **Ruleset "code owner review":** changes go through a pull request, with code owner review for the paths in `.github/CODEOWNERS`.
+
+Admins can bypass both rulesets. `renovate-typings.yml` cannot dispatch `PR title`, which reads the pull request event: after its push, approve the held run or close and reopen the pull request.
+
 ## Breaking notes
 
 The `Breaking notes` check fails a pull request whose squash merge would drop a breaking note from the changelog, and names each lost note. Its log prints the squash commit and the changelog the merge would produce. `npm run breaking-notes -- <pull request number>` runs the same check locally.

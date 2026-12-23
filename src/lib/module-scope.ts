@@ -1,10 +1,10 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { fileRoot, oneLine, withoutPromise } from "./ast.ts";
-import { moduleItems, moduleSource } from "./biome-modules.ts";
+import { moduleSource } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import { pairs, parseDefine } from "./define.ts";
 import type { SplitFinding } from "./split.ts";
-import { fileComments, isTagged21 } from "./tags.ts";
+import { fileComments, isTagged21, rootItems } from "./tags.ts";
 
 // Code that runs only when it is called: functions, methods, constructors (on `new`),
 // and getters and setters (when their property is used).
@@ -95,7 +95,7 @@ function factoryOf(node: AnyJsAstNode): Factory | undefined {
   const namedImports = new Map<string, { module: string; member: string }>();
   if (node.kind === "JS_MODULE") {
     if (!classify(node).esScript) return undefined;
-    for (const item of moduleItems(node)) {
+    for (const item of rootItems(node)) {
       const source = item.kind === "JS_IMPORT" ? moduleSource(item) : undefined;
       if (!source || source.typeOnly) continue;
       for (const b of source.namespace) moduleNames.set(b.text, source.name);
