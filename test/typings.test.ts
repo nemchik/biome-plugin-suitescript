@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { extractTypings } from "../scripts/typings-extract.ts";
-import { ENUM_GAPS, EXPORT_GAPS, GAPS } from "../scripts/typings-gaps.ts";
+import {
+  ENUM_GAPS,
+  EXPORT_GAPS,
+  GAPS,
+  REQUIREMENT_GAPS,
+} from "../scripts/typings-gaps.ts";
 import { TYPINGS } from "../src/lib/typings-data.ts";
 
 test("the generated typings data matches the installed type definitions (run npm run sync-typings)", () => {
@@ -47,6 +52,28 @@ test("each known typings gap is still a gap (remove it from scripts/typings-gaps
       );
     }
   }
+});
+
+test("each known requirement gap is still a gap (remove it from scripts/typings-gaps.ts once fixed)", () => {
+  const raw = extractTypings(false);
+  for (const gap of REQUIREMENT_GAPS) {
+    const alternatives = raw[gap.module]?.functions[gap.fn];
+    assert.ok(Array.isArray(alternatives), `${gap.module} ${gap.fn} exists`);
+    for (const option of gap.options) {
+      assert.ok(
+        (alternatives as [string[], string[]][]).every(([required]) =>
+          required.includes(option),
+        ),
+        `${gap.fn} no longer requires ${option}; remove the gap`,
+      );
+    }
+  }
+});
+
+test("a requirement gap leaves the option known and not required", () => {
+  assert.deepEqual(TYPINGS["N/url"]?.functions.format, [
+    [["domain"], ["domain", "params"]],
+  ]);
 });
 
 test("each known member gap is still a gap (remove it from scripts/typings-gaps.ts once fixed)", () => {

@@ -29,7 +29,7 @@ Two **Rules** made from one: the original, which keeps its name, and the rule sp
 _Avoid_: Rule split, sibling rules, minimal twin
 
 **Module** (SuiteScript):
-A SuiteScript file declaring its dependencies and returning its public functions, as AMD `define()` or as ES `import`/`export` syntax. A file that calls `define()` is read by its first `define`, whatever ES syntax it also has (the 2.0 syntax rules skip it then, since its build decides the syntax); an ES module that calls no `define()` is SuiteScript when it imports or re-exports an `N/` module or has a valid `@NScriptType` tag. Such an ES module is read as the `define` its build makes: its top-level statements are the `define` callback, the imports and re-exports the build keeps are its dependencies, and its runtime exports are its returned names.
+A SuiteScript file declaring its dependencies and returning its public functions, as AMD `define()` or as ES `import`/`export` syntax. A file that calls `define()` is read by its first `define`, whatever ES syntax it also has (the 2.0 syntax rules skip it then, since its build decides the syntax); a file that declares or imports a `define` of its own is read by neither its `define` calls nor its exports, since nothing says whose `define` it calls; an ES module that calls no `define()` is SuiteScript when it imports or re-exports an `N/` module or has a valid `@NScriptType` tag. Such an ES module is read as the `define` its build makes: its top-level statements are the `define` callback, the imports and re-exports the build keeps are its dependencies, and its runtime exports are its returned names.
 _Avoid_: Script (a script is a module whose returned functions are entry points)
 
 **Library**:
@@ -107,6 +107,10 @@ _Avoid_: Conflict (the source tiers resolve a conflict between sources; a contra
 **Typings gap**:
 Something Oracle documents that the type definitions omit, patched locally until the type definitions catch up. An **option gap** is a missing function option; a **member gap** is a missing module member; an **enum-member gap** is a missing member of a module enum. Each cites Oracle's page, or for a member that only a verification shows exists, its results page, and is removed once the type definitions have it.
 _Avoid_: Workaround, override
+
+**Requirement gap**:
+A function option that the type definitions require and NetSuite does not, which a results page shows. It is made optional locally, and removed once the type definitions do the same. It is not a **Typings gap**, because nothing is missing from the type definitions.
+_Avoid_: Optional gap (too close to option gap)
 
 **Generic JavaScript rule**:
 A rule that applies to JavaScript in general rather than to SuiteScript. It is added only when it explicitly benefits SuiteScript and Biome does not already cover it.

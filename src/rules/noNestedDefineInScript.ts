@@ -11,9 +11,9 @@ import { extraDefines } from "../lib/extra-defines.ts";
 // anonymous define() module", before the entry point is called. The shape reported and
 // what stays with noMultipleDefine are in src/lib/extra-defines.ts.
 export const noNestedDefineInScript = defineRule({
-  query: ast("JS_MODULE", "JS_SCRIPT", { semantic: true }),
-  run(node, { model }) {
-    for (const extra of extraDefines(node, model)) {
+  query: ast("JS_MODULE", "JS_SCRIPT"),
+  run(node) {
+    for (const extra of extraDefines(node)) {
       if (!extra.unrunnable) continue;
       registerDiagnostic(
         extra.node,

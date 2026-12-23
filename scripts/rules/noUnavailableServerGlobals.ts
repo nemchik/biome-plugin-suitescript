@@ -2,6 +2,7 @@ import { help, type RuleData, safe } from "../sources.ts";
 
 export default {
   cases: [
+    ["es-exports-star.js", 1],
     ["declared-server.js", 1],
     ["noUnavailableServerGlobals-server.js", 14],
     ["noUnavailableServerGlobals-all.js", 123],

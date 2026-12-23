@@ -1,5 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calleeText } from "../lib/ast.ts";
+import { mayBeAnyModule } from "../lib/define.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
 import { MODULES } from "../lib/modules.ts";
 import { definedOptions } from "../lib/required-options.ts";
@@ -15,7 +16,8 @@ import { definedOptions } from "../lib/required-options.ts";
 // spread is checked. A receiver bound to another module is skipped:
 // `search.createColumn({ name })` is N/search, which takes different options. When
 // the binding cannot be resolved, a receiver named like another module's
-// conventional identifier (`search`) is skipped too.
+// conventional identifier (`search`) is skipped too, and so is one that may be any
+// module (mayBeAnyModule).
 export const requireQueryOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
@@ -26,7 +28,7 @@ export const requireQueryOptions = defineRule({
     if (!method) return;
     const receiver = node.callee?.children()[0];
     const module = receiver && moduleOfReceiver(receiver, model);
-    if (module && module !== "N/query") return;
+    if (module ? module !== "N/query" : mayBeAnyModule(receiver, model)) return;
     const conventional = Object.entries(MODULES).find(
       ([, identifier]) => identifier === receiver?.text,
     )?.[0];

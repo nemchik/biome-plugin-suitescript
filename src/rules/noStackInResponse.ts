@@ -9,7 +9,7 @@ import {
   TYPE_ASSERTIONS,
 } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
-import { logCall } from "../lib/log.ts";
+import { mayLog } from "../lib/log.ts";
 import { callArguments } from "../lib/options.ts";
 
 const WRITE = /response\.(write|writeLine)$/i;
@@ -166,11 +166,11 @@ function isOnlyTested(node: AnyJsAstNode, model: SemanticModel): boolean {
   return false;
 }
 
-/** Whether `node` is inside the arguments of a `log` call. */
+/** Whether `node` is inside the arguments of a `log` call, or of what may be one. */
 const isLogged = (node: AnyJsAstNode, model: SemanticModel): boolean =>
   node
     .ancestors()
-    .some((a) => a.kind === "JS_CALL_EXPRESSION" && !!logCall(a, model));
+    .some((a) => a.kind === "JS_CALL_EXPRESSION" && mayLog(a, model));
 
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.
 // Oracle's OWASP skill: "Returning stack traces, internal IDs, script file paths,

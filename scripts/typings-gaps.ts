@@ -1,12 +1,14 @@
-// Things Oracle documents that @hitc/netsuite-types does not list yet (a typings
-// gap). The generated data adds them so the rules do not report valid code. Each
-// entry cites Oracle's page; remove it once the typings have the option or member
-// (the typings test fails when one is no longer needed). The option list is empty
-// while the typings cover every option Oracle documents. An enum-member gap may
-// instead cite a verification, for a member that exists at runtime but that
-// neither Oracle's page nor the typings list.
+// Where @hitc/netsuite-types is behind or wrong. Most entries are things Oracle
+// documents that the typings do not list yet (a typings gap). The generated data adds
+// them so the rules do not report valid code. Each entry cites Oracle's page; remove
+// it once the typings have the option or member (the typings test fails when one is no
+// longer needed). The option list is empty while the typings cover every option Oracle
+// documents. An enum-member gap may instead cite a verification, for a member that
+// exists at runtime but that neither Oracle's page nor the typings list. A
+// requirement gap is not a missing thing: it is an option the typings require and NetSuite
+// does not, and it always cites a verification.
 
-/** Options of a function that the typings lack (an option gap). */
+/** Options of one function: those the typings lack (an option gap) or wrongly require. */
 export interface Gap {
   module: string;
   fn: string;
@@ -17,6 +19,17 @@ export interface Gap {
 const HELP = "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/";
 
 export const GAPS: Gap[] = [];
+
+/** Options the typings require that a call works without (a requirement gap). */
+export const REQUIREMENT_GAPS: Gap[] = [
+  {
+    fn: "format",
+    // C-056 (docs/verification/contradictions.md): Oracle's page requires it too.
+    module: "N/url",
+    options: ["params"],
+    source: "docs/verification/results/require-options-missing.md",
+  },
+];
 
 /** A module member that the typings lack (a member gap). */
 export interface ExportGap {
