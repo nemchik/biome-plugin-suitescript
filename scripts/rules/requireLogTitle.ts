@@ -16,5 +16,5 @@ export default {
     btonasse("log-args"),
   ],
   tierZero: ["0002-options-are-separate-rules"],
-  verifications: ["log-title-length"],
+  verifications: ["log-title-length", "log-blank-title"],
 } satisfies RuleData;

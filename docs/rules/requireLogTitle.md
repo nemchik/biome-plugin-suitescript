@@ -29,5 +29,6 @@ Reported as warning: A log title is required with 'log.error': without one, the 
 - Tier 4: [acdvs `log-args`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/log-args.ts)
 - Tier 4: [btonasse `log-args`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/log-args.js)
 - Verified: [log-title-length](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/log-title-length.md)
+- Verified: [log-blank-title](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/log-blank-title.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireLogTitle"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
