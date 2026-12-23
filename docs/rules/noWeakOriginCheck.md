@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noWeakOriginCheck`
 
-No `message` listener that reads the event without checking its `origin`, and no `includes`/`indexOf`, unanchored or loose regex check of that `origin`.
+No `message` listener that reads the event without a strict check of its `origin`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,10 @@ if (event.origin.includes("company.com")) process(event.data);
 ```
 
 Reported as error: A substring check accepts https://evil-company.com: compare the message origin with === against the allowed origins. (`noWeakOriginCheck.js`, line 13).
+
+## Details
+
+A listener with no check is reported, and so is an `includes`/`indexOf`, unanchored or loose regex check of the `origin`.
 
 ## Rule source
 

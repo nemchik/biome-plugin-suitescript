@@ -1,7 +1,7 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
@@ -10,7 +10,7 @@
 No SuiteQL abbreviation (`PurchOrd`) as the `type` of `search.create`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -25,5 +25,6 @@ Reported as error: 'PurchOrd' is a SuiteQL abbreviation, not a search type; use 
 ## Rule source
 
 - Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
+- Verified: [suiteql-type-in-search](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suiteql-type-in-search.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteQLTypeInSearch"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

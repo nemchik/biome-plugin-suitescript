@@ -17,7 +17,7 @@ The same page adds: "If a feature or product area still requires an older SuiteS
 
 `minimal` lets you lint a legacy project before any of it is upgraded: it stops a new or changed file NetSuite would refuse and leaves working 1.0, 2.0 and 2.x scripts alone. `recommended` then lists every file still to move (`noOldApiVersion`, `noUntaggedSuiteScript1`) and the 2.0/2.1 differences a retag can expose ([step 4](#4-upgrade-20-and-2x-scripts-to-21)).
 
-`minimal` reports only files NetSuite cannot run: it refuses the upload or deploy, refuses to create a script record, or the file throws while it loads ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). Each of its rules rests on a sandbox verification, with the limits [ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md) records. Where one refusal comes from a mechanism that does not depend on the member, a rule reports the cases not tried too: every governed call while `define` runs, and every refused syntax kind and 2.1-only module in a 2.x file. Two reports can name a file that runs. `noApiCallInDefine` reports a library although a script that loads it lazily, with `require` inside an entry point, runs it: suppress that report with `// biome-ignore lint/plugin: loaded lazily`. `noUnknownModuleDependency` assumes its list of modules (the type definitions plus Oracle's module list) is complete: if it reports a real `N/` module that NetSuite loads, open an issue so the module is added. `configs/minimal` turns Biome's own rules off too (`noDoubleEquals` alone would report most legacy code), so a project whose scripts work gets close to no findings. It can turn `minimal` on in CI on day one and stop a new or changed file that NetSuite would refuse. In a TypeScript project, put a glob for your sources (such as `src/TypeScripts/**`) in `includes`, not the File Cabinet path:
+`minimal` reports only files NetSuite cannot run: it refuses the upload or deploy, refuses to create a script record, or the file throws while it loads ([ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). Each of its rules rests on a sandbox verification, with the limits [ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md) records. Where one refusal comes from a mechanism that does not depend on the member, a rule reports the cases not tried too: every governed call while `define` runs, and every refused syntax kind and 2.1-only module in a 2.x file. Two reports can name a file that runs. `noRefusedModuleScopeCalls` reports a library although a script that loads it lazily, with `require` inside an entry point, runs it: suppress that report with `// biome-ignore lint/plugin: loaded lazily`. `noUnknownModuleDependency` assumes its list of modules (the type definitions plus Oracle's module list) is complete: if it reports a real `N/` module that NetSuite loads, open an issue so the module is added. `configs/minimal` turns Biome's own rules off too (`noDoubleEquals` alone would report most legacy code), so a project whose scripts work gets close to no findings. It can turn `minimal` on in CI on day one and stop a new or changed file that NetSuite would refuse. In a TypeScript project, put a glob for your sources (such as `src/TypeScripts/**`) in `includes`, not the File Cabinet path:
 
 ```jsonc
 {
@@ -36,7 +36,7 @@ One finding can come from a script that still works. `noUnsupportedScriptType` r
 
 ## 1. Decide what Biome lints
 
-Lint your **script sources**: the files you deploy to the File Cabinet, or the TypeScript they are compiled from. Never lint build output: it loses what the rules look for and misleads Biome's own rules, and a problem belongs where you edit, before the build ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). Do not lint build scripts or tests with this plugin either: its rules assume NetSuite's runtime, so a build script that uses `document` is reported for no reason.
+Lint your **script sources**: the files you deploy to the File Cabinet, or the TypeScript they are compiled from. Never lint build output: it loses what the rules look for and misleads Biome's own rules, and a problem belongs where you edit, before the build ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). Do not lint build scripts or tests with this plugin either: its rules assume NetSuite's runtime, so a build script that uses `document` is reported for no reason. Leave out unit tests that import Oracle's test stubs, such as `N/runtime/script` or `N/currentRecord/instance`, too: NetSuite has no such modules, so every config, `minimal` included, reports them as errors.
 
 **Only script sources.** If Biome lints nothing else in the repo, limit the linter with `linter.includes` and keep the config the README recommends (in a TypeScript project, your sources' glob in place of the File Cabinet path, as in [step 0](#0-start-with-configsminimal)):
 
@@ -63,11 +63,17 @@ Lint your **script sources**: the files you deploy to the File Cabinet, or the T
                 "rules": {
                     "correctness": {
                         "noUndeclaredVariables": "error",
-                        "noUnusedFunctionParameters": "off"
+                        "noUnusedFunctionParameters": "warn"
                     },
-                    "nursery": { "noImpliedEval": "error" },
-                    "security": { "noGlobalEval": "error" },
-                    "suspicious": { "noAlert": "warn" }
+                    "security": {
+                        "noGlobalEval": "error",
+                        "noSecrets": "on"
+                    },
+                    "suspicious": {
+                        "noAlert": "warn",
+                        "noEmptyBlockStatements": "warn",
+                        "noShadow": "warn"
+                    }
                 }
             },
             "plugins": ["biome-plugin-suitescript/presets/recommended"]
@@ -149,7 +155,7 @@ To turn rules on in batches instead of all at once, skip the presets and list ru
     "linter": {
         "includes": ["src/FileCabinet/SuiteScripts/**"],
         "rules": {
-            "correctness": { "noUnusedFunctionParameters": "off" }
+            "correctness": { "noUndeclaredVariables": "error" }
         }
     }
 }
@@ -157,12 +163,13 @@ To turn rules on in batches instead of all at once, skip the presets and list ru
 
 That first batch is an inventory of the old code:
 
-- `noSuiteScript1Api` reports `nlapi*`/`nlobj*` calls and methods that only exist on 1.0 objects (`error`).
+- Biome's `noUndeclaredVariables` reports `nlapi*` and `nlobj*` names, and any other name nothing declares (`error`). No plugin rule reports a bare 1.0 name in a file with a tag, a `define`, a `require` or an `import`, so keep it on.
+- `noSuiteScript1Api` reports methods that only exist on 1.0 objects, and `window.nlapi*` (`error`). It reports nothing in a file `noUntaggedSuiteScript1` reports.
 - `noUntaggedSuiteScript1` reports a file with no tag, no `define`, `require` or `import`, and 1.0 calls: an untagged 1.0 script (`warn`).
 - `noOldApiVersion` reports `@NApiVersion` 1.0, 2.0 or 2.x and points to Oracle's [upgrade skill](https://github.com/oracle/netsuite-suitecloud-sdk/tree/master/packages/agent-skills/netsuite-suitescript-upgrade) (`warn`).
 - `requireApiVersion`, `requireValidApiVersion`, `requireScriptType` and `noUnsupportedScriptType` report a script whose tags are missing or invalid, and any file whose `@NApiVersion` value is empty or invalid (`error`).
 
-When the batches cover most of a preset, switch to `configs/recommended` (or `configs/all`) and drop the hand-written list. A rule's severity is fixed: Biome does not let you change it or drop one rule from a preset ([Choosing what to enforce](../README.md#choosing-what-to-enforce)).
+When the batches cover most of a preset, switch to `configs/recommended` (or `configs/strict`) and drop the hand-written list. A rule's severity is fixed: Biome does not let you change it or drop one rule from a preset ([Choosing what to enforce](../README.md#choosing-what-to-enforce)).
 
 ## 4. Upgrade 2.0 and 2.x scripts to 2.1
 
@@ -176,35 +183,78 @@ The rules in `recommended` report the 2.0/2.1 differences a retag can expose: `n
 
 What this repo verified, and what it did not:
 
-- With "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, a 2.0 server script and the modules it loads ran exactly like 2.1 ([engine-20-to-21-switch](verification/results/engine-20-to-21-switch.md)). With "Execute SuiteScript 2.x Server Scripts as" set to 2.1, a 2.x Suitelet ran on the 2.1 engine, and a `record.Type` read in its `define` callback still worked, though NetSuite refuses a 2.1 script for one ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md), eighth and fifth rounds; `noApiCallInDefine` reports it once the file is tagged 2.1).
+- With "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, a 2.0 server script and the modules it loads ran exactly like 2.1 ([engine-20-to-21-switch](verification/results/engine-20-to-21-switch.md)). With "Execute SuiteScript 2.x Server Scripts as" set to 2.1, a 2.x Suitelet ran on the 2.1 engine, and a `record.Type` read in its `define` callback still worked, though NetSuite refuses a 2.1 script for one ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md), eighth and fifth rounds; `noRefusedModuleScopeCalls` reports it once the file is tagged 2.1).
 - A file tagged 2.0 or 2.x is still parsed as 2.0 when NetSuite creates its script record. With 2.1-only syntax in it, the file uploads, but NetSuite cannot create a script record from it (Create Script Record and SDF deploy both fail), and, with both preferences off, a server script record already on it fails at run time with a syntax error until you retag it ([es2015-syntax-in-2-0-entry](verification/results/es2015-syntax-in-2-0-entry.md); `noSuiteScript20SyntaxError` reports it). `const` alone is accepted under 2.0, but it is function-scoped and a reassignment is silently ignored. That was checked with both preferences off. Oracle's page says that "when the preferences are set to 2.1, scripts annotated with @NApiVersion 2.x or 2.0 still use SuiteScript 2.0 syntax rules when uploaded"; the file itself uploads, and it is record creation that was still refused with each preference changed: an arrow function with "Execute SuiteScript 2.0 Server Scripts as 2.1" checked, and an arrow function and `let` in a 2.x file with "Execute SuiteScript 2.x Server Scripts as" set to 2.1 ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md)).
 - "Client scripts are not affected by the server-script preference" ([Troubleshooting SuiteScript 2.1 Migration Issues](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_0827015351.html)): they run in the user's browser ([ecmascript-level](verification/results/ecmascript-level.md)). Their script record is still refused for 2.1-only syntax under a 2.0 or 2.x tag: a 2.0 and a 2.x client script with an arrow function were refused ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md); `noSuiteScript20SyntaxError` reports it).
-- A custom module runs on the engine of the script that loads it, whatever its own tag says ([engine-untagged](verification/results/engine-untagged.md), [engine-tagged-2-0](verification/results/engine-tagged-2-0.md)). The opt-in `requireApiVersion21` reports every file, library modules included, without `@NApiVersion 2.1`, if you want the tag everywhere.
+- A custom module runs on the engine of the script that loads it, whatever its own tag says ([engine-untagged](verification/results/engine-untagged.md), [engine-tagged-2-0](verification/results/engine-tagged-2-0.md)). `preferLibraryApiVersion` (in `strict`) reports a library with no `@NApiVersion` tag, if you want the tag there too; `requireApiVersion` reports a script without one, and `noOldApiVersion` an old tag in any file.
 
-## 5. Choose one log style and one util style
+## 5. Fit two of Biome's own rules to your folders
 
-NetSuite provides `log` and `util` as globals, and Oracle's sources disagree on whether to load `N/log` and `N/util` anyway ([ADR 0006](adr/0006-suitescript-globals-have-two-opposite-loading-styles.md)). Pick one style per module and enable only its rule:
+### `console` and `noConsole`
 
-| Style           | `log`                                 | `util`                                 |
-| --------------- | ------------------------------------- | -------------------------------------- |
-| Load the module | `requireLogModule` (`warn`, in `all`) | `requireUtilModule` (`warn`, in `all`) |
-| Use the global  | `noLogModule` (`warn`, opt-in)        | `noUtilModule` (`warn`, opt-in)        |
+`console` works only in client scripts. `noUnavailableServerGlobals` reports it in a server script, but not in a library, because a client script may load that. Biome's `noConsole` reports `console` in every file, so turn it on and leave your client scripts out.
 
-`configs/all` includes `requireLogModule` and `requireUtilModule`, and a preset rule cannot be dropped. If you choose the global style, extend `configs/recommended`, add `noLogModule` and `noUtilModule`, and add the other `all` rules you want one by one:
+**Client scripts in their own folder:** turn it off there with `overrides`:
 
 ```jsonc
 {
     "extends": ["biome-plugin-suitescript/configs/recommended"],
-    "plugins": [
-        "biome-plugin-suitescript/noLogModule",
-        "biome-plugin-suitescript/noUtilModule",
-        "biome-plugin-suitescript/noHardcodedInternalIds",
-        "biome-plugin-suitescript/preferLookupFields"
+    "linter": {
+        "rules": {
+            "suspicious": { "noConsole": "error" }
+        }
+    },
+    "overrides": [
+        {
+            "includes": ["src/FileCabinet/SuiteScripts/client/**"],
+            "linter": {
+                "rules": {
+                    "suspicious": { "noConsole": "off" }
+                }
+            }
+        }
     ]
 }
 ```
 
-`preferUtilEach`, `preferUtilExtend` and `preferUtilTypeChecks` (all `warn`, in `all`) go one step further and ask for `util` helpers over plain JavaScript. Leave them off if your team prefers plain JavaScript.
+**Client and server scripts in one folder:** leave out the `overrides`, and put a comment at the top of each client script:
+
+```js
+// biome-ignore-all lint/suspicious/noConsole: client script
+```
+
+For one line, put `// biome-ignore lint/suspicious/noConsole: your reason` above it. With `noConsole` on, `console` in a server script gets two reports, one from each rule.
+
+### Bundled libraries and `noShadow`
+
+Minified and bundled files reuse short variable names, so `noShadow` reports them often. The simplest answer is to leave out a library you didn't write. Do it before you turn on `recommended`. `files.includes` keeps Biome from linting and formatting it:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "files": {
+        "includes": ["**", "!src/FileCabinet/SuiteScripts/lib/vendor"]
+    }
+}
+```
+
+To keep the other rules on it, turn off only `noShadow` there:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "overrides": [
+        {
+            "includes": ["src/FileCabinet/SuiteScripts/lib/vendor/**"],
+            "linter": {
+                "rules": {
+                    "suspicious": { "noShadow": "off" }
+                }
+            }
+        }
+    ]
+}
+```
 
 ## 6. Block vendored libraries and path aliases with `noRestrictedImports`
 
@@ -244,12 +294,10 @@ Legacy projects often ship copies of libraries (moment, lodash, Papa Parse) and 
 
 ## 7. Add the opt-in rules where they fit
 
-The rules marked :key: in the [README](../README.md#rules) are in no preset because each one guesses ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)). Add them for a specific review rather than for every build:
+The rules marked `opt-in` in the [list of rules](rules/README.md) are in no preset, most because they guess ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)). Add them for a specific review rather than for every build:
 
 - **Security reviews:** `noHardcodedSecrets`, `noInsecureCookie`, `noInsecureRandom`, `noLocationHeader`, `noRequestDrivenAccess`, `noPublicFileUpload`, `noPublicSavedSearch`, `noSensitiveBrowserStorage` and `noUnsafeCsp`.
 - **SuiteQL hygiene:** `noSuiteQLSelectStar` and `noSuiteQLSystemNoteJoin`.
-- **Before 2028.2:** `requireApiVersion21`, to require `@NApiVersion 2.1` in every file.
-- **Style:** `noLogModule` and `noUtilModule` (section 5).
 
 A review can run with extra rules without changing the main config. Put them in a second file next to `biome.json` that extends it, and run `npx biome lint --config-path=biome.review.jsonc .`:
 
@@ -269,29 +317,130 @@ Keep it in the project root under a name other than `biome.json`: a `biome.json`
 
 ### Biome's `noSecrets`
 
-Biome's `noSecrets` matches known token formats and high-entropy strings. No config here enables it: on a real SuiteScript codebase it reported mostly false positives (log messages, NetSuite URLs, minified vendor files). To try it on a security review:
+`configs/recommended` and `configs/strict` turn it on, because Oracle says not to hard-code credentials, and leave its severity and threshold at Biome's defaults (`info` and 41 on Biome 2.6.11). It reports credentials in a format Biome knows, such as an AWS key id, a Slack token, a JWT or a password in a URL, and any other string that looks random. An `info` finding is shown but never fails a run, not even with `--error-on-warnings`.
+
+If you find a real credential, revoke it as well as removing it: it is still in your Git history.
+
+**To accept a string,** add a comment that says what it is. Some ordinary strings look random to the rule. In SuiteScript these include long variable names in log messages, saved search ids such as `customsearch1023`, search formulas, NetSuite URLs and HTML fragments:
+
+```js
+// biome-ignore lint/security/noSecrets: a saved search id, not a credential
+const OPEN_ORDERS = "customsearch1023";
+```
+
+**To let it fail your CI,** raise its severity in your own config: `error` always fails the run, `warn` only with `--error-on-warnings`.
 
 ```jsonc
 {
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "linter": {
+        "rules": {
+            "security": { "noSecrets": "error" }
+        }
+    }
+}
+```
+
+**To quiet it,** raise `entropyThreshold`. At 100 only the formats Biome knows are left, so a random token in any other format is no longer reported. `"on"` keeps Biome's default severity:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
     "linter": {
         "rules": {
             "security": {
-                "noSecrets": "error"
+                "noSecrets": {
+                    "level": "on",
+                    "options": { "entropyThreshold": 100 }
+                }
             }
         }
     }
 }
 ```
 
-Raise or lower its `entropyThreshold` option (`{ "level": "error", "options": { "entropyThreshold": 50 } }`, default 41) to trade missed secrets for fewer false positives. A `biome-ignore` comment with a reason is the way to accept a string it reports wrongly.
+**To check names too,** add our opt-in [`noHardcodedSecrets`](rules/noHardcodedSecrets.md). It reads the name a string is assigned to, such as `password` or `apiKey`, so it finds a password that doesn't look random. Its findings are errors:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "plugins": ["biome-plugin-suitescript/noHardcodedSecrets"]
+}
+```
+
+### Biome rules our configs leave off
+
+Besides `noConsole` ([step 5](#console-and-noconsole)), two stable rules are worth a look:
+
+- **`noRestrictedGlobals`** (`style`) reports the globals you list in `deniedGlobals`, for example `XMLHttpRequest` in client scripts that should use `N/https`. It also reports the globals `event` and `error`.
+- **`noUnresolvedImports`** (`correctness`) reports an `import` of a file that doesn't exist, or of a name the file doesn't export. It doesn't read `define()`. It reports every `N/` import until `paths` in your `tsconfig.json` maps `N/*` to the type definitions. On Windows it also reported an absolute path such as `/SuiteScripts/lib/helper` that `paths` mapped. In TypeScript, `tsc` already checks this.
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "linter": {
+        "rules": {
+            "correctness": { "noUnresolvedImports": "error" },
+            "style": {
+                "noRestrictedGlobals": {
+                    "level": "warn",
+                    "options": {
+                        "deniedGlobals": {
+                            "XMLHttpRequest": "Use N/https instead."
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+### Biome's nursery rules
+
+**These may change.** Biome's nursery group holds rules it is still working on. When a release renames one or moves it out of nursery, Biome can stop with an error on a config that names it. That is why no config of ours turns one on. If you add one, pin an exact Biome version and check these names when you update.
+
+These were in nursery in Biome 2.6.11:
+
+- **`noImpliedEval`:** no `new Function("...")`, and no string passed to `setTimeout` or `setInterval`. Our 1.x configs had it on.
+- **`noMixedReturns`:** a function that returns a value on some paths returns one on every path.
+- **`noJsRestrictedProperties`:** no use of the object members you list. It reports nothing until you list some.
+- **`useIncludes`:** `list.includes(x)` instead of `list.indexOf(x) !== -1`, where Biome can tell that `list` is an array. The 1.x `configs/all` had it on.
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "linter": {
+        "rules": {
+            "nursery": {
+                "noImpliedEval": "error",
+                "noMixedReturns": "warn",
+                "useIncludes": "warn",
+                "noJsRestrictedProperties": {
+                    "level": "warn",
+                    "options": {
+                        "entries": [
+                            {
+                                "object": "log",
+                                "property": "debug",
+                                "message": "Remove debug logging before you merge."
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}
+```
 
 ## 8. Lint TypeScript sources, not the compiled AMD
 
-If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and never the compiled output, not even to cover what the rules below miss on the sources ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). The compiler renames what the rules look for (`log` becomes `_log`, `record.create()` becomes `(0, _record.create)()`), Biome's own rules misfire on the output, and a finding there points at a line nobody edits. Most rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote. Two kinds of rule do not: the rules the [README](../README.md#rules) lists as looking only at `define()` and `require()` calls report nothing in an `import`/`export` source, which has no `define` of its own, and `noModernSyntaxInSuiteScript20` and `noSuiteScript20SyntaxError` skip `.ts` files (NetSuite parses the compiled JavaScript, whose syntax the build target decides).
+If you write TypeScript and compile it to AMD for the File Cabinet, lint the `.ts` sources and never the compiled output, not even to cover what the rules below miss on the sources ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). The compiler renames what the rules look for (`log` becomes `_log`, `record.create()` becomes `(0, _record.create)()`), Biome's own rules misfire on the output, and a finding there points at a line nobody edits. Most rules read both `define()` and `import`, so they work on the source, and the line numbers point at the code you wrote. Two kinds of rule do not: the rules that look [only at `define()` and `require()` calls](how-rules-work.md#define-require-and-import) report nothing in an `import`/`export` source, which has no `define` of its own, and `noModernSyntaxInSuiteScript20` and `noSuiteScript20SyntaxError` skip `.ts` files (NetSuite parses the compiled JavaScript, whose syntax the build target decides).
 
 **What `minimal` checks in a TypeScript source.** A source with no `define()` that declares its `@NScriptType` or imports an `N/` module is read as the `define` its build makes (swc and tsc put every top-level statement in the `define` callback; [#271](https://github.com/nemchik/biome-plugin-suitescript/issues/271)):
 
-- `noApiCallInDefine`: a call NetSuite refuses while the `define` callback runs, at the top level of the file, through a namespace or named import (`create()` from `N/record` compiles to `(0, _record.create)()`). A default import of an `N/` module is not read: what it holds depends on the build's interop setting. This is the risk TypeScript does not remove: the compiler moves the top-level code of every library you import into a `define` callback too.
+- `noRefusedModuleScopeCalls`: a call NetSuite refuses while the `define` callback runs, at the top level of the file, through a namespace or named import (`create()` from `N/record` compiles to `(0, _record.create)()`). A default import of an `N/` module is not read: what it holds depends on the build's interop setting. This is the risk TypeScript does not remove: the compiler moves the top-level code of every library you import into a `define` callback too.
 - `requireEntryPoint`: a script that exports none of its type's entry points by name. A misnamed export (`handleRequest`) and `export default { onRequest }` are both refused at script record creation: NetSuite reads the compiled `exports` object and does not unwrap `default` ([compiled-entry-point-shapes](verification/results/compiled-entry-point-shapes.md)).
 - `noUnknownModuleDependency` and `noSuiteScript21OnlyDependency`: a module the build keeps as a `define` dependency. In TypeScript that is a side-effect import, such as `import "N/types"`, and for `noUnknownModuleDependency` an `export * from "N/types"` too; both pass `tsc`. Re-exports are not read for 2.1-only modules. An import with bindings is left to the `recommended` rules, because a compiler drops it when the bindings are used only as types. `tsc` reports most other unknown modules (TS2307).
 - `requireValidApiVersion` and `noUnsupportedScriptType`: the tags, as in JavaScript.
@@ -315,7 +464,7 @@ A config for the sources:
 }
 ```
 
-`import type` and `export type` from `N/types` are fine. The module exists only in the type definitions, so a runtime load of it is reported: a side-effect `import "N/types"` and an `export * from "N/types"` by `noUnknownModuleDependency` (`minimal`), and `export * as ns from` and `export { X } from` without `type` by `noInvalidModules`. A plain `import { X } from "N/types"` is left to Biome's `useImportType`, which turns it into `import type`.
+`import type` and `export type` from `N/types` are fine. The module exists only in the type definitions, so a runtime load of it is reported: a side-effect `import "N/types"` and an `export * from "N/types"` by `noUnknownModuleDependency` (`minimal`), and `export * as ns from` and `export { X } from` without `type` by `noUnknownModules`. A plain `import { X } from "N/types"` is left to Biome's `useImportType`, which turns it into `import type`.
 
 **The build target.** A 2.1 server script ran every ECMAScript 2015 to 2025 feature this repo sampled, syntax and built-ins, and SDF validated and deployed ES2024 and ES2025 syntax written in a 2.1 file; ES2026's `Error.isError` and `Math.sumPrecise` are missing ([ecmascript-level](verification/results/ecmascript-level.md), [ecmascript-2025-sdf](verification/results/ecmascript-2025-sdf.md), NetSuite 2026.2). Oracle's page states ECMAScript 2023. So target ES2023, which Oracle promises, or up to ES2025, which this repo verified for server scripts; do not use an open-ended "latest" target, which can pass newer syntax through. A compiler does not add missing built-ins, so a target does not make ES2026 methods available. Client scripts run in the user's browser, so their level is the browser's.
 

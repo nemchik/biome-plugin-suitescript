@@ -1,12 +1,6 @@
-import {
-  type AnyJsAstNode,
-  ast,
-  defineRule,
-  registerDiagnostic,
-} from "@biomejs/runtime/plugin";
-import { descendants } from "../lib/ast.ts";
-import { V1_NAME } from "../lib/suitescript.ts";
-import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { FILE_ROOTS } from "../lib/tags.ts";
+import { untaggedV1Reference } from "../lib/untagged-suitescript1.ts";
 
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/SKILL.md`), "Detection
 // Algorithm": "2. If no @NApiVersion found: -> Scan for define() or require() wrapper ->
@@ -19,43 +13,21 @@ import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 // So a file with no `@NApiVersion` tag, no top-level `define()` or `require()` wrapper and
 // no ES `import` or `export`, that references an `nlapi*` or `nlobj*` global, is reported
 // once, on the first such reference, as a SuiteScript 1.0 script. A file tagged
-// `@NApiVersion 1.0` is `noOldApiVersion`'s. `noSuiteScript1Api` still reports each 1.0
-// call, in these files and in 2.x files. `require()` counts as a wrapper because the skill
-// names it, and `export` because a 1.0 script can't be an ES module.
+// `@NApiVersion 1.0` is `noOldApiVersion`'s. `noSuiteScript1Api` reports nothing in a file
+// this rule reports (#293): `untaggedV1Reference` decides for both. `require()` counts as
+// a wrapper because the skill names it, and `export` because a 1.0 script can't be an ES
+// module.
 //
 // Tier 0, ADR 0013: `warn`, in `recommended`, as `noOldApiVersion` is for
 // `@NApiVersion 1.0`, although the skill rates SS1.0 Critical: the code still runs until
-// 2028.2, and a legacy project sees every file left to upgrade without failing CI.
-const WRAPPERS = new Set(["define", "require"]);
-
-function hasWrapperOrModuleSyntax(root: AnyJsAstNode): boolean {
-  return rootItems(root).some((item) => {
-    if (item.kind === "JS_IMPORT" || item.kind === "JS_EXPORT") return true;
-    if (item.kind !== "JS_EXPRESSION_STATEMENT") return false;
-    const call = item.children()[0];
-    return (
-      call?.kind === "JS_CALL_EXPRESSION" &&
-      WRAPPERS.has(call.callee?.text ?? "")
-    );
-  });
-}
-
-function firstV1Reference(root: AnyJsAstNode): AnyJsAstNode | undefined {
-  for (const node of descendants(root)) {
-    if (node.kind === "JS_REFERENCE_IDENTIFIER" && V1_NAME.test(node.text)) {
-      return node;
-    }
-  }
-  return undefined;
-}
-
+// 2028.2. It does not keep a run from failing: Biome's noUndeclaredVariables, an `error`
+// that `recommended` and `strict` turn on, reports each use of a bare 1.0 name in the file too.
+// The maintainer decided to keep those findings (#305).
 export const noUntaggedSuiteScript1 = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
-    if (hasWrapperOrModuleSyntax(root)) return;
-    const reference = firstV1Reference(root);
+    const reference = untaggedV1Reference(root);
     if (!reference) return;
-    if (findTag(fileComments(root), "NApiVersion")) return;
     registerDiagnostic(
       reference,
       "warning",

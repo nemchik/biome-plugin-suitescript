@@ -1,7 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { invalidModules } from "../lib/unknown-modules.ts";
 
-// The part of noInvalidModules that makes a file unrunnable, for `minimal` (ADR 0016).
+// The part of noUnknownModules that makes a file unrunnable, for `minimal` (ADR 0016).
 // Tier 2: `N/types` is a module only the type definitions declare. Verified (2026.2):
 // with `N/types` or an `N/` module that does not exist as a `define` dependency,
 // NetSuite refuses a Suitelet's script record (MODULE_DOES_NOT_EXIST), and a library
@@ -15,13 +15,13 @@ import { invalidModules } from "../lib/unknown-modules.ts";
 // (scripts/sync-modules.ts, checked 2026-12-20: Oracle lists none the typings lack). A
 // real module missing from both is reported in error; the rule's page says to open an
 // issue (ADR 0016, amendment "the known module list is assumed complete"). `require`
-// calls and a second `define` were not tested this way and stay with noInvalidModules.
+// calls and a second `define` were not tested this way and stay with noUnknownModules.
 // An ES module source with no `define` that declares its `@NScriptType` or imports an
 // `N/` module is reported for the modules its build lists as `define` dependencies:
 // every value import and re-export in JavaScript, and in TypeScript a side-effect
 // `import "N/types"` or an `export * from "N/types"`, which pass tsc and which swc
 // 1.16.31 keeps as dependencies (#270, #271). A TypeScript import with bindings is left
-// to noInvalidModules: a compiler drops it when they are used only as types.
+// to noUnknownModules: a compiler drops it when they are used only as types.
 //
 // The type definitions also declare `N/plugins/glPlugin`, `N/plugins/fiConnectivityPlugin`
 // and `N/plugins/fiParserPlugin`. Verified (2026.2,

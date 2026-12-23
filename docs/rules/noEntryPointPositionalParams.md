@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noEntryPointPositionalParams`
 
-No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object, so the rest are `undefined` (verified).
+No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,10 @@ function onRequest(request, response) {
 ```
 
 Reported as error: Entry point 'onRequest' gets one context object, so 'response' is always undefined: read it from the context (for example context.response). (`noEntryPointPositionalParams.js`, line 10).
+
+## Details
+
+The rest are `undefined` (verified).
 
 ## Rule source
 

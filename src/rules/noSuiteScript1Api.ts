@@ -7,8 +7,10 @@ import {
   type JsLogicalExpression,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { fileRoot } from "../lib/ast.ts";
 import { sameKindAndText } from "../lib/bindings.ts";
 import { V1_NAME } from "../lib/suitescript.ts";
+import { untaggedV1Reference } from "../lib/untagged-suitescript1.ts";
 
 // SuiteScript 2.1 only: nlapiXxx functions and nlobjXxx objects are 1.0 leftovers.
 // Oracle's upgrade skill lists "Any `nlapi[A-Z]` function call" and "Any
@@ -32,6 +34,12 @@ import { V1_NAME } from "../lib/suitescript.ts";
 // exists on a 2.1 Record, Search, SuiteScriptError, N/runtime or serverWidget object.
 // ADR 0013: `error`. The skill rates the getters, setters and error methods Medium,
 // but calling a method no 2.1 object has throws a TypeError.
+//
+// Biome's noUndeclaredVariables, which our configs turn on, reports a bare `nlapi*` or
+// `nlobj*` name (docs/adr/0018-native-biome-rules-come-first.md), so this rule reports
+// one only when it is read from a global object (`window.nlapiLoadRecord`), where Biome
+// sees nothing undeclared. A file that is an untagged 1.0 script gets one report,
+// noUntaggedSuiteScript1's, and none from this rule (#293).
 const GLOBAL_OBJECTS = ["window", "globalThis", "self", "top", "this"];
 const V1_METHODS = new Set([
   "getLineItemCount",
@@ -142,60 +150,39 @@ const V1_ERROR_METHODS = new Set([
   "getUserEvent",
 ]);
 
+/** What a node uses from SuiteScript 1.0, as the message to report; undefined for nothing. */
+function v1Use(node: AnyJsAstNode): string | undefined {
+  if (node.kind === "JS_STATIC_MEMBER_EXPRESSION") {
+    const [object, member] = node.children();
+    return object &&
+      member &&
+      GLOBAL_OBJECTS.includes(object.text) &&
+      V1_NAME.test(member.text)
+      ? `'${member.text}' is SuiteScript 1.0; use the SuiteScript 2.1 N/ modules.`
+      : undefined;
+  }
+  if (node.kind !== "JS_CALL_EXPRESSION") return undefined;
+  const callee = node.callee;
+  if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return undefined;
+  const [object, member] = callee.children();
+  if (!object || !member) return undefined;
+  if (V1_METHODS.has(member.text))
+    return `'${member.text}()' is a SuiteScript 1.0 method; use the SuiteScript 2.1 equivalent.`;
+  if (
+    V1_ERROR_METHODS.has(member.text) &&
+    isCatchParameter(node, object.text) &&
+    !isFeatureChecked(node, object.text, V1_ERROR_METHODS)
+  )
+    return `'${member.text}()' is SuiteScript 1.0; in 2.1 the error exposes a property.`;
+  return undefined;
+}
+
 export const noSuiteScript1Api = defineRule({
-  query: ast(
-    "JS_REFERENCE_IDENTIFIER",
-    "JS_STATIC_MEMBER_EXPRESSION",
-    "JS_CALL_EXPRESSION",
-  ),
+  query: ast("JS_STATIC_MEMBER_EXPRESSION", "JS_CALL_EXPRESSION"),
   run(node) {
-    if (node.kind === "JS_REFERENCE_IDENTIFIER") {
-      if (V1_NAME.test(node.text)) {
-        registerDiagnostic(
-          node,
-          "error",
-          `'${node.text}' is SuiteScript 1.0; use the SuiteScript 2.1 N/ modules.`,
-        );
-      }
-      return;
-    }
-    if (node.kind === "JS_STATIC_MEMBER_EXPRESSION") {
-      const [object, member] = node.children();
-      if (
-        object &&
-        member &&
-        GLOBAL_OBJECTS.includes(object.text) &&
-        V1_NAME.test(member.text)
-      ) {
-        registerDiagnostic(
-          node,
-          "error",
-          `'${member.text}' is SuiteScript 1.0; use the SuiteScript 2.1 N/ modules.`,
-        );
-      }
-      return;
-    }
-    const callee = node.callee;
-    if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return;
-    const [object, member] = callee.children();
-    if (!object || !member) return;
-    if (V1_METHODS.has(member.text)) {
-      registerDiagnostic(
-        node,
-        "error",
-        `'${member.text}()' is a SuiteScript 1.0 method; use the SuiteScript 2.1 equivalent.`,
-      );
-    } else if (
-      V1_ERROR_METHODS.has(member.text) &&
-      isCatchParameter(node, object.text) &&
-      !isFeatureChecked(node, object.text, V1_ERROR_METHODS)
-    ) {
-      registerDiagnostic(
-        node,
-        "error",
-        `'${member.text}()' is SuiteScript 1.0; in 2.1 the error exposes a property.`,
-      );
-    }
+    const message = v1Use(node);
+    if (message && !untaggedV1Reference(fileRoot(node)))
+      registerDiagnostic(node, "error", message);
   },
 });
 

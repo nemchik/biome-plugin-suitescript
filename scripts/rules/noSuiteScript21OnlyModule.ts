@@ -12,7 +12,9 @@ export default {
     ["noSuiteScript21OnlyModule-21.js", 0],
   ],
   description:
-    "No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...; `N/crypto/random` in server scripts) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for all six). A `define` dependency of a server script with `@NScriptType` is `noSuiteScript21OnlyDependency`'s",
+    "No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for all six)",
+  details:
+    "`N/crypto/random` is reported only in server scripts. A `define` dependency of a server script with `@NScriptType` is `noSuiteScript21OnlyDependency`'s.",
   preset: "recommended",
   sources: [
     help("SuiteScript 2.1 Modules", "chapter_4220488571"),

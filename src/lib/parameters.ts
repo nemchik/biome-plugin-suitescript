@@ -1,29 +1,35 @@
-// A function's first parameter: finding it, and finding the function a binding is the first parameter of.
+// A function's parameters by position, and the function a binding is the first parameter of.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { descendants, isFunction } from "./ast.ts";
+import { isFunction } from "./ast.ts";
 import { sameKindAndText } from "./bindings.ts";
+
+/**
+ * A function's parameters, one per argument: each a formal or rest parameter, or the
+ * binding itself in `event => ...`. A TypeScript `this` parameter only states a type and
+ * takes no argument, so it is left out.
+ */
+export function parametersOf(fn: AnyJsAstNode): AnyJsAstNode[] {
+  const children = fn.children();
+  const list = children.find((c) => c.kind === "JS_PARAMETERS")?.children()[0];
+  if (list)
+    return list.children().filter((p) => p.kind !== "TS_THIS_PARAMETER");
+  return fn.kind === "JS_ARROW_FUNCTION_EXPRESSION"
+    ? children.filter((c) => c.kind === "JS_IDENTIFIER_BINDING")
+    : [];
+}
 
 /** A function's first parameter binding: an identifier or a destructuring pattern. */
 export function firstParameter(fn: AnyJsAstNode): AnyJsAstNode | undefined {
-  for (const child of fn.children()) {
-    if (
-      child.kind === "JS_IDENTIFIER_BINDING" &&
-      fn.kind === "JS_ARROW_FUNCTION_EXPRESSION"
-    )
-      return child; // `event => ...`
-    if (child.kind !== "JS_PARAMETERS") continue;
-    for (const d of descendants(child))
-      if (d.kind === "JS_FORMAL_PARAMETER")
-        return d
-          .children()
-          .find(
-            (c) =>
-              c.kind === "JS_IDENTIFIER_BINDING" ||
-              c.kind === "JS_OBJECT_BINDING_PATTERN",
-          );
-    return undefined;
-  }
-  return undefined;
+  const first = parametersOf(fn)[0];
+  if (first?.kind === "JS_IDENTIFIER_BINDING") return first; // `event => ...`
+  if (first?.kind !== "JS_FORMAL_PARAMETER") return undefined;
+  return first
+    .children()
+    .find(
+      (c) =>
+        c.kind === "JS_IDENTIFIER_BINDING" ||
+        c.kind === "JS_OBJECT_BINDING_PATTERN",
+    );
 }
 
 /**
@@ -42,6 +48,6 @@ export function firstParameterOwner(
   const isFirst =
     parameter && sameKindAndText(parameter, fn)
       ? sameKindAndText(binding.parent, fn) // `event => ...`
-      : sameKindAndText(parameter?.parent?.children()[0], parameter);
+      : sameKindAndText(parametersOf(fn)[0], parameter);
   return isFirst ? fn : undefined;
 }

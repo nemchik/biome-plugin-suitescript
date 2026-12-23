@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noDeprecatedMember`
 
-No module member or option the type definitions tag `@deprecated` (`error` for `https.requestSuitelet({ external })`, which throws; the rest unverified).
+No module member or option the type definitions tag `@deprecated`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,10 @@ https.requestSuitelet({ deploymentId: 'customdeploy_a', external: true, scriptId
 ```
 
 Reported as error: https.requestSuitelet() throws when given 'external': the option is no longer supported. The options.external parameter was removed in NetSuite 2024.1. https.requestSuitelet(options) can only call internal Suitelets in trusted contexts for authenticated users. (`noDeprecatedMember.js`, line 15).
+
+## Details
+
+It is an `error` for `https.requestSuitelet({ external })`, which throws. The rest are unverified.
 
 ## Rule source
 

@@ -1,5 +1,5 @@
 // What each plugin rule reports when Biome runs it alone on its case fixtures: the
-// rule pages' examples and every rule's severity (README table, rule pages, the
+// rule pages' examples and every rule's severity (the rule pages, their index, the
 // minimal preset's test) come from here, one run per rule, kept for the process. Ask for
 // every rule at once (`Promise.all`): lint() bounds how many Biome processes run.
 import { type Diagnostic, lint, type Severity } from "./diagnostics.ts";
@@ -48,7 +48,7 @@ export async function levelsOf(name: string): Promise<Severity[]> {
 }
 
 /**
- * The rule's severity as the README and the rule pages print it, in Biome's config
+ * The rule's severity as the rule pages and their index print it, in Biome's config
  * vocabulary (`warn`, not the reported `warning`): `error` if it reports any.
  */
 export async function severityOf(name: string): Promise<"error" | "warn"> {

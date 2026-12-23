@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noExtraParams`
 
-More callback parameters than dependencies (the extra parameters are always `undefined`).
+A callback parameter that the module uses but no dependency fills (it is always `undefined`).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,10 @@ define(['N/record'], (record, search) => [record, search]);
 ```
 
 Reported as error: Excess module identifier 'search'. (`define-shapes.js`, line 11).
+
+## Details
+
+It does not report an extra parameter that nothing uses. Biome's [`noUnusedFunctionParameters`](https://biomejs.dev/linter/rules/no-unused-function-parameters/) does, and `configs/recommended` and `configs/strict` turn it on. If you list only this plugin's presets or rules under `plugins`, turn that rule on yourself, or nothing reports them.
 
 ## Rule source
 

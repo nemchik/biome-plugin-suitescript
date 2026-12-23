@@ -9,7 +9,7 @@ A single lint check, written in GritQL or JavaScript, that a consumer enables by
 _Avoid_: Check, plugin (a plugin is the package or one `plugins` entry, not one check)
 
 **Preset**:
-A named group of rules a consumer enables together (`minimal`, `recommended`, `all`). Presets nest: every `minimal` rule is in `recommended`, and every `recommended` rule is in `all`.
+A named group of rules a consumer enables together (`minimal`, `recommended`, `strict`). Presets nest: every `minimal` rule is in `recommended`, and every `recommended` rule is in `strict`. `strict` adds the **Preference rules** and the warnings that depend on the type definitions, which can lag a NetSuite release (`noUnknownOptions`, `noInvalidEnumMember`). `noUnknownModuleMember` depends on them too, but it is in `recommended`, because code that reads a misspelled member breaks. `strict` is not every rule: an **Opt-in rule** is in no preset.
 _Avoid_: Config, ruleset
 
 **Unrunnable** (file):
@@ -19,6 +19,10 @@ _Avoid_: Loud failure, broken (a broken file may fail only on some paths)
 **Opt-in rule**:
 A rule in no preset, which a consumer enables by name. It carries a recorded reason it is opt-in, usually that it guesses.
 _Avoid_: Optional rule, extra rule
+
+**Preference rule**:
+A **Rule** for a style or practice that is the consumer's choice: no Oracle source requires it, and the code works without it. Its name starts with `prefer`.
+_Avoid_: Style rule, house style, opinionated rule
 
 **Split pair**:
 Two **Rules** made from one: the original, which keeps its name, and the rule split off for the `minimal` **Preset**, which reports only the findings that make a file **Unrunnable**. Each finding the original reported is reported by exactly one of the two.
@@ -109,5 +113,5 @@ A rule that applies to JavaScript in general rather than to SuiteScript. It is a
 _Avoid_: General rule
 
 **Config**:
-A published `extends` entry (`configs/minimal`, `recommended`, `all`) that bundles a preset with the SuiteScript globals and, in `recommended` and `all`, the native Biome rules a source tier asks for.
+A published `extends` entry (`configs/minimal`, `recommended`, `strict`) that bundles a preset with the SuiteScript globals and, in `recommended` and `strict`, Biome's own recommended rules plus the other native rules this project chose.
 _Avoid_: Preset (a preset lists only this package's rules)

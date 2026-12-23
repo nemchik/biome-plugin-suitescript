@@ -3,7 +3,7 @@
 // client script, and the ES export is not an entry point.
 import search from 'N/search';
 
-export function onRequest() {}
+export function onRequest() { /* empty */ }
 
 define([], () => {
 	function pageInit() {

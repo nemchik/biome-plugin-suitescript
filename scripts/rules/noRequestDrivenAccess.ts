@@ -6,9 +6,12 @@ export default {
     ["noRequestDrivenAccess-restlet.js", 4],
     ["noRequestDrivenAccess-invalid-tag.js", 1],
     ["noRequestDrivenAccess-file.js", 5],
+    ["request-this-parameter.ts", 1],
   ],
   description:
-    "No record, saved search, query or file picked by a `type` or `id` straight from a Suitelet or RESTlet request, or a string built around it (`record.load`, `submitFields`, `delete`, `search.load`, `file.load`, `file.delete` and others), and no `file.create` `folder` or `name` taken from it",
+    "No record, search, query or file picked straight from a Suitelet or RESTlet request, and no `file.create` folder or name taken from it",
+  details:
+    "Reported when the `type` or `id` comes straight from the request, or is a string built around it, in `record.load`, `submitFields`, `delete`, `search.load`, `file.load`, `file.delete` and others. Searches are saved searches, and `file.create` is checked for its `folder` and `name`.",
   preset: {
     optIn:
       "it cannot see a check made elsewhere (an ownership test, the caller's role, the deployment's audience)",

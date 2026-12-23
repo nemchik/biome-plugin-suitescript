@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noWeakHash`
 
-No MD5 or SHA-1 in `crypto.createHash` or `crypto.createHmac` (enum member or string), and no SHA-1 in `certificate.createSigner`: each throws `HASHING_ALGORITHM_IS_NO_LONGER_VALID` (the signer at `sign()`).
+No MD5 or SHA-1 in `crypto.createHash` or `createHmac`, and no SHA-1 in `certificate.createSigner`: each throws.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,10 @@ crypto.createHash({ algorithm: crypto.HashAlg.MD5 });
 ```
 
 Reported as error: crypto.createHash() rejects MD5 at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512. (`r-server.js`, line 13).
+
+## Details
+
+The error is `HASHING_ALGORITHM_IS_NO_LONGER_VALID`, which the signer throws at `sign()`. The algorithm is read from the enum member or a string.
 
 ## Rule source
 

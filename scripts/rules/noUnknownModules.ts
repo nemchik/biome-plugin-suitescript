@@ -1,0 +1,35 @@
+import { acdvs, btonasse, type RuleData, typings } from "../sources.ts";
+
+export default {
+  cases: [
+    ["esm-type-only-imports.ts", 0],
+    ["esm-types-loads.js", 0],
+    ["esm-types-loads.ts", 2],
+    ["esm-unknown-module.js", 0],
+    ["esm-unknown-module.ts", 1],
+    ["minimal-second-define.js", 1],
+    ["noUnknownModules-types.js", 3],
+    ["types-module.js", 0],
+    ["bad.js", 0],
+    ["es.ts", 1],
+    ["noUnknownModules-types.ts", 0],
+    ["plugins-module-suitelet.js", 0],
+    ["plugins-module-customgl.js", 0],
+    ["plugins-module-require.js", 1],
+  ],
+  description:
+    "No `N/` module that NetSuite doesn't have in an `import`, a `require` or a later `define`, `N/types` and `N/plugins/*` included",
+  details: [
+    "`N/types` and the `N/plugins/*` modules exist only in the type definitions, so loading one at run time with `import` or `require` throws MODULE_DOES_NOT_EXIST (verified, in a Custom GL Lines plug-in too; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled).",
+    "A dependency of a file's first `define` is `noUnknownModuleDependency`'s, and so is an import or re-export that the build of an ES module NetSuite reads keeps as a dependency.",
+    'Re-exports (`export * from`, `export * as`, `export { X } from` without `type`) and a side-effect `import "N/types"` in TypeScript are read too. A plain TypeScript import of `N/types` is left to Biome\'s `useImportType`.',
+  ].join("\n\n"),
+  example: "es.ts",
+  preset: "recommended",
+  sources: [
+    typings("types"),
+    acdvs("no-invalid-modules"),
+    btonasse("no-invalid-modules"),
+  ],
+  verifications: ["n-types-load", "n-plugins-modules"],
+} satisfies RuleData;

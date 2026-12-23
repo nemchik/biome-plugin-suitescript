@@ -1,12 +1,12 @@
-// The Biome run module (scripts/diagnostics.ts) through its interface: what tests,
-// `npm run docs` and `npm run readme` read instead of Biome's text.
+// The Biome run module (scripts/diagnostics.ts) through its interface: the diagnostics
+// that tests, `npm run docs` and `npm run compare` read instead of Biome's text.
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
 import { readFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { type TestContext, test } from "node:test";
 import {
-  applySafeFixes,
+  applyFixes,
   type Diagnostic,
   lint,
   sortDiagnostics,
@@ -14,7 +14,7 @@ import {
 import { levelsOf, severityOf } from "../scripts/rule-runs.ts";
 import { rule } from "./helpers.ts";
 
-test("a GritQL rule's diagnostic carries its file, position, severity and message", async () => {
+test("a diagnostic carries its file, position, severity and message", async () => {
   assert.deepEqual(await lint(rule("noModuleExtensions"), "bad.js"), [
     {
       category: "plugin",
@@ -160,11 +160,12 @@ test("a spawn that fails twice throws instead of reading as nothing reported", a
   assert.equal(calls(), 2);
 });
 
-test("noModuleExtensions' safe fix changes the dependency list and no other string", async () => {
+test("noModuleExtensions' fix changes the dependency list and no other string", async () => {
   assert.equal(
-    await applySafeFixes(
+    await applyFixes(
       rule("noModuleExtensions"),
       "noModuleExtensions-factory.js",
+      { unsafe: true },
     ),
     readFileSync(
       new URL("fixtures/noModuleExtensions-factory.js", import.meta.url),
@@ -172,5 +173,41 @@ test("noModuleExtensions' safe fix changes the dependency list and no other stri
     )
       .replaceAll('"./helper.js"', '"./helper"')
       .replaceAll('"./other.js"', '"./other"'),
+  );
+});
+
+test("noModuleExtensions' fix changes require()'s own names, not web addresses", async () => {
+  const fixture = readFileSync(
+    new URL("fixtures/noModuleExtensions-require.js", import.meta.url),
+    "utf8",
+  );
+  assert.equal(
+    await applyFixes(
+      rule("noModuleExtensions"),
+      "noModuleExtensions-require.js",
+      { unsafe: true },
+    ),
+    fixture
+      .replace('"./lib.js"', '"./lib"')
+      .replace('"./helper.js"', '"./helper"')
+      .replace("'../other.js'", "'../other'")
+      .replace('"./single.js"', '"./single"')
+      .replace('"./provided.js"', '"./provided"'),
+  );
+});
+
+test("noModuleExtensions' fix leaves import and a project's own require alone", async () => {
+  const name = "noModuleExtensions-own.js";
+  assert.equal(
+    await applyFixes(rule("noModuleExtensions"), name, { unsafe: true }),
+    readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8"),
+  );
+});
+
+test("noModuleExtensions' fix is not a safe one: a require() elsewhere may use the name", async () => {
+  const name = "noModuleExtensions-require.js";
+  assert.equal(
+    await applyFixes(rule("noModuleExtensions"), name),
+    readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8"),
   );
 });

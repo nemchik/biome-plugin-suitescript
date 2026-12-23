@@ -4,7 +4,7 @@
  */
 // A TypeScript source with a top-level `require`: the compiler moves it into the
 // `define` callback it writes, so it is a load inside `define`, not a `require` in place
-// of one. Neither requireDefineInScript nor noRequireInsteadOfDefine reports it.
+// of one. Neither requireDefineInScript nor requireDefine reports it.
 import log from "N/log";
 
 require(["N/record"], (record) => {

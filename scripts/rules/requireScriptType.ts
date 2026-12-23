@@ -62,7 +62,11 @@ export default {
     ["matrix-untagged.cjs", 1],
   ],
   description:
-    "`@NScriptType` has a valid value (any case; a script type confirmed to exist is valid, even one that needs an account feature), appears once in its block (SDF reads the first), and a script whose entry points imply a type declares it (NetSuite refuses the script record without one, verified). A value NetSuite refuses in a 2.1 file is `noUnsupportedScriptType`'s",
+    "`@NScriptType` has a valid value, appears once in its block, and is declared by a script whose entry points imply a type",
+  details: [
+    "NetSuite refuses the script record without one (verified). SDF reads the first of two in a block.",
+    "Any letter case is valid, and so is a script type confirmed to exist, even one that needs an account feature. A value NetSuite refuses in a 2.1 file is `noUnsupportedScriptType`'s.",
+  ].join("\n\n"),
   preset: "recommended",
   sources: [
     upgrade(),

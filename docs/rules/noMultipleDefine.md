@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noMultipleDefine`
 
-A module calls `define()` only once (Oracle requires it of a script; NetSuite uses what the first returns and ignores what the rest return, and a nested one can make every run fail, verified).
+A module calls `define()` only once: NetSuite uses what the first returns and ignores the rest.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,10 @@ define('named', ['N/record', 'N/bogus'], (record) => {
 ```
 
 Reported as error: A module can call define() only once: NetSuite uses what the first returns and ignores what the rest return, and a nested one can make every run fail. (`minimal-second-define.js`, line 11).
+
+## Details
+
+Oracle requires one `define` of a script. A nested one can make every run fail (verified).
 
 ## Rule source
 

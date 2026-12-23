@@ -1,0 +1,30 @@
+{
+  "javascript": {
+    "globals": ["define", "require", "log", "util"]
+  },
+  "linter": {
+    "rules": {
+      "correctness": {
+        "noUndeclaredVariables": "error",
+        "noUnusedFunctionParameters": "warn"
+      },
+      "preset": "recommended",
+      "security": {
+        "noGlobalEval": "error",
+        "noSecrets": "on"
+      },
+      "style": {
+        "useConst": "warn",
+        "useForOf": "warn",
+        "useTemplate": "warn"
+      },
+      "suspicious": {
+        "noAlert": "warn",
+        "noEmptyBlockStatements": "warn",
+        "noShadow": "warn",
+        "noVar": "warn"
+      }
+    }
+  },
+  "plugins": ["biome-plugin-suitescript/presets/strict"]
+}

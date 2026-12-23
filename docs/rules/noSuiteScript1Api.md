@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noSuiteScript1Api`
 
-No `nlapi*`/`nlobj*` or methods only 1.0 objects have (`getFieldValue`, `runSearch`, `setMandatory`, `e.getCode()`).
+No SuiteScript 1.0 methods (`getFieldValue`, `e.getCode()`) or `window.nlapi*`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,10 @@ window.nlapiLoadRecord('x', 1);
 ```
 
 Reported as error: 'nlapiLoadRecord' is SuiteScript 1.0; use the SuiteScript 2.1 N/ modules. (`r-old-api.js`, line 3).
+
+## Details
+
+This rule does not report bare `nlapi*`/`nlobj*` names or untagged 1.0 files. Also turn on Biome's `noUndeclaredVariables` for the names and `noUntaggedSuiteScript1` for the files.
 
 ## Rule source
 

@@ -22,13 +22,15 @@ const BLOCKED = new Set([
 // ADR 0013: `error`, because a discarded header is a silent no-op. Verified (2026.2)
 // through `https.requestSuitelet` (docs/verification/results/https-blocked-headers.md),
 // `https.get` (docs/verification/results/https-get-headers-harmless.md,
-// https-get-headers-host-length.md, https-get-headers-chunked.md) and `https.request`
+// https-get-headers-host-length.md, https-get-headers-chunked.md), `https.request`
 // with method GET (docs/verification/results/https-request-headers-harmless.md,
-// https-request-headers-host-length.md, https-request-headers-chunked.md): the seven
+// https-request-headers-host-length.md, https-request-headers-chunked.md) and `https.post`,
+// `https.put` and `https.delete`
+// (docs/verification/results/https-post-put-delete-headers.md): the seven
 // headers above never reached the target and nothing threw. Oracle's list also names
-// JSESSIONID, but our value reached the target unchanged through all three (C-048), so
-// it is not reported. `https.post`, `https.put`, `https.delete` and the other methods
-// are untested.
+// JSESSIONID, but our value reached the target unchanged through the first three (C-048;
+// not sent with the others), so it is not reported. The `.promise` forms and the other
+// methods are untested.
 export const noBlockedHttpsHeader = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

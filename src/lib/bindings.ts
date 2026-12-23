@@ -1,6 +1,7 @@
 // Follows identifiers to what they are declared as, through Biome's semantic model.
 import type {
   AnyJsAstNode,
+  Binding,
   JsBinaryExpression,
   JsTemplateElement,
   JsTemplateExpression,
@@ -17,17 +18,44 @@ export function unwrap(
   return current;
 }
 
-/** The identifier binding an identifier expression (`x`) refers to, if it is local. */
-export function declarationOf(
+/** The type assertions that keep a value's own: `x as T`, `x satisfies T`, `<T>x`. */
+export const TYPE_ASSERTIONS = [
+  "TS_AS_EXPRESSION",
+  "TS_SATISFIES_EXPRESSION",
+  "TS_TYPE_ASSERTION_EXPRESSION",
+];
+
+/** The value inside parentheses and type assertions (`["N/record"] as const`). */
+export function bareValue(
+  node: AnyJsAstNode | undefined,
+): AnyJsAstNode | undefined {
+  let current = unwrap(node);
+  while (current && TYPE_ASSERTIONS.includes(current.kind)) {
+    current = unwrap(
+      current.children().find((c) => c.kind.endsWith("_EXPRESSION")),
+    );
+  }
+  return current;
+}
+
+/** The local binding an identifier expression (`x`) refers to. */
+function bindingOf(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
-): AnyJsAstNode | undefined {
+): Binding | undefined {
   const expression = unwrap(node);
   if (expression?.kind !== "JS_IDENTIFIER_EXPRESSION") return undefined;
   const reference = expression.children()[0];
-  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
-  return model.binding(reference)?.syntax();
+  return reference?.kind === "JS_REFERENCE_IDENTIFIER"
+    ? model.binding(reference)
+    : undefined;
 }
+
+/** The identifier binding an identifier expression (`x`) refers to, if it is local. */
+export const declarationOf = (
+  node: AnyJsAstNode | undefined,
+  model: SemanticModel,
+): AnyJsAstNode | undefined => bindingOf(node, model)?.syntax();
 
 /** The initializer of a variable binding (`let x = <init>`), else undefined. */
 export function initializerOf(
@@ -80,17 +108,24 @@ export const sameKindAndText = (
 
 /**
  * What an expression is, following identifiers bound by `const` to their
- * initializer (a few steps deep). Anything else is returned unchanged.
+ * initializer (a few steps deep). Anything else is returned unchanged. `strip` takes off
+ * what stands around a value, parentheses by default, and `follow` says which bindings are
+ * followed, all by default.
  */
 export function resolveConst(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
+  {
+    follow = () => true,
+    strip = unwrap,
+  }: { follow?: (binding: Binding) => boolean; strip?: typeof unwrap } = {},
 ): AnyJsAstNode | undefined {
-  let current = unwrap(node);
+  let current = strip(node);
   for (let step = 0; step < 5; step++) {
-    const init = constInitializer(declarationOf(current, model));
-    if (!init) return current;
-    current = init;
+    const binding = bindingOf(current, model);
+    const init = constInitializer(binding?.syntax());
+    if (!binding || !init || !follow(binding)) return current;
+    current = strip(init);
   }
   return current;
 }
@@ -129,18 +164,61 @@ function boundInitializer(
 }
 
 /**
+ * The initializer of the `const`, `let` or `var` an identifier expression reads, when it
+ * is the only value the variable is ever given. Undefined when anything else can write it:
+ * an assignment of any kind, another declaration of the name (each is a binding of its own
+ * in Biome's model, which counts no write for it), a parameter a `var` shares its name
+ * with, or the loop in `for (var x = "a" in y)`.
+ */
+export function onlyValueOf(
+  identifier: AnyJsAstNode,
+  model: SemanticModel,
+): AnyJsAstNode | undefined {
+  const reference = identifier.children()[0];
+  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
+  const binding = model.binding(reference);
+  if (!binding || binding.allWrites().length > 0) return undefined;
+  const declaration = binding.syntax();
+  if (declaration.parent?.parent?.kind !== "JS_VARIABLE_DECLARATOR_LIST")
+    return undefined;
+  const scope = model.scopeHoistedTo(declaration) ?? binding.scope();
+  const sameName = scope
+    .bindings()
+    .filter((b) => b.syntax().text === declaration.text);
+  if (sameName.length > 1) return undefined;
+  // A function's parameters are in the scope around its body's.
+  if (
+    declarationKind(declaration) === "var" &&
+    scope.parent()?.getBinding(declaration.text)
+  )
+    return undefined;
+  return initializerOf(declaration);
+}
+
+/** The initializer of the `const` an identifier expression reads. */
+const constValueOf = (
+  identifier: AnyJsAstNode,
+  model: SemanticModel,
+): AnyJsAstNode | undefined =>
+  constInitializer(declarationOf(identifier, model));
+
+/**
  * Whether an expression is a string fixed in the source: a literal, a template
  * literal, a parenthesised or `+` concatenation, or a same-file `const` initialised
  * that way, where each `${}` and each operand is itself fixed. Nothing in it can
- * change at run time, so it cannot carry caller input.
+ * change at run time, so it cannot carry caller input. `follow` says which variables
+ * are followed, and to what: `const` alone by default. Each `+`, `${}` and variable is one
+ * step, and an expression more than `maxDepth` steps deep is not fixed.
  */
 export function isConstString(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
+  options: { follow?: typeof constValueOf; maxDepth?: number } = {},
   depth = 0,
 ): boolean {
+  const { follow = constValueOf, maxDepth = 5 } = options;
   const expression = unwrap(node);
-  if (!expression || depth > 5) return false;
+  if (!expression || depth > maxDepth) return false;
   switch (expression.kind) {
     case "JS_STRING_LITERAL_EXPRESSION":
       return true;
@@ -153,6 +231,7 @@ export function isConstString(
           isConstString(
             (element as JsTemplateElement).expression,
             model,
+            options,
             depth + 1,
           ),
       );
@@ -161,17 +240,41 @@ export function isConstString(
       const binary = expression as JsBinaryExpression;
       return (
         binary.operatorToken === "+" &&
-        isConstString(binary.left, model, depth + 1) &&
-        isConstString(binary.right, model, depth + 1)
+        isConstString(binary.left, model, options, depth + 1) &&
+        isConstString(binary.right, model, options, depth + 1)
       );
     }
     case "JS_IDENTIFIER_EXPRESSION":
       return isConstString(
-        constInitializer(declarationOf(expression, model)),
+        follow(expression, model),
         model,
+        options,
         depth + 1,
       );
     default:
       return false;
   }
+}
+
+/**
+ * Whether a declaration of `define` or `require` names RequireJS's global rather than a
+ * local one:
+ * an ambient TypeScript declaration (`declare function define`, `declare var define`,
+ * `declare global { ... }`), or a file-level `var define;` with no initializer, which
+ * leaves an existing global unchanged when the file runs as a script. A `var define;`
+ * inside a function is local (`undefined`), so it shadows the global.
+ */
+export function declaresGlobal(binding: AnyJsAstNode): boolean {
+  const up = [...binding.ancestors()];
+  if (up.some((a) => a.kind.startsWith("TS_DECLARE"))) return true;
+  const [declarator, , declaration, statement, list] = up;
+  return (
+    declarator?.kind === "JS_VARIABLE_DECLARATOR" &&
+    !declarator.children().some((c) => c.kind === "JS_INITIALIZER_CLAUSE") &&
+    /^var\b/.test(declaration?.text.trimStart() ?? "") &&
+    statement?.kind === "JS_VARIABLE_STATEMENT" &&
+    (list?.kind === "JS_MODULE_ITEM_LIST" ||
+      list?.kind === "JS_STATEMENT_LIST") &&
+    up.length === 6
+  );
 }

@@ -6,7 +6,9 @@ export default {
     ["noBlockedHttpsHeader.js", 2],
   ],
   description:
-    "No header NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...; verified for `https.requestSuitelet`, `https.get` and `https.request`, `post`, `put`, `delete` and the other methods unverified; `JSESSIONID`, which Oracle lists, passed through)",
+    "No header that NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...)",
+  details:
+    "Verified for `https.requestSuitelet`, `get`, `request`, `post`, `put` and `delete`; the other methods and the `.promise` forms are unverified. `JSESSIONID`, which Oracle lists, passed through and is not reported.",
   preset: "recommended",
   sources: [help("N/https", "section_4418229131")],
   verifications: [
@@ -17,5 +19,6 @@ export default {
     "https-request-headers-host-length",
     "https-get-headers-chunked",
     "https-request-headers-chunked",
+    "https-post-put-delete-headers",
   ],
 } satisfies RuleData;

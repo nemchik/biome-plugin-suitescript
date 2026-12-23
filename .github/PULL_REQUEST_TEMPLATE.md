@@ -10,7 +10,7 @@
 
 - [ ] `npm run format` is clean and `npm test` passes
 - [ ] Every acceptance criterion of every issue this closes is mapped to evidence or listed as a deviation
-- [ ] A new or changed rule has a source comment naming its tier, and its data file in `scripts/rules/` is updated, then `npm run build` and `npm run readme` run and the result committed
-- [ ] Generated files (`biome-manifest.json`, `configs/`, the README rules table) are regenerated, not edited by hand
+- [ ] A new or changed rule has a source comment naming its tier, and its data file in `scripts/rules/` is updated, then `npm run build` and `npm run docs` run and the result committed
+- [ ] Generated files (`biome-manifest.json`, `configs/`, `docs/rules/`) are regenerated, not edited by hand
 - [ ] A verification has its page in docs/verification/results/ and its contradictions.md entry updated, per docs/verification/README.md ("Documenting a verification")
 - [ ] Commit messages follow Conventional Commits

@@ -9,7 +9,7 @@ export default {
   ],
   description:
     "A member of a module enum (`record.Type.CUSTOMR`) is one the type definitions list",
-  preset: "all",
+  preset: "strict",
   sources: [typingsDirectory()],
   verifications: [
     "crypto-hashalg",

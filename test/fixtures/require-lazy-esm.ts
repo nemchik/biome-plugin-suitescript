@@ -5,7 +5,7 @@
 // A TypeScript source with no `define` and a lazy `require` inside its entry point: the
 // compiler wraps the module in a `define`, so the `require` runs when the entry point
 // does, and NetSuite creates the script record. Neither requireDefineInScript nor
-// noRequireInsteadOfDefine reports it.
+// requireDefine reports it.
 import log from "N/log";
 
 export const onRequest = (context) => {

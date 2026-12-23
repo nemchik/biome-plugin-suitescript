@@ -20,6 +20,9 @@ import { collect } from "../scripts/rule-registry.ts";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const temporary: string[] = [];
 
+/** The scaffold points to the severity and preset policy instead of repeating it. */
+const POLICY = /docs\/rule-priority\.md, "Severity and presets"/;
+
 /** A throwaway repository with one existing rule, so the real one is never touched. */
 function sandbox(): string {
   const dir = mkdtempSync(join(tmpdir(), "bps-new-rule-"));
@@ -31,7 +34,7 @@ function sandbox(): string {
   writeFileSync(join(dir, "src/rules/noExistingRule.ts"), "");
   writeFileSync(
     join(dir, "scripts/rules/noExistingRule.ts"),
-    'export default { description: "d", sources: [], preset: "all" };\n',
+    'export default { description: "d", sources: [], preset: "strict" };\n',
   );
   return dir;
 }
@@ -86,8 +89,8 @@ test("a TypeScript rule gets a rule file, a fixture and a data file, all marked,
 
   const rule = readFileSync(join(dir, "src/rules/noScaffoldSample.ts"), "utf8");
   assert.match(rule, /export const noScaffoldSample = defineRule\(/);
-  assert.match(rule, /Tier 3 default: a convention is `warn`/);
-  assert.match(rule, /fails at runtime or on upload is `error`/);
+  assert.match(rule, /Tier 3\. Quote the source/);
+  assert.match(rule, POLICY);
   assert.ok(rule.includes(MARKER));
   assert.ok(
     readFileSync(
@@ -100,7 +103,7 @@ test("a TypeScript rule gets a rule file, a fixture and a data file, all marked,
     join(dir, "scripts/rules/noScaffoldSample.ts"),
     "utf8",
   );
-  assert.match(data, /Tier 3 default: a convention is `warn`/);
+  assert.match(data, POLICY);
   const registry = await collect({
     dataDir: join(dir, "scripts/rules"),
     rulesDir: join(dir, "src/rules"),
@@ -115,7 +118,7 @@ test("a TypeScript rule gets a rule file, a fixture and a data file, all marked,
   );
 });
 
-test("--grit starts a GritQL rule and a tier 5 rule is told it is opt-in by default", () => {
+test("--grit starts a GritQL rule and points to the preset policy too", () => {
   const dir = sandbox();
   const result = scaffold({
     grit: true,
@@ -135,7 +138,8 @@ test("--grit starts a GritQL rule and a tier 5 rule is told it is opt-in by defa
     rule,
     /^engine biome\(1\.0\)\r?\nlanguage js\(typescript, jsx\)/,
   );
-  assert.match(rule, /Tier 5 default: opt-in \(in no preset\)/);
+  assert.match(rule, /Tier 5\. Quote the source/);
+  assert.match(rule, POLICY);
   assert.ok(rule.includes("register_diagnostic("));
   assert.ok(!existsSync(join(dir, "src/rules/noScaffoldGritSample.ts")));
 });

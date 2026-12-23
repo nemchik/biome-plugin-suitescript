@@ -14,7 +14,7 @@ body:
     id: rule
     attributes:
       label: Rule or config
-      description: The rule name (for example `noRecordInLoop`) or the config (for example `configs/recommended`).
+      description: The rule name (for example `noLookupInLoop`) or the config (for example `configs/recommended`).
     validations:
       required: true
   - type: dropdown
@@ -23,7 +23,7 @@ body:
       label: How the rule is enabled
       options:
         - recommended preset
-        - all preset
+        - strict preset
         - minimal preset
         - enabled individually
         - not a rule (configuration)

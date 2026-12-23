@@ -49,7 +49,11 @@ export default {
     ["noModernSyntaxInSuiteScript20-21.js", 0],
   ],
   description:
-    "A script with `@NScriptType`, tagged `@NApiVersion` 2.0 or 2.x, has none of the ECMAScript 2015+ syntax NetSuite cannot parse under 2.0 (arrow functions, `let`, classes, spread, `??`, shorthand `{ a }`, ...): NetSuite refuses its script record (verified for each kind, one at a time, in a 2.0 server script; under 2.x for an arrow function and `let`, the other kinds counted since NetSuite reads a 2.x file with the same parser, ADR 0016's one-mechanism amendment; and for an arrow function in a client script)",
+    "A 2.0 or 2.x script with `@NScriptType` has no syntax NetSuite can't parse under 2.0 (arrow functions, `let`, classes, spread, `??`, ...)",
+  details: [
+    "The syntax is ECMAScript 2015 and later, shorthand `{ a }` included, and NetSuite refuses the script record.",
+    "Verified for each kind, one at a time, in a 2.0 server script, and for an arrow function in a client script. Under 2.x it is verified for an arrow function and `let`; the other kinds are counted since NetSuite reads a 2.x file with the same parser (ADR 0016's one-mechanism amendment).",
+  ].join("\n\n"),
   preset: "minimal",
   sources: [
     upgrade(

@@ -27,7 +27,11 @@ export default {
     ["tags-plain-block.js", 1],
   ],
   description:
-    "A client script, a file whose `@NScriptType` is empty or invalid, or a script whose entry points imply a script type declares `@NApiVersion`, and no JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified). A server script with `@NScriptType` and a missing tag, and an empty or invalid value in any file, are `requireValidApiVersion`'s",
+    "A client script, or a script known only by its entry points or a bad `@NScriptType`, declares `@NApiVersion`, once per JSDoc block",
+  details: [
+    "Reported when the tag is missing in a client script, in a file whose `@NScriptType` is empty or invalid, or in a script whose entry points imply a script type; and when a JSDoc block has a second `@NApiVersion` (SDF and NetSuite use the first, verified).",
+    "A server script with `@NScriptType` and a missing tag, and an empty or invalid value in any file, are `requireValidApiVersion`'s.",
+  ].join("\n\n"),
   preset: "recommended",
   sources: [
     upgrade(),

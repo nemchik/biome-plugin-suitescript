@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noUnknownModuleMember`
 
-Only members the type definitions export are read from an `N/` module (`record.loadRecord` is not one).
+Only members the type definitions export are read or imported from an `N/` module (`record.loadRecord` is not one).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,10 @@ record.loadRecord({});
 ```
 
 Reported as error: N/record has no export 'loadRecord'. (`r-typings.js`, line 8).
+
+## Details
+
+A misspelled member is `undefined` when the script runs, so this is an error. The type definitions can lag a NetSuite release: a member Oracle added recently can be reported although it exists. Ignore that report with `// biome-ignore lint/plugin: your reason`.
 
 ## Rule source
 

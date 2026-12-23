@@ -109,7 +109,10 @@ interface EntryPointProblem extends SplitFinding {
   message: string;
 }
 
-/** A problem with a module's entry points: entryPoints', or requireEntryPoint's when unrunnable. */
+/**
+ * A problem with a module's entry points: noInvalidEntryPoints', or requireEntryPoint's
+ * when unrunnable.
+ */
 export type EntryPointFinding = NoEntryPoint | EntryPointProblem;
 
 /**

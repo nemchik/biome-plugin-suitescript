@@ -17,11 +17,11 @@ import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 // API Governance") gives a cost, as `error` in `recommended` (ADR 0013). Seven
 // governed calls from seven modules were later refused at a Suitelet's script record
 // creation (unrunnable-entry-scripts.md). The other N/ calls at
-// module scope are preferEntryPointInit's (the SAFE guide's lazy-initialisation
-// advice), except those noApiCallInDefine reports.
+// module scope are noModuleScopeInit's (the SAFE guide's lazy-initialisation
+// advice), except those noRefusedModuleScopeCalls reports.
 // Split for `minimal` (#257): a governed call that always runs in the first `define` of a
-// script with `@NScriptType` or of a library is noApiCallInDefine's. This rule keeps
-// calls inside `try`, a condition or after an early `return` (they still fail when they
+// script with `@NScriptType` or of a library is noRefusedModuleScopeCalls'. This rule
+// keeps calls inside `try`, a condition or after an early `return` (they still fail when they
 // run), a second `define` (not tested), and files whose type is only implied. The split
 // is decided once, in src/lib/module-scope.ts. An ES module source NetSuite reads
 // (`esScript`, src/lib/classify.ts) is read the same way, its top-level statements as

@@ -1,0 +1,21 @@
+import { type RuleData, safe } from "../sources.ts";
+
+export default {
+  cases: [
+    ["noRefusedModuleScopeCalls-library.js", 1],
+    ["r-module-scope.js", 3],
+    ["r-factories.js", 1],
+    ["noRefusedModuleScopeCalls.js", 1],
+    ["noModuleScopeInit-create-column.js", 2],
+    ["noModuleScopeInit-error-create.js", 1],
+  ],
+  description:
+    "No ungoverned `N/` API call while `define` runs: initialize lazily from an entry point",
+  details: [
+    "`runtime.getCurrentScript()` works there, but the SAFE guide recommends lazy initialization. `search.createColumn()` and `error.create()` are fine there and not reported.",
+    "An ungoverned call NetSuite refuses at a server script's record creation (`search.create`, `runtime.getCurrentUser()`, `format.format`) is `noRefusedModuleScopeCalls`' when it always runs in a script with `@NScriptType` or a library.",
+  ].join("\n\n"),
+  preset: "recommended",
+  sources: [safe()],
+  verifications: ["module-scope-runtime-calls", "unrunnable-entry-scripts"],
+} satisfies RuleData;

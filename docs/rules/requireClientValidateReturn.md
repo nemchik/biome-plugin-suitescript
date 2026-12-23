@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `requireClientValidateReturn`
 
-`saveRecord` and `validate*` return a value (only a body with no `return <value>` is flagged; it blocks the save or the change, verified for `saveRecord` and `validateField`), and none of them is `async` (NetSuite treats the promise as true, verified).
+`saveRecord` and `validate*` return a value on every path, or NetSuite blocks the save or the change, and none of them is `async`.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,12 @@ const saveRecord = () => {
 ```
 
 Reported as error: 'saveRecord' must return true or false. (`client-validate.js`, line 5).
+
+## Details
+
+The block without a value is verified for `saveRecord` and `validateField`. That NetSuite blocks a `validateLine`, `validateInsert` or `validateDelete` without one the same way is unverified. NetSuite treats the promise an `async` one returns as true (verified for all five).
+
+A function with another name is checked too when the module returns, exports or sets it as a validator: `return { saveRecord: checkSave }`, or `exports.saveRecord = checkSave` (that NetSuite reads `exports` is verified for server scripts, not for client scripts). The rule cannot follow a function that comes from a call (`saveRecord: wrap(checkSave)`), another object (`saveRecord: Handler.saveRecord`), a class or another file, or a variable that is assigned again.
 
 ## Rule source
 

@@ -11,116 +11,15 @@
       "recommended": "./configs/recommended.json"
     },
     {
-      "all": "./configs/all.json"
+      "strict": "./configs/strict.json"
     }
   ],
   "plugins": {
     "presets": {
-      "all": [
-        "entryPoints",
-        "logRequireDetails",
-        "logRequireTitle",
-        "moduleVars",
-        "noAmdName",
-        "noAmdNameInScript",
-        "noApiCallInDefine",
-        "noAuthorizationHeaderInInternalRequest",
-        "noBeforeSubmitRecordReload",
-        "noBlockedHttpsHeader",
-        "noBlockedResponseHeader",
-        "noBrowserGlobals",
-        "noConflictingClientScriptProps",
-        "noDeprecatedMember",
-        "noDynamicRequire",
-        "noDynamicSuiteQL",
-        "noEmptyEntryPoints",
-        "noEntryPointPositionalParams",
-        "noErrorInstanceof",
-        "noErrorStringify",
-        "noExtraDeps",
-        "noExtraParams",
-        "noFindLineGreaterThanZero",
-        "noGlobalShadowing",
-        "noHardcodedAccountUrls",
-        "noHardcodedAuthPasswords",
-        "noHardcodedInternalIds",
-        "noHeaderUnderscores",
-        "noInnerHtml",
-        "noInsecureHttpsUrl",
-        "noInvalidDefine",
-        "noInvalidEnumMember",
-        "noInvalidJsonLiteral",
-        "noInvalidModules",
-        "noMapReduceSearchResults",
-        "noMissingModules",
-        "noMixedRecordMode",
-        "noModernSyntaxInSuiteScript20",
-        "noModuleExtensions",
-        "noModuleScopeApiCalls",
-        "noMultipleDefine",
-        "noNestedDefineInScript",
-        "noOldApiVersion",
-        "noOneBasedSublistLoop",
-        "noPositionalOptions",
-        "noPostMessageWildcard",
-        "noQueryColumnFieldAndFormula",
-        "noRecordInLoop",
-        "noRequireInsteadOfDefine",
-        "noRestletStringReturn",
-        "noSecretKeyGuidAndSecret",
-        "noSensitiveLog",
-        "noServerConsole",
-        "noServerLocaleDateString",
-        "noServerPromiseUnsupported",
-        "noStackInResponse",
-        "noStringCryptoKey",
-        "noSubrecordCommit",
-        "noSuiteQLLimit",
-        "noSuiteQLTypeInSearch",
-        "noSuiteScript1Api",
-        "noSuiteScript20SyntaxError",
-        "noSuiteScript21OnlyDependency",
-        "noSuiteScript21OnlyModule",
-        "noToSource",
-        "noUnknownModuleDependency",
-        "noUnknownModuleMember",
-        "noUnknownOptions",
-        "noUnsupportedScriptType",
-        "noUnsupportedServerWidgetFieldType",
-        "noUntaggedSuiteScript1",
-        "noWeakHash",
-        "noWeakOriginCheck",
-        "noWildcardCors",
-        "noWrongScriptTypeModules",
-        "preferCreateColumnOptions",
-        "preferEntryPointInit",
-        "preferLookupFields",
-        "preferSubmitFields",
-        "preferUserEventTypeEnum",
-        "preferUtilEach",
-        "preferUtilExtend",
-        "preferUtilTypeChecks",
-        "requireApiVersion",
-        "requireArrayOption",
-        "requireClientValidateReturn",
-        "requireCustpagePrefix",
-        "requireDefineInScript",
-        "requireEachReturn",
-        "requireEntryPoint",
-        "requireLogModule",
-        "requireOptions",
-        "requireOrderByForPagedSuiteQL",
-        "requireQueryOptions",
-        "requireScriptType",
-        "requireServerResponseOptions",
-        "requireServerWidgetOptions",
-        "requireUtilModule",
-        "requireValidApiVersion"
-      ],
       "minimal": [
         "noAmdNameInScript",
-        "noApiCallInDefine",
         "noNestedDefineInScript",
+        "noRefusedModuleScopeCalls",
         "noSuiteScript20SyntaxError",
         "noSuiteScript21OnlyDependency",
         "noUnknownModuleDependency",
@@ -130,52 +29,54 @@
         "requireValidApiVersion"
       ],
       "recommended": [
-        "entryPoints",
         "noAmdName",
         "noAmdNameInScript",
-        "noApiCallInDefine",
         "noAuthorizationHeaderInInternalRequest",
         "noBeforeSubmitRecordReload",
         "noBlockedHttpsHeader",
         "noBlockedResponseHeader",
-        "noBrowserGlobals",
+        "noCommentOnlyEntryPoints",
         "noConflictingClientScriptProps",
         "noDeprecatedMember",
-        "noDynamicRequire",
+        "noDynamicModulePath",
         "noDynamicSuiteQL",
-        "noEmptyEntryPoints",
         "noEntryPointPositionalParams",
         "noErrorInstanceof",
         "noErrorStringify",
         "noExtraDeps",
         "noExtraParams",
         "noFindLineGreaterThanZero",
-        "noGlobalShadowing",
+        "noGetRangeAsInputData",
+        "noHardcodedAccountUrls",
         "noHardcodedAuthPasswords",
+        "noHardcodedInternalIds",
         "noHeaderUnderscores",
-        "noInnerHtml",
-        "noInsecureHttpsUrl",
         "noInvalidDefine",
+        "noInvalidEntryPoints",
         "noInvalidJsonLiteral",
-        "noInvalidModules",
+        "noLookupInLoop",
         "noMissingModules",
         "noMixedRecordMode",
         "noModernSyntaxInSuiteScript20",
+        "noModuleExtensions",
         "noModuleScopeApiCalls",
+        "noModuleScopeInit",
         "noMultipleDefine",
         "noNestedDefineInScript",
         "noOldApiVersion",
         "noOneBasedSublistLoop",
+        "noPlainHttpUrl",
+        "noPositionalCreateColumn",
         "noPositionalOptions",
         "noPostMessageWildcard",
         "noQueryColumnFieldAndFormula",
-        "noRequireInsteadOfDefine",
+        "noRecordLoadForFieldUpdate",
+        "noRecordLoadForLookup",
+        "noRefusedModuleScopeCalls",
         "noRestletStringReturn",
         "noSecretKeyGuidAndSecret",
         "noSensitiveLog",
-        "noServerConsole",
         "noServerLocaleDateString",
-        "noServerPromiseUnsupported",
         "noStackInResponse",
         "noStringCryptoKey",
         "noSubrecordCommit",
@@ -186,9 +87,13 @@
         "noSuiteScript21OnlyDependency",
         "noSuiteScript21OnlyModule",
         "noToSource",
+        "noUnavailableServerGlobals",
         "noUnknownModuleDependency",
         "noUnknownModuleMember",
+        "noUnknownModules",
+        "noUnsanitizedHtml",
         "noUnsupportedScriptType",
+        "noUnsupportedServerPromise",
         "noUnsupportedServerWidgetFieldType",
         "noUntaggedSuiteScript1",
         "noWeakHash",
@@ -199,39 +104,122 @@
         "requireArrayOption",
         "requireClientValidateReturn",
         "requireCustpagePrefix",
+        "requireDefine",
         "requireDefineInScript",
         "requireEachReturn",
         "requireEntryPoint",
+        "requireLogTitle",
         "requireOptions",
         "requireOrderByForPagedSuiteQL",
         "requireQueryOptions",
         "requireScriptType",
         "requireServerResponseOptions",
         "requireServerWidgetOptions",
+        "requireUserEventTypeEnum",
+        "requireValidApiVersion"
+      ],
+      "strict": [
+        "noAmdName",
+        "noAmdNameInScript",
+        "noAuthorizationHeaderInInternalRequest",
+        "noBeforeSubmitRecordReload",
+        "noBlockedHttpsHeader",
+        "noBlockedResponseHeader",
+        "noCommentOnlyEntryPoints",
+        "noConflictingClientScriptProps",
+        "noDeprecatedMember",
+        "noDynamicModulePath",
+        "noDynamicSuiteQL",
+        "noEntryPointPositionalParams",
+        "noErrorInstanceof",
+        "noErrorStringify",
+        "noExtraDeps",
+        "noExtraParams",
+        "noFindLineGreaterThanZero",
+        "noGetRangeAsInputData",
+        "noHardcodedAccountUrls",
+        "noHardcodedAuthPasswords",
+        "noHardcodedInternalIds",
+        "noHeaderUnderscores",
+        "noInvalidDefine",
+        "noInvalidEntryPoints",
+        "noInvalidEnumMember",
+        "noInvalidJsonLiteral",
+        "noLookupInLoop",
+        "noMissingModules",
+        "noMixedRecordMode",
+        "noModernSyntaxInSuiteScript20",
+        "noModuleExtensions",
+        "noModuleScopeApiCalls",
+        "noModuleScopeInit",
+        "noMultipleDefine",
+        "noNestedDefineInScript",
+        "noOldApiVersion",
+        "noOneBasedSublistLoop",
+        "noPlainHttpUrl",
+        "noPositionalCreateColumn",
+        "noPositionalOptions",
+        "noPostMessageWildcard",
+        "noQueryColumnFieldAndFormula",
+        "noRecordLoadForFieldUpdate",
+        "noRecordLoadForLookup",
+        "noRefusedModuleScopeCalls",
+        "noRestletStringReturn",
+        "noSecretKeyGuidAndSecret",
+        "noSensitiveLog",
+        "noServerLocaleDateString",
+        "noStackInResponse",
+        "noStringCryptoKey",
+        "noSubrecordCommit",
+        "noSuiteQLLimit",
+        "noSuiteQLTypeInSearch",
+        "noSuiteScript1Api",
+        "noSuiteScript20SyntaxError",
+        "noSuiteScript21OnlyDependency",
+        "noSuiteScript21OnlyModule",
+        "noToSource",
+        "noUnavailableServerGlobals",
+        "noUnknownModuleDependency",
+        "noUnknownModuleMember",
+        "noUnknownModules",
+        "noUnknownOptions",
+        "noUnsanitizedHtml",
+        "noUnsupportedScriptType",
+        "noUnsupportedServerPromise",
+        "noUnsupportedServerWidgetFieldType",
+        "noUntaggedSuiteScript1",
+        "noWeakHash",
+        "noWeakOriginCheck",
+        "noWildcardCors",
+        "noWrongScriptTypeModules",
+        "preferLibraryApiVersion",
+        "preferLogDetails",
+        "preferMatchingModuleNames",
+        "requireApiVersion",
+        "requireArrayOption",
+        "requireClientValidateReturn",
+        "requireCustpagePrefix",
+        "requireDefine",
+        "requireDefineInScript",
+        "requireEachReturn",
+        "requireEntryPoint",
+        "requireLogTitle",
+        "requireOptions",
+        "requireOrderByForPagedSuiteQL",
+        "requireQueryOptions",
+        "requireScriptType",
+        "requireServerResponseOptions",
+        "requireServerWidgetOptions",
+        "requireUserEventTypeEnum",
         "requireValidApiVersion"
       ]
     },
     "rules": [
       {
-        "entryPoints": "./dist/rules/entryPoints.js"
-      },
-      {
-        "logRequireDetails": "./dist/rules/logRequireDetails.js"
-      },
-      {
-        "logRequireTitle": "./dist/rules/logRequireTitle.js"
-      },
-      {
-        "moduleVars": "./dist/rules/moduleVars.js"
-      },
-      {
         "noAmdName": "./dist/rules/noAmdName.js"
       },
       {
         "noAmdNameInScript": "./dist/rules/noAmdNameInScript.js"
-      },
-      {
-        "noApiCallInDefine": "./dist/rules/noApiCallInDefine.js"
       },
       {
         "noAuthorizationHeaderInInternalRequest": "./dist/rules/noAuthorizationHeaderInInternalRequest.js"
@@ -246,10 +234,10 @@
         "noBlockedResponseHeader": "./dist/rules/noBlockedResponseHeader.js"
       },
       {
-        "noBrowserGlobals": "./dist/rules/noBrowserGlobals.js"
+        "noClientLog": "./dist/rules/noClientLog.js"
       },
       {
-        "noClientLog": "./dist/rules/noClientLog.js"
+        "noCommentOnlyEntryPoints": "./dist/rules/noCommentOnlyEntryPoints.js"
       },
       {
         "noConflictingClientScriptProps": "./dist/rules/noConflictingClientScriptProps.js"
@@ -258,13 +246,10 @@
         "noDeprecatedMember": "./dist/rules/noDeprecatedMember.js"
       },
       {
-        "noDynamicRequire": "./dist/rules/noDynamicRequire.js"
+        "noDynamicModulePath": "./dist/rules/noDynamicModulePath.js"
       },
       {
         "noDynamicSuiteQL": "./dist/rules/noDynamicSuiteQL.js"
-      },
-      {
-        "noEmptyEntryPoints": "./dist/rules/noEmptyEntryPoints.js"
       },
       {
         "noEntryPointPositionalParams": "./dist/rules/noEntryPointPositionalParams.js"
@@ -285,7 +270,7 @@
         "noFindLineGreaterThanZero": "./dist/rules/noFindLineGreaterThanZero.js"
       },
       {
-        "noGlobalShadowing": "./dist/rules/noGlobalShadowing.js"
+        "noGetRangeAsInputData": "./dist/rules/noGetRangeAsInputData.js"
       },
       {
         "noHardcodedAccountUrls": "./dist/rules/noHardcodedAccountUrls.js"
@@ -303,13 +288,7 @@
         "noHeaderUnderscores": "./dist/rules/noHeaderUnderscores.js"
       },
       {
-        "noInnerHtml": "./dist/rules/noInnerHtml.js"
-      },
-      {
         "noInsecureCookie": "./dist/rules/noInsecureCookie.js"
-      },
-      {
-        "noInsecureHttpsUrl": "./dist/rules/noInsecureHttpsUrl.js"
       },
       {
         "noInsecureRandom": "./dist/rules/noInsecureRandom.js"
@@ -318,22 +297,19 @@
         "noInvalidDefine": "./dist/rules/noInvalidDefine.js"
       },
       {
+        "noInvalidEntryPoints": "./dist/rules/noInvalidEntryPoints.js"
+      },
+      {
         "noInvalidEnumMember": "./dist/rules/noInvalidEnumMember.js"
       },
       {
         "noInvalidJsonLiteral": "./dist/rules/noInvalidJsonLiteral.js"
       },
       {
-        "noInvalidModules": "./dist/rules/noInvalidModules.js"
-      },
-      {
         "noLocationHeader": "./dist/rules/noLocationHeader.js"
       },
       {
-        "noLogModule": "./dist/rules/noLogModule.js"
-      },
-      {
-        "noMapReduceSearchResults": "./dist/rules/noMapReduceSearchResults.js"
+        "noLookupInLoop": "./dist/rules/noLookupInLoop.js"
       },
       {
         "noMissingModules": "./dist/rules/noMissingModules.js"
@@ -345,10 +321,13 @@
         "noModernSyntaxInSuiteScript20": "./dist/rules/noModernSyntaxInSuiteScript20.js"
       },
       {
-        "noModuleExtensions": "./dist/rules/noModuleExtensions.grit"
+        "noModuleExtensions": "./dist/rules/noModuleExtensions.js"
       },
       {
         "noModuleScopeApiCalls": "./dist/rules/noModuleScopeApiCalls.js"
+      },
+      {
+        "noModuleScopeInit": "./dist/rules/noModuleScopeInit.js"
       },
       {
         "noMultipleDefine": "./dist/rules/noMultipleDefine.js"
@@ -361,6 +340,12 @@
       },
       {
         "noOneBasedSublistLoop": "./dist/rules/noOneBasedSublistLoop.js"
+      },
+      {
+        "noPlainHttpUrl": "./dist/rules/noPlainHttpUrl.js"
+      },
+      {
+        "noPositionalCreateColumn": "./dist/rules/noPositionalCreateColumn.js"
       },
       {
         "noPositionalOptions": "./dist/rules/noPositionalOptions.js"
@@ -378,13 +363,16 @@
         "noQueryColumnFieldAndFormula": "./dist/rules/noQueryColumnFieldAndFormula.js"
       },
       {
-        "noRecordInLoop": "./dist/rules/noRecordInLoop.js"
+        "noRecordLoadForFieldUpdate": "./dist/rules/noRecordLoadForFieldUpdate.js"
+      },
+      {
+        "noRecordLoadForLookup": "./dist/rules/noRecordLoadForLookup.js"
+      },
+      {
+        "noRefusedModuleScopeCalls": "./dist/rules/noRefusedModuleScopeCalls.js"
       },
       {
         "noRequestDrivenAccess": "./dist/rules/noRequestDrivenAccess.js"
-      },
-      {
-        "noRequireInsteadOfDefine": "./dist/rules/noRequireInsteadOfDefine.js"
       },
       {
         "noRestletStringReturn": "./dist/rules/noRestletStringReturn.js"
@@ -399,13 +387,7 @@
         "noSensitiveLog": "./dist/rules/noSensitiveLog.js"
       },
       {
-        "noServerConsole": "./dist/rules/noServerConsole.js"
-      },
-      {
         "noServerLocaleDateString": "./dist/rules/noServerLocaleDateString.js"
-      },
-      {
-        "noServerPromiseUnsupported": "./dist/rules/noServerPromiseUnsupported.js"
       },
       {
         "noStackInResponse": "./dist/rules/noStackInResponse.js"
@@ -444,10 +426,16 @@
         "noToSource": "./dist/rules/noToSource.js"
       },
       {
+        "noUnavailableServerGlobals": "./dist/rules/noUnavailableServerGlobals.js"
+      },
+      {
         "noUnknownModuleDependency": "./dist/rules/noUnknownModuleDependency.js"
       },
       {
         "noUnknownModuleMember": "./dist/rules/noUnknownModuleMember.js"
+      },
+      {
+        "noUnknownModules": "./dist/rules/noUnknownModules.js"
       },
       {
         "noUnknownOptions": "./dist/rules/noUnknownOptions.js"
@@ -456,16 +444,19 @@
         "noUnsafeCsp": "./dist/rules/noUnsafeCsp.js"
       },
       {
+        "noUnsanitizedHtml": "./dist/rules/noUnsanitizedHtml.js"
+      },
+      {
         "noUnsupportedScriptType": "./dist/rules/noUnsupportedScriptType.js"
+      },
+      {
+        "noUnsupportedServerPromise": "./dist/rules/noUnsupportedServerPromise.js"
       },
       {
         "noUnsupportedServerWidgetFieldType": "./dist/rules/noUnsupportedServerWidgetFieldType.js"
       },
       {
         "noUntaggedSuiteScript1": "./dist/rules/noUntaggedSuiteScript1.js"
-      },
-      {
-        "noUtilModule": "./dist/rules/noUtilModule.js"
       },
       {
         "noWeakHash": "./dist/rules/noWeakHash.js"
@@ -480,34 +471,16 @@
         "noWrongScriptTypeModules": "./dist/rules/noWrongScriptTypeModules.js"
       },
       {
-        "preferCreateColumnOptions": "./dist/rules/preferCreateColumnOptions.js"
+        "preferLibraryApiVersion": "./dist/rules/preferLibraryApiVersion.js"
       },
       {
-        "preferEntryPointInit": "./dist/rules/preferEntryPointInit.js"
+        "preferLogDetails": "./dist/rules/preferLogDetails.js"
       },
       {
-        "preferLookupFields": "./dist/rules/preferLookupFields.js"
-      },
-      {
-        "preferSubmitFields": "./dist/rules/preferSubmitFields.js"
-      },
-      {
-        "preferUserEventTypeEnum": "./dist/rules/preferUserEventTypeEnum.js"
-      },
-      {
-        "preferUtilEach": "./dist/rules/preferUtilEach.js"
-      },
-      {
-        "preferUtilExtend": "./dist/rules/preferUtilExtend.js"
-      },
-      {
-        "preferUtilTypeChecks": "./dist/rules/preferUtilTypeChecks.js"
+        "preferMatchingModuleNames": "./dist/rules/preferMatchingModuleNames.js"
       },
       {
         "requireApiVersion": "./dist/rules/requireApiVersion.js"
-      },
-      {
-        "requireApiVersion21": "./dist/rules/requireApiVersion21.js"
       },
       {
         "requireArrayOption": "./dist/rules/requireArrayOption.js"
@@ -519,6 +492,9 @@
         "requireCustpagePrefix": "./dist/rules/requireCustpagePrefix.js"
       },
       {
+        "requireDefine": "./dist/rules/requireDefine.js"
+      },
+      {
         "requireDefineInScript": "./dist/rules/requireDefineInScript.js"
       },
       {
@@ -528,7 +504,7 @@
         "requireEntryPoint": "./dist/rules/requireEntryPoint.js"
       },
       {
-        "requireLogModule": "./dist/rules/requireLogModule.js"
+        "requireLogTitle": "./dist/rules/requireLogTitle.js"
       },
       {
         "requireOptions": "./dist/rules/requireOptions.js"
@@ -549,7 +525,7 @@
         "requireServerWidgetOptions": "./dist/rules/requireServerWidgetOptions.js"
       },
       {
-        "requireUtilModule": "./dist/rules/requireUtilModule.js"
+        "requireUserEventTypeEnum": "./dist/rules/requireUserEventTypeEnum.js"
       },
       {
         "requireValidApiVersion": "./dist/rules/requireValidApiVersion.js"

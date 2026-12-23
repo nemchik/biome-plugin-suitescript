@@ -26,7 +26,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 
 /** One finding the two builds do not both report. */
 export interface Difference {
-  /** Every run that shows it: a rule alone (`noFoo`) or a config (`configs/all`). */
+  /** Every run that shows it: a rule alone (`noFoo`) or a config (`configs/strict`). */
   runs: string[];
   /** What the base reports, or undefined when it reports nothing there. */
   before?: Diagnostic | undefined;

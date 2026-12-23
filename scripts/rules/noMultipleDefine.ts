@@ -30,7 +30,9 @@ export default {
     ["r-defines.js", 1],
   ],
   description:
-    "A module calls `define()` only once (Oracle requires it of a script; NetSuite uses what the first returns and ignores what the rest return, and a nested one can make every run fail, verified)",
+    "A module calls `define()` only once: NetSuite uses what the first returns and ignores the rest",
+  details:
+    "Oracle requires one `define` of a script. A nested one can make every run fail (verified).",
   example: "minimal-second-define.js",
   preset: "recommended",
   sources: [

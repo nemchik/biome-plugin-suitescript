@@ -1,0 +1,36 @@
+// Module names the source does not fix. Each require() is reported once.
+const NAMES = ["N/record", "N/search"];
+let changeable = "N/record";
+var old = "N/record";
+const pushed = ["N/record"];
+const assigned = ["N/record"];
+const emptied = ["N/record"];
+const { destructured } = { destructured: "N/record" };
+const joined = "N/" + changeable;
+const mixed = ["N/record", changeable];
+const tagged = String.raw`N/record`;
+define(["N/runtime"], (runtime) => {
+  const path = runtime.getCurrentScript().getParameter({ name: "custscript_path" });
+  const copied = path;
+  changeable = path;
+  pushed.push(path);
+  assigned[0] = path;
+  emptied.length = 0;
+  require(path, () => {});
+  require(copied, () => {});
+  require(`./${path}`, () => {});
+  require([path], () => {});
+  require(changeable, () => {});
+  require(old, () => {});
+  require(pushed, () => {});
+  require(assigned, () => {});
+  require(emptied, () => {});
+  require(destructured, () => {});
+  require(joined, () => {});
+  require(mixed, () => {});
+  require(tagged, () => {});
+  require([...NAMES], () => {});
+  require(["N/file"].concat(NAMES), () => {});
+  require(NAMES.map((name) => name), () => {});
+  require([NAMES], () => {});
+});

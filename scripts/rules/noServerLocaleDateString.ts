@@ -6,7 +6,9 @@ export default {
     ["noServerLocaleDateString-client.js", 0],
   ],
   description:
-    "No `toLocaleDateString`, `toLocaleTimeString` or `toLocaleString` on a `Date` in a server script without a `timeZone` option: it renders in the server's time zone, not the user's preference; use `N/format`",
+    "No `toLocaleDateString`, `toLocaleTimeString` or `toLocaleString` on a `Date` in a server script without a `timeZone` option",
+  details:
+    "It renders in the server's time zone, not the user's preference. Use `N/format`.",
   preset: "recommended",
   sources: [
     help(

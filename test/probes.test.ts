@@ -22,6 +22,7 @@ function runProbe(
   modules: Record<string, unknown>,
   context: Record<string, unknown> = {},
   globals: Record<string, unknown> = {},
+  params: Record<string, string> = {},
 ): Result {
   let deps: string[] = [];
   let factory: Fn | undefined;
@@ -39,7 +40,9 @@ function runProbe(
   );
   // The runner sends the result as JSON, so compare what survives that.
   return JSON.parse(
-    JSON.stringify((probe.run as (...args: unknown[]) => Result)({}, context)),
+    JSON.stringify(
+      (probe.run as (...args: unknown[]) => Result)(params, context),
+    ),
   );
 }
 
@@ -1194,7 +1197,7 @@ test("file-create-name-traversal reports each name's save, folder and path, dele
   assert.deepEqual(deleted.sort(), [...files.keys()].sort());
 });
 
-test("server-globals-browser-node reads the same names in both script types, and every name the rule reports", () => {
+test("server-globals-browser-node reads the same names in both script types", () => {
   const names = (slug: string) => {
     const result = runProbe(slug, {}, {}, { fetch: () => 0, process: {} });
     assert.equal(result["control that must not exist"], "undefined");
@@ -1208,13 +1211,25 @@ test("server-globals-browser-node reads the same names in both script types, and
   };
   const restlet = names("server-globals-browser-node");
   assert.deepEqual(names("server-globals-browser-node-suitelet"), restlet);
+});
+
+test("noUnavailableServerGlobals reports exactly the names both script types were recorded as missing", () => {
   const rule = readFileSync(
-    fileURLToPath(new URL("../src/rules/noBrowserGlobals.ts", import.meta.url)),
+    fileURLToPath(
+      new URL("../src/rules/noUnavailableServerGlobals.ts", import.meta.url),
+    ),
     "utf8",
   );
   const reported = [...rule.matchAll(/^\s*\["(\w+)", "/gm)].map((m) => m[1]);
-  assert.ok(reported.length > 20);
-  for (const name of reported) assert.ok(restlet.includes(String(name)), name);
+  for (const slug of [
+    "server-globals-browser-node",
+    "server-globals-browser-node-suitelet",
+  ]) {
+    const recorded = JSON.parse(
+      readFileSync(join(probesDir, `${slug}.expect.json`), "utf8"),
+    );
+    assert.deepEqual(reported.sort(), recorded.missing.sort(), slug);
+  }
 });
 
 /**
@@ -1317,4 +1332,609 @@ test("log-title-length reports a thrown call as refused and an unreadable log as
 
   const never = runLogTitles((sent) => String(sent), Number.POSITIVE_INFINITY);
   assert.match(String(never("boundary", "100 characters")), /^inconclusive/);
+});
+
+/**
+ * `N/file` and `require` stubs over the same made-up File Cabinet: a saved
+ * module is evaluated once per module id, as RequireJS does. `single` says what
+ * the single-name form does with a module that is not loaded yet.
+ */
+function stubLoader({
+  amd = true,
+  js = "same",
+  single = "load",
+}: {
+  amd?: boolean;
+  js?: "own instance" | "refused" | "same";
+  single?: "load" | "refused";
+} = {}) {
+  const files = new Map<string, string>();
+  const loaded = new Map<string, unknown>();
+  const missing = (id: string) =>
+    nsError("MODULE_DOES_NOT_EXIST", `Module does not exist: ${id}`);
+  const load = (name: string, from: string): unknown => {
+    const id = name.startsWith("./") ? `${from}${name.slice(1)}` : name;
+    if (js === "refused" && id.endsWith(".js")) throw missing(id);
+    const path = id.replace(/\.js$/, "");
+    const key = js === "own instance" ? id : path;
+    if (loaded.has(key)) return loaded.get(key);
+    const code = files.get(`${path}.js`);
+    if (code === undefined) throw missing(id);
+    const define = Object.assign(
+      (deps: string[], factory: (...args: unknown[]) => unknown) => {
+        const args = deps.map((dep) =>
+          dep === "require" ? requireFrom("/scratch") : load(dep, "/scratch"),
+        );
+        loaded.set(key, factory(...args));
+      },
+      amd ? { amd: {} } : {},
+    );
+    runInNewContext(`(define, globalThis) => {${code}}`)(define, shared);
+    return loaded.get(key);
+  };
+  const shared: Record<string, unknown> = {};
+  const requireFrom =
+    (from: string) =>
+    (name: string | string[], callback?: (m: unknown) => void) => {
+      if (Array.isArray(name)) {
+        callback?.(load(name[0] ?? "", from));
+        return undefined;
+      }
+      const key = name.replace(/\.js$/, "").replace(/^\./, from);
+      if (single === "refused" && !loaded.has(key))
+        throw nsError("notloaded", "Module has not been loaded yet");
+      return load(name, from);
+    };
+  const file = {
+    create: ({ contents, name }: { contents: string; name: string }) => ({
+      save: () => {
+        files.set(`/scratch/${name}`, contents);
+        return `/scratch/${name}`;
+      },
+    }),
+    load: ({ id }: { id: string }) => ({
+      path: id.slice(1),
+      url: `/core/media/media.nl?id=${id}&c=ACCOUNT`,
+    }),
+    Type: { JAVASCRIPT: "JAVASCRIPT", PLAINTEXT: "PLAINTEXT" },
+  };
+  return { modules: { "N/file": file, require: requireFrom("/scratch") } };
+}
+
+type Compared = {
+  calls: Record<string, string>;
+  "same instance": boolean | string;
+};
+
+test("require-single-name tells one instance, two instances and a refusal apart", () => {
+  const run = (options: Parameters<typeof stubLoader>[0]) =>
+    runProbe(
+      "require-single-name",
+      stubLoader(options).modules,
+      scratchContext,
+    ) as Record<string, Compared>;
+  const cases = (result: Record<string, Compared>) =>
+    Object.entries(result).filter(
+      ([key]) => key !== "engine" && !key.startsWith("missing"),
+    );
+  const same = run({});
+  assert.equal(cases(same).length, 6);
+  for (const [key, value] of cases(same)) {
+    assert.equal(value["same instance"], true, key);
+  }
+  assert.match(
+    JSON.stringify(same["missing module, both names (control)"]),
+    /with \.js":"THROWS: MODULE_DOES_NOT_EXIST.*without \.js":"THROWS/,
+  );
+  for (const [key, value] of cases(run({ js: "own instance" }))) {
+    assert.equal(value["same instance"], false, key);
+  }
+  for (const [key, value] of cases(run({ js: "refused" }))) {
+    assert.match(
+      `${JSON.stringify(value)}`,
+      /THROWS: MODULE_DOES_NOT_EXIST/,
+      key,
+    );
+  }
+  const cold = run({ single: "refused" });
+  assert.match(
+    cold["cold: with .js, then without"]?.calls["require(path.js)"] ?? "",
+    /^THROWS: notloaded/,
+  );
+  assert.equal(
+    cold["after require([path], callback)"]?.["same instance"],
+    true,
+  );
+  assert.doesNotMatch(JSON.stringify(cold), /ssv-run-/);
+});
+
+test("umd-define-amd reports which UMD branch ran, or that neither did", () => {
+  const run = (amd: boolean) =>
+    runProbe("umd-define-amd", stubLoader({ amd }).modules, scratchContext);
+  const yes = run(true);
+  assert.deepEqual(yes["UMD wrapper, AMD first"], { branch: "AMD" });
+  assert.deepEqual(yes["UMD wrapper, CommonJS first"], { branch: "AMD" });
+  assert.equal(
+    (yes["library, at its top level"] as Result)["define.amd is truthy"],
+    true,
+  );
+  const no = run(false);
+  assert.match(
+    String(no["UMD wrapper, AMD first"]),
+    /THROWS: Error: neither AMD nor CommonJS/,
+  );
+  assert.equal(
+    (no["probe, while loading"] as Result)["define.amd is truthy"],
+    false,
+  );
+});
+
+test("error-string-forms reports each string form by shape, never its text", () => {
+  const platformError = () => {
+    const e = nsError("INVALID_RCRD_TYPE", "secret text");
+    e.toString = () =>
+      JSON.stringify({ name: e.name, stack: ["at /SuiteScripts/x.js"] });
+    return e;
+  };
+  const fail = () => {
+    throw platformError();
+  };
+  const result = runProbe("error-string-forms", {
+    "N/error": { create: platformError },
+    "N/query": { runSuiteQL: fail },
+    "N/search": { create: () => ({}) },
+  });
+  assert.equal(
+    result["platform error from search.create"],
+    "nothing was thrown",
+  );
+  for (const key of ["platform error from query.runSuiteQL", "error.create"]) {
+    const forms = Object.entries(result[key] as Result).filter(
+      ([form]) => form !== "name",
+    );
+    assert.equal(forms.length, 4);
+    for (const [form, value] of forms) {
+      assert.equal((value as Result)["has a stack"], true, form);
+    }
+  }
+  const native = (result["new Error"] as Record<string, Result>)["String(e)"];
+  assert.equal(native?.["has a stack"], false);
+  assert.doesNotMatch(JSON.stringify(result), /secret text|SuiteScripts/);
+});
+
+/** Runs log-blank-title against a log that stores each call as `store` says. */
+function runBlankTitles(
+  store: (args: unknown[], method: string) => Result | undefined,
+  readable = true,
+) {
+  const rows: Result[] = [];
+  let clock = 1_000_000;
+  const write =
+    (method: string) =>
+    (...args: unknown[]) => {
+      const row = store(args, method);
+      if (row) rows.push({ t: method.toUpperCase(), ...row });
+    };
+  return runProbe(
+    "log-blank-title",
+    {
+      "N/log": Object.fromEntries(
+        ["audit", "debug", "error", "emergency"].map((m) => [m, write(m)]),
+      ),
+      "N/query": {
+        runSuiteQL: ({ query }: { query: string }) => ({
+          asMappedResults: () => {
+            const like = /LIKE '%(.*?)%'/.exec(query)?.[1] ?? "";
+            return readable
+              ? rows.filter((row) =>
+                  `${row.detail} ${row.title}`.includes(like),
+                )
+              : [];
+          },
+        }),
+      },
+    },
+    {},
+    {
+      Date: {
+        now: () => {
+          clock += 100;
+          return clock;
+        },
+      },
+    },
+  ) as Record<
+    string,
+    { cases: Record<string, unknown>; rowsWithoutCase: unknown[] }
+  >;
+}
+
+test("log-blank-title reports what each method and form stored, dropped or refused", () => {
+  const untitled = (args: unknown[]) => {
+    const [first] = args;
+    if (first && typeof first === "object") {
+      return "title" in first
+        ? {
+            detail: (first as Result).details,
+            title: (first as Result).title || "Untitled",
+          }
+        : { detail: null, title: JSON.stringify(first) };
+    }
+    return { detail: args[1], title: first || "Untitled" };
+  };
+  const stored = runBlankTitles(untitled);
+  for (const method of ["audit", "debug", "error", "emergency"]) {
+    const batch = stored[method];
+    assert.ok(batch, method);
+    const { cases, rowsWithoutCase } = batch;
+    assert.equal(Object.keys(cases).length, 10, method);
+    assert.deepEqual(rowsWithoutCase, []);
+    assert.deepEqual(cases["positional, null title"], [
+      { details: "as sent", title: "Untitled", type: method.toUpperCase() },
+    ]);
+    assert.match(JSON.stringify(cases["options, no title"]), /"empty"/);
+  }
+
+  const mixed = runBlankTitles((args, method) => {
+    if (method === "debug") throw nsError("SSS_MISSING", "title");
+    if (args[0] === null) return undefined;
+    if (args[0] === "")
+      return { detail: String(args[1]).replace(/case.*/, ""), title: "x" };
+    return untitled(args);
+  });
+  assert.match(
+    String(mixed.debug?.cases["positional, null title"]),
+    /^refused: THROWS: SSS_MISSING/,
+  );
+  assert.match(
+    String(mixed.audit?.cases["positional, null title"]),
+    /^not stored/,
+  );
+  assert.equal(mixed.audit?.rowsWithoutCase.length, 1);
+
+  const unread = runBlankTitles(untitled, false);
+  assert.match(
+    String(unread.audit?.cases["options, empty title"]),
+    /^inconclusive/,
+  );
+});
+
+test("url-resolve-internal-pages prints paths and parameter names, never a host, an account or an id", () => {
+  const { modules } = stubLoader();
+  const result = runProbe(
+    "url-resolve-internal-pages",
+    {
+      ...modules,
+      "N/query": {
+        runSuiteQL: () => ({ asMappedResults: () => [{ id: 98765 }] }),
+      },
+      "N/url": {
+        resolveRecord: (o: { recordId: unknown; recordType: string }) => {
+          if (o.recordType === "scriptrecord")
+            throw nsError("SSS_INVALID", `no record 98765 of that type`);
+          if (o.recordType === "folder") return "";
+          return `/app/x/${o.recordType}.nl?id=${o.recordId}&compid=ACCOUNT`;
+        },
+        resolveScript: () =>
+          "https://account.example/app/site/hosting/scriptlet.nl?script=98765&deploy=1",
+      },
+    },
+    {
+      scratch: {
+        ...scratchContext.scratch,
+        recordType: "customrecord_x_sc",
+      },
+    },
+  );
+  assert.deepEqual(result["resolveRecord: suitelet"], {
+    host: "not included",
+    id: "the id asked for",
+    parameters: ["compid", "id"],
+    path: "/app/x/suitelet.nl",
+  });
+  assert.equal(
+    result["resolveRecord: scriptrecord"],
+    "THROWS: SSS_INVALID: no record <N> of that type",
+  );
+  assert.equal(result["resolveRecord: folder"], "an empty string");
+  assert.doesNotMatch(
+    JSON.stringify(result),
+    /98765|ACCOUNT|account\.example|ssv-run-/,
+  );
+});
+
+test("https-post-put-delete-headers reports ours, another value, an absent header and a refusal", () => {
+  const sent: Array<{ body?: string; url: string }> = [];
+  const send = (request: {
+    body?: string;
+    headers: Record<string, string>;
+    url: string;
+  }) => {
+    sent.push(request);
+    if (request.headers["Transfer-Encoding"])
+      throw nsError("SSS_INVALID_HEADER", "refused");
+    if (request.headers["Content-Length"])
+      return { body: "<p>rate limited</p>", code: 429 };
+    const { Connection, Host, ...rest } = request.headers;
+    return {
+      body: JSON.stringify({
+        headers: { ...rest, ...(Host ? { host: "a.real.host" } : {}) },
+      }),
+      code: 200,
+    };
+  };
+  for (const method of ["post", "put", "delete"]) {
+    sent.length = 0;
+    const result = runProbe(
+      "https-post-put-delete-headers",
+      { "N/https": { [method]: send } },
+      {},
+      {},
+      { method },
+    ) as Record<string, Result>;
+    assert.equal(sent.length, 4);
+    assert.ok(sent.every(({ url }) => url.endsWith(`/${method}`)));
+    assert.equal(sent[0]?.body === undefined, method === "delete");
+    assert.deepEqual(result["Connection, Trailer, Upgrade, Via"]?.received, {
+      Connection: "absent",
+      Trailer: "ours",
+      Upgrade: "ours",
+      Via: "ours",
+      "X-Ssv-Control": "ours",
+    });
+    assert.deepEqual(result.Host?.received, {
+      Host: "another value, 11 characters",
+      "X-Ssv-Control": "ours",
+    });
+    assert.match(String(result["Content-Length"]?.body), /^no headers/);
+    assert.match(String(result["Transfer-Encoding"]?.threw), /^SSS_INVALID/);
+  }
+});
+
+const stubFormat = {
+  format: ({ value }: { value: Date }) => value.toISOString(),
+  parse: ({ value }: { value: string }) => new Date(value),
+  Type: { DATE: "date", DATETIME: "datetime" },
+};
+
+test("lookup-fields-transaction-columns asks one column at a time and prints no value or id", () => {
+  const made = new Date("2026-01-02T03:04:05Z");
+  const values: Result = { createddate: made, subtotal: 777.5, trandate: made };
+  const asked: string[] = [];
+  const answers: Result = {
+    createddate: undefined,
+    datecreated: made.toISOString(),
+    shipzip: "99999",
+    subtotal: "-777.50",
+    trandate: made.toISOString(),
+  };
+  const result = runProbe("lookup-fields-transaction-columns", {
+    "N/format": stubFormat,
+    "N/query": {
+      runSuiteQL: ({ params }: { params: string[] }) => {
+        if (params[0] === "PurchOrd") throw nsError("INVALID", "row 87654");
+        return {
+          asMappedResults: () =>
+            params[0] === "Build" ? [] : [{ id: 87654 }, { id: 87655 }],
+        };
+      },
+    },
+    "N/record": {
+      load: ({ type }: { type: string }) => {
+        if (type === "invoice") throw nsError("NO_PERMISSION", "refused");
+        return {
+          getFields: () => Object.keys(values),
+          getSubrecord: () => ({ getValue: () => "99999" }),
+          getValue: ({ fieldId }: { fieldId: string }) => values[fieldId],
+        };
+      },
+    },
+    "N/search": {
+      lookupFields: ({ columns }: { columns: string[] }) => {
+        asked.push(columns.join("+"));
+        const bad = columns.find((c) => !(c in answers));
+        if (bad) throw nsError("SSS_INVALID_SRCH_COL", `invalid ${bad}`);
+        return Object.fromEntries(
+          columns
+            .filter((c) => answers[c] !== undefined)
+            .map((c) => [c, answers[c]]),
+        );
+      },
+    },
+  }) as Record<string, Record<string, Record<string, unknown>>>;
+  const first = result.salesorder?.["record 1"] ?? {};
+  const compared = (column: string) => (first[column] as Result)?.compared;
+  assert.equal(compared("trandate"), "equal");
+  assert.equal(compared("subtotal"), "equal, sign reversed");
+  assert.equal(compared("datecreated"), "equal");
+  assert.equal(compared("shipzip"), "equal");
+  assert.equal(first.createddate, "returned, without the column");
+  assert.match(String(first.buildable), /^THROWS: SSS_INVALID_SRCH_COL/);
+  assert.match(
+    String(first["trandate and the made-up column in one call"]),
+    /^THROWS/,
+  );
+  assert.match(
+    String(result.salesorder?.["record 2"]?.buildable),
+    /refused on an earlier record/,
+  );
+  assert.equal(asked.filter((c) => c === "buildable").length, 1);
+  assert.equal(result.assemblybuild?.records, 0);
+  assert.equal(result.purchaseorder?.records, "THROWS: INVALID: row <N>");
+  assert.match(String(result.invoice?.["record 1"]), /^record.load THROWS/);
+  assert.doesNotMatch(JSON.stringify(result), /8765|99999|777|2026-01/);
+});
+
+/**
+ * Runs submit-fields-transaction-body against one made-up estimate. `submit`
+ * says what submitFields does with each value it is given.
+ */
+function runSubmitFields(options: {
+  afterCreate?: () => void;
+  create?: () => void;
+  emailStaysOn?: boolean;
+  remove?: () => void;
+  submit?: (values: Result, stored: Result, options: Result) => void;
+}) {
+  let stored: Result | undefined;
+  const log: string[] = [];
+  const makeRecord = (values: Result, creating: boolean) => {
+    const rec: Record<string, unknown> = {
+      commitLine: () => rec,
+      getField: () => ({
+        getSelectOptions: () => [{ value: "" }, { value: "55555" }],
+      }),
+      getValue: ({ fieldId }: { fieldId: string }) =>
+        fieldId === "tobeemailed" && options.emailStaysOn
+          ? true
+          : values[fieldId],
+      save: () => {
+        if (creating) options.create?.();
+        log.push(creating ? "create" : "save");
+        stored = { ...values };
+        if (creating) options.afterCreate?.();
+        return 44444;
+      },
+      selectNewLine: () => rec,
+      setCurrentSublistValue: () => rec,
+      setValue: ({ fieldId, value }: { fieldId: string; value: unknown }) => {
+        values[fieldId] = value;
+        return rec;
+      },
+    };
+    return rec;
+  };
+  const result = runProbe(
+    "submit-fields-transaction-body",
+    {
+      "N/format": stubFormat,
+      "N/query": {
+        runSuiteQL: ({ query }: { query: string }) => ({
+          asMappedResults: () =>
+            /FROM transaction/.test(query)
+              ? stored
+                ? [{ id: 44444 }]
+                : []
+              : [{ id: 33333 }],
+        }),
+      },
+      "N/record": {
+        create: () => makeRecord({}, true),
+        delete: ({ id }: { id: number }) => {
+          log.push(`delete ${id}`);
+          options.remove?.();
+          stored = undefined;
+        },
+        load: () => makeRecord({ ...stored }, false),
+        submitFields: ({
+          options: given = {},
+          values,
+        }: {
+          options?: Result;
+          values: Result;
+        }) => {
+          if (!stored) throw nsError("RCRD_DSNT_EXIST", "missing");
+          (options.submit ?? ((v, s) => Object.assign(s, v)))(
+            values,
+            stored,
+            given,
+          );
+          return 44444;
+        },
+      },
+      "N/search": { lookupFields: () => ({ stage: "CUSTOMER" }) },
+    },
+    scratchContext,
+    { Date },
+  ) as Record<string, Result>;
+  assert.doesNotMatch(JSON.stringify(result), /[345]{5}|ssv-run-/);
+  return { log, result };
+}
+
+const TRANDATE = "submitFields trandate, a Date";
+const SHIPPING = "submitFields shippingcost";
+
+test("submit-fields-transaction-body tells saved, ignored and refused fields apart, and deletes the estimate", () => {
+  const saved = runSubmitFields({
+    submit: (values, stored) => {
+      const { trandate, ...rest } = values;
+      Object.assign(stored, rest);
+      if (trandate) stored.trandate = new Date(trandate as string);
+    },
+  });
+  assert.match(String(saved.result[TRANDATE]?.trandate), /^saved: /);
+  assert.equal(saved.result[SHIPPING]?.shippingcost, "saved: 1 to 2");
+  assert.equal(saved.result["customer after"], "unchanged");
+  assert.equal(saved.result["leftover estimates after"], 0);
+  assert.deepEqual(saved.log, ["create", "save", "delete 44444"]);
+
+  const ignored = runSubmitFields({
+    submit: (values, stored) => {
+      if (values.memo) stored.memo = values.memo;
+      if (values.shippingcost) stored.shippingcost = 9;
+    },
+  });
+  assert.match(String(ignored.result[TRANDATE]?.trandate), /^not saved: /);
+  assert.match(
+    String(ignored.result[SHIPPING]?.shippingcost),
+    /^changed, but not as asked: 1 to 9/,
+  );
+
+  const refused = runSubmitFields({
+    submit: (_values, _stored, given) => {
+      throw nsError(
+        given.ignoreMandatoryFields ? "INVALID_FLD" : "USER_ERROR",
+        "custbody_private 44444",
+      );
+    },
+  });
+  assert.equal(
+    refused.result[TRANDATE]?.call,
+    "THROWS: USER_ERROR: <custom> <N>",
+  );
+  assert.match(
+    String(refused.result[TRANDATE]?.["call with ignoreMandatoryFields"]),
+    /INVALID_FLD/,
+  );
+  assert.equal(refused.log.at(-1), "delete 44444");
+});
+
+test("submit-fields-transaction-body saves nothing it cannot keep quiet or create, and says when the delete failed", () => {
+  const loud = runSubmitFields({ emailStaysOn: true });
+  assert.deepEqual(loud.log, []);
+  assert.match(
+    JSON.stringify(loud.result["refused attempts to create"]),
+    /tobeemailed stayed on/,
+  );
+  assert.match(String(loud.result["estimate created"]), /^no, so no case ran/);
+
+  const uncreated = runSubmitFields({
+    create: () => {
+      throw nsError("USER_ERROR", "Please enter value(s) for: X");
+    },
+  });
+  assert.deepEqual(uncreated.log, []);
+
+  const halfSaved = runSubmitFields({
+    afterCreate: () => {
+      throw nsError("UNEXPECTED_ERROR", "an afterSubmit script failed");
+    },
+  });
+  assert.equal(
+    halfSaved.result["estimate created"],
+    "yes, though the save threw",
+  );
+  assert.equal(halfSaved.log.filter((step) => step === "create").length, 1);
+  assert.equal(halfSaved.log.at(-1), "delete 44444");
+
+  const stuck = runSubmitFields({
+    remove: () => {
+      throw nsError("CANT_DELETE", "no");
+    },
+  });
+  assert.match(
+    String(stuck.result["estimate deleted"]),
+    /^NO, delete by hand .*CANT_DELETE/,
+  );
+  assert.equal(stuck.result["leftover estimates after"], 1);
 });

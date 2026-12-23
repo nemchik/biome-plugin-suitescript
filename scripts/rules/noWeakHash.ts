@@ -6,7 +6,9 @@ export default {
     ["noWeakHash.js", 10],
   ],
   description:
-    "No MD5 or SHA-1 in `crypto.createHash` or `crypto.createHmac` (enum member or string), and no SHA-1 in `certificate.createSigner`: each throws `HASHING_ALGORITHM_IS_NO_LONGER_VALID` (the signer at `sign()`)",
+    "No MD5 or SHA-1 in `crypto.createHash` or `createHmac`, and no SHA-1 in `certificate.createSigner`: each throws",
+  details:
+    "The error is `HASHING_ALGORITHM_IS_NO_LONGER_VALID`, which the signer throws at `sign()`. The algorithm is read from the enum member or a string.",
   preset: "recommended",
   sources: [owasp()],
   tierZero: [

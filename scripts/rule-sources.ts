@@ -1,4 +1,4 @@
-// The data behind the manifest's presets, the README rules table, the rule pages and the rule
+// The data behind the manifest's presets, the rule pages, their index and the rule
 // tests. Each rule's data lives in its own file, scripts/rules/<name>.ts (`npm run new-rule`
 // creates one), so parallel rule branches touch no shared file (#251); this module collects them.
 // The data stays out of src/rules because a GritQL rule cannot hold it and src/ is published.
@@ -21,7 +21,7 @@ const registry = await collect({
   rulesDir: fileURLToPath(new URL("../src/rules/", import.meta.url)),
 });
 
-/** Every rule's description, sources and opt-in reason, by rule name. */
+/** Every rule's description, details, sources and opt-in reason, by rule name. */
 export const RULES = registry.RULES;
 /** Each preset's rules; a rule's data file names the smallest preset it is in. */
 export const PRESETS = registry.PRESETS;
@@ -37,7 +37,7 @@ export const TIER_ZERO = registry.TIER_ZERO;
 export const VERIFICATIONS = registry.VERIFICATIONS;
 /**
  * Verifications that ran but did not confirm a rule's claim, by rule name. The rule page links
- * them; the README's Verified column does not, since the claim still rests on its source.
+ * them, but not as "Verified", since the claim still rests on its source.
  */
 export const UNCONFIRMED = registry.UNCONFIRMED;
 
@@ -51,19 +51,34 @@ export const NATIVE_INFO: Record<
       'No `alert`, `confirm` or `prompt`; use `N/ui/dialog` or `N/ui/message` (SAFE guide: `dialog.alert()`, "NOT alert()")',
     slug: "no-alert",
   },
+  noEmptyBlockStatements: {
+    description:
+      'No empty block, such as a `catch` that hides an error; a comment inside says it is on purpose (OWASP skill\'s checklist: "no empty catch blocks")',
+    slug: "no-empty-block-statements",
+  },
   noGlobalEval: {
     description: 'No `eval()` (Oracle\'s OWASP skill: "Never use `eval`")',
     slug: "no-global-eval",
   },
-  noImpliedEval: {
+  noSecrets: {
     description:
-      "No `new Function()` or string-form `setTimeout`/`setInterval` (OWASP skill)",
-    slug: "no-implied-eval",
+      "No hard-coded credential: a format Biome knows (AWS key, Slack token, JWT, password in a URL) or a string that looks random",
+    slug: "no-secrets",
+  },
+  noShadow: {
+    description:
+      "No variable with the name of one in an outer scope, such as a `record` that hides the loaded module",
+    slug: "no-shadow",
   },
   noUndeclaredVariables: {
     description:
-      "No undeclared variables: a read throws `ReferenceError`, and so does an assignment under `'use strict'`, which 2.0 ignored and 2.1 honours (Oracle, [Strict Mode](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_159526433919.html); verified: [strict-mode](docs/verification/results/strict-mode.md))",
+      "No undeclared variable: reading one throws `ReferenceError`, and so does assigning to one under `'use strict'` in 2.1",
     slug: "no-undeclared-variables",
+  },
+  noUnusedFunctionParameters: {
+    description:
+      "No unused parameter, such as a dependency the module never uses; start its name with `_` to keep one on purpose",
+    slug: "no-unused-function-parameters",
   },
   noVar: {
     description:
@@ -78,11 +93,6 @@ export const NATIVE_INFO: Record<
     description:
       "Use `for...of` where the index is only used to read (upgrade skill)",
     slug: "use-for-of",
-  },
-  useIncludes: {
-    description:
-      "Use `includes`, not `indexOf` (upgrade skill; needs type information, so it may report nothing)",
-    slug: "use-includes",
   },
   useTemplate: {
     description:

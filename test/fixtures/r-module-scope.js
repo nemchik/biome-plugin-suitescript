@@ -1,5 +1,5 @@
 define(['N/runtime', 'N/search', 'N/record', 'N/https', 'N/cache', 'N/log', 'N/util'], (runtime, search, record, https, cache, log, util) => {
-	// Verified to work at module scope, and not governed: only preferEntryPointInit.
+	// Verified to work at module scope, and not governed: noModuleScopeInit reports only the first.
 	const script = runtime.getCurrentScript();
 	const column = search.createColumn({ name: 'entityid' });
 	// Governed (Oracle's governance table): noModuleScopeApiCalls.

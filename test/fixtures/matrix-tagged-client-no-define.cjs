@@ -4,7 +4,7 @@
  * @NApiVersion 2.1
  * @NScriptType ClientScript
  */
-function pageInit() {}
+function pageInit() { /* empty */ }
 function validateField(context) {
 	console.log(context.fieldId);
 }

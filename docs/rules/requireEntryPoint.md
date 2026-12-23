@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `requireEntryPoint`
 
-A client or server script with `@NScriptType` returns at least one entry point of that type from its first `define` (NetSuite refuses the script record otherwise: verified for a client script and a Suitelet, and by ADR 0016 for every server script type). EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified. An ES module source with no `define` is read by its runtime exports, which its build sets on `exports`: one that exports none of its type's entry points by name is reported, including a misnamed export and `export default { onRequest }`, which NetSuite does not unwrap (verified with swc and tsc output).
+A client or server script with `@NScriptType` returns at least one entry point of that type from its first `define`.
 
 - **Severity:** error
-- **Presets:** minimal, recommended, all
+- **Presets:** minimal, recommended, strict
 
 ## Example
 
@@ -21,6 +21,14 @@ import * as runtime from 'N/runtime';
 ```
 
 Reported as error: @NScriptType Suitelet exports no Suitelet entry point by name (NetSuite does not read a default export), so NetSuite refuses the script record; export one of onRequest. (`esm-export-default-function.ts`, line 7).
+
+## Details
+
+NetSuite refuses the script record otherwise: verified for a client script and a Suitelet, and by ADR 0016 for every server script type.
+
+EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified.
+
+An ES module source with no `define` is read by its runtime exports, which its build sets on `exports`. One that exports none of its type's entry points by name is reported, including a misnamed export and `export default { onRequest }`, which NetSuite does not unwrap (verified with swc and tsc output).
 
 ## Rule source
 

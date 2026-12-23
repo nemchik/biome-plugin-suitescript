@@ -4,6 +4,9 @@ import { unquote } from "../lib/options.ts";
 const SECRET_NAMES =
   /^(password|passwd|pwd|secret|api_?key|client_?secret|token_?secret|consumer_?secret)$/i;
 
+// The whole string is the script ID of an API Secret, or the `{...}` placeholder for one.
+const SECRET_SCRIPT_ID = /^(custsecret_\w+|\{custsecret_\w+\})$/i;
+
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.
 // Oracle: "Don't hard-code any passwords in scripts." The OWASP skill agrees, but
 // its `SKILL.md` shows script parameters as the safe place while its
@@ -13,6 +16,8 @@ const SECRET_NAMES =
 // C-002, not testable). A heuristic on names, so
 // no preset includes it; enable it explicitly. Only exact secret-like names with
 // a non-empty string literal are flagged (not `passwordId` or `tokenName`).
+// The script ID of an API Secret (`custsecret_...`) only names the secret, which the OWASP
+// skill's references/02 passes to N/https as `{custsecret_...}`, so it is not flagged.
 export const noHardcodedSecrets = defineRule({
   query: ast(
     "JS_VARIABLE_DECLARATOR",
@@ -43,7 +48,8 @@ export const noHardcodedSecrets = defineRule({
       name &&
       SECRET_NAMES.test(name) &&
       value?.kind === "JS_STRING_LITERAL_EXPRESSION" &&
-      value.text.length > 2
+      value.text.length > 2 &&
+      !SECRET_SCRIPT_ID.test(unquote(value.text))
     ) {
       registerDiagnostic(
         value,

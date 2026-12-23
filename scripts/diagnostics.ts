@@ -1,7 +1,7 @@
 // Runs Biome on test fixtures the way a consumer would and returns what it reports as
-// data, or the text its safe fixes leave. The only module that knows Biome's output
-// format: tests, `npm run docs`, `npm run readme` and `npm run compare` read diagnostics from here, never
-// from Biome's text.
+// data, or the text its fixes leave. The only module that knows Biome's output
+// format: tests, `npm run docs` and `npm run compare` read diagnostics from here, never from
+// Biome's text.
 import { execFile } from "node:child_process";
 import {
   cpSync,
@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pool } from "./pool.ts";
 
@@ -34,8 +34,10 @@ export interface Diagnostic {
 }
 
 export interface LintOptions {
-  /** Preset configs to extend, by name: `minimal`, `recommended`, `all`. */
+  /** Preset configs to extend, by name: `minimal`, `recommended`, `strict`. */
   extend?: string[];
+  /** The preset of Biome's own rules the consumer's config sets over the extended one. */
+  nativePreset?: "all" | "none" | "recommended";
   /** Report only plugin diagnostics (`--only=plugin`). Default true. */
   pluginsOnly?: boolean;
   /**
@@ -62,31 +64,59 @@ const inTurn = pool(availableParallelism());
 export async function lint(
   plugins: string[],
   fixtures: string | readonly string[],
-  { extend = [], packageRoot = root, pluginsOnly = true }: LintOptions = {},
+  {
+    extend = [],
+    nativePreset,
+    packageRoot = root,
+    pluginsOnly = true,
+  }: LintOptions = {},
 ): Promise<Diagnostic[]> {
   const files = [
     ...new Set(typeof fixtures === "string" ? [fixtures] : fixtures),
   ];
   return inTurn(async () => {
     const dir = sharedProject(packageRoot, files);
-    const config = writeConfig(dir, plugins, extend);
+    const config = writeConfig(dir, plugins, extend, nativePreset);
     return parse(await run(dir, config, pluginsOnly, files), files);
   });
 }
 
 /**
- * Applies the plugins' safe fixes to a copy of a fixture, as `biome lint --write` does
- * for a consumer, and returns the text it leaves. Throws when Biome does not run or
- * lints nothing.
+ * Lints a project given as text: its Biome config, as a consumer writes it (comments
+ * allowed), and its files by path. Reports Biome's own rules too. Throws as {@link lint}
+ * does, so also when Biome refuses the config.
  */
-export async function applySafeFixes(
+export async function lintProject(
+  config: string,
+  files: Record<string, string>,
+): Promise<Diagnostic[]> {
+  return inTurn(async () => {
+    const dir = consumerProject(root, []);
+    const name = `biome-${configs++}.jsonc`;
+    for (const [path, text] of Object.entries({ ...files, [name]: config })) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), text);
+    }
+    const sources = Object.keys(files).filter((path) => /\.[jt]s$/.test(path));
+    return parse(await run(dir, name, false, sources), sources);
+  });
+}
+
+/**
+ * Applies the plugins' safe fixes to a copy of a fixture, as `biome lint --write` does
+ * for a consumer, or with `unsafe` every fix, as `--write --unsafe` does, and returns
+ * the text it leaves. Throws when Biome does not run or lints nothing.
+ */
+export async function applyFixes(
   plugins: string[],
   fixture: string,
+  { unsafe = false } = {},
 ): Promise<string> {
+  const flags = unsafe ? ["--write", "--unsafe"] : ["--write"];
   return inTurn(async () => {
     const dir = consumerProject(root, [fixture]);
     const config = writeConfig(dir, plugins);
-    parse(await run(dir, config, true, [fixture], ["--write"]), [fixture]);
+    parse(await run(dir, config, true, [fixture], flags), [fixture]);
     return readFileSync(join(dir, fixture), "utf8");
   });
 }
@@ -142,13 +172,17 @@ function writeConfig(
   dir: string,
   plugins: string[],
   extend: string[] = [],
+  nativePreset?: LintOptions["nativePreset"],
 ): string {
   const config = `biome-${configs++}.json`;
   writeFileSync(
     join(dir, config),
     JSON.stringify({
       extends: extend.map((name) => `biome-plugin-suitescript/configs/${name}`),
-      linter: { enabled: true },
+      linter: {
+        enabled: true,
+        ...(nativePreset ? { rules: { preset: nativePreset } } : {}),
+      },
       plugins,
     }),
   );

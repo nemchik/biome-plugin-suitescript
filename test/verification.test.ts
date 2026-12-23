@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { RULES } from "../scripts/rule-sources.ts";
+import { movedIn2 } from "./helpers.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const verification = join(root, "docs", "verification");
@@ -12,6 +14,13 @@ const read = (path: string) =>
 
 /** The tags this repository registers with the suitescript-verify package. */
 const ownTags = ["contradiction", "rule", "tooling"];
+
+/**
+ * The 1.x rules that 2.0 renamed or deleted. Probes still name them: a probe is a dated
+ * record, its results page holds the same script, and an edit changes the deployed
+ * runner's build fingerprint.
+ */
+const moved = movedIn2();
 
 /** Reads the tags this repository owns from a probe's leading JSDoc block. */
 function parseProbe(slug: string, source: string) {
@@ -182,7 +191,12 @@ test("every probe declares its script type and what it verifies", () => {
         `${file} cites ${id}, which is not in contradictions.md`,
       );
     }
-    for (const rule of probe.rules) {
+    for (const tag of probe.rules) {
+      // A rule that left for one of Biome's, or for nothing, has no file here.
+      const rule = moved.has(tag)
+        ? moved.get(tag)?.find((name) => Object.hasOwn(RULES, name))
+        : tag;
+      if (!rule) continue;
       assert.ok(
         existsSync(join(root, "src", "rules", `${rule}.ts`)) ||
           existsSync(join(root, "src", "rules", `${rule}.grit`)),

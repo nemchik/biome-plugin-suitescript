@@ -1,5 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { fileRoot } from "./ast.ts";
+import { fileRoot, oneLine, withoutPromise } from "./ast.ts";
 import { moduleItems, moduleSource } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import { pairs, parseDefine } from "./define.ts";
@@ -23,8 +23,8 @@ const FUNCTIONS = [
 ];
 
 /**
- * True for the `define()` call whose module scope noApiCallInDefine checks: the file's
- * first, in a script that declares its `@NScriptType` (server or client: a client script
+ * True for the `define()` call whose module scope noRefusedModuleScopeCalls checks: the
+ * file's first, in a script that declares its `@NScriptType` (server or client: a client script
  * was refused the same way, unrunnable-entry-scripts.md, sixth round), or in a library
  * (no `@NScriptType`, and the `define` returns no entry point names: a file that returns
  * them but has no tag is a script whose tag is missing, requireScriptType's, and the type
@@ -118,7 +118,7 @@ function factoryOf(node: AnyJsAstNode): Factory | undefined {
   return { body: def.body, moduleNames, namedImports };
 }
 
-/** Whether a module's calls are API calls the rules check: an `N/` module other than the globals N/log and N/util (ADR 0006). */
+/** Whether a module's calls are API calls the rules check: an `N/` module other than N/log and N/util, which are also globals (C-001). */
 const isApiModule = (name: string | undefined): name is string =>
   !!name?.startsWith("N/") && name !== "N/log" && name !== "N/util";
 
@@ -134,7 +134,7 @@ function deferred(node: AnyJsAstNode): boolean {
 /** A call that runs while the `define()` callback runs, on an `N/` module. */
 export interface ModuleScopeCall {
   node: AnyJsAstNode;
-  /** What a message names: the callee as written (`search.lookupFields.promise`), or for a chained method `getRange() on an N/search object`. */
+  /** What a message names: the callee on one line (`search.lookupFields.promise`), or for a chained method `getRange() on an N/search object`. */
   label: string;
   /** The module the call chain starts from, for example `N/search`. */
   module: string;
@@ -231,7 +231,7 @@ function namedLabel(
  * callback runs, or at the top level of an ES module NetSuite reads (`node` is then
  * the module's root): everything outside the functions it declares. A call through a
  * named import (`create()` from N/record) is a call on its module. N/log and N/util
- * are left out: they are globals (ADR 0006), not APIs that need the script running.
+ * are left out: they are globals (C-001), not APIs that need the script running.
  */
 export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
   const factory = factoryOf(node);
@@ -245,14 +245,8 @@ export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
   const found: ModuleScopeCall[] = [];
   walkFactory(factory, (n, always) => {
     if (n.kind === "JS_CALL_EXPRESSION") {
-      let callee = n.children()[0];
-      // `search.lookupFields.promise()` is `search.lookupFields()`.
-      if (
-        callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
-        callee.children()[1]?.text === "promise"
-      ) {
-        callee = callee.children()[0];
-      }
+      const called = n.children()[0];
+      const callee = withoutPromise(called);
       const named =
         callee?.kind === "JS_IDENTIFIER_EXPRESSION" &&
         !shadowed(n, callee.text, factory.body)
@@ -282,7 +276,7 @@ export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
             always,
             direct,
             label: direct
-              ? `${n.children()[0]?.text}()`
+              ? `${called && oneLine(called)}()`
               : `${member.text}() on an ${module} object`,
             method: member.text,
             module,
@@ -543,7 +537,7 @@ export function refusedUsesInDefine(node: AnyJsAstNode): RefusedUse[] {
 
 /**
  * An API use while a `define()` callback runs: noModuleScopeApiCalls', or
- * noApiCallInDefine's when unrunnable.
+ * noRefusedModuleScopeCalls' when unrunnable.
  */
 export interface ModuleScopeApiFinding extends SplitFinding {
   node: AnyJsAstNode;
@@ -559,7 +553,7 @@ export interface ModuleScopeApiFinding extends SplitFinding {
  * `@NScriptType` or of a library): NetSuite refuses the script record (unrunnable-entry-scripts.md). Not: a
  * governed call that may not run (inside `try`, a condition, a loop or after an early
  * `return`), in a second `define`, or in a file whose type is only implied; it still
- * fails when it runs. preferEntryPointInit reports the ungoverned calls left over.
+ * fails when it runs. noModuleScopeInit reports the ungoverned calls left over.
  */
 export function moduleScopeApiFindings(
   node: AnyJsAstNode,

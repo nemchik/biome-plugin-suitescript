@@ -10,11 +10,15 @@ export default {
     ["noUntaggedSuiteScript1-tagged.js", 0],
     ["noUntaggedSuiteScript1-plain.js", 0],
     ["r-old-api.js", 0],
+    ["noSuiteScript1Api-untagged-client.js", 1],
+    ["noSuiteScript1Api-untagged-window.js", 0],
     ["tags-ok.js", 0],
     ["lib.ts", 0],
   ],
   description:
-    "No untagged SuiteScript 1.0 file (`nlapi*`/`nlobj*` with no `@NApiVersion`, `define`, `require` or `import`): upgrade to 2.1 with Oracle's upgrade skill",
+    "No untagged SuiteScript 1.0 file: upgrade it to 2.1 with Oracle's upgrade skill",
+  details:
+    "Such a file calls `nlapi*`/`nlobj*` and has no `@NApiVersion`, `define`, `require` or `import`.",
   preset: "recommended",
   sources: [
     upgrade(),

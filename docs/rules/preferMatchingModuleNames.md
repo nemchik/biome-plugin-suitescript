@@ -1,0 +1,31 @@
+<!--
+  This page is generated. Do not edit it by hand: manual edits will be rejected.
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
+  and `npm run docs` and commit the result. See docs/rule-priority.md.
+-->
+
+# `preferMatchingModuleNames`
+
+Conventional identifier per `N/` module (`N/record` -> `record`, or `_record` when unused).
+
+- **Severity:** warn
+- **Presets:** strict
+- **Preference rule:** [why it exists and when to leave it off](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0019-preference-rules-say-why-they-exist.md#prefermatchingmodulenames)
+
+## Example
+
+Flagged when this rule alone is enabled:
+
+```js
+define('named', ['N/log', 'N/bogus', './lib.js', 'N/record', 'N/search'], (log, bogus, lib, rec) => {
+```
+
+Reported as warning: Identifier for N/record should be 'record'. (`bad.js`, line 1).
+
+## Rule source
+
+- Tier 4: [acdvs `module-vars`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/module-vars.ts)
+- Tier 4: [btonasse `module-vars`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/module-vars.js)
+
+Enable it with `"plugins": ["biome-plugin-suitescript/preferMatchingModuleNames"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

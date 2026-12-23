@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noMixedRecordMode`
 
-No dynamic-mode line calls (`selectNewLine`, `commitLine`, ...) on a standard-mode record, nor `setSublistValue` on a dynamic-mode one: they are not functions there (verified).
+No dynamic-mode line call (`selectNewLine`, `commitLine`, ...) on a standard-mode record, nor `setSublistValue` on a dynamic-mode one.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,10 @@ standard.selectNewLine({ sublistId: "line" });
 ```
 
 Reported as error: A standard-mode record has no 'selectNewLine()' (it throws a TypeError): use the line-index methods, or create the record with isDynamic: true. (`noMixedRecordMode.js`, line 9).
+
+## Details
+
+They are not functions there (verified).
 
 ## Rule source
 

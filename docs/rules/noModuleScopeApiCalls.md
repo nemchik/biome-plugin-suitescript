@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noModuleScopeApiCalls`
 
-No `N/` API call that costs governance units while the `define` callback runs (it fails there: verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet, and for seven governed calls from seven modules at a Suitelet's script record creation (`record.create` also at a client script's and, from a library, a scheduled script's); other calls and script types unverified); call it from an entry point. An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noApiCallInDefine`'s.
+No `N/` API call that costs governance units while `define` runs: it fails there, so call it from an entry point.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,12 @@ record.create({ type: 'salesorder' });
 ```
 
 Reported as error: record.create() costs governance units, which a script does not have at module scope; call it from an entry point. (`esm-tagged-guarded.ts`, line 11).
+
+## Details
+
+Verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet, and for seven governed calls from seven modules at a Suitelet's script record creation (`record.create` also at a client script's and, from a library, a scheduled script's). Other calls and script types are unverified.
+
+An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noRefusedModuleScopeCalls`'.
 
 ## Rule source
 

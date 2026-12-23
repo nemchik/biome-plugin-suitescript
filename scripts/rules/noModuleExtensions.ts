@@ -1,10 +1,27 @@
-import { amd, btonasse, type RuleData } from "../sources.ts";
+import { amd, btonasse, help, type RuleData } from "../sources.ts";
 
 export default {
-  // One report per define: Biome repeats `--write` until every path is fixed.
-  cases: [["noModuleExtensions-factory.js", 2]],
-  description: "No `.js` in `define` dependency names (fixable)",
+  cases: [
+    ["noModuleExtensions-factory.js", 3],
+    ["noModuleExtensions-require.js", 5],
+    ["noModuleExtensions-own.js", 0],
+    ["noModuleExtensions-node.js", 0],
+    ["noModuleExtensions-umd.js", 1],
+    ["noModuleExtensions-factory-require.js", 1],
+    ["noModuleExtensions-tagged.js", 1],
+    ["noModuleExtensions-es.ts", 1],
+    ["define-this-factory-require.ts", 1],
+  ],
+  description:
+    "No `.js` in the module names of `define` and `require` (fixable)",
+  details:
+    'Change every name of a module together, in the whole project. `define` and `require([...])` load the same file with or without `.js`, but `require("./helper.js")` with a single name loads nothing: it finds the module only if it was loaded as `./helper.js`, and throws "has not been loaded yet" if it was loaded as `./helper` (verified). So the fix is an unsafe one, which Biome applies only with `--write --unsafe`: run it on the whole project, not on one file.\n\nA `require("./helper.js")` with a single name is checked only in SuiteScript code. Elsewhere it is Node\'s own `require`, which may need the extension.',
   example: "bad.js",
-  preset: "all",
-  sources: [btonasse("no-module-extensions"), amd("no-module-extensions")],
+  preset: "recommended",
+  sources: [
+    help("Custom Module Dependency Paths", "section_4430268304"),
+    btonasse("no-module-extensions"),
+    amd("no-module-extensions"),
+  ],
+  verifications: ["amd-module-loading", "require-single-name"],
 } satisfies RuleData;

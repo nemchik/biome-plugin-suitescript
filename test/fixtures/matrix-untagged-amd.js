@@ -1,9 +1,9 @@
 // Matrix: an untagged client script (inferred from its first define) with code at top
 // level and in a later define.
 window.alert('top');
-function fieldChanged() {}
+function fieldChanged() { /* empty */ }
 define([], () => {
-	function pageInit() {}
+	function pageInit() { /* empty */ }
 	function validateField(context) {
 		console.log(context.fieldId);
 	}
@@ -13,7 +13,7 @@ define([], () => {
 	return { pageInit, validateField, saveRecord };
 });
 define([], () => {
-	function onRequest() {}
+	function onRequest() { /* empty */ }
 	console.log('later');
 	window.alert('later');
 	return { onRequest, fieldChanged };

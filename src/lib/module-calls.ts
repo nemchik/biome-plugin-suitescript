@@ -6,8 +6,8 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { isFunction } from "./ast.ts";
-import { dependencies } from "./biome-modules.ts";
+import { isFunction, oneLine, withoutPromise } from "./ast.ts";
+import { moduleSource } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
 import { stringValue } from "./options.ts";
 import type { Alternative, ModuleTypings } from "./typings.ts";
@@ -33,9 +33,13 @@ export function moduleOfReceiver(
   const nearestFunction = declaration.ancestors().find(isFunction);
   for (const ancestor of declaration.ancestors()) {
     if (ancestor.kind === "JS_IMPORT") {
-      return dependencies(ancestor).find(
-        (d) => d.param?.text === declaration.text,
-      )?.name;
+      const source = moduleSource(ancestor);
+      return source &&
+        [...source.namespace, ...source.defaultImport].some(
+          (b) => b.text === declaration.text,
+        )
+        ? source.name
+        : undefined;
     }
     if (ancestor.kind === "JS_CALL_EXPRESSION") {
       const def = parseDefine(ancestor);
@@ -51,7 +55,7 @@ export function moduleOfReceiver(
 export interface ModuleCall {
   module: string;
   fn: string;
-  /** What the callee reads, for messages (`record.load`). */
+  /** What the callee reads, on one line for messages (`record.load`). */
   callee: string;
   typings: ModuleTypings;
   alternatives: Alternative[] | 0;
@@ -69,13 +73,8 @@ export function moduleCall(
   call: JsCallExpression,
   model: SemanticModel,
 ): ModuleCall | undefined {
-  let callee = call.callee;
+  const callee = withoutPromise(call.callee);
   if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return undefined;
-  if (callee.children()[1]?.text === "promise") {
-    const inner = callee.children()[0];
-    if (inner?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return undefined;
-    callee = inner;
-  }
   const [object, member] = callee.children();
   if (!object || !member) return undefined;
   const module = moduleOfReceiver(object, model);
@@ -85,7 +84,7 @@ export function moduleCall(
   }
   return {
     alternatives: typings.functions[member.text] as Alternative[] | 0,
-    callee: callee.text,
+    callee: oneLine(callee),
     fn: member.text,
     module,
     typings,

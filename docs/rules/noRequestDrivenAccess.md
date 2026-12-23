@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noRequestDrivenAccess`
 
-No record, saved search, query or file picked by a `type` or `id` straight from a Suitelet or RESTlet request, or a string built around it (`record.load`, `submitFields`, `delete`, `search.load`, `file.load`, `file.delete` and others), and no `file.create` `folder` or `name` taken from it.
+No record, search, query or file picked straight from a Suitelet or RESTlet request, and no `file.create` folder or name taken from it.
 
 - **Severity:** error
 - **Presets:** none (opt-in)
@@ -22,6 +22,10 @@ record.load({ type: params.type, id: context.request.parameters.id });
 ```
 
 Reported as error: The type comes straight from the request, so any caller can act on any record or file the deployment's role can reach; validate it and check the caller may use it first. (`noRequestDrivenAccess.js`, line 16).
+
+## Details
+
+Reported when the `type` or `id` comes straight from the request, or is a string built around it, in `record.load`, `submitFields`, `delete`, `search.load`, `file.load`, `file.delete` and others. Searches are saved searches, and `file.create` is checked for its `folder` and `name`.
 
 ## Rule source
 

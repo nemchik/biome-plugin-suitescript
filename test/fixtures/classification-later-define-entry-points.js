@@ -1,6 +1,6 @@
 // A Suitelet whose later define returns entry points of two script types. NetSuite uses
-// only the first define, so entryPoints checks only the first; noMultipleDefine reports
-// the later one. entryPoints once checked every define.
+// only the first define, so noInvalidEntryPoints checks only the first; noMultipleDefine reports
+// the later one. noInvalidEntryPoints once checked every define.
 /**
  * @NApiVersion 2.1
  * @NScriptType Suitelet

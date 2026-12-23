@@ -20,7 +20,9 @@ export default {
     ["noOldApiVersion-library.js", 1],
   ],
   description:
-    "No `@NApiVersion` 1.0, 2.0 or 2.x: NetSuite removes them in 2028.2; upgrade to 2.1 with Oracle's upgrade skill (a library's tag does not pick its engine, the entry script's does: verified)",
+    "No `@NApiVersion` 1.0, 2.0 or 2.x: NetSuite removes them in 2028.2; upgrade to 2.1 with Oracle's upgrade skill",
+  details:
+    "A library's tag does not pick its engine; the entry script's does (verified).",
   preset: "recommended",
   sources: [
     upgrade(),

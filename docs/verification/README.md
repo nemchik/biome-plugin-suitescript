@@ -15,7 +15,7 @@ Verify, or mark the claim unverified, whenever you:
 - research how a module, method or script type behaves;
 - find a skill, a type definition or a documentation page that contradicts itself or another source.
 
-An unverified claim stays marked "unverified" in the rule's source comment and in the README until a results page settles it. A contradiction goes in `contradictions.md` with its status, and the rule cites its id (`C-001`).
+An unverified claim stays marked "unverified" in the rule's source comment and on its page until a results page settles it. A contradiction goes in `contradictions.md` with its status, and the rule cites its id (`C-001`).
 
 What an unverified contradiction may block, and how a recommendation conflict or a code sample is handled, is stated once in [Contradictions](../rule-priority.md#contradictions).
 

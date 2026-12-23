@@ -39,15 +39,13 @@ describe("concurrent", { concurrency: true }, () => {
   test("the recommended config adds the Oracle-backed native rules", async () => {
     const found = await native("recommended");
     assert.ok(found.includes("lint/security/noGlobalEval"));
-    assert.ok(found.includes("lint/nursery/noImpliedEval"));
     assert.ok(found.includes("lint/suspicious/noAlert"));
     assert.ok(!found.some((c) => c.endsWith("/noVar")));
   });
 
-  test("the all config adds the modernizing rules", async () => {
-    const found = await native("all");
+  test("the strict config adds the modernizing rules", async () => {
+    const found = await native("strict");
     assert.ok(found.includes("lint/suspicious/noVar"));
-    assert.ok(found.includes("lint/nursery/noImpliedEval"));
     assert.ok(found.includes("lint/suspicious/noAlert"));
   });
 
@@ -62,24 +60,82 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
-  test("noStackInResponse says a caught error written as a string carries its stack", async () => {
+  test("noStackInResponse says a caught error turned into a string may carry its stack, written or returned", async () => {
+    const linesOf = async (fixture: string) =>
+      matching(
+        await lint(rule("noStackInResponse"), fixture),
+        /turned into a string may carry its stack.*e\.message/,
+      ).map((d) => d.line);
+    assert.deepEqual(
+      await linesOf("noStackInResponse-suitelet.js"),
+      [16, 17, 18, 19, 20],
+    );
+    assert.deepEqual(
+      await linesOf("noStackInResponse-text.js"),
+      [11, 12, 13, 14, 15, 23, 32],
+    );
+    assert.deepEqual(await linesOf("noStackInResponse-text.ts"), [12, 13]);
+  });
+
+  test("noStackInResponse leaves a caught error's text that is only compared, read or logged", async () => {
     const out = await lint(
       rule("noStackInResponse"),
-      "noStackInResponse-suitelet.js",
+      "noStackInResponse-tested.js",
     );
-    assert.equal(
-      matching(
-        out,
-        /A NetSuite error turned into a string is its JSON, stack included/,
-      ).length,
-      3,
+    assert.deepEqual(
+      out.map((d) => d.line),
+      [13, 14, 15, 16, 17, 18, 43],
     );
   });
 
-  test("noServerPromiseUnsupported reports only a .promise the server does not have", async () => {
+  test("noStackInResponse reports what a string method returns, unless the text is only tested", async () => {
     const out = await lint(
-      rule("noServerPromiseUnsupported"),
-      "noServerPromiseUnsupported.js",
+      rule("noStackInResponse"),
+      "noStackInResponse-methods.js",
+    );
+    assert.deepEqual(
+      out.map((d) => d.line),
+      [
+        14, 15, 16, 17, 18, 19, 20, 20, 21, 23, 24, 25, 27, 28, 28, 37, 38, 39,
+        40, 41, 42, 43, 43,
+      ],
+    );
+  });
+
+  test("noRecordLoadForLookup names the search column only for a load that reads createddate", async () => {
+    const out = await lint(
+      rule("noRecordLoadForLookup"),
+      "noRecordLoadForLookup-columns.js",
+    );
+    assert.deepEqual(
+      out.map((d) => [
+        d.line,
+        /createddate is datecreated there/.test(d.message),
+      ]),
+      [
+        [33, true],
+        [40, true],
+        [44, false],
+        [46, false],
+      ],
+    );
+  });
+
+  test("noEntryPointPositionalParams names a parameter split over lines on one line", async () => {
+    const out = await lint(
+      rule("noEntryPointPositionalParams"),
+      "noEntryPointPositionalParams-split.js",
+    );
+    assertReports(
+      out,
+      /so '\{ response, status = 200, \}' is always undefined/,
+    );
+  });
+
+  test("noUnsupportedServerPromise reports only a .promise the server does not have", async () => {
+    const out = await lint(
+      rule("noUnsupportedServerPromise"),
+      "noUnsupportedServerPromise.js",
     );
     for (const callee of [
       "record.load",
@@ -112,7 +168,7 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
-  test("noServerPromiseUnsupported's list matches the server-promise-members probe's expected output", () => {
+  test("noUnsupportedServerPromise's list matches the server-promise-members probe's expected output", () => {
     const expected = JSON.parse(
       readFileSync(
         new URL(
@@ -144,10 +200,6 @@ describe("concurrent", { concurrency: true }, () => {
       /A subrecord of a standard-mode record has no 'cancel\(\)' \(it throws a TypeError\)/,
       "error",
     );
-  });
-
-  test("noMissingModules no longer asks for N/log", async () => {
-    assert.equal((await lint(rule("noMissingModules"), "r-log.js")).length, 0);
   });
 
   test("Oracle runtime-failure rules fail the build", async () => {
@@ -185,12 +237,6 @@ describe("concurrent", { concurrency: true }, () => {
     assertAll(found, "warning");
   });
 
-  test("noGlobalShadowing warns that the binding hides the global, without claiming a failure", async () => {
-    const out = await lint(rule("noGlobalShadowing"), "r-amd.js");
-    assertReports(out, /'log' hides the global log/);
-    assertAll(out, "warning");
-  });
-
   test("noModuleScopeApiCalls fails the build on governed calls and leaves the ones verified to work", async () => {
     const found = await lint(
       rule("noModuleScopeApiCalls"),
@@ -206,12 +252,73 @@ describe("concurrent", { concurrency: true }, () => {
     assertNotReports(found, /getCurrentScript|createColumn/);
   });
 
-  test("preferEntryPointInit warns on the other N/ calls at module scope", async () => {
-    const found = await lint(rule("preferEntryPointInit"), "r-module-scope.js");
+  test("noLookupInLoop names a call split over lines on one line", async () => {
+    const found = await lint(
+      rule("noLookupInLoop"),
+      "noLookupInLoop-split-call.js",
+    );
+    const rest =
+      " inside a loop; fetch what you need with one search or query instead.";
+    assert.deepEqual(messages(found), [
+      `search.lookupFields()${rest}`,
+      `record.load.promise()${rest}`,
+    ]);
+  });
+
+  test("noHardcodedAccountUrls names the ns-at= value, and the h= hash, that a URL carries", async () => {
+    const lines = async (fixture: string, pattern: RegExp) =>
+      matching(
+        await lint(rule("noHardcodedAccountUrls"), fixture),
+        pattern,
+      ).map((d) => d.line);
+    const nsAt = /carries an anti-tampering value \(ns-at=\)/;
+    const hash = /carries an access hash \(h=\)/;
+    assert.deepEqual(
+      await lines("noHardcodedAccountUrls-ns-at.js", nsAt),
+      [7, 8, 9, 10, 11],
+    );
+    assert.deepEqual(await lines("noHardcodedAccountUrls-ns-at.js", hash), []);
+    assert.deepEqual(await lines("noHardcodedAccountUrls-hash.js", nsAt), []);
+    assert.equal(
+      (await lines("noHardcodedAccountUrls-hash.js", hash)).length,
+      9,
+    );
+  });
+
+  test("messages name a call or member split over lines on one line", async () => {
+    const found = await lint(
+      rule(
+        "noConflictingClientScriptProps",
+        "noDeprecatedMember",
+        "noModuleScopeInit",
+        "noRefusedModuleScopeCalls",
+        "noUnsupportedServerPromise",
+        "requireOptions",
+      ),
+      "messages-split-calls.js",
+    );
+    for (const named of [
+      /^record\.load\(\) /,
+      /^search\.lookupFields\.promise\(\) /,
+      /^runtime\.getCurrentScript\(\) runs at module scope/,
+      /^file\.load\.promise\(\) throws .* Call file\.load\(\) instead\.$/,
+      /^llm\.getRemainingFreeUsage is deprecated/,
+      /^The 'ociConfig' option of llm\.generateText\(\) is deprecated/,
+      /^record\.load\(\) needs the 'type' option/,
+      /^record\?\.load\(\) needs the 'type' option/,
+      / on context\.form, not both\.$/,
+      / on getForm\( "main", \)\.page, not both\.$/,
+    ])
+      assertReports(found, named);
+    assert.equal(found.length, 10, messages(found).join("\n"));
+    assertNotReports(found, /\n|\/\//);
+  });
+
+  test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
+    const found = await lint(rule("noModuleScopeInit"), "r-module-scope.js");
     assertAll(found, "warning");
     assert.deepEqual(messages(found), [
       "runtime.getCurrentScript() runs at module scope; initialize it lazily from an entry point.",
-      "search.createColumn() runs at module scope; initialize it lazily from an entry point.",
       "search.create() runs at module scope; initialize it lazily from an entry point.",
       "cache.getCache() runs at module scope; initialize it lazily from an entry point.",
     ]);
@@ -248,18 +355,21 @@ describe("concurrent", { concurrency: true }, () => {
     assertReports(out, /netsuite-suitescript-upgrade/);
   });
 
-  test("requireApiVersion21 warns on any file not tagged @NApiVersion 2.1", async () => {
-    // warn, not error: an untagged or 2.0-tagged custom module does not break under
-    // a 2.1 entry script (ADR 0013 keeps error for what breaks).
+  test("preferLibraryApiVersion only warns, and leaves an old tag to noOldApiVersion", async () => {
+    // warn, not error: an untagged library does not break under a 2.1 entry script
+    // (ADR 0013 keeps error for what breaks).
     const untagged = await lint(
-      rule("requireApiVersion21"),
-      "requireApiVersion21.js",
+      rule("preferLibraryApiVersion"),
+      "preferLibraryApiVersion.js",
     );
     assertAll(untagged, "warning");
-    assertReports(untagged, /Missing @NApiVersion 2\.1 tag/, "warning");
-    const old = await lint(rule("requireApiVersion21"), "tags-bad.js");
-    assertAll(old, "warning");
-    assertReports(old, /@NApiVersion 2\.x is not 2\.1/, "warning");
+    assertReports(untagged, /This library has no @NApiVersion tag/, "warning");
+    const old = await lint(
+      rule("preferLibraryApiVersion", "noOldApiVersion"),
+      "noOldApiVersion-library.js",
+    );
+    assert.equal(old.length, 1);
+    assertReports(old, /@NApiVersion 2\.x on a library/, "warning");
   });
 
   test("noRequestDrivenAccess tells a request-driven file name from a folder, and claims nothing about where a name saves", async () => {
@@ -394,10 +504,10 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
-  test("noBrowserGlobals points each missing server global to its N/ replacement", async () => {
+  test("noUnavailableServerGlobals points each missing server global to its N/ replacement", async () => {
     const out = await lint(
-      rule("noBrowserGlobals"),
-      "noBrowserGlobals-server.js",
+      rule("noUnavailableServerGlobals"),
+      "noUnavailableServerGlobals-server.js",
     );
     assertReports(
       out,
@@ -415,12 +525,94 @@ describe("concurrent", { concurrency: true }, () => {
     assertNotReports(out, /'globalThis'/);
   });
 
-  test("noServerConsole fails the build: console is not defined in a server script", async () => {
-    const out = await lint(rule("noServerConsole"), "noServerConsole.js");
-    assertReports(out, /./, "error");
+  test("noUnavailableServerGlobals fails the build on console in a server script, pointing to N/log", async () => {
+    const out = await lint(
+      rule("noUnavailableServerGlobals"),
+      "noUnavailableServerGlobals-console.js",
+    );
+    assertAll(out, "error");
     assertReports(
       out,
-      /console is not defined in server scripts, so console\.log\(\) throws; use log\.debug\(\) instead/,
+      /'console' does not exist in server scripts; use N\/log instead/,
+    );
+  });
+
+  test("noUnavailableServerGlobals reports every name the probe found missing, and none it found", async () => {
+    const recorded: { missing: string[] } = JSON.parse(
+      readFileSync(
+        new URL(
+          "../verification/probes/server-globals-browser-node.expect.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    const out = await lint(
+      rule("noUnavailableServerGlobals"),
+      "noUnavailableServerGlobals-all.js",
+    );
+    assert.deepEqual(
+      messages(out)
+        .map((message) => message.split("'")[1])
+        .sort(),
+      recorded.missing.sort(),
+    );
+  });
+
+  test("a missing global gets one finding in the configs, N/crypto's members included", async () => {
+    // Biome's noUndeclaredVariables takes every one of the names for a known global.
+    const all = await lint([], "noUnavailableServerGlobals-all.js", {
+      extend: ["recommended"],
+      pluginsOnly: false,
+    });
+    assert.equal(all.length, 123);
+    const crypto = await lint(
+      rule("noUnavailableServerGlobals", "noMissingModules"),
+      "noUnavailableServerGlobals-crypto.js",
+    );
+    assert.deepEqual(
+      crypto.map((d) => [d.line, /N\/crypto is not loaded/.test(d.message)]),
+      [
+        [8, true],
+        [10, false],
+        [11, false],
+        [12, false],
+        [13, false],
+        [14, false],
+      ],
+    );
+  });
+
+  test("noUnavailableServerGlobals reports a use its check does not cover, once per line", async () => {
+    const out = await lint(
+      rule("noUnavailableServerGlobals"),
+      "noUnavailableServerGlobals-unchecked.js",
+    );
+    assert.deepEqual(
+      out.map((d) => d.line),
+      [11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 27, 29, 31],
+    );
+  });
+
+  test("noUnavailableServerGlobals reports the code a server reaches, once per line", async () => {
+    const out = await lint(
+      rule("noUnavailableServerGlobals"),
+      "noUnavailableServerGlobals-reached.js",
+    );
+    assert.deepEqual(
+      out.map((d) => d.line),
+      [9, 10, 11, 12, 13, 15, 16, 18, 20, 21, 22, 23, 24, 25, 28, 29, 30, 36],
+    );
+  });
+
+  test("code a server never reaches still gets noMissingModules' one finding for N/crypto", async () => {
+    const out = await lint(
+      rule("noUnavailableServerGlobals", "noMissingModules"),
+      "noUnavailableServerGlobals-crypto-unreached.js",
+    );
+    assert.deepEqual(
+      out.map((d) => [d.line, d.message]),
+      [[9, "'crypto' is used but N/crypto is not loaded."]],
     );
   });
 
@@ -457,21 +649,18 @@ describe("concurrent", { concurrency: true }, () => {
     assert.equal(matching(out, /uses the server's time zone/).length, 5);
   });
 
-  test("search.createColumn with a field id is a warning in all, not in recommended", async () => {
-    const all = await lint(
-      ["biome-plugin-suitescript/presets/all"],
-      "preferCreateColumnOptions.js",
-    );
-    assert.equal(
-      matching(all, /Pass search\.createColumn\(\) an options object/).length,
-      4,
-    );
-    assertNotReports(all, /takes an options object, not positional/);
-    const recommended = await lint(
+  test("search.createColumn with a field id is one warning in recommended", async () => {
+    const found = await lint(
       ["biome-plugin-suitescript/presets/recommended"],
-      "preferCreateColumnOptions.js",
+      "noPositionalCreateColumn.js",
     );
-    assertNotReports(recommended, /search\.createColumn/);
+    const columns = matching(
+      found,
+      /Pass search\.createColumn\(\) an options object/,
+    );
+    assert.equal(columns.length, 4);
+    assertAll(columns, "warning");
+    assertNotReports(found, /takes an options object, not positional/);
   });
 
   test("a 2.0 or 2.x library is told that the entry script, not its tag, picks the engine", async () => {

@@ -25,7 +25,7 @@ for (const file of readdirSync(sourceRules).sort()) {
 }
 
 // Each rule's data file (scripts/rules/<name>.ts) names the smallest preset it is in, and the
-// presets nest: `minimal` is in `recommended`, which is in `all`. docs/rule-priority.md
+// presets nest: `minimal` is in `recommended`, which is in `strict`. docs/rule-priority.md
 // ("Severity and presets") says which preset a rule belongs in.
 
 const manifest = {
@@ -34,7 +34,7 @@ const manifest = {
     { suitescript2: "./configs/suitescript2.json" },
     { minimal: "./configs/minimal.json" },
     { recommended: "./configs/recommended.json" },
-    { all: "./configs/all.json" },
+    { strict: "./configs/strict.json" },
   ],
   plugins: { presets: PRESETS, rules },
   version: 1,
@@ -45,23 +45,19 @@ writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 formatWithBiome(manifestPath);
 
 // One config per preset: the plugin preset plus the native rules and SuiteScript
-// globals, so a consumer extends a single entry. The define() callback gets one
-// parameter per dependency (noExtraParams), so Biome's unused-parameter check
-// would fight it. `configs/minimal` turns Biome's own rules off: `minimal` reports only
-// files NetSuite cannot run, and Biome's recommended rules (`noDoubleEquals`, ...) would
-// report working legacy code (ADR 0016). A consumer's own `preset` still wins.
+// globals, so a consumer extends a single entry. `recommended` and `strict` start from every
+// rule Biome recommends and turn none off (ADR 0018). `configs/minimal` turns Biome's own
+// rules off: `minimal` reports only files NetSuite cannot run, and Biome's recommended
+// rules (`noDoubleEquals`, ...) would report working legacy code (ADR 0016). A consumer's
+// own `preset` still wins.
 mkdirSync(new URL("configs/", root), { recursive: true });
 for (const name of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
-  const linter: Record<string, Record<string, string> | string> =
-    name === "minimal"
-      ? { preset: "none" }
-      : {
-          correctness: { noUnusedFunctionParameters: "off" },
-          preset: "recommended",
-        };
+  const linter: Record<string, Record<string, unknown> | string> = {
+    preset: name === "minimal" ? "none" : "recommended",
+  };
   for (const rule of NATIVE_RULES) {
     if (!(rule.presets as readonly string[]).includes(name)) continue;
-    let group = linter[rule.group] as Record<string, string> | undefined;
+    let group = linter[rule.group] as Record<string, unknown> | undefined;
     if (!group) {
       group = {};
       linter[rule.group] = group;

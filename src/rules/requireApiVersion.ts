@@ -27,7 +27,7 @@ import { FILE_ROOTS } from "../lib/tags.ts";
 // decided once, in src/lib/api-version-tag.ts.
 //
 // A script is a file with an `@NScriptType` tag, or whose entry points imply a script
-// type. Untagged libraries are left alone (the opt-in rule for them is separate). Tag
+// type. Untagged libraries are left alone (preferLibraryApiVersion reports them). Tag
 // names match without regard to case, as NetSuite reads them (docs/verification/results/sdf-validate-tags.md).
 //
 // SDF and NetSuite read the first `@NApiVersion` in a block, even one mid-sentence in a

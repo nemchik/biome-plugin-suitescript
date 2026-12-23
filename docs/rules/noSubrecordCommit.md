@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noSubrecordCommit`
 
-No `.commit()` or `.cancel()` on a subrecord of a standard-mode record: it has neither, so the call throws (verified; a dynamic-mode subrecord has both).
+No `.commit()` or `.cancel()` on a subrecord of a standard-mode record: it has neither, so the call throws (verified).
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,10 @@ address.commit();
 ```
 
 Reported as error: A subrecord of a standard-mode record has no 'commit()' (it throws a TypeError); it is saved with its parent record, so remove the call. (`noSubrecordCommit.js`, line 11).
+
+## Details
+
+A dynamic-mode subrecord has both.
 
 ## Rule source
 

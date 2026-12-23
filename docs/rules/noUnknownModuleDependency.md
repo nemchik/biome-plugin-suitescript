@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noUnknownModuleDependency`
 
-A file's first `define` has no `N/types`, `N/plugins/*` or `N/` module that does not exist as a dependency (NetSuite refuses the script record, client scripts included, and a library throws MODULE_DOES_NOT_EXIST as it loads, verified). The `N/plugins/*` modules the type definitions declare are reported in plug-ins too: a running Custom GL Lines plug-in that lists `N/plugins/glPlugin` fails to load (verified; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled). A module counts as existing when the type definitions declare it or Oracle's "SuiteScript 2.1 Modules" list documents it; that the list is complete is an assumption (ADR 0016), so if the rule reports a real module that NetSuite loads, open an issue so it can be added. In an ES module source with no `define` that declares `@NScriptType` or imports an `N/` module, the imports and re-exports its build keeps as dependencies count: every one in JavaScript, and in TypeScript a side-effect import or an `export *` (a compiler drops an import used only as a type).
+No `N/` module that NetSuite doesn't have as a dependency of a file's first `define`, `N/types` and `N/plugins/*` included.
 
 - **Severity:** error
-- **Presets:** minimal, recommended, all
+- **Presets:** minimal, recommended, strict
 
 ## Example
 
@@ -21,6 +21,16 @@ import 'N/types';
 ```
 
 Reported as error: N/types exists only in the type definitions, so NetSuite cannot load this file. Use import type or export type for its types instead. (`esm-types-loads.js`, line 7).
+
+## Details
+
+NetSuite refuses the script record, for client scripts too, and a library throws MODULE_DOES_NOT_EXIST as it loads (verified).
+
+The `N/plugins/*` modules the type definitions declare are reported in plug-ins too: a running Custom GL Lines plug-in that lists `N/plugins/glPlugin` fails to load (verified; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled).
+
+A module counts as existing when the type definitions declare it or Oracle's "SuiteScript 2.1 Modules" list documents it. That the list is complete is an assumption (ADR 0016), so if the rule reports a real module that NetSuite loads, open an issue so it can be added.
+
+In an ES module source with no `define` that declares `@NScriptType` or imports an `N/` module, the imports and re-exports its build keeps as dependencies count: every one in JavaScript, and in TypeScript a side-effect import or an `export *` (a compiler drops an import used only as a type).
 
 ## Rule source
 

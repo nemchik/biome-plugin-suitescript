@@ -31,7 +31,9 @@ export default {
     ["good.js", 0],
   ],
   description:
-    'A server script with `@NScriptType` has no `define([], factory)` statement directly in its `define()` factory (every run fails with "Mismatched anonymous define() module", verified)',
+    "A server script with `@NScriptType` has no `define([], factory)` statement directly in its `define()` factory",
+  details:
+    'Every run fails with "Mismatched anonymous define() module" (verified).',
   example: "noNestedDefineInScript.js",
   preset: "minimal",
   sources: [help("entry point validation", "chapter_4527904430")],

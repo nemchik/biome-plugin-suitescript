@@ -9,7 +9,7 @@ import { callArguments, LITERAL_ARGUMENT_KINDS } from "../lib/options.ts";
 // `search.createColumn('entityid')` with a string works on NetSuite 2026.2: the
 // column, its join (`createColumn('email', 'salesrep')`) and the search's rows
 // match the options form (docs/verification/results/search-createcolumn-string.md,
-// C-044). It is not an error, so preferCreateColumnOptions reports it at `warn`
+// C-044). It is not an error, so noPositionalCreateColumn reports it at `warn`
 // instead; any other literal first argument to createColumn is still reported.
 export const noPositionalOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),

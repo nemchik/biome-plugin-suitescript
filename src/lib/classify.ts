@@ -65,8 +65,8 @@ export interface Classification {
    * Whether the file is an ES module that imports an `N/` module and calls no
    * `define()`: the only untagged ES module that is SuiteScript, for `impliedTypes`,
    * `returnedNames` (so `inferredTypes` and `side`), `inSuiteScriptModule` and the
-   * entryPoints rule (src/lib/entry-point-findings.ts). An ES module that declares its
-   * `@NScriptType` is a script either way, and its exports are read the same. A file
+   * noInvalidEntryPoints rule (src/lib/entry-point-findings.ts). An ES module that declares
+   * its `@NScriptType` is a script either way, and its exports are read the same. A file
    * that calls `define` is read by its first `define`, whatever ES syntax it also has.
    */
   readonly netSuiteEsModule: boolean;
@@ -109,6 +109,11 @@ export interface Classification {
    * that may run, though NetSuite ignores what it returns.
    */
   readonly inSuiteScriptModule: boolean;
+  /**
+   * Whether the node is SuiteScript code: in a file that declares a script type, or
+   * `inSuiteScriptModule`.
+   */
+  readonly isSuiteScript: boolean;
   /**
    * The names the module around the node returns: its `define()` callback when that is
    * the file's first `define`, or the file's exports when it is an ES module with no
@@ -352,6 +357,11 @@ export function classify(node: AnyJsAstNode): Classification {
     const declared = file().declaredType();
     return declared && sideOf([declared]) === "server" ? declared : undefined;
   };
+  const inSuiteScriptModule = () =>
+    node.ancestors().some((a) => {
+      if (a.kind === "JS_CALL_EXPRESSION") return !!parseDefine(a);
+      return a.kind === "JS_MODULE" && file().readByExports();
+    });
   return {
     get callsDefine() {
       return !!file().firstDefine();
@@ -375,10 +385,10 @@ export function classify(node: AnyJsAstNode): Classification {
       return inferredTypes();
     },
     get inSuiteScriptModule() {
-      return node.ancestors().some((a) => {
-        if (a.kind === "JS_CALL_EXPRESSION") return !!parseDefine(a);
-        return a.kind === "JS_MODULE" && file().readByExports();
-      });
+      return inSuiteScriptModule();
+    },
+    get isSuiteScript() {
+      return !!file().declaredType() || inSuiteScriptModule();
     },
     get library() {
       return !file().tagged() && !file().impliedTypes();

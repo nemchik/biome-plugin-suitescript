@@ -1,13 +1,13 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noInsecureRandom`
 
-No `Math.random()` for a token, id or secret (turned into a string, or stored under such a name), and no timestamp (`Date.now()`) made into or stored as a token, nonce or secret; use `N/crypto/random`.
+No `Math.random()` or timestamp for a token, id or secret; use `N/crypto/random`.
 
 - **Severity:** error
 - **Presets:** none (opt-in)
@@ -22,6 +22,10 @@ return Math.random().toString(36).substring(2);
 ```
 
 Reported as error: Math.random() is predictable; generate tokens, ids and secrets with N/crypto/random (generateUUID, generateBytes or generateInt). (`noInsecureRandom.js`, line 8).
+
+## Details
+
+`Math.random()` is reported when it is turned into a string or stored under such a name, and a timestamp (`Date.now()`) when it is made into or stored as a token, nonce or secret.
 
 ## Rule source
 

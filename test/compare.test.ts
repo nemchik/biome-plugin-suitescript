@@ -43,7 +43,7 @@ function folder(files: Record<string, string>): string {
 /** What a rule of a tiny package reports: this message on each call of `callee`. */
 type Reports = [callee: string, message: string, severity?: string];
 
-/** A built package with GritQL rules, and one preset, `all`, holding those not opt-in. */
+/** A built package with GritQL rules, and one preset, `strict`, holding those not opt-in. */
 function builtPackage(
   rules: Record<string, Reports>,
   optIn: string[] = [],
@@ -51,16 +51,16 @@ function builtPackage(
   const names = Object.keys(rules);
   const files: Record<string, string> = {
     "biome-manifest.json": JSON.stringify({
-      configs: [{ all: "./configs/all.json" }],
+      configs: [{ strict: "./configs/strict.json" }],
       plugins: {
-        presets: { all: names.filter((name) => !optIn.includes(name)) },
+        presets: { strict: names.filter((name) => !optIn.includes(name)) },
         rules: names.map((name) => ({ [name]: `./dist/${name}.grit` })),
       },
       version: 1,
     }),
-    "configs/all.json": JSON.stringify({
+    "configs/strict.json": JSON.stringify({
       linter: { rules: { preset: "none" } },
-      plugins: ["biome-plugin-suitescript/presets/all"],
+      plugins: ["biome-plugin-suitescript/presets/strict"],
     }),
     "package.json": JSON.stringify({
       exports: { biome: "./biome-manifest.json" },
@@ -131,7 +131,7 @@ describe("compare", { concurrency: true }, () => {
     );
     assert.deepEqual(await differences(base, head), [
       "noDebug line 2 warning: No debug. => error: No debug.",
-      "noAudit+configs/all line 4 warning: No audit. => warning: Avoid audit.",
+      "noAudit+configs/strict line 4 warning: No audit. => warning: Avoid audit.",
     ]);
   });
 
@@ -142,8 +142,8 @@ describe("compare", { concurrency: true }, () => {
     const renames = { noAudit: "auditRule" };
     assert.deepEqual(await differences(base, same, renames), []);
     assert.deepEqual(await differences(base, changed, renames), [
-      "noAudit+configs/all line 2 nothing => warning: No audit.",
-      "noAudit+configs/all line 4 warning: No audit. => nothing",
+      "noAudit+configs/strict line 2 nothing => warning: No audit.",
+      "noAudit+configs/strict line 4 warning: No audit. => nothing",
     ]);
   });
 
@@ -179,8 +179,8 @@ describe("compare", { concurrency: true }, () => {
     assert.deepEqual(found.added, ["noDebug"]);
     assert.deepEqual(found.deleted, ["noAudit"]);
     assert.deepEqual(asText(found.differences), [
-      "noDebug+configs/all line 2 nothing => warning: No debug.",
-      "noAudit+configs/all line 4 warning: No audit. => nothing",
+      "noDebug+configs/strict line 2 nothing => warning: No debug.",
+      "noAudit+configs/strict line 4 warning: No audit. => nothing",
     ]);
   });
 
@@ -191,7 +191,7 @@ describe("compare", { concurrency: true }, () => {
     } satisfies Record<string, Reports>;
     assert.deepEqual(
       await differences(builtPackage(rules, ["noAudit"]), builtPackage(rules)),
-      ["configs/all line 4 nothing => warning: No audit."],
+      ["configs/strict line 4 nothing => warning: No audit."],
     );
   });
 
@@ -205,8 +205,8 @@ describe("compare", { concurrency: true }, () => {
       noCall: ["log.nothing", "A"],
     });
     assert.deepEqual(await differences(base, head), [
-      "noAudit+configs/all line 4 warning: B => warning: C",
-      "noCall+configs/all line 4 warning: A => nothing",
+      "noAudit+configs/strict line 4 warning: B => warning: C",
+      "noCall+configs/strict line 4 warning: A => nothing",
     ]);
   });
 
@@ -221,8 +221,8 @@ describe("compare", { concurrency: true }, () => {
         builtPackage(rules, ["noAudit"]),
       ),
       [
-        "configs/all line 4 warning: A => nothing",
-        "configs/all line 4 nothing => warning: B",
+        "configs/strict line 4 warning: A => nothing",
+        "configs/strict line 4 nothing => warning: B",
       ],
     );
   });
@@ -249,18 +249,18 @@ test("the report is a Markdown table, with each message as code", () => {
   assert.equal(
     report({
       added: ["noNew"],
-      configs: ["configs/all"],
+      configs: ["configs/strict"],
       deleted: ["noOld"],
       differences: [
         { after: d({ message: "Use `a | b`." }), before: d({}), runs: ["noX"] },
         {
           after: d({ column: 5 }),
           before: d({}),
-          runs: ["noX", "configs/all"],
+          runs: ["noX", "configs/strict"],
         },
         {
           before: d({ category: "lint/style/useConst", severity: "error" }),
-          runs: ["configs/all"],
+          runs: ["configs/strict"],
         },
       ],
       rules: ["noX", "noNew", "noOld"],
@@ -274,8 +274,8 @@ Only in the base: noOld.
 | Rule or config | Fixture | Line | Before | After |
 | --- | --- | --- | --- | --- |
 | noX | a.js | 7 | \`warning: Set @NScriptType.\` | \`\` warning: Use \`a \\| b\`. \`\` |
-| noX, configs/all | a.js | 7 | \`warning: Set @NScriptType. (column 3)\` | \`warning: Set @NScriptType. (column 5)\` |
-| configs/all | a.js | 7 | \`lint/style/useConst error: Set @NScriptType.\` | nothing |`,
+| noX, configs/strict | a.js | 7 | \`warning: Set @NScriptType. (column 3)\` | \`warning: Set @NScriptType. (column 5)\` |
+| configs/strict | a.js | 7 | \`lint/style/useConst error: Set @NScriptType.\` | nothing |`,
   );
 });
 

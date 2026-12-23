@@ -5,13 +5,12 @@ import { lint } from "../scripts/diagnostics.ts";
 import { assertNotReports, assertReports, rule } from "./helpers.ts";
 
 const CLASSIFIED = rule(
-  "entryPoints",
-  "noApiCallInDefine",
-  "noBrowserGlobals",
+  "noInvalidEntryPoints",
+  "noRefusedModuleScopeCalls",
+  "noUnavailableServerGlobals",
   "noModuleScopeApiCalls",
   "noModernSyntaxInSuiteScript20",
   "noOldApiVersion",
-  "noServerConsole",
   "requireApiVersion",
   "requireScriptType",
 );
@@ -71,13 +70,16 @@ describe("concurrent", { concurrency: true }, () => {
       CLASSIFIED,
       "classification-es-netsuite-import.js",
     );
-    assertReports(withImport, /console is not defined in server scripts/);
+    assertReports(withImport, /'console' does not exist in server scripts/);
     assertReports(withImport, /'window' does not exist in server scripts/);
     assertReports(withImport, /Missing @NScriptType tag; .* ScheduledScript/);
   });
 
   test("a function outside the first define is not an entry point, even in a tagged script", async () => {
-    const rules = rule("noEmptyEntryPoints", "requireClientValidateReturn");
+    const rules = rule(
+      "noCommentOnlyEntryPoints",
+      "requireClientValidateReturn",
+    );
     for (const fixture of [
       "classification-top-level-functions.js",
       "classification-later-define-functions.js",

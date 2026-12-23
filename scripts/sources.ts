@@ -22,18 +22,24 @@ export type EslintPlugin =
   | "eslint-plugin-amd"
   | "eslint-plugin-suitescript-compat (hannasdev, overlap)";
 
-/** A rule's description and sources, and why it is in no preset (set only for opt-in rules). */
-export type RuleInfo = Pick<RuleData, "description" | "sources"> & {
+/** A rule's description, details and sources, and why it is in no preset (set only for opt-in rules). */
+export type RuleInfo = Pick<RuleData, "description" | "details" | "sources"> & {
   optIn?: string;
 };
 
 /** The presets, smallest first. Each holds every rule of the ones before it. */
-export const PRESET_NAMES = ["minimal", "recommended", "all"] as const;
+export const PRESET_NAMES = ["minimal", "recommended", "strict"] as const;
 export type Preset = (typeof PRESET_NAMES)[number];
+
+/** The most characters a description may have: it is a row in docs/rules/README.md. */
+export const DESCRIPTION_LIMIT = 150;
 
 /** What a rule's data file (scripts/rules/<name>.ts) exports as its default. */
 export interface RuleData {
+  /** One line for the rules index, DESCRIPTION_LIMIT characters at most, with no full stop at the end. */
   description: string;
+  /** What the description leaves out, as markdown for the rule's page only. */
+  details?: string;
   sources: Source[];
   /** The smallest preset the rule is in (docs/rule-priority.md, "Severity and presets"), or why it is in none. */
   preset: Preset | { optIn: string };
@@ -73,7 +79,7 @@ export const TYPINGS_SHA = "47f906986ddf44e251ca91c10fdddeb88bb54a57";
 export const TYPINGS_COMMIT = `${TYPINGS_REPO}/blob/${TYPINGS_SHA}/`;
 const TYPINGS = `${TYPINGS_COMMIT}N/`;
 export const BIOME = "https://biomejs.dev/linter/rules/";
-/** Where the generated page for each rule lives (absolute: the README is published to npm, docs/ is not). */
+/** Where the generated page for each rule lives. */
 export const RULE_PAGES =
   "https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/rules/";
 export const ADR =

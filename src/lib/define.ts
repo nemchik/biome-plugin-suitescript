@@ -1,9 +1,16 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { stringValue } from "./options.ts";
+import { parametersOf } from "./parameters.ts";
 
 const FUNCTION_KINDS = [
   "JS_FUNCTION_EXPRESSION",
   "JS_ARROW_FUNCTION_EXPRESSION",
+];
+
+const BINDING_KINDS: string[] = [
+  "JS_IDENTIFIER_BINDING",
+  "JS_OBJECT_BINDING_PATTERN",
+  "JS_ARRAY_BINDING_PATTERN",
 ];
 
 /** True for a call to `define(...)`. */
@@ -27,7 +34,12 @@ export interface ParsedDefine {
   deps: AnyJsAstNode;
   elements: readonly AnyJsAstNode[];
   callback: AnyJsAstNode;
+  /** The parameters before any rest parameter; undefined for a destructured one. */
   params: (AnyJsAstNode | undefined)[];
+  /** The same parameters by position, with a destructured one as its pattern. */
+  bindings: (AnyJsAstNode | undefined)[];
+  /** Whether a rest parameter (`...modules`) receives every dependency after `params`. */
+  rest: boolean;
   body: AnyJsAstNode | undefined;
 }
 
@@ -73,8 +85,16 @@ export function parseDefine(call: JsCallExpression): ParsedDefine | undefined {
   const args = call.arguments?.children()[0]?.children() ?? [];
   if (args.length < 2 || args.length > 3) return undefined;
 
-  const given = args[args.length - 2];
-  const callback = args[args.length - 1];
+  const parsed = parseFactory(call, args.at(-2), args.at(-1));
+  return parsed && { ...parsed, id: args.length === 3 ? args[0] : undefined };
+}
+
+/** The dependencies and callback of `call`: a `define`, or a `require([...], callback)`. */
+export function parseFactory(
+  call: JsCallExpression,
+  given: AnyJsAstNode | undefined,
+  callback: AnyJsAstNode | undefined,
+): Omit<ParsedDefine, "id"> | undefined {
   if (!given || !callback) return undefined;
   const deps =
     given.kind === "JS_IDENTIFIER_EXPRESSION"
@@ -86,36 +106,33 @@ export function parseDefine(call: JsCallExpression): ParsedDefine | undefined {
   const elements = deps.children()[0]?.children() ?? [];
 
   const callbackChildren = callback.children();
-  let params: (AnyJsAstNode | undefined)[] = [];
-  const parameters = callbackChildren.find((c) => c.kind === "JS_PARAMETERS");
-  if (parameters) {
-    params = (parameters.children()[0]?.children() ?? []).map((p) =>
-      p.kind === "JS_FORMAL_PARAMETER"
-        ? p.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING")
+  const all = parametersOf(callback);
+  const positional = all.filter((p) => p.kind !== "JS_REST_PARAMETER");
+  const rest = positional.length < all.length;
+  const bindings = positional.map((p) =>
+    p.kind === "JS_FORMAL_PARAMETER"
+      ? p.children().find((c) => BINDING_KINDS.includes(c.kind))
+      : p.kind === "JS_IDENTIFIER_BINDING"
+        ? p // `x => ...`
         : undefined,
-    );
-  } else if (callback.kind === "JS_ARROW_FUNCTION_EXPRESSION") {
-    // `x => ...` has a bare identifier binding instead of a parameter list.
-    const single = callbackChildren.find(
-      (c) => c.kind === "JS_IDENTIFIER_BINDING",
-    );
-    if (single) params = [single];
-  }
+  );
+  const params = bindings.map((b) =>
+    b?.kind === "JS_IDENTIFIER_BINDING" ? b : undefined,
+  );
 
   const body = callbackChildren.find(
-    (c) =>
-      c.kind === "JS_FUNCTION_BODY" ||
-      (c.kind.endsWith("_EXPRESSION") && c !== parameters),
+    (c) => c.kind === "JS_FUNCTION_BODY" || c.kind.endsWith("_EXPRESSION"),
   );
 
   return {
+    bindings,
     body,
     call,
     callback,
     deps,
     elements,
-    id: args.length === 3 ? args[0] : undefined,
     params,
+    rest,
   };
 }
 

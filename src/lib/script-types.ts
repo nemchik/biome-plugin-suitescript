@@ -258,6 +258,15 @@ export const SCRIPT_TYPES: ScriptType[] = [
   },
 ];
 
+/** The client entry points that return true or false, for NetSuite to accept or reject. */
+export const CLIENT_VALIDATORS = [
+  "saveRecord",
+  "validateField",
+  "validateLine",
+  "validateInsert",
+  "validateDelete",
+];
+
 /**
  * The `@NScriptType` values NetSuite's tag validator knows, lower case: the second
  * list in its FAILED_TO_VALIDATE_SCRIPT_FILE message ("valid values are:

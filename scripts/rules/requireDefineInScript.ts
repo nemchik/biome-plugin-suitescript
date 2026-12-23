@@ -51,7 +51,7 @@ export default {
     "A script with `@NScriptType` (server or client) uses `define()`, not a top-level `require([...], cb)` (NetSuite refuses its script record, verified)",
   preset: "minimal",
   sources: [help("invalid script example", "section_4527901694")],
-  splitFrom: "noRequireInsteadOfDefine",
+  splitFrom: "requireDefine",
   tierZero: ["0016-minimal-reports-only-verified-unrunnable-files"],
   verifications: ["client-recalc-entry-point", "unrunnable-entry-scripts"],
 } satisfies RuleData;

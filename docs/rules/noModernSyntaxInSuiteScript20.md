@@ -1,16 +1,16 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run `npm run build`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
   and `npm run docs` and commit the result. See docs/rule-priority.md.
 -->
 
 # `noModernSyntaxInSuiteScript20`
 
-No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, shorthand properties, ...) in a file tagged `@NApiVersion` 2.0 or 2.x: in a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script; `import()` and `import.meta` fail when they run; rest and default values in some destructuring patterns are unverified (`const` is accepted and not reported, C-026, and destructuring written in full runs, verified). What NetSuite cannot parse in a script with `@NScriptType` is `noSuiteScript20SyntaxError`'s.
+No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, shorthand properties, ...) in a file tagged `@NApiVersion` 2.0 or 2.x.
 
 - **Severity:** error
-- **Presets:** recommended, all
+- **Presets:** recommended, strict
 
 ## Example
 
@@ -21,6 +21,14 @@ return { find: () => search.lookupFields({ type: 'customer', id: LIMIT, columns:
 ```
 
 Reported as error: An arrow function is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion 2.x: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1. (`noOldApiVersion-library.js`, line 7).
+
+## Details
+
+In a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script. `import()` and `import.meta` fail when they run.
+
+`const` is accepted and not reported (C-026), and destructuring written in full runs (verified). Rest and default values in some destructuring patterns are unverified.
+
+What NetSuite cannot parse in a script with `@NScriptType` is `noSuiteScript20SyntaxError`'s.
 
 ## Rule source
 

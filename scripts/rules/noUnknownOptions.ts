@@ -8,6 +8,6 @@ export default {
   ],
   description:
     "No option the type definitions do not list for a module function (`record.load({ typ: 'x' })`)",
-  preset: "all",
+  preset: "strict",
   sources: [typingsDirectory()],
 } satisfies RuleData;

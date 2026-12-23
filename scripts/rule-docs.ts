@@ -1,4 +1,4 @@
-// Writes one page per plugin rule to docs/rules/ from the rule data in scripts/rules/<name>.ts, the
+// Writes one page per plugin rule and their index (scripts/rule-index.ts) to docs/rules/ from the rule data in scripts/rules/<name>.ts, the
 // manifest and a real run of the rule on its case fixtures. Run `npm run build` first, then `npm run docs`.
 import {
   mkdirSync,
@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { renderIndex } from "./rule-index.ts";
 import { caseDiagnostics, severityOf } from "./rule-runs.ts";
 import {
   ADR,
@@ -26,10 +27,13 @@ const root = new URL("../", import.meta.url);
 
 const NOTICE = `<!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change it, edit the rule's data file in scripts/rules/ (description, sources, preset,
-  cases) or its fixtures in test/fixtures/, then run \`npm run build\`
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run \`npm run build\`
   and \`npm run docs\` and commit the result. See docs/rule-priority.md.
 -->`;
+
+/** The ADR with one section per preference rule (docs/rule-priority.md, "Rule names"). */
+const PREFERENCES = `${ADR}0019-preference-rules-say-why-they-exist.md`;
 
 const link = (source: Source) =>
   `[${source.label}](${source.url})${source.note ? ` (${source.note})` : ""}`;
@@ -87,6 +91,11 @@ async function page(
     `- **Severity:** ${severity}`,
     `- **Presets:** ${where}`,
     ...(info.optIn ? [`- **Opt-in:** ${info.optIn}`] : []),
+    ...(name.startsWith("prefer")
+      ? [
+          `- **Preference rule:** [why it exists and when to leave it off](${PREFERENCES}#${name.toLowerCase()})`,
+        ]
+      : []),
     "",
     "## Example",
     "",
@@ -94,6 +103,7 @@ async function page(
     "",
     await example(name),
     "",
+    ...(info.details ? ["## Details", "", info.details, ""] : []),
     "## Rule source",
     "",
     ...sources,
@@ -103,7 +113,7 @@ async function page(
   ].join("\n");
 }
 
-/** Every page as `file name -> content`. */
+/** Every page and their index (`README.md`) as `file name -> content`. */
 export async function pages(): Promise<Record<string, string>> {
   const manifest = JSON.parse(
     readFileSync(new URL("biome-manifest.json", root), "utf8"),
@@ -116,7 +126,10 @@ export async function pages(): Promise<Record<string, string>> {
       return [`${name}.md`, await page(name, info, presets)] as const;
     }),
   );
-  return Object.fromEntries(entries);
+  return {
+    ...Object.fromEntries(entries),
+    "README.md": await renderIndex(manifest.plugins.presets),
+  };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -127,5 +140,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [file, content] of Object.entries(all)) {
     writeFileSync(new URL(file, dir), content);
   }
-  console.log(`${readdirSync(dir).length} rule pages written`);
+  console.log(
+    `${readdirSync(dir).length - 1} rule pages and their index written`,
+  );
 }
