@@ -20,6 +20,7 @@ export default {
     ["noNestedDefineInScript-local-const.js", 0],
     ["noNestedDefineInScript-local-function.js", 0],
     ["noNestedDefineInScript-local-param.js", 0],
+    ["noNestedDefineInScript-namespace-alias.ts", 1],
     ["noNestedDefineInScript-import-equals.ts", 0],
     ["noNestedDefineInScript-named.js", 0],
     ["noNestedDefineInScript-untagged-inner-entry.js", 0],

@@ -1,6 +1,11 @@
-import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
+import {
+  type AnyJsAstNode,
+  type JsCallExpression,
+  nodeKinds,
+  type SemanticModel,
+} from "@biomejs/runtime/plugin";
 import { descendants, fileRoot } from "./ast.ts";
-import { constInitializer } from "./bindings.ts";
+import { constInitializer, declarationOf, declaresGlobal } from "./bindings.ts";
 import { callArguments, stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
 
@@ -16,11 +21,59 @@ const BINDING_KINDS: string[] = [
   "JS_ARRAY_BINDING_PATTERN",
 ];
 
-/** True for a call to `define(...)`. */
+// Every declared or imported name: a variable, parameter, function, class or import.
+const DECLARED_NAMES = nodeKinds("JS_IDENTIFIER_BINDING");
+
+/**
+ * Whether the file declares or imports `name` itself, anywhere, and not only NetSuite's
+ * global of that name (declaresGlobal).
+ */
+export const declaresOwn = (root: AnyJsAstNode, name: string): boolean =>
+  root
+    .descendants(DECLARED_NAMES)
+    .some((n) => n.text === name && !declaresGlobal(n));
+
+// The last file asked about, by its source: nodes have no stable identity, and rules ask
+// for each `define` call.
+let lastAsked: { source: string; ownDefine: boolean } | undefined;
+
+/**
+ * Whether the file declares or imports a `define` of its own, anywhere: an import, variable,
+ * function, class, parameter or destructured name. Then nothing says whose `define` it
+ * calls, and every check that depends on one stays silent (#345). A declaration of
+ * NetSuite's global (declaresGlobal) is not the file's own. It reads the syntax alone, since
+ * `classify` has no semantic model.
+ */
+export function hasOwnDefine(root: AnyJsAstNode): boolean {
+  const source = root.text;
+  if (lastAsked?.source !== source) {
+    lastAsked = { ownDefine: declaresOwn(root, "define"), source };
+  }
+  return lastAsked.ownDefine;
+}
+
+/**
+ * Whether `receiver` may hold any module: the file has a `define` of its own, so nothing
+ * reads which module a name it declares is bound to. A rule that leaves a module's calls
+ * out leaves this one out too.
+ */
+export const mayBeAnyModule = (
+  receiver: AnyJsAstNode | undefined,
+  model: SemanticModel,
+): boolean =>
+  !!receiver &&
+  !!declarationOf(receiver, model) &&
+  hasOwnDefine(fileRoot(receiver));
+
+/** Whether `node` calls NetSuite's `define`: never in a file with one of its own (hasOwnDefine). */
 export function isDefineCall(
   node: AnyJsAstNode | undefined,
 ): node is JsCallExpression {
-  return node?.kind === "JS_CALL_EXPRESSION" && node.callee?.text === "define";
+  return (
+    node?.kind === "JS_CALL_EXPRESSION" &&
+    node.callee?.text === "define" &&
+    !hasOwnDefine(fileRoot(node))
+  );
 }
 
 export interface Dependency {

@@ -155,8 +155,9 @@ describe("concurrent", { concurrency: true }, () => {
     assertReports(side, /N\/file is only available in server scripts/);
     assertNotReports(side, /N\/currentRecord is only/);
     const tool = await lint(rule("noWrongScriptTypeModules"), "tags-tool.js");
-    assertReports(tool, /N\/https is not supported in custom tool scripts/);
-    assertNotReports(tool, /N\/record is not supported/);
+    assertReports(tool, /N\/llm is not supported in custom tool scripts/);
+    assertReports(tool, /N\/sftp is not supported in custom tool scripts/);
+    assertNotReports(tool, /N\/(?:https?|record) is not supported/);
     assertReports(
       await lint(rule("requireEntryPoint"), "tags-bad.js"),
       /@NScriptType UserEventScript returns no UserEventScript entry point/,

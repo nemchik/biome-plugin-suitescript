@@ -31,7 +31,7 @@ const REFUSED = new Set([
 
 /**
  * Fields that a lookup on a transaction refuses, or leaves empty (`taxitem`), and that are
- * search columns of other records, such as a customer's `balance`.
+ * search columns of some other records, such as a customer's `balance`.
  */
 const REFUSED_ON_TRANSACTION = new Set([
   "balance",
@@ -110,10 +110,11 @@ function loadedType(
 // records reference has none of them as both a field and a search column of another record,
 // but `discounttotal` on `invoicegroup`, which was not tested, so the rule stays quiet there
 // too. It also lists `promocode` as a search column of a transaction (C-057). The fields in
-// REFUSED_ON_TRANSACTION are search columns of other records there, so a load that reads one is
-// reported when its type is known and not a transaction. For `createddate` the message names
-// the column that has its value, `datecreated`. It says "a transaction's", since the reference
-// lists a `createddate` column for some other records.
+// REFUSED_ON_TRANSACTION are search columns of some other records there, so a load that reads one
+// is reported when its type is known and not a transaction, also on a record with the field and no
+// such column, such as a vendor's `taxitem`. For `createddate` the message names the column that
+// has its value, `datecreated`. It says "a transaction's", since the reference lists a
+// `createddate` column for some other records.
 //
 // Governance costs are a platform claim the skills disagree on (C-037): the SAFE guide
 // and Oracle's `search.lookupFields` page say 1 unit, the upgrade skill's

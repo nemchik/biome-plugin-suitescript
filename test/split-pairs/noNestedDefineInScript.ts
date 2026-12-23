@@ -7,8 +7,8 @@ import { report } from "./report.ts";
 // The query is noMultipleDefine's and noNestedDefineInScript's. Keep it in step with
 // theirs.
 export const noNestedDefineInScript = defineRule({
-  query: ast("JS_MODULE", "JS_SCRIPT", { semantic: true }),
-  run(root, { model }) {
-    report(extraDefines(root, model));
+  query: ast("JS_MODULE", "JS_SCRIPT"),
+  run(root) {
+    report(extraDefines(root));
   },
 });

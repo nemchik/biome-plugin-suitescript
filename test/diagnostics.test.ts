@@ -12,7 +12,7 @@ import {
   sortDiagnostics,
 } from "../scripts/diagnostics.ts";
 import { levelsOf, severityOf } from "../scripts/rule-runs.ts";
-import { rule } from "./helpers.ts";
+import { messages, rule } from "./helpers.ts";
 
 test("a diagnostic carries its file, position, severity and message", async () => {
   assert.deepEqual(await lint(rule("noModuleExtensions"), "bad.js"), [
@@ -201,6 +201,52 @@ test("noModuleExtensions' fix leaves import and a project's own require alone", 
   assert.equal(
     await applyFixes(rule("noModuleExtensions"), name, { unsafe: true }),
     readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8"),
+  );
+});
+
+test("noModuleExtensions reports a built-in module's .js name as an error of its own", async () => {
+  const found = await lint(rule("noModuleExtensions"), [
+    "noModuleExtensions-built-in.js",
+    "noModuleExtensions-built-in-variable.js",
+    "noModuleExtensions-built-in-es.ts",
+  ]);
+  const errors = found.filter((d) => d.severity === "error");
+  assert.deepEqual(
+    messages(errors).sort(),
+    [
+      "N/compress",
+      "N/config",
+      "N/file",
+      "N/file", // in a define list held by a variable
+      "N/log",
+      "N/record",
+      "N/ui/serverWidget",
+      "N/xml",
+    ].map(
+      (name) =>
+        `Name the built-in module '${name}' without .js: NetSuite may not load '${name}.js', and may give no error.`,
+    ),
+  );
+  // A custom module, and names NetSuite does not have.
+  assert.deepEqual(
+    messages(found.filter((d) => d.severity === "warning")),
+    Array(4).fill("Module name should not include file extension."),
+  );
+});
+
+test("noModuleExtensions' fix changes a built-in module's name in an import, and is not a safe one", async () => {
+  const name = "noModuleExtensions-built-in-es.ts";
+  const fixture = readFileSync(
+    new URL(`fixtures/${name}`, import.meta.url),
+    "utf8",
+  );
+  assert.equal(await applyFixes(rule("noModuleExtensions"), name), fixture);
+  assert.equal(
+    await applyFixes(rule("noModuleExtensions"), name, { unsafe: true }),
+    fixture
+      .replace('"N/record.js"', '"N/record"')
+      .replace('"N/log.js"', '"N/log"')
+      .replace('"N/config.js"', '"N/config"'),
   );
 });
 
