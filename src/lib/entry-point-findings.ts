@@ -8,7 +8,11 @@ import {
   parseDefine,
   parseNamedDefine,
 } from "./define.ts";
-import { amdReturnedNames, mayExportEntryPoints } from "./entry-points.ts";
+import {
+  amdReturnedNames,
+  mayExportEntryPoints,
+  readableReturnedNames,
+} from "./entry-points.ts";
 import { declaredProblems, inferredProblems } from "./inference.ts";
 import type { ScriptType } from "./script-types.ts";
 import type { SplitFinding } from "./split.ts";
@@ -139,7 +143,8 @@ export type EntryPointFinding = NoEntryPoint | EntryPointProblem;
  * does not support, or a missing required one, are problems. Without one, the type is
  * inferred from the entry points, which must belong to one type and include its
  * required ones; a module that returns no distinctive entry point (a library) has no
- * finding. Entry points that cannot be read statically are skipped, and so is a module
+ * finding. Entry points that cannot be read statically are skipped, and when only some
+ * can be read, no entry point is reported as missing. Skipped too is a module
  * that lists `exports` or `module` (compiled ES modules set entry points there, and
  * NetSuite reads them: unrunnable-entry-scripts.md), or an ES module that uses `exports`
  * and declares none of its own. Only the file's first `define`, with
@@ -154,6 +159,7 @@ export type EntryPointFinding = NoEntryPoint | EntryPointProblem;
  */
 export function entryPointFindings(root: AnyJsAstNode): EntryPointFinding[] {
   let names: string[] | undefined;
+  let complete = true;
   let reportOn = root;
   let declared: ScriptType | undefined;
   // NetSuite uses only the first `define`, and a file that calls it is read by it, ES
@@ -165,7 +171,8 @@ export function entryPointFindings(root: AnyJsAstNode): EntryPointFinding[] {
     if (!def || mayExportEntryPoints(def)) return [];
     const missing = inline && typeWithNoEntryPoint(inline);
     if (missing) return [{ node: first, type: missing, unrunnable: true }];
-    names = amdReturnedNames(def);
+    names = readableReturnedNames(def);
+    complete = !!amdReturnedNames(def);
     declared = classify(root).declaredType;
     reportOn = first;
   } else if (root.kind === "JS_MODULE") {
@@ -186,8 +193,8 @@ export function entryPointFindings(root: AnyJsAstNode): EntryPointFinding[] {
   }
   if (!names) return [];
   const problems = declared
-    ? declaredProblems(declared.name, names)
-    : inferredProblems(names);
+    ? declaredProblems(declared.name, names, complete)
+    : inferredProblems(names, complete);
   return problems.map((message) => ({
     message,
     node: reportOn,
