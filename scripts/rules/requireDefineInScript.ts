@@ -2,6 +2,7 @@ import { help, type RuleData } from "../sources.ts";
 
 export default {
   cases: [
+    ["own-define-require.js", 0],
     ["esm-2x-new-module.js", 0],
     ["esm-2x-new-module.ts", 0],
     ["esm-2x-reexport.ts", 0],

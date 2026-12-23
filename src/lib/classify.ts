@@ -94,8 +94,6 @@ export interface Classification {
    * `side`. It is not `inSuiteScriptModule`.
    */
   readonly namedFactory: boolean;
-  /** Whether the file calls `define()` anywhere, so it is read by its first `define`. */
-  readonly callsDefine: boolean;
   /**
    * Whether the file is an ES module NetSuite reads, through the `define` its build
    * makes, by its imports and exports: it calls no `define()`, has a top-level `import`
@@ -213,7 +211,10 @@ function namesNetSuiteModule(root: AnyJsAstNode): boolean {
   });
 }
 
-/** The file's first `define()` call, in source order, at any depth. */
+/**
+ * The file's first `define()` call, in source order, at any depth. Never a call to a
+ * `define` of the file's own (isDefineCall).
+ */
 export function findFirstDefine(
   root: AnyJsAstNode,
 ): JsCallExpression | undefined {
@@ -403,9 +404,6 @@ export function classify(node: AnyJsAstNode): Classification {
       return a.kind === "JS_MODULE" && file().readByExports();
     });
   return {
-    get callsDefine() {
-      return !!file().firstDefine();
-    },
     get declaredServerType() {
       return declaredServerType();
     },

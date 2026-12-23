@@ -1,10 +1,5 @@
-import type {
-  AnyJsAstNode,
-  JsCallExpression,
-  SemanticModel,
-} from "@biomejs/runtime/plugin";
+import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { descendants, fileRoot } from "./ast.ts";
-import { declaresGlobal } from "./bindings.ts";
 import { classify } from "./classify.ts";
 import { isDefineCall, parseDefine } from "./define.ts";
 import { entryPointFindings } from "./entry-point-findings.ts";
@@ -110,35 +105,12 @@ function unrunnable(call: JsCallExpression, esModule: boolean): boolean {
 }
 
 /**
- * Whether `call` calls a `define` the file declares (a parameter, function, variable or
- * class named `define` in scope, but not a declaration of the global, declaresGlobal),
- * not RequireJS's global: such a call is no AMD `define`, and neither rule of the pair
- * reports it.
- */
-function callsLocalDefine(
-  call: JsCallExpression,
-  model: SemanticModel,
-): boolean {
-  const callee = call.callee;
-  if (callee?.kind !== "JS_IDENTIFIER_EXPRESSION") return false;
-  const reference = callee.children()[0];
-  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return false;
-  const binding = model.binding(reference);
-  return !!binding && !declaresGlobal(binding.syntax());
-}
-
-/**
  * Every global `define()` call after the file's first, in source order, and whether it
  * makes the file unrunnable (`unrunnable`, the verified shape above). Every other one
  * stays with noMultipleDefine: none is verified to make the file unrunnable.
  */
-export function extraDefines(
-  root: AnyJsAstNode,
-  model: SemanticModel,
-): ExtraDefine[] {
-  const defines = [...descendants(root)].filter(
-    (n) => isDefineCall(n) && !callsLocalDefine(n, model),
-  ) as JsCallExpression[];
+export function extraDefines(root: AnyJsAstNode): ExtraDefine[] {
+  const defines = [...descendants(root)].filter(isDefineCall);
   if (defines.length < 2) return [];
   const esModule = rootItems(root).some((i) => MODULE_SYNTAX.includes(i.kind));
   return defines

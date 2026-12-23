@@ -1,6 +1,11 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
-import { descendants, fileRoot } from "./ast.ts";
-import { constInitializer } from "./bindings.ts";
+import { descendants, fileRoot, isFunction } from "./ast.ts";
+import {
+  constInitializer,
+  declaresGlobal,
+  initializerOf,
+  unwrap,
+} from "./bindings.ts";
 import { stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
 
@@ -16,11 +21,137 @@ const BINDING_KINDS: string[] = [
   "JS_ARRAY_BINDING_PATTERN",
 ];
 
-/** True for a call to `define(...)`. */
+// A declaration whose name the code beside it sees. It has parameters or members too, which
+// only the code inside it sees.
+const NAMED_KINDS = new Set([
+  "JS_CLASS_DECLARATION",
+  "JS_CLASS_EXPORT_DEFAULT_DECLARATION",
+  "JS_FUNCTION_DECLARATION",
+  "JS_FUNCTION_EXPORT_DEFAULT_DECLARATION",
+]);
+
+// What stands between a statement, or a part of a function's head, and the names it
+// declares. Never an initializer or a body, whose names are not in scope outside it.
+const DECLARING_KINDS = new Set([
+  "JS_ARRAY_BINDING_PATTERN",
+  "JS_ARRAY_BINDING_PATTERN_ELEMENT",
+  "JS_ARRAY_BINDING_PATTERN_ELEMENT_LIST",
+  "JS_ARRAY_BINDING_PATTERN_REST_ELEMENT",
+  "JS_CASE_CLAUSE",
+  "JS_CATCH_DECLARATION",
+  "JS_CONSTRUCTOR_PARAMETERS",
+  "JS_CONSTRUCTOR_PARAMETER_LIST",
+  "JS_DEFAULT_CLAUSE",
+  "JS_DEFAULT_IMPORT_SPECIFIER",
+  "JS_EXPORT",
+  "JS_EXPORT_DEFAULT_DECLARATION_CLAUSE",
+  "JS_FORMAL_PARAMETER",
+  "JS_FOR_VARIABLE_DECLARATION",
+  "JS_IMPORT",
+  "JS_IMPORT_COMBINED_CLAUSE",
+  "JS_IMPORT_DEFAULT_CLAUSE",
+  "JS_IMPORT_NAMED_CLAUSE",
+  "JS_IMPORT_NAMESPACE_CLAUSE",
+  "JS_NAMED_IMPORT_SPECIFIER",
+  "JS_NAMED_IMPORT_SPECIFIERS",
+  "JS_NAMED_IMPORT_SPECIFIER_LIST",
+  "JS_NAMESPACE_IMPORT_SPECIFIER",
+  "JS_OBJECT_BINDING_PATTERN",
+  "JS_OBJECT_BINDING_PATTERN_PROPERTY",
+  "JS_OBJECT_BINDING_PATTERN_PROPERTY_LIST",
+  "JS_OBJECT_BINDING_PATTERN_REST",
+  "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY",
+  "JS_PARAMETERS",
+  "JS_PARAMETER_LIST",
+  "JS_REST_PARAMETER",
+  "JS_SHORTHAND_NAMED_IMPORT_SPECIFIER",
+  "JS_STATEMENT_LIST",
+  "JS_VARIABLE_DECLARATION",
+  "JS_VARIABLE_DECLARATION_CLAUSE",
+  "JS_VARIABLE_DECLARATOR",
+  "JS_VARIABLE_DECLARATOR_LIST",
+  "JS_VARIABLE_STATEMENT",
+  "TS_IMPORT_EQUALS_DECLARATION",
+  "TS_PROPERTY_PARAMETER",
+]);
+
+/**
+ * Whether the `define` that `binding` declares is given NetSuite's: it is initialised with
+ * it (`const define = globalThis.define`), or is a parameter of a function called where it
+ * stands with it (`(function (define) {})(typeof define === "function" ? define : shim)`).
+ * Any mention counts, since `minimal` never guesses (ADR 0016).
+ */
+function isGivenGlobal(binding: AnyJsAstNode): boolean {
+  let given = initializerOf(binding)?.text;
+  if (binding.parent?.kind !== "JS_VARIABLE_DECLARATOR") {
+    const fn = binding.ancestors().find(isFunction);
+    let call = fn?.parent;
+    while (call?.kind === "JS_PARENTHESIZED_EXPRESSION") call = call.parent;
+    if (
+      call?.kind === "JS_CALL_EXPRESSION" &&
+      unwrap(call.callee)?.text === fn?.text
+    )
+      given = call.arguments?.text;
+  }
+  return (
+    !!given &&
+    /(?<![\w$.])(?:(?:global|globalThis|self|window)\.)?define\b/.test(given)
+  );
+}
+
+/** Whether `node` declares a `define` of the file's own for the code beside it. */
+function declaresOwnDefine(node: AnyJsAstNode): boolean {
+  if (node.kind === "JS_IDENTIFIER_BINDING")
+    return (
+      node.text === "define" && !declaresGlobal(node) && !isGivenGlobal(node)
+    );
+  if (NAMED_KINDS.has(node.kind))
+    return node
+      .children()
+      .some((c) => c.kind === "JS_IDENTIFIER_BINDING" && c.text === "define");
+  return (
+    DECLARING_KINDS.has(node.kind) && node.children().some(declaresOwnDefine)
+  );
+}
+
+/** Whether a block inside `node`, but not a function in it, has a `var define` of its own. */
+function hoistsOwnDefine(node: AnyJsAstNode): boolean {
+  return node
+    .children()
+    .some(
+      (c) =>
+        !isFunction(c) &&
+        ((c.kind.endsWith("VARIABLE_DECLARATION") &&
+          /^var\b/.test(c.text.trimStart()) &&
+          declaresOwnDefine(c)) ||
+          hoistsOwnDefine(c)),
+    );
+}
+
+/**
+ * Whether `node` calls NetSuite's `define` (RequireJS's global), not one the file
+ * declares or imports: a parameter, function, variable, class or import named `define`
+ * that is in scope there. A declaration of the global (declaresGlobal) is not the file's
+ * own, and neither is one given the global (isGivenGlobal), or a `var` outside any function
+ * in a block the call is not in:
+ * `if (typeof define !== "function") { var define = require("amdefine")(module); }` runs
+ * only where there is no global. It reads the syntax alone, since `classify`, which asks
+ * for most rules, has no semantic model.
+ */
 export function isDefineCall(
   node: AnyJsAstNode | undefined,
 ): node is JsCallExpression {
-  return node?.kind === "JS_CALL_EXPRESSION" && node.callee?.text === "define";
+  return (
+    node?.kind === "JS_CALL_EXPRESSION" &&
+    node.callee?.text === "define" &&
+    !node
+      .ancestors()
+      .some(
+        (a) =>
+          a.children().some(declaresOwnDefine) ||
+          (a.kind === "JS_FUNCTION_BODY" && hoistsOwnDefine(a)),
+      )
+  );
 }
 
 export interface Dependency {

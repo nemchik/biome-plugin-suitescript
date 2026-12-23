@@ -2,10 +2,9 @@
 // the file once, and noSuiteScript1Api reports nothing in it.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { descendants } from "./ast.ts";
+import { isDefineCall } from "./define.ts";
 import { V1_NAME } from "./suitescript.ts";
 import { fileComments, findTag, rootItems } from "./tags.ts";
-
-const WRAPPERS = new Set(["define", "require"]);
 
 function hasWrapperOrModuleSyntax(root: AnyJsAstNode): boolean {
   return rootItems(root).some((item) => {
@@ -14,7 +13,7 @@ function hasWrapperOrModuleSyntax(root: AnyJsAstNode): boolean {
     const call = item.children()[0];
     return (
       call?.kind === "JS_CALL_EXPRESSION" &&
-      WRAPPERS.has(call.callee?.text ?? "")
+      (call.callee?.text === "require" || isDefineCall(call))
     );
   });
 }

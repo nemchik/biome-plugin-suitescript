@@ -17,9 +17,9 @@ import { extraDefines } from "../lib/extra-defines.ts";
 // later `define` (src/lib/extra-defines.ts). A call to a `define` the file
 // declares itself is no AMD `define`, and neither rule reports it.
 export const noMultipleDefine = defineRule({
-  query: ast("JS_MODULE", "JS_SCRIPT", { semantic: true }),
-  run(node, { model }) {
-    for (const extra of extraDefines(node, model)) {
+  query: ast("JS_MODULE", "JS_SCRIPT"),
+  run(node) {
+    for (const extra of extraDefines(node)) {
       if (extra.unrunnable) continue;
       registerDiagnostic(
         extra.node,
