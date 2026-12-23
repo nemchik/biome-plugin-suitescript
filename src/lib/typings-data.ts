@@ -4277,12 +4277,7 @@ export const TYPINGS: Typings = {
       "resolveTaskLink",
     ],
     functions: {
-      format: [
-        [
-          ["domain", "params"],
-          ["domain", "params"],
-        ],
-      ],
+      format: [[["domain"], ["domain", "params"]]],
       resolveDomain: [[["hostType"], ["accountId", "hostType"]]],
       resolveRecord: [
         [["recordType"], ["isEditMode", "params", "recordId", "recordType"]],

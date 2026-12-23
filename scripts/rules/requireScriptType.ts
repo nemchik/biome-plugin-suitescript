@@ -65,6 +65,10 @@ export default {
     ["matrix-untagged.cjs", 1],
     ["requireScriptType-import-type.ts", 1],
     ["matrix-returned-object-reused-untagged.js", 1],
+    // The names an ES module exports at run time (#352).
+    ["es-exports-reexport.js", 1],
+    ["es-exports-star.js", 1],
+    ["es-exports-type-only.ts", 0],
   ],
   description:
     "`@NScriptType` has a valid value, appears once in its block, and is declared by a script whose entry points imply a type",

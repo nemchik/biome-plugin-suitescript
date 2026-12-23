@@ -4,6 +4,7 @@ import type {
   SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { dependencies } from "./biome-modules.ts";
+import { mayBeAnyModule } from "./define.ts";
 import { callArguments } from "./options.ts";
 import { rootItems } from "./tags.ts";
 
@@ -60,4 +61,15 @@ export function logCall(
   const firstArg = args[0];
   if (!firstArg) return undefined;
   return { args, firstArg, prop: member.text };
+}
+
+/** Whether `call` is a `log` call (logCall), or may be one on a name that may hold N/log (mayBeAnyModule). */
+export function mayLog(call: JsCallExpression, model: SemanticModel): boolean {
+  if (logCall(call, model)) return true;
+  const { callee } = call;
+  return (
+    callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
+    LOG_MEMBERS.includes(callee.member?.text ?? "") &&
+    mayBeAnyModule(callee.object, model)
+  );
 }
