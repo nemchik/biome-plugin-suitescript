@@ -4,6 +4,8 @@ format-parse-locale-methods
 https-plain-http-url
 lookup-fields-transaction-types
 query-column-field-and-formula
+require-n-module-js-extension
 require-options-missing
 server-dialog-calls
 serverwidget-client-script-conflict
+submit-fields-orders

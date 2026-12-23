@@ -2731,3 +2731,507 @@ test("server-dialog-calls tells a throw, a value and a resolved, rejected or pen
     "error: MODULE_DOES_NOT_EXIST: N/ui/dialog",
   );
 });
+
+/**
+ * Runs require-n-module-js-extension. `resolve` maps an asked name to the name the
+ * module is kept under, or undefined when NetSuite would refuse it.
+ */
+function runJsExtension(resolve: (name: string) => string | undefined) {
+  const modules = new Map<string, object>();
+  const loadedNames = new Set<string>();
+  const load = (name: string) => {
+    const key = resolve(name);
+    if (key === undefined || key.startsWith("N/doesnotexist")) {
+      throw nsError(
+        "MODULE_DOES_NOT_EXIST",
+        `Module does not exist: ${name}.js`,
+      );
+    }
+    loadedNames.add(name);
+    const module = modules.get(key) ?? {
+      parse: ({ value }: { value: string }) => Number(value),
+      Type: { FLOAT: "float" },
+    };
+    modules.set(key, module);
+    return module;
+  };
+  const require = (
+    name: string | string[],
+    callback?: (module: object) => void,
+  ) => {
+    if (Array.isArray(name)) return callback?.(load(name[0] ?? ""));
+    if (!loadedNames.has(name)) {
+      throw nsError("Error", `Module name "${name}" has not been loaded yet`);
+    }
+    return load(name);
+  };
+  return runProbe(
+    "require-n-module-js-extension",
+    { require },
+    {},
+    { require },
+  );
+}
+
+test("require-n-module-js-extension tells one module, a second copy and a refusal apart", () => {
+  const FIRST = 'require("<name>.js"), first';
+  const LISTED = 'require(["<name>.js"], callback)';
+  const PLAIN = 'require(["<name>"], callback) (control)';
+  const AGAIN = 'require("<name>.js"), after both';
+  const COMPARED = "the .js module against the control";
+  const USED = "N/format.js used: parse of the text 1234.5";
+  const cases = (result: Result) =>
+    Object.entries(result).filter(
+      ([key]) => /^N\//.test(key) && key !== USED && !/doesnotexist/.test(key),
+    ) as [string, Record<string, string>][];
+
+  const same = runJsExtension((name) => name.replace(/\.js$/, ""));
+  assert.equal(cases(same).length, 10);
+  for (const [key, value] of cases(same)) {
+    assert.match(value[FIRST] ?? "", /has not been loaded yet/, key);
+    assert.match(value[LISTED] ?? "", /^callback, gave object with 2/, key);
+    assert.match(value[AGAIN] ?? "", /^returned, gave object/, key);
+    assert.equal(value[COMPARED], "the same object", key);
+  }
+  assert.equal(same[USED], 1234.5);
+  const bad = same["N/doesnotexist (control, should be refused)"] as Record<
+    string,
+    string
+  >;
+  assert.match(bad[LISTED] ?? "", /^THROWS: MODULE_DOES_NOT_EXIST/);
+  assert.match(bad[PLAIN] ?? "", /^THROWS: MODULE_DOES_NOT_EXIST/);
+
+  for (const [key, value] of cases(runJsExtension((name) => name))) {
+    assert.equal(
+      value[COMPARED],
+      "another object with the same member names",
+      key,
+    );
+  }
+  const refused = runJsExtension((name) =>
+    name.endsWith(".js") ? undefined : name,
+  );
+  for (const [key, value] of cases(refused)) {
+    assert.match(value[LISTED] ?? "", /^THROWS: MODULE_DOES_NOT_EXIST/, key);
+    assert.match(value[PLAIN] ?? "", /^callback, gave object/, key);
+    assert.match(value[COMPARED] ?? "", /^not comparable/, key);
+  }
+  assert.equal(refused[USED], "not loaded");
+});
+
+type OrderHooks = {
+  afterCreate?: (order: Result) => void;
+  beforeCreate?: (attempt: number) => void;
+  clock?: () => number;
+  createpo?: string;
+  find?: () => void;
+  leftover?: boolean;
+  remove?: () => void;
+  stuck?: string;
+  submit?: (values: Result, stored: Result, given: Result) => void;
+};
+
+/**
+ * Runs submit-fields-orders against a made-up account that holds one order of
+ * somebody else's. Real ids are 5-digit repeats of 3 to 8, so that one in the
+ * output is seen.
+ */
+function runOrders(type: string, hooks: OrderHooks = {}) {
+  const FOREIGN = 88888;
+  const EXTERNAL = `suitescript-verify-submit-fields-${type}`;
+  const orders = new Map<number, Result>([
+    [FOREIGN, { externalid: "theirs", memo: "theirs" }],
+  ]);
+  if (hooks.leftover) orders.set(77777, { externalid: EXTERNAL, memo: "old" });
+  const log: string[] = [];
+  const touched = new Set<number>();
+  let creates = 0;
+  let nextId = 44444;
+  const fields = [
+    "memo",
+    "status",
+    "total",
+    "trandate",
+    "otherrefnum",
+    "location",
+    "department",
+    "class",
+    "shipdate",
+    "duedate",
+    "terms",
+    "shippingcost",
+    "shipmethod",
+    "shipcomplete",
+    "message",
+  ];
+  const own = () =>
+    [...orders].filter(([, order]) => order.externalid === EXTERNAL);
+  const makeRecord = (values: Result, id?: number) => {
+    let line: Result | undefined;
+    let lines = 0;
+    const rec: Record<string, unknown> = {
+      cancelLine: () => {
+        line = undefined;
+        return rec;
+      },
+      commitLine: () => {
+        lines += 1;
+        return rec;
+      },
+      getCurrentSublistValue: () => hooks.createpo ?? "",
+      getField: ({ fieldId }: { fieldId: string }) =>
+        fieldId === "class"
+          ? null
+          : {
+              getSelectOptions: () =>
+                [-1, 55555, 66666].map((value) => ({ value: String(value) })),
+            },
+      getFields: () => fields,
+      getLineCount: () => lines,
+      getValue: ({ fieldId }: { fieldId: string }) =>
+        fieldId === hooks.stuck ? true : values[fieldId],
+      save: () => {
+        if (id !== undefined) {
+          log.push("save");
+          orders.set(id, { ...values });
+          return id;
+        }
+        creates += 1;
+        hooks.beforeCreate?.(creates);
+        if (own().length > 0) throw nsError("DUP_RCRD", "exists");
+        const stored = { ...values, status: "Pending", total: 1 };
+        orders.set(nextId, stored);
+        log.push("create");
+        nextId += 11111;
+        hooks.afterCreate?.(stored);
+        return nextId - 11111;
+      },
+      selectNewLine: () => {
+        line = {};
+        return rec;
+      },
+      setCurrentSublistValue: ({ value }: { value: unknown }) => {
+        assert.ok(line, "a value was set with no line selected");
+        if (value === 33333) {
+          throw nsError("INVALID_KEY", 'item 33333 for "Real Name"');
+        }
+        return rec;
+      },
+      setValue: ({ fieldId, value }: { fieldId: string; value: unknown }) => {
+        values[fieldId] = value;
+        if (fieldId === "entity") {
+          Object.assign(values, {
+            paymentoption: "66666",
+            subsidiary: "2",
+            tobeemailed: true,
+          });
+        }
+        return rec;
+      },
+    };
+    return rec;
+  };
+  const get = (id: number) => {
+    touched.add(id);
+    const order = orders.get(id);
+    if (!order) throw nsError("RCRD_DSNT_EXIST", "missing");
+    return order;
+  };
+  const rowsFor = (sql: string) => {
+    if (/FROM location/.test(sql)) {
+      return [
+        { id: 55555, subsidiary: "12" },
+        { id: 66666, subsidiary: "1, 2" },
+      ];
+    }
+    return [{ id: 55555 }, { id: 66666 }];
+  };
+  const result = runProbe(
+    "submit-fields-orders",
+    {
+      "N/query": {
+        runSuiteQL: ({
+          params,
+          query,
+        }: {
+          params: unknown[];
+          query: string;
+        }) => {
+          if (/t\.memo = \?/.test(query)) {
+            return {
+              asMappedResults: () =>
+                [...orders]
+                  .filter(([, order]) => order.memo === params[1])
+                  .map(([id]) => ({ id })),
+            };
+          }
+          if (/externalid/.test(query)) throw nsError("NO_QUERY", "externalid");
+          return { asMappedResults: () => rowsFor(query) };
+        },
+      },
+      "N/record": {
+        create: ({ type: asked }: { type: string }) => {
+          assert.equal(asked, type);
+          return makeRecord({});
+        },
+        delete: ({ id }: { id: number }) => {
+          log.push("delete");
+          get(id);
+          hooks.remove?.();
+          orders.delete(id);
+        },
+        load: ({ id }: { id: number }) => makeRecord({ ...get(id) }, id),
+        submitFields: ({
+          id,
+          options: given,
+          values,
+        }: {
+          id: number;
+          options: Result;
+          values: Result;
+        }) => {
+          log.push(`submit ${Object.keys(values).join()}`);
+          const stored = get(id);
+          const { ssv_no_such_field: _made, total: _total, ...real } = values;
+          (hooks.submit ?? ((v, s) => Object.assign(s, v)))(
+            real,
+            stored,
+            given,
+          );
+        },
+      },
+      "N/search": {
+        create: ({ type: asked }: { type: string }) => ({
+          run: () => ({
+            getRange: () => {
+              if (asked === "item") return [{ id: 33333 }, { id: 66666 }];
+              hooks.find?.();
+              return own().map(([id]) => ({ id }));
+            },
+          }),
+        }),
+        lookupFields: ({ columns, id }: { columns: string[]; id: number }) =>
+          columns[0] === "memo"
+            ? { memo: orders.get(id)?.memo }
+            : { [columns[0] ?? ""]: "1/1/2026" },
+      },
+    },
+    scratchContext,
+    {
+      Date: hooks.clock
+        ? class extends Date {
+            static override now = hooks.clock ?? Date.now;
+          }
+        : Date,
+    },
+    { type },
+  ) as Record<string, Result>;
+  assert.doesNotMatch(
+    JSON.stringify(result),
+    /([3-8])\1{4}|ssv-run-|Real Name/,
+  );
+  assert.ok(!touched.has(FOREIGN) && !touched.has(77777));
+  assert.deepEqual(orders.get(FOREIGN), {
+    externalid: "theirs",
+    memo: "theirs",
+  });
+  return { left: own().length, log, result };
+}
+
+const TOGETHER = "submitFields, the fields together";
+const count = (log: string[], step: string) =>
+  log.filter((done) => done === step).length;
+
+for (const type of ["salesorder", "purchaseorder"]) {
+  test(`submit-fields-orders creates one ${type}, tells saved from unsaved fields and deletes it`, () => {
+    const { left, log, result } = runOrders(type);
+    assert.equal(count(log, "create"), 1);
+    assert.equal(count(log, "delete"), 1);
+    assert.equal(left, 0);
+    assert.equal(result["order deleted"], true);
+    assert.equal(result["found by its external id"], true);
+    assert.equal(
+      result["submitFields memo (control)"]?.memo,
+      "saved: <memo> to <memo> 1",
+    );
+    assert.match(String(result[TOGETHER]?.trandate), /^saved: 20/);
+    assert.equal(result[TOGETHER]?.location, "saved: one option to another");
+    assert.deepEqual(result["no other option to choose, so not asked"], [
+      "class",
+    ]);
+    assert.equal(
+      result["submitFields, a made-up field (control)"]?.ssv_no_such_field,
+      "not saved: still absent",
+    );
+    assert.match(
+      String(result["submitFields total, a calculated field (control)"]?.total),
+      /^not saved: still 1/,
+    );
+    assert.deepEqual(result["not asked alone, out of time"], []);
+    assert.deepEqual(result["borrowed records after"], {
+      entity: "unchanged",
+      item: "unchanged",
+    });
+    // Never asked: these release the order, send mail or touch other records.
+    assert.doesNotMatch(
+      log.join("\n"),
+      /orderstatus|approval|tobe|entity|subsidiary|currency|externalid/,
+    );
+
+    const ignored = runOrders(type, {
+      submit: (values, stored) => {
+        const { message: _ignored, ...rest } = values;
+        Object.assign(stored, rest);
+      },
+    }).result;
+    assert.match(String(ignored[TOGETHER]?.message), /^not saved: /);
+    assert.match(
+      String(ignored["load, setValue and save (control)"]?.message),
+      /^saved: /,
+    );
+
+    const refused = runOrders(type, {
+      submit: () => {
+        throw nsError("USER_ERROR", 'custbody_private 44444 "Real Name"');
+      },
+    });
+    assert.equal(
+      refused.result[TOGETHER]?.call,
+      "THROWS: USER_ERROR: <custom> <N> <text>",
+    );
+    assert.equal(refused.left, 0);
+  });
+}
+
+test("submit-fields-orders leaves no order behind when a save, a load or a case fails", () => {
+  const halfSaved = runOrders("salesorder", {
+    afterCreate: () => {
+      throw nsError("UNEXPECTED_ERROR", "an afterSubmit script failed");
+    },
+  });
+  assert.equal(count(halfSaved.log, "create"), 1);
+  assert.equal(halfSaved.left, 0);
+  assert.equal(
+    halfSaved.result["order created"],
+    "yes, after the refusals listed",
+  );
+
+  const noExternalId = runOrders("salesorder", {
+    afterCreate: (order) => {
+      delete order.externalid;
+      throw nsError("UNEXPECTED_ERROR", "failed");
+    },
+  });
+  assert.equal(count(noExternalId.log, "create"), 1);
+  assert.equal(count(noExternalId.log, "delete"), 1);
+  assert.equal(noExternalId.result["found by its external id"], false);
+
+  const second = runOrders("salesorder", {
+    beforeCreate: (attempt) => {
+      if (attempt === 1) throw nsError("USER_ERROR", "on hold");
+    },
+  });
+  assert.equal(count(second.log, "create"), 1);
+  assert.equal(second.left, 0);
+
+  const emptied = runOrders("salesorder", {
+    submit: (_values, stored) => {
+      for (const key of Object.keys(stored)) {
+        if (key !== "externalid") delete stored[key];
+      }
+      throw nsError("ODD", "a script emptied the order");
+    },
+  });
+  assert.equal(emptied.left, 0);
+
+  // The search that would find the order fails once, right after the failed save.
+  let looks = 0;
+  const unseen = runOrders("salesorder", {
+    afterCreate: () => {
+      throw nsError("UNEXPECTED_ERROR", "failed");
+    },
+    find: () => {
+      looks += 1;
+      if (looks === 2) throw nsError("TIMEOUT", "slow");
+    },
+  });
+  assert.equal(count(unseen.log, "create"), 1);
+  assert.equal(unseen.left, 0);
+});
+
+test("submit-fields-orders saves nothing it should not, and touches no order it did not create", () => {
+  for (const hooks of [
+    { stuck: "tobeemailed" },
+    { stuck: "getauth" },
+    { stuck: "paymentoption" },
+    { createpo: "DropShip" },
+    { leftover: true },
+    {
+      find: () => {
+        throw nsError("NO_SEARCH", "no");
+      },
+    },
+  ] satisfies OrderHooks[]) {
+    const { log } = runOrders("salesorder", hooks);
+    assert.deepEqual(log, [], JSON.stringify(hooks));
+  }
+  assert.match(
+    String(runOrders("purchaseorder", { leftover: true }).result["not run"]),
+    /still there. Delete it by hand .*suitescript-verify probe, delete me/,
+  );
+
+  // An order with the external id but another memo is not this run's.
+  const other = runOrders("salesorder", {
+    afterCreate: (order) => {
+      order.memo = "somebody else's";
+      throw nsError("UNEXPECTED_ERROR", "failed");
+    },
+  });
+  assert.equal(count(other.log, "delete"), 0);
+  assert.match(String(other.result["order deleted"]), /^UNKNOWN, .*by hand/);
+});
+
+test("submit-fields-orders says how to find the order when the delete fails, and keeps time for the delete", () => {
+  const stuck = runOrders("salesorder", {
+    remove: () => {
+      throw nsError("CANT_DELETE", "order 44444");
+    },
+  });
+  assert.equal(count(stuck.log, "delete"), 2);
+  assert.match(
+    String(stuck.result["order deleted"]),
+    /^NO, delete it by hand: search transactions for a memo containing "suitescript-verify probe, delete me"/,
+  );
+  assert.equal(stuck.result["leftover orders after"], 1);
+
+  const unfindable = runOrders("salesorder", {
+    afterCreate: (order) => {
+      delete order.externalid;
+    },
+    remove: () => {
+      throw nsError("CANT_DELETE", "no");
+    },
+  });
+  assert.match(String(unfindable.result["order deleted"]), /^NO, delete it/);
+
+  // Every look at the clock takes a second.
+  let now = 0;
+  const slow = runOrders("salesorder", {
+    clock: () => {
+      now += 1000;
+      return now + Date.UTC(2026, 0, 1);
+    },
+  });
+  assert.equal(slow.left, 0);
+  // So slow that the cases get no time at all.
+  now = 0;
+  const slower = runOrders("purchaseorder", {
+    clock: () => {
+      now += 11000;
+      return now + Date.UTC(2026, 0, 1);
+    },
+  });
+  assert.equal(slower.result[TOGETHER], "SKIPPED: out of time");
+  assert.equal(slower.result["order deleted"], true);
+  assert.equal(slower.left, 0);
+});
