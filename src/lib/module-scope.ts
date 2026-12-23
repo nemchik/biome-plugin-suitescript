@@ -3,6 +3,7 @@ import { fileRoot, oneLine, withoutPromise } from "./ast.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import { pairs, parseDefine } from "./define.ts";
+import { parametersOf } from "./parameters.ts";
 import type { SplitFinding } from "./split.ts";
 import { fileComments, isTagged21, rootItems } from "./tags.ts";
 
@@ -68,25 +69,103 @@ interface Factory {
   namedImports: Map<string, { module: string; member: string }>;
 }
 
+// The nodes with a scope of their own. A module's is left out: its imports are the names
+// a scope can hide.
+const SCOPES = [
+  "JS_FUNCTION_BODY",
+  "JS_BLOCK_STATEMENT",
+  "JS_FOR_STATEMENT",
+  "JS_FOR_IN_STATEMENT",
+  "JS_FOR_OF_STATEMENT",
+  "JS_SWITCH_STATEMENT",
+  "JS_CATCH_CLAUSE",
+  "JS_CLASS_EXPRESSION",
+  "JS_STATIC_INITIALIZATION_BLOCK_CLASS_MEMBER",
+  "TS_MODULE_BLOCK",
+];
+
+// A parameter outside a function's own: a type's or an overload's, which no code sees.
+const SIGNATURES = [
+  "JS_FORMAL_PARAMETER",
+  "JS_REST_PARAMETER",
+  "TS_INDEX_SIGNATURE_PARAMETER",
+];
+
 /**
- * Whether `name` at `node` is a local declared in a block, loop or class static block
- * between `node` and the factory's top level, which hides the import or parameter of
- * that name. Conservative: a declaration anywhere in such a block counts, so a shadow
- * in a sibling scope only costs a finding, never adds one.
+ * The names declared in `scope` itself, which hide an import or a `define` parameter
+ * of that name in all of it: not those of a scope inside it, except a `var`, which is
+ * hoisted, a function declaration, which sloppy mode can hoist too, and a namespace's
+ * names, which another block of the same namespace can read. A function's parameters and
+ * locals are never the scope's, nor are a type signature's parameters. It reads the syntax
+ * alone, since the rules that use it query without the semantic model. Given a formal or
+ * rest parameter, it returns the names the parameter binds.
  */
-function shadowed(
-  node: AnyJsAstNode,
-  name: string,
-  body: AnyJsAstNode,
-): boolean {
-  const below = node.ancestors().length - body.ancestors().length - 1;
-  // The ancestors strictly below `body`; in an ES module, not its item list, which
-  // holds the imports themselves.
-  const scopes = node
-    .ancestors()
-    .slice(0, Math.max(0, below))
-    .filter((a) => a.kind !== "JS_MODULE_ITEM_LIST");
-  return scopes.some((scope) => [...bindings(scope)].includes(name));
+function declaredNames(scope: AnyJsAstNode): Set<string> {
+  const names = new Set<string>();
+  const visit = (node: AnyJsAstNode, inScope: boolean): void => {
+    for (const child of node.children()) {
+      if (child.kind === "JS_IDENTIFIER_BINDING") {
+        if (inScope) names.add(child.text);
+      } else if (FUNCTIONS.includes(child.kind)) {
+        if (child.kind.endsWith("_DECLARATION")) {
+          for (const c of child.children()) {
+            if (c.kind === "JS_IDENTIFIER_BINDING") names.add(c.text);
+          }
+        }
+      } else if (
+        !SIGNATURES.includes(child.kind) &&
+        // A static block keeps even its `var`s to itself.
+        child.kind !== "JS_STATIC_INITIALIZATION_BLOCK_CLASS_MEMBER"
+      ) {
+        // `namespace log {}` declares `log`, and so does `namespace log.inner {}`.
+        if (inScope && child.kind === "TS_MODULE_DECLARATION") {
+          let { name }: { name: AnyJsAstNode | undefined } = child;
+          while (name?.kind === "TS_QUALIFIED_MODULE_NAME") name = name.left;
+          if (name) names.add(name.text);
+        }
+        const isVar =
+          (child.kind === "JS_VARIABLE_DECLARATION" ||
+            child.kind === "JS_FOR_VARIABLE_DECLARATION") &&
+          child.kindToken === "var";
+        const isInner =
+          SCOPES.includes(child.kind) && child.kind !== "TS_MODULE_BLOCK";
+        visit(child, isVar || (inScope && !isInner));
+      }
+    }
+  };
+  visit(scope, true);
+  return names;
+}
+
+/** The names a function binds for its own code: its parameters, and its own name. */
+function functionNames(fn: AnyJsAstNode): string[] {
+  return [...fn.children(), ...parametersOf(fn)].flatMap((c) =>
+    c.kind === "JS_IDENTIFIER_BINDING"
+      ? [c.text]
+      : c.kind === "JS_FORMAL_PARAMETER" || c.kind === "JS_REST_PARAMETER"
+        ? [...declaredNames(c)]
+        : [],
+  );
+}
+
+/**
+ * True when `name` is not the global for a factory's `body`: its own function, or a scope
+ * around the `define`, declares it or assigns to it. An assignment there counts wherever
+ * it stands, since the callback can run after it. One inside another function does not.
+ */
+function isOwnName(body: AnyJsAstNode, name: string): boolean {
+  if (declaredNames(body).has(name)) return true;
+  return body.ancestors().some((a) => {
+    if (FUNCTIONS.includes(a.kind)) return functionNames(a).includes(name);
+    const isRoot = !a.parent;
+    if (!isRoot && !SCOPES.includes(a.kind)) return false;
+    if (declaredNames(a).has(name)) return true;
+    // A block's assignments are found with those of the function or file around it.
+    return (
+      (isRoot || a.kind === "JS_FUNCTION_BODY") &&
+      walkLoading(a, () => {}).has(name)
+    );
+  });
 }
 
 /** The factory of a `define()` call, or of an ES module NetSuite reads (`esScript`). */
@@ -181,25 +260,47 @@ export function mayExit(node: AnyJsAstNode): boolean {
 }
 
 /**
- * Visits every node of a factory's body outside the functions it declares, with
- * `always` true when nothing can keep the node from running: it is not inside `try`, a
- * condition, a loop or a default in destructuring, and no earlier statement may
- * `return` or `throw`.
+ * Visits every node of `body` (a factory's, or the code around a `define`) outside the
+ * functions it declares, with `always` true when nothing can keep the node from running:
+ * it is not inside `try`, a condition, a loop or a default in destructuring, and no
+ * earlier statement may `return` or `throw`. `hidden` tells whether a name is not the import, the parameter or
+ * the global there: a scope around the node declares it (a `define` callback's own
+ * included but not an ES module's), or an earlier line assigns to it, even one that may
+ * not run. An assignment inside a function is not seen. Returns every name assigned to.
  */
-function walkFactory(
-  factory: Factory,
-  visit: (node: AnyJsAstNode, always: boolean) => void,
-): void {
-  const walk = (n: AnyJsAstNode, always: boolean): void => {
+function walkLoading(
+  body: AnyJsAstNode,
+  visit: (
+    node: AnyJsAstNode,
+    always: boolean,
+    hidden: (name: string) => boolean,
+  ) => void,
+): ReadonlySet<string> {
+  const assigned = new Set<string>();
+  const walk = (
+    n: AnyJsAstNode,
+    always: boolean,
+    outer: ReadonlySet<string>,
+  ): void => {
     if (deferred(n)) return;
-    visit(n, always);
+    if (n.kind === "JS_IDENTIFIER_ASSIGNMENT" && !outer.has(n.text)) {
+      assigned.add(n.text);
+    }
+    visit(n, always, (name) => outer.has(name) || assigned.has(name));
+    const hidden = SCOPES.includes(n.kind)
+      ? new Set([...outer, ...declaredNames(n)])
+      : outer;
     let inside = always && !MAYBE.includes(n.kind);
-    for (const child of n.children()) {
-      walk(child, inside);
+    const children = [...n.children()];
+    // The value runs before its name is assigned: `search = search.create({})`.
+    if (n.kind === "JS_ASSIGNMENT_EXPRESSION") children.reverse();
+    for (const child of children) {
+      walk(child, inside, hidden);
       if (inside && n.kind.endsWith("_LIST") && mayExit(child)) inside = false;
     }
   };
-  walk(factory.body, true);
+  walk(body, true, new Set());
+  return assigned;
 }
 
 /** The identifier a member or call chain starts from (`search` in `search.create().run()`). */
@@ -243,13 +344,12 @@ export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
     return isApiModule(module) ? module : undefined;
   };
   const found: ModuleScopeCall[] = [];
-  walkFactory(factory, (n, always) => {
+  walkLoading(factory.body, (n, always, hidden) => {
     if (n.kind === "JS_CALL_EXPRESSION") {
       const called = n.children()[0];
       const callee = withoutPromise(called);
       const named =
-        callee?.kind === "JS_IDENTIFIER_EXPRESSION" &&
-        !shadowed(n, callee.text, factory.body)
+        callee?.kind === "JS_IDENTIFIER_EXPRESSION" && !hidden(callee.text)
           ? factory.namedImports.get(callee.text)
           : undefined;
       if (named && isApiModule(named.module) && callee) {
@@ -265,9 +365,7 @@ export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
         const [object, member] = callee.children();
         const root = chainRoot(object);
         const module =
-          root && !shadowed(n, root.text, factory.body)
-            ? moduleOf(root.text)
-            : undefined;
+          root && !hidden(root.text) ? moduleOf(root.text) : undefined;
         if (module && member) {
           const direct =
             object?.kind === "JS_IDENTIFIER_EXPRESSION" &&
@@ -452,9 +550,10 @@ export interface RefusedUse {
  * a `define()` callback runs, or at the top level of an ES module NetSuite reads, which
  * its build puts in that callback. NetSuite refused `runtime.envType`,
  * `log.debug` both ways, and `log.audit`, `log.error` and `log.emergency` at script
- * record creation (unrunnable-entry-scripts.md). A callback that declares its own `log`
- * is left alone. Also a `record.Type` read through N/record in a script tagged
- * `@NApiVersion 2.1`, or in a library: it refused a 2.1 record, and worked in a 2.x one,
+ * record creation (unrunnable-entry-scripts.md). A `log` that is not the global is left
+ * alone: one that the callback, its parameters or a scope around the `define` declares or
+ * assigns to (isOwnName, walkLoading). Also a `record.Type` read through N/record in a
+ * script tagged `@NApiVersion 2.1`, or in a library: it refused a 2.1 record, and worked in a 2.x one,
  * which runs on SuiteScript 2.0, as does a library a 2.x script loads
  * (unrunnable-entry-scripts.md, fifth and sixth rounds). The other enums tested
  * (`search.Summary`, `search.Sort`, `format.Timezone`, `https.Method`,
@@ -464,26 +563,26 @@ export function refusedUsesInDefine(node: AnyJsAstNode): RefusedUse[] {
   const factory = factoryOf(node);
   if (!factory) return [];
   const params = factory.moduleNames;
-  const ownLog = [...bindings(factory.body)].includes("log");
+  // What `hidden` leaves out: an ES module's own names, and those around a callback's body.
+  const ownLog = isOwnName(factory.body, "log");
   const isModule = (
-    at: AnyJsAstNode,
+    hidden: (name: string) => boolean,
     name: string,
     module: string,
     global: boolean,
   ) =>
-    !shadowed(at, name, factory.body) &&
+    !hidden(name) &&
     (params.has(name) ? params.get(name) === module : global && !ownLog);
   // A script's own tag picks its engine; a library runs on its loader's, so it is
   // reported whatever its tag (ADR 0016, libraries).
   const reportRecordType =
     !classify(node).declaredType || isTagged21(fileComments(fileRoot(node)));
   const found: RefusedUse[] = [];
-  walkFactory(factory, (n, always) => {
+  walkLoading(factory.body, (n, always, hidden) => {
     if (!always) return;
     // The same uses through a named import: `envType`, `Type`, `debug()` from N/log.
     const named =
-      n.kind === "JS_IDENTIFIER_EXPRESSION" &&
-      !shadowed(n, n.text, factory.body)
+      n.kind === "JS_IDENTIFIER_EXPRESSION" && !hidden(n.text)
         ? factory.namedImports.get(n.text)
         : undefined;
     if (named) {
@@ -513,18 +612,18 @@ export function refusedUsesInDefine(node: AnyJsAstNode): RefusedUse[] {
       if (object?.kind === "JS_IDENTIFIER_EXPRESSION" && member) {
         if (
           member.text === "envType" &&
-          isModule(n, object.text, "N/runtime", false)
+          isModule(hidden, object.text, "N/runtime", false)
         ) {
           found.push({ label: `${object.text}.envType`, node: n });
         } else if (
           reportRecordType &&
           member.text === "Type" &&
-          isModule(n, object.text, "N/record", false)
+          isModule(hidden, object.text, "N/record", false)
         ) {
           found.push({ label: `${object.text}.Type`, node: n });
         } else if (
           object.text === "log" &&
-          isModule(n, "log", "N/log", true) &&
+          isModule(hidden, "log", "N/log", true) &&
           n.parent?.kind === "JS_CALL_EXPRESSION"
         ) {
           found.push({ label: `log.${member.text}()`, node: n.parent });
@@ -571,13 +670,4 @@ export function moduleScopeApiFindings(
     found.push({ ...use, unrunnable: true });
   }
   return found;
-}
-
-/** The names bound anywhere below `node` (variables, functions, parameters). */
-function* bindings(node: AnyJsAstNode | undefined): Generator<string> {
-  if (!node) return;
-  for (const child of node.children()) {
-    if (child.kind === "JS_IDENTIFIER_BINDING") yield child.text;
-    yield* bindings(child);
-  }
 }

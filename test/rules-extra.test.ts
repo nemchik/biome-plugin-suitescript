@@ -333,6 +333,32 @@ describe("concurrent", { concurrency: true }, () => {
     assert.equal(found.filter((d) => d.category === "plugin").length, 2);
   });
 
+  // A second `log`, which the calls cannot see, must not bring them back (#346).
+  test("noRefusedModuleScopeCalls leaves a file's own log alone when a function has one too", async () => {
+    const own = FIXTURES.filter((f) => f.startsWith("matrix-own-log-"));
+    assert.ok(own.length > 0);
+    const files = own.map((f) => {
+      const text = readFileSync(
+        new URL(`fixtures/${f}`, import.meta.url),
+        "utf8",
+      );
+      const inner = text.replace(
+        "() => {};\n",
+        "() => [].map((log) => log);\n",
+      );
+      assert.notEqual(inner, text, f);
+      return [f, inner];
+    });
+    const found = await lintProject(
+      JSON.stringify({ plugins: rule("noRefusedModuleScopeCalls") }),
+      Object.fromEntries(files),
+    );
+    assert.deepEqual(
+      messages(found.filter((d) => d.category === "plugin")),
+      [],
+    );
+  });
+
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
     const found = await lint(rule("noModuleScopeInit"), "r-module-scope.js");
     assertAll(found, "warning");
