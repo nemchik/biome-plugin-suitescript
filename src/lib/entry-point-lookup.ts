@@ -296,7 +296,8 @@ function canGetMoreAt(
 /**
  * Whether the script itself may give `fn` a second argument: anything uses it, by its name,
  * a copy or the module's object, other than to call it with one argument or to name it for
- * the module. An object the module does not return may be used in any way, and a callback (`rows.map(fn)`) gets as many as its caller likes.
+ * the module. An object the module does not return may be used in any way, and a callback
+ * (`rows.map(fn)`) gets as many as its caller likes.
  */
 export function mayGetSecondArgument(
   fn: AnyJsAstNode,
