@@ -65,7 +65,7 @@ export function misplacedModule(
   module: string,
 ): string | undefined {
   if (side === "server" && CLIENT_ONLY_MODULES.has(module))
-    return `${module} is only available in client scripts.`;
+    return `${module} is only supported in client scripts.`;
   if (side === "client" && SERVER_ONLY_MODULES.has(module))
     return `${module} is only available in server scripts.`;
   return undefined;
