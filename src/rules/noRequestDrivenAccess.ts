@@ -7,14 +7,9 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import {
-  calleeText,
-  descendants,
-  functionName,
-  isFunction,
-} from "../lib/ast.ts";
+import { calleeText, descendants, isFunction } from "../lib/ast.ts";
 import { sameKindAndText } from "../lib/bindings.ts";
-import { classify } from "../lib/classify.ts";
+import { entryPointsOf } from "../lib/entry-point-lookup.ts";
 import { moduleCall } from "../lib/module-calls.ts";
 import {
   callArguments,
@@ -73,12 +68,21 @@ function targetOptions(
 }
 
 /**
- * The script types of the file around a function, lower case: the declared
- * `@NScriptType` when it is valid, else the types its entry points imply (RESTlet
- * entry points are generic, so an untagged RESTlet is not recognised).
+ * What `fn`'s first parameter holds when `fn` is an entry point of the file's script types:
+ * the declared `@NScriptType` when it is valid, else the types its entry points imply
+ * (RESTlet entry points are generic, so an untagged RESTlet is not recognised).
  */
-function scriptTypeNames(fn: AnyJsAstNode): string[] {
-  return classify(fn).scriptTypes?.map((t) => t.name.toLowerCase()) ?? [];
+function parameterLevel(
+  fn: AnyJsAstNode,
+  model: SemanticModel,
+): Level | undefined {
+  const isWanted = (name: string) => Object.hasOwn(ENTRY_POINTS, name);
+  for (const { file, name } of entryPointsOf(fn, model, isWanted)) {
+    const entry = ENTRY_POINTS[name];
+    if (entry && file.scriptTypes?.some((t) => t.name === entry.type))
+      return entry.level;
+  }
+  return undefined;
 }
 
 // Casts that change a value's type but not who chose it: `Number(p.folder)` is still
@@ -181,15 +185,7 @@ function bindingLevel(
     const first =
       holder?.kind !== "JS_FORMAL_PARAMETER" ||
       (!!fn && sameKindAndText(parametersOf(fn)[0], holder));
-    const name = fn && functionName(fn);
-    const entry = name ? ENTRY_POINTS[name] : undefined;
-    if (
-      fn &&
-      first &&
-      entry &&
-      scriptTypeNames(fn).includes(entry.type.toLowerCase())
-    )
-      level = entry.level;
+    if (fn && first) level = parameterLevel(fn, model);
   }
   for (const key of keys) level = step(level, key);
   return level;
@@ -295,7 +291,8 @@ function expressionLevel(
 // since the order of reads can't be seen: references/04's GOOD samples escape only
 // that way. The script type is the declared
 // `@NScriptType`, or inferred from the returned entry points when there is no tag
-// (RESTlet entry points are generic, so an untagged RESTlet is skipped). Reporting
+// (RESTlet entry points are generic, so an untagged RESTlet is skipped), and an entry point
+// is a function with its name or one the module returns under it (`entryPointsOf`). Reporting
 // it is a recommendation; the one platform question, whether a `name` can leave its
 // folder, is C-047 above (it cannot) and no message depends on it.
 const MESSAGES: Record<string, string> = {

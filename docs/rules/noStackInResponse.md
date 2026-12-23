@@ -34,7 +34,7 @@ A caught error's string form is not reported when it is only tested (`e.toString
 
 Text stored in a variable first (`const text = String(e); return { text };`) is not followed.
 
-A RESTlet's function is checked when its own name is an entry point's (`get`, `post`, `put`, `delete`). One returned under another name, such as `doGet` in `return { get: doGet }`, is not followed.
+A RESTlet's function is checked when its own name is an entry point's (`get`, `post`, `put`, `delete`) or the module returns, exports or sets it under one, such as `doGet` in `return { get: doGet }`. One that reaches the module through a call (`get: wrap(doGet)`) or another object is not followed.
 
 ## Rule source
 

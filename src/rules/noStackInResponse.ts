@@ -1,6 +1,6 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText, functionName, isFunction } from "../lib/ast.ts";
+import { calleeText, isFunction } from "../lib/ast.ts";
 import {
   bareValue,
   isCaughtValue,
@@ -9,6 +9,7 @@ import {
   TYPE_ASSERTIONS,
 } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
+import { entryPointsOf } from "../lib/entry-point-lookup.ts";
 import { logCall } from "../lib/log.ts";
 import { callArguments } from "../lib/options.ts";
 
@@ -22,10 +23,14 @@ const isWritten = (node: AnyJsAstNode) =>
 
 /**
  * Whether `node` is returned from a RESTlet entry point: inside a `return` (or a
- * concise arrow body) of a function named after one of `entryPoints` (`get`, `post`,
- * `put`, `delete`), not of a function nested in it.
+ * concise arrow body) of a function that has the name of one of `entryPoints` (`get`,
+ * `post`, `put`, `delete`) or is returned under it, not of a function nested in it.
  */
-function isReturnedFrom(node: AnyJsAstNode, entryPoints: string[]): boolean {
+function isReturnedFrom(
+  node: AnyJsAstNode,
+  entryPoints: string[],
+  model: SemanticModel,
+): boolean {
   let returned = false;
   for (const ancestor of node.ancestors()) {
     if (ancestor.kind === "JS_RETURN_STATEMENT") returned = true;
@@ -33,8 +38,11 @@ function isReturnedFrom(node: AnyJsAstNode, entryPoints: string[]): boolean {
     const concise =
       ancestor.kind === "JS_ARROW_FUNCTION_EXPRESSION" &&
       ancestor.children().at(-1)?.kind !== "JS_FUNCTION_BODY";
-    const name = functionName(ancestor);
-    return (returned || concise) && !!name && entryPoints.includes(name);
+    return (
+      (returned || concise) &&
+      entryPointsOf(ancestor, model, (name) => entryPoints.includes(name))
+        .length > 0
+    );
   }
   return false;
 }
@@ -178,7 +186,7 @@ const isLogged = (node: AnyJsAstNode, model: SemanticModel): boolean =>
 // system." Reported only in a file that declares `@NScriptType Suitelet` or `Restlet`:
 // a `.stack` read inside the arguments of `response.write`/`writeLine`, or, in a
 // RESTlet, returned from an entry point (`get`, `post`, `put`, `delete`, matched by
-// name) (#40). An untagged file gets nothing: inferring its type, or reading
+// name or by the name the module returns the function under) (#40). An untagged file gets nothing: inferring its type, or reading
 // `response` by name in an unknown script, is a guess (ADR 0005). With the declared
 // type the rule no longer guesses, so it is in `recommended`.
 // A serialised error counts too: `JSON.stringify(e)` of a caught value, written or
@@ -217,7 +225,7 @@ export const noStackInResponse = defineRule({
     const type = classify(node).declaredType;
     if (type?.name !== "Suitelet" && type?.name !== "Restlet") return;
     const restletReturn =
-      type.name === "Restlet" && isReturnedFrom(node, type.entryPoints);
+      type.name === "Restlet" && isReturnedFrom(node, type.entryPoints, model);
     if (!isWritten(node) && !restletReturn) return;
     if (stringified && (isOnlyTested(node, model) || isLogged(node, model)))
       return;

@@ -5,7 +5,7 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { calleeText, descendants, functionName } from "../lib/ast.ts";
+import { calleeText, descendants } from "../lib/ast.ts";
 import {
   constInitializer,
   declarationOf,
@@ -13,6 +13,7 @@ import {
   sameKindAndText,
   unwrap,
 } from "../lib/bindings.ts";
+import { entryPointsOf } from "../lib/entry-point-lookup.ts";
 import { ALL_ENTRY_POINTS } from "../lib/inference.ts";
 import { logCall } from "../lib/log.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
@@ -62,7 +63,7 @@ const STOPS = [
 // references/02 and references/10, `response.body`, though references/05 and 10 mark
 // logging `response.body` BAD (C-045). References/10's request-headers sample sits in a
 // helper that receives `request`; the rule follows only an entry point's own
-// parameter, so that sample is not reported. A rule that matches names (`password`, `token`)
+// parameter (`entryPointsOf` says what is one), so that sample is not reported. A rule that matches names (`password`, `token`)
 // would guess, so it is not part of this one (#192: any name-matching part is
 // opt-in). This is a recommendation; there is no platform claim to verify.
 export const noSensitiveLog = defineRule({
@@ -139,7 +140,7 @@ function isEntryRequest(
       const [context, property] = current.children();
       return (
         property?.text === "request" &&
-        isEntryParameter(declarationOf(context, model))
+        isEntryParameter(declarationOf(context, model), model)
       );
     }
     const binding = declarationOf(current, model);
@@ -159,12 +160,12 @@ function isEntryRequest(
             a.kind === "JS_VARIABLE_DECLARATOR",
         );
       if (owner?.kind === "JS_FORMAL_PARAMETER")
-        return isEntryParameter(binding);
+        return isEntryParameter(binding, model);
       const source = owner
         ?.children()
         .find((c) => c.kind === "JS_INITIALIZER_CLAUSE")
         ?.children()[0];
-      return isEntryParameter(declarationOf(source, model));
+      return isEntryParameter(declarationOf(source, model), model);
     }
     current = constInitializer(binding);
   }
@@ -172,10 +173,15 @@ function isEntryRequest(
 }
 
 /** Whether a binding is (or is destructured from) the first parameter of an entry point function. */
-function isEntryParameter(binding: AnyJsAstNode | undefined): boolean {
+function isEntryParameter(
+  binding: AnyJsAstNode | undefined,
+  model: SemanticModel,
+): boolean {
   const fn = firstParameterOwner(binding);
-  const name = fn && functionName(fn);
-  return !!name && ALL_ENTRY_POINTS.has(name);
+  return (
+    !!fn &&
+    entryPointsOf(fn, model, (name) => ALL_ENTRY_POINTS.has(name)).length > 0
+  );
 }
 
 /** An `N/https` request call, or a variable it initialises. */

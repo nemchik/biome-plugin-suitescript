@@ -1,8 +1,10 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { functionName, isFunction, oneLine } from "../lib/ast.ts";
+import { isFunction, oneLine } from "../lib/ast.ts";
 import { declarationOf, initializerOf } from "../lib/bindings.ts";
+import { entryPointsOf } from "../lib/entry-point-lookup.ts";
 
 const RESULTS = /\.getRange\(/;
+const isGetInputData = (name: string) => name === "getInputData";
 
 // Tier 3, Oracle's map/reduce best practices page: "if you run a search within the
 // getInputData function and return the results (for example, as an array), there is a
@@ -10,22 +12,22 @@ const RESULTS = /\.getRange\(/;
 // approaches": return a search object, or a reference to a saved search. The code works
 // until the search is too slow, so `warn`, and Oracle states what to do instead, so
 // `recommended` (docs/rule-priority.md). The time-out is unverified. Detects
-// `.getRange()` results returned directly or through a variable, by getInputData itself: a
+// `.getRange()` results returned directly or through a variable, by getInputData itself,
+// also one with another name that the module returns as getInputData (`entryPointsOf`): a
 // callback or a helper inside it returns to its own caller.
 export const noGetRangeAsInputData = defineRule({
   query: ast("JS_RETURN_STATEMENT", { semantic: true }),
   run(node, { model }) {
-    const fn = node.ancestors().find(isFunction);
-    if (!fn || functionName(fn) !== "getInputData") return;
     const argument = node.children()[0];
     if (!argument) return;
     const value = initializerOf(declarationOf(argument, model)) ?? argument;
-    if (RESULTS.test(oneLine(value))) {
-      registerDiagnostic(
-        argument,
-        "warning",
-        "Return the search object from getInputData instead of its results.",
-      );
-    }
+    if (!RESULTS.test(oneLine(value))) return;
+    const fn = node.ancestors().find(isFunction);
+    if (!fn || entryPointsOf(fn, model, isGetInputData).length === 0) return;
+    registerDiagnostic(
+      argument,
+      "warning",
+      "Return the search object from getInputData instead of its results.",
+    );
   },
 });

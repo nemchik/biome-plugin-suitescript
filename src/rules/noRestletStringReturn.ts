@@ -1,7 +1,8 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText, fileRoot, functionName, isFunction } from "../lib/ast.ts";
+import { calleeText, fileRoot, isFunction } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
+import { entryPointsOf } from "../lib/entry-point-lookup.ts";
 import { fileComments, suiteScript20Tag } from "../lib/tags.ts";
 
 /** Whether `node` is an expression that is a string: a literal, an untagged template or `JSON.stringify(...)`. */
@@ -32,18 +33,18 @@ function isString(node: AnyJsAstNode): boolean {
 // it reports only files tagged `@NApiVersion 2.0` or `2.x` that declare
 // `@NScriptType Restlet`: in 2.1 returning a string is the normal idiom. It sees a
 // `return` of a string literal, an untagged template literal or a `JSON.stringify(...)`
-// call directly in an entry point (`get`, `post`, `put`, `delete`, matched by name), not
-// in a function nested in it, nor a string built any other way.
+// call directly in an entry point (`get`, `post`, `put`, `delete`, matched by name or by the
+// name the module returns it under), not in a function nested in it, nor a string built any other way.
 export const noRestletStringReturn = defineRule({
-  query: ast("JS_RETURN_STATEMENT"),
-  run(node) {
+  query: ast("JS_RETURN_STATEMENT", { semantic: true }),
+  run(node, { model }) {
     const value = node.children().find((c) => c.kind.endsWith("EXPRESSION"));
     if (!value || !isString(value)) return;
-    const fn = node.ancestors().find(isFunction);
-    const name = fn && functionName(fn);
     const type = classify(node).declaredType;
-    if (type?.name !== "Restlet" || !name || !type.entryPoints.includes(name))
-      return;
+    if (type?.name !== "Restlet") return;
+    const fn = node.ancestors().find(isFunction);
+    const isWanted = (name: string) => type.entryPoints.includes(name);
+    if (!fn || entryPointsOf(fn, model, isWanted).length === 0) return;
     const tag = suiteScript20Tag(fileComments(fileRoot(node)));
     if (!tag) return;
     registerDiagnostic(

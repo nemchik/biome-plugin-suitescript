@@ -1,6 +1,5 @@
-// Matrix: a client script compiled to AMD, which sets its entry points on `exports`. Only
-// requireClientValidateReturn reads those names; no other rule takes the functions for
-// entry points.
+// Matrix: a client script compiled to AMD, which sets its entry points on `exports`. The
+// rules that check what an entry point does read those names (src/lib/entry-point-lookup.ts).
 /**
  * @NApiVersion 2.1
  * @NScriptType ClientScript

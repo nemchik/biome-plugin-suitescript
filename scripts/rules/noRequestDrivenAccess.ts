@@ -3,15 +3,16 @@ import { owasp, type RuleData } from "../sources.ts";
 export default {
   cases: [
     ["noRequestDrivenAccess.js", 8],
-    ["noRequestDrivenAccess-restlet.js", 4],
+    ["noRequestDrivenAccess-restlet.js", 6],
     ["noRequestDrivenAccess-invalid-tag.js", 1],
     ["noRequestDrivenAccess-file.js", 5],
     ["request-this-parameter.ts", 1],
     ["matrix-split-calls.js", 1],
     ["matrix-this-parameter.ts", 1],
-    // Missed: an entry point returned under another name.
-    ["matrix-renamed-restlet.js", 0],
-    ["matrix-renamed-suitelet.js", 0],
+    // An entry point returned, exported or set on `exports` under another name.
+    ["entry-point-other-name-restlet.js", 2],
+    ["matrix-renamed-restlet.js", 1],
+    ["matrix-renamed-suitelet.js", 1],
   ],
   description:
     "No record, search, query or file picked straight from a Suitelet or RESTlet request, and no `file.create` folder or name taken from it",

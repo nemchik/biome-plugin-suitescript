@@ -11,8 +11,9 @@ export default {
     ["noStackInResponse-untagged.js", 0],
     ["r-server.js", 0],
     ["matrix-split-calls-response.js", 1],
-    // Missed: an entry point returned under another name (#323).
-    ["matrix-renamed-restlet.js", 0],
+    // An entry point returned, exported or set on `exports` under another name.
+    ["entry-point-other-name-restlet.js", 1],
+    ["matrix-renamed-restlet.js", 1],
   ],
   description:
     "No stack trace sent to the client: a caught error's `.stack`, or the error as JSON or a string, in a Suitelet or RESTlet response",
@@ -22,7 +23,7 @@ export default {
     "Only files that declare `@NScriptType Suitelet` or `Restlet` are checked, not untagged ones.",
     "A caught error's string form is not reported when it is only tested (`e.toString() === 'x'`, `String(e).includes('x')`, `/x/.test(String(e))`, `.length`, a condition), used as a key or passed to a `log` method. What any other method returns is, such as `String(e).trim()` or `String(e).split('\\n')[0]`. `e.stack` and `JSON.stringify(e)` inside the response or the returned value are reported even when they are only logged or tested.",
     "Text stored in a variable first (`const text = String(e); return { text };`) is not followed.",
-    "A RESTlet's function is checked when its own name is an entry point's (`get`, `post`, `put`, `delete`). One returned under another name, such as `doGet` in `return { get: doGet }`, is not followed.",
+    "A RESTlet's function is checked when its own name is an entry point's (`get`, `post`, `put`, `delete`) or the module returns, exports or sets it under one, such as `doGet` in `return { get: doGet }`. One that reaches the module through a call (`get: wrap(doGet)`) or another object is not followed.",
   ].join("\n\n"),
   preset: "recommended",
   sources: [owasp()],

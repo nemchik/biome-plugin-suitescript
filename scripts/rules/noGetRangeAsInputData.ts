@@ -4,8 +4,9 @@ export default {
   cases: [
     ["mr-search.js", 1],
     ["noGetRangeAsInputData-split.js", 1],
-    // Missed: an entry point returned under another name.
-    ["matrix-renamed-map-reduce.js", 0],
+    // An entry point returned, exported or set on `exports` under another name.
+    ["entry-point-other-name-exports.js", 1],
+    ["matrix-renamed-map-reduce.js", 1],
     ["noGetRangeAsInputData-shadowed.js", 0],
     ["noGetRangeAsInputData-variable.js", 1],
     ["noGetRangeAsInputData-nested.js", 0],

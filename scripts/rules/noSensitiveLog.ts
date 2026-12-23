@@ -5,8 +5,8 @@ export default {
     ["noSensitiveLog.js", 7],
     ["request-this-parameter.ts", 1],
     ["matrix-this-parameter.ts", 1],
-    // Missed: an entry point returned under another name.
-    ["matrix-renamed-suitelet.js", 0],
+    // An entry point returned, exported or set on `exports` under another name.
+    ["matrix-renamed-suitelet.js", 1],
     ["matrix-split-calls.js", 1],
   ],
   description:

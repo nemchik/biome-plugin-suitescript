@@ -62,15 +62,6 @@ export function storedName(node: AnyJsAstNode): string | undefined {
   return assignedProperty(node) ?? node.children()[0]?.text.split(".").pop();
 }
 
-/** Names of the functions enclosing `node`, innermost first. */
-export function enclosingFunctionNames(node: AnyJsAstNode): string[] {
-  return node
-    .ancestors()
-    .filter((a) => FUNCTION_KINDS.includes(a.kind))
-    .map(functionName)
-    .filter((n): n is string => !!n);
-}
-
 /** A declaration, expression, arrow function or method. */
 export type FunctionNode =
   | JsArrowFunctionExpression

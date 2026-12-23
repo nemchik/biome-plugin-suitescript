@@ -5,135 +5,26 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { type FunctionNode, functionName, isFunction } from "../lib/ast.ts";
-import { declarationOf } from "../lib/bindings.ts";
-import { classify } from "../lib/classify.ts";
+import type { FunctionNode } from "../lib/ast.ts";
 import { bodyCompletion } from "../lib/completion.ts";
-import { isDefineCall, parseDefine } from "../lib/define.ts";
-import { mayExportEntryPoints } from "../lib/entry-points.ts";
-import {
-  functionsOutsideDefineCopies,
-  isFactory,
-  isFirstDefine,
-} from "../lib/module-functions.ts";
-import { unquote } from "../lib/options.ts";
+import { entryPointsOf } from "../lib/entry-point-lookup.ts";
+import { functionsOutsideDefineCopies } from "../lib/module-functions.ts";
 import { CLIENT_VALIDATORS } from "../lib/script-types.ts";
-
-/** The name a function declaration, or the variable a function or object initialises, is declared with. */
-function nameOf(value: AnyJsAstNode): AnyJsAstNode | undefined {
-  const declaration =
-    value.kind === "JS_FUNCTION_DECLARATION" ? value : value.parent?.parent;
-  return declaration === value || declaration?.kind === "JS_VARIABLE_DECLARATOR"
-    ? declaration.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING")
-    : undefined;
-}
-
-/** What reads a variable that nothing assigns again: `x`, the member `{ x }`, `export { x as y }`. */
-function readsOf(
-  binding: AnyJsAstNode | undefined,
-  model: SemanticModel,
-): AnyJsAstNode[] {
-  const variable =
-    binding?.kind === "JS_IDENTIFIER_BINDING"
-      ? model.asBinding(binding)
-      : undefined;
-  if (!variable || variable.allWrites().length > 0) return [];
-  return variable.allReads().flatMap((read) => read.syntax().parent ?? []);
-}
-
-/** Whether `node` is the `exports` or `module.exports` that `define` provides. */
-function isExports(node: AnyJsAstNode | undefined): boolean {
-  if (node?.text !== "exports" && node?.text !== "module.exports") return false;
-  const call = node.ancestors().find(isDefineCall);
-  const def = call && parseDefine(call);
-  return !!def && isFirstDefine(call) && mayExportEntryPoints(def);
-}
-
-/** Whether the module returns `value` or sets `module.exports` to it. */
-function isGiven(value: AnyJsAstNode): boolean {
-  const { parent } = value;
-  switch (parent?.kind) {
-    case "JS_PARENTHESIZED_EXPRESSION":
-      return isGiven(parent);
-    case "JS_ARROW_FUNCTION_EXPRESSION":
-      return isFactory(parent);
-    case "JS_RETURN_STATEMENT":
-      return isFactory(parent.ancestors().find(isFunction));
-    case "JS_ASSIGNMENT_EXPRESSION":
-      return isExports(parent.left);
-    default:
-      return false;
-  }
-}
-
-/** Whether NetSuite reads the entry points from `object`, a literal or a variable. */
-function isModuleObject(
-  object: AnyJsAstNode | undefined,
-  model: SemanticModel,
-): boolean {
-  if (!object) return false;
-  if (isExports(object) || isGiven(object)) return true;
-  const variable =
-    object.kind === "JS_IDENTIFIER_EXPRESSION"
-      ? declarationOf(object, model)
-      : nameOf(object);
-  return readsOf(variable, model).some(isGiven);
-}
-
-/** The name `place`, a function or a read of one, gives it, and whether NetSuite reads it there. */
-function entryPointAt(
-  place: AnyJsAstNode,
-  model: SemanticModel,
-): string | undefined {
-  const { parent } = place;
-  let name = functionName(place);
-  let object: AnyJsAstNode | undefined;
-  switch (place.kind) {
-    case "JS_EXPORT_NAMED_SPECIFIER":
-      name = unquote(place.exportedName?.text ?? "");
-      break;
-    case "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER":
-      name = place.text;
-      object = parent?.parent;
-      break;
-    case "JS_METHOD_OBJECT_MEMBER":
-      object = parent?.parent;
-      break;
-    default:
-      if (parent?.kind === "JS_PROPERTY_OBJECT_MEMBER")
-        object = parent.parent?.parent;
-      else if (parent?.kind === "JS_ASSIGNMENT_EXPRESSION")
-        object = parent.left?.children()[0];
-  }
-  if (!name || !CLIENT_VALIDATORS.includes(name)) return undefined;
-  const file = classify(place);
-  if (file.side !== "client") return undefined;
-  const isRead = object
-    ? isModuleObject(object, model)
-    : file.mayBeEntryPoint(name);
-  return isRead ? name : undefined;
-}
 
 /**
  * The validator NetSuite calls `fn` as. A function with a validator's name is one unless the
- * module is known not to return it; any other is followed to where the module returns,
- * exports or sets it.
+ * module is known not to return it.
  */
-function validatorName(
+const validatorName = (
   fn: AnyJsAstNode,
   model: SemanticModel,
-): string | undefined {
-  const name = functionName(fn);
-  if (name && CLIENT_VALIDATORS.includes(name)) {
-    const file = classify(fn);
-    if (file.side === "client" && file.mayBeEntryPoint(name)) return name;
-  }
-  for (const place of [fn, ...readsOf(nameOf(fn), model)]) {
-    const found = entryPointAt(place, model);
-    if (found) return found;
-  }
-  return undefined;
-}
+): string | undefined =>
+  entryPointsOf(
+    fn,
+    model,
+    (name) => CLIENT_VALIDATORS.includes(name),
+    (name, file) => file.mayBeEntryPoint(name),
+  ).find(({ file }) => file.side === "client")?.name;
 
 /** Reports `node` when it is a validator that is async or can end without a value. */
 function check(node: FunctionNode, model: SemanticModel): void {
@@ -170,7 +61,7 @@ function check(node: FunctionNode, model: SemanticModel): void {
 // a factory given by name (`define(["exports"], factory)`), and a function under another
 // name than the entry point's that reaches the returned object, an export or the `exports`
 // of `define` through a call, another object or a variable that is assigned again
-// (`validatorName` follows the rest). Flagged although it never happens: a path that
+// (`entryPointsOf` follows the rest). Flagged although it never happens: a path that
 // ends in a call to another file's function that always throws, and a TypeScript
 // `switch` with a case for every member of a union and no `default`.
 // ADR 0013: `error`, because a validator that returns no value is falsy, so the

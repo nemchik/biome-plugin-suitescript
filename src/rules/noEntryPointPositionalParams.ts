@@ -1,7 +1,8 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { functionName, isFunction, oneLine } from "../lib/ast.ts";
+import { isFunction, oneLine } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
+import { entryPointsOf } from "../lib/entry-point-lookup.ts";
 import { isFactory } from "../lib/module-functions.ts";
 import { parametersOf } from "../lib/parameters.ts";
 
@@ -24,7 +25,8 @@ function atModuleLevel(fn: AnyJsAstNode): boolean {
 // `recommended` (ADR 0013).
 // Reported: an entry point of the file's declared `@NScriptType` (matched by name,
 // at module level: a property of the returned object, or a function declared beside
-// it) with two or more parameters. Not one in a later `define`: NetSuite runs the first
+// it; or a function the module returns under that name, `entryPointsOf`) with two or
+// more parameters. Not one in a later `define`: NetSuite runs the first
 // (docs/verification/results/unrunnable-entry-scripts.md). An untagged file gets
 // nothing: its type would be inferred from the same names, a guess (ADR 0005). Every
 // 2.x entry point takes one argument, so the second parameter is reported whatever the
@@ -35,17 +37,24 @@ export const noEntryPointPositionalParams = defineRule({
     "JS_FUNCTION_EXPRESSION",
     "JS_ARROW_FUNCTION_EXPRESSION",
     "JS_METHOD_OBJECT_MEMBER",
+    { semantic: true },
   ),
-  run(node) {
-    const name = functionName(node);
-    const type = classify(node).declaredType;
-    if (!name || !type?.entryPoints.includes(name)) return;
+  run(node, { model }) {
     const second = parametersOf(node)[1];
-    if (!second || !atModuleLevel(node)) return;
+    if (!second) return;
+    const type = classify(node).declaredType;
+    if (!type) return;
+    const [entryPoint] = entryPointsOf(
+      node,
+      model,
+      (name) => type.entryPoints.includes(name),
+      () => atModuleLevel(node),
+    );
+    if (!entryPoint) return;
     registerDiagnostic(
       second,
       "error",
-      `Entry point '${name}' gets one context object, so '${oneLine(second)}' is always undefined: read it from the context (for example context.response).`,
+      `Entry point '${entryPoint.name}' gets one context object, so '${oneLine(second)}' is always undefined: read it from the context (for example context.response).`,
     );
   },
 });

@@ -8,8 +8,10 @@ export default {
     ["requireUserEventTypeEnum-invalid-tag.js", 1],
     ["entry-point-this-parameter.ts", 2],
     ["matrix-this-parameter-es.ts", 2],
-    // Missed: an entry point returned under another name.
-    ["matrix-renamed-user-event.js", 0],
+    // An entry point returned, exported or set on `exports` under another name.
+    ["entry-point-other-name-es.js", 1],
+    ["entry-point-other-name-untagged.js", 2],
+    ["matrix-renamed-user-event.js", 1],
   ],
   description:
     "Compare a user event's `context.type` with `context.UserEventType` members, not string literals",

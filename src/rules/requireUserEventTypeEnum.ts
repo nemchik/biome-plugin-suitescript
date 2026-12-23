@@ -1,8 +1,8 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { functionName, isFunction } from "../lib/ast.ts";
+import { isFunction } from "../lib/ast.ts";
 import { sameKindAndText, unwrap } from "../lib/bindings.ts";
-import { classify } from "../lib/classify.ts";
+import { entryPointsOf } from "../lib/entry-point-lookup.ts";
 import { stringValue, unquote } from "../lib/options.ts";
 import { parametersOf } from "../lib/parameters.ts";
 import { EQUALITY } from "../lib/suitescript.ts";
@@ -73,9 +73,7 @@ export const requireUserEventTypeEnum = defineRule({
     }
     const value = stringValue(unwrap(literal));
     if (value === undefined || !literal) return;
-    const entryPoint = eventTypeEntryPoint(unwrap(typeRead), model);
-    if (!entryPoint) return;
-    if (!isUserEventScript(node)) return;
+    if (!readsEventType(unwrap(typeRead), model)) return;
     const member = value.toUpperCase();
     const suggestion = MEMBERS.has(member)
       ? `context.UserEventType.${member}`
@@ -88,34 +86,39 @@ export const requireUserEventTypeEnum = defineRule({
   },
 });
 
-/** Whether the file declares a valid `@NScriptType UserEventScript`, or declares no valid type and returns user event entry points. */
-function isUserEventScript(node: AnyJsAstNode): boolean {
-  return !!classify(node).scriptTypes?.some(
-    (t) => t.name === "UserEventScript",
+/**
+ * Whether `fn` is a user event entry point, in a file that declares a valid `@NScriptType
+ * UserEventScript`, or declares no valid type and returns user event entry points.
+ */
+const isUserEventEntryPoint = (
+  fn: AnyJsAstNode,
+  model: SemanticModel,
+): boolean =>
+  entryPointsOf(fn, model, (name) => ENTRY_POINTS.has(name)).some(({ file }) =>
+    file.scriptTypes?.some((t) => t.name === "UserEventScript"),
   );
-}
 
-/** The entry point name when `node` reads its context's `type`, else undefined. */
-function eventTypeEntryPoint(
+/** Whether `node` reads the `type` of a user event entry point's context. */
+function readsEventType(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
-): string | undefined {
+): boolean {
   let identifier: AnyJsAstNode | undefined;
   let destructured = false;
   if (node?.kind === "JS_STATIC_MEMBER_EXPRESSION") {
-    if (node.member?.text !== "type") return undefined;
+    if (node.member?.text !== "type") return false;
     identifier = unwrap(node.object);
   } else if (node?.kind === "JS_IDENTIFIER_EXPRESSION") {
     identifier = node;
     destructured = true;
   }
   const reference = identifier?.children()[0];
-  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
+  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return false;
   const binding = model.binding(reference)?.syntax();
-  if (!binding) return undefined;
+  if (!binding) return false;
   let parameter: AnyJsAstNode | undefined = binding.parent;
   if (destructured) {
-    if (!readsTypeKey(parameter)) return undefined;
+    if (!readsTypeKey(parameter)) return false;
     // property -> property list -> object pattern -> formal parameter
     parameter = parameter?.parent?.parent?.parent;
   }
@@ -124,14 +127,11 @@ function eventTypeEntryPoint(
     fn = parameter; // `context => ...`
   } else if (parameter?.kind === "JS_FORMAL_PARAMETER") {
     const list = parameter.parent;
-    if (list?.kind !== "JS_PARAMETER_LIST") return undefined;
+    if (list?.kind !== "JS_PARAMETER_LIST") return false;
     fn = list.parent?.parent;
-    if (!fn || !sameKindAndText(parametersOf(fn)[0], parameter))
-      return undefined;
+    if (!fn || !sameKindAndText(parametersOf(fn)[0], parameter)) return false;
   }
-  if (!fn || !isFunction(fn)) return undefined;
-  const name = functionName(fn);
-  return name && ENTRY_POINTS.has(name) ? name : undefined;
+  return !!fn && isFunction(fn) && isUserEventEntryPoint(fn, model);
 }
 
 /** Whether a destructuring property binds the `type` key (`{ type }` or `{ type: t }`). */

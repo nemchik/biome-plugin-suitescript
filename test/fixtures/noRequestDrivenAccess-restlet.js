@@ -13,7 +13,9 @@ define(["N/record", "N/search"], (record, search) => {
     search.lookupFields({ type, id, columns: ["entityid"] });
     return record.copy({ type: "customer", id });
   };
+  // Reported: returned as an entry point, whatever its own name.
+  const save = (options) => record.load({ type: options.type, id: options.id });
   // Not reported: not an entry point's argument.
   const helper = (options) => record.load({ type: options.type, id: options.id });
-  return { get, post, put: helper };
+  return { get, post, put: save, helper };
 });
