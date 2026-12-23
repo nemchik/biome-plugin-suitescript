@@ -101,7 +101,10 @@ interface NoEntryPoint extends SplitFinding {
   exportsDefault?: boolean;
 }
 
-/** Any other entry point problem: not unrunnable, or not verified to be. */
+/**
+ * Any other entry point problem: not unrunnable, not verified to be, or a named factory's
+ * (typeWithNoEntryPoint).
+ */
 interface EntryPointProblem extends SplitFinding {
   node: AnyJsAstNode;
   unrunnable: false;

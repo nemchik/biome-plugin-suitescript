@@ -149,7 +149,7 @@ Couldn't load modules in the custom tool script because it uses unsupported modu
 
 ## Explanation
 
-`N/http` and `N/https` load in a custom tool, and their `get` is a function. `N/llm` and `N/sftp` do not: the tool deploys, and calling it fails before its function returns anything. Neither `project:validate` nor the deploy catches an unsupported module, so the first sign is a failed call.
+`N/http` and `N/https` load in a custom tool, and their `get` is a function. `N/llm` and `N/sftp` do not: the tool deploys, and calling it fails before its function returns anything. Neither `project:validate` nor the deploy caught either of the two, so the first sign was a failed call.
 
 This matches Oracle's [custom tool page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_1185045525.html) and its [error messages page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_0804032431.html), which names `N/llm` and `N/sftp` as examples for this error. The [SAFE guide](../../../.agents/skills/netsuite-sdf-safe-guide/SKILL.md#L1772) is right about `N/sftp`, wrong about `N/http` and `N/https`, and does not name `N/llm`.
 
@@ -161,7 +161,7 @@ Not tested:
 
 ## Decision
 
-- [C-053](../contradictions.md#c-053) is verified: Oracle's page describes the platform.
+- [C-053](../contradictions.md#c-053) is verified: Oracle's page is right about which of the four modules a custom tool can load.
 - `noWrongScriptTypeModules` no longer reports `N/http` and `N/https` in a custom tool. It reported them on the SAFE guide's word, and a verified behavior overrides a source's claim about the platform ([Verified facts](../../rule-priority.md#verified-facts)). The guide's advice to call a Suitelet instead rests on the same claim, so no rule follows it.
 - It keeps reporting `N/llm` and `N/sftp` as an `error`, and now cites this page.
 

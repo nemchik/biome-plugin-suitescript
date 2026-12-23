@@ -161,13 +161,13 @@ The first deploys of `fn_handle` and `const_handle` were cut off by a local time
 
 ## Explanation
 
-NetSuite follows the name. It evaluates `define` when it creates the record and looks at what the callback returns, so the refusal is the same whether the callback is a function declaration, a `const` arrow function or inline. The `onRequest` controls show that a named callback is not itself the problem.
+NetSuite follows the name. The likely reason (inferred from these results) is that it evaluates `define` when it creates the record and looks at what the callback returns. The refusal is the same whether the callback is a function declaration, a `const` arrow function or inline. The `onRequest` controls show that a named callback is not itself the problem.
 
 Tested: a Suitelet, version 2.1, an empty dependency array, a callback declared at the top level of the file and never assigned again. Not tested: other script types and versions, a `let` or `var`, a `const` that holds a `function` expression, and a callback that is imported or built by a call.
 
 ## Decision
 
-A named factory in these two forms that returns no entry point is unrunnable, so [ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md) allows `minimal` to report it. No rule changes here: `noInvalidEntryPoints` already reports it, and whether `requireEntryPoint` does too is the maintainer's decision. The comments and pages of both rules now cite this page.
+A named factory in these two forms that returns no entry point makes a 2.1 Suitelet unrunnable, so [ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md) allows `minimal` to report it. No rule changes here: `noInvalidEntryPoints` already reports it, and whether `requireEntryPoint` does too is the maintainer's decision. The comments and pages of both rules now cite this page.
 
 ## Cleanup
 

@@ -24,7 +24,9 @@ import {
 // whose define() lists N/llm or N/sftp deploys, and calling it fails with "Couldn't load modules in
 // the custom tool script because it uses unsupported modules." Oracle's page (article_1185045525)
 // names the same two. N/http and N/https load, so they are not reported, although the SAFE guide
-// (Tier 1, pitfall 83) lists them. Not tested: sending a request, and require() inside a tool.
+// (Tier 1, pitfall 83) lists them. Not tested: sending a request.
+// That a module require() loads in a tool is refused too is unverified, inferred from
+// custom-tool-modules.md, and so is a client-only module in a tool.
 // The type is the declared @NScriptType, or, in a file without a valid one, the type the returned entry
 // points imply, so untagged libraries and uninferable modules are never flagged.
 // The lists follow Oracle's "Supported Script Types" table, except N/ui/message,

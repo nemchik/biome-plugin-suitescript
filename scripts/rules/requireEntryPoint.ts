@@ -92,6 +92,7 @@ export default {
   verifications: [
     "client-recalc-entry-point",
     "compiled-entry-point-shapes",
+    "named-factory-entry-scripts",
     "nscripttype-value-case",
     "unrunnable-entry-scripts",
   ],
