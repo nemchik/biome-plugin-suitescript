@@ -22,6 +22,10 @@ return rows;
 
 Reported as warning: Return the search object from getInputData instead of its results. (`mr-search.js`, line 4).
 
+## Details
+
+Oracle says a search run in `getInputData` is more likely to time out than one NetSuite runs from the search object. That is unverified.
+
 ## Rule source
 
 - Tier 3: [Oracle help: map/reduce best practices](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_0801064715.html)

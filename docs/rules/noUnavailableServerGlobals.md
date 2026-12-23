@@ -24,7 +24,7 @@ Reported as error: 'document' does not exist in server scripts. (`side-server.js
 
 ## Details
 
-Every global it reports is verified as missing. Code that a server never reaches is not reported: inside `if (typeof window !== "undefined")`, for example, no name is, because the server has no `window`. A check of a name the server has, such as `alert`, does not count. `if (window)` throws on a server, so `window` is reported there and the code behind it is not.
+Every global it reports is verified as missing in a RESTlet and a Suitelet. That the other server script types lack the same ones is unverified, and so is the ReferenceError for any name but `console` and `fetch`. Code that a server never reaches is not reported: inside `if (typeof window !== "undefined")`, for example, no name is, because the server has no `window`. A check of a name the server has, such as `alert`, does not count. `if (window)` throws on a server, so `window` is reported there and the code behind it is not.
 
 ## Rule source
 
