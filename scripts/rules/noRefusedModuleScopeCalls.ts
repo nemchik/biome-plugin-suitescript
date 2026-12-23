@@ -67,6 +67,10 @@ export default {
     // `Type`. Not `record.load()` through the default import, on purpose (src/lib/module-scope.ts).
     ["matrix-mixed-import.ts", 1],
     ["matrix-split-calls.js", 1],
+    ["matrix-reused-names.js", 5],
+    ["matrix-reused-names-esm.ts", 3],
+    ["matrix-shadowed-names.js", 0],
+    ["matrix-shadowed-log.js", 0],
   ],
   description:
     "No call that NetSuite refuses while `define` runs (`record.load`, `search.create`, `log.debug`, ...) in a script with `@NScriptType` or a library",
