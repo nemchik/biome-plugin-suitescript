@@ -19,7 +19,7 @@ const dir = fileURLToPath(new URL("../docs/rules/", import.meta.url));
 // Rendering the pages lints every rule fixture, so do it once and share it.
 const all = await pages();
 
-test("every plugin rule has a generated page the index is there and no page is left over (run npm run docs)", () => {
+test("every plugin rule has a generated page, the index is there, and no page is left over (run npm run docs)", () => {
   assert.deepEqual(readdirSync(dir).sort(), Object.keys(all).sort());
 });
 

@@ -38,7 +38,7 @@ A probe is `verification/probes/<slug>.js`. Besides the package's tags (`@script
 | `@rule`          | A rule name from `src/rules/`. Repeat it for several.                                                    |
 | `@tooling`       | For a probe that verifies the tooling itself. A probe needs a `@contradiction`, a `@rule` or `@tooling`. |
 
-After a rule is renamed, a probe that has run keeps the old name in `@rule`: the results page holds the same script, and an edit changes the build fingerprint, so `doctor` would ask for a redeploy. Add the old and new names to `RENAMED_RULES` in `test/verification.test.ts` instead.
+After a rule is renamed, a probe that has run keeps the old name in `@rule`: the results page holds the same script, and an edit changes the build fingerprint, so `doctor` would ask for a redeploy. `test/verification.test.ts` finds the new name in the table of old and new names in [`docs/upgrading-to-2.0.md`](../upgrading-to-2.0.md), so add the rename there instead.
 
 `npm test` checks that every probe has a results page linking it (a probe written for a deploy that has not run yet is listed in `verification/awaiting-first-run.txt` instead, until its results page lands and its line is deleted), that cited ids and rules exist, that no `TODO(verify)` is left, and that probes contain no identifier. A probe that settles a contradiction should also commit `<slug>.expect.json`, so `run` reports drift (exit code 2) on a later NetSuite version.
 
