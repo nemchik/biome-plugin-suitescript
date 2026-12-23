@@ -16,6 +16,9 @@ define(["N/record", "N/search"], (record, search) => {
     record.load({ id, type: "vendorbill" }).getValue({ fieldId: "balance" }),
     record.load({ id, type: search.Type.PURCHASE_ORDER }).getValue({ fieldId: "employee" }),
     record.load({ id, type: "customsale_quote" }).getValue({ fieldId: "promocode" }),
+    record.load({ id, type: "customsale101" }).getValue({ fieldId: "promocode" }),
+    record.load({ id, type: "custompurchase101" }).getValue({ fieldId: "employee" }),
+    record.load({ id, type: record.Type.INVENTORY_WORKSHEET }).getValue({ fieldId: "employee" }),
     record.load({ id, type: rec.type }).getValue({ fieldId: "balance" }),
   ];
   return { onRequest: ({ request, response }) => response.write(String(read(request.parameters.id, request))) };

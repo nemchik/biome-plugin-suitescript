@@ -26,10 +26,10 @@ Reported as warning: This record is loaded only to read body fields; search.look
 
 `search.lookupFields()` takes search columns, which are not always the record's field names, and one refused column loses the whole call. So a load that reads one of these fields is not reported (refusals verified on eleven transaction types, such as invoices, sales orders and purchase orders; for other transactions unverified, inferred from those):
 
-- On any record: `subtotal`, `taxamountoverride`, `discounttotal`, `orderstatus`, `currencyname`, `currencysymbol`, `discountitem`, `discountrate`, `couponcode`, `salesgroup`, `fob` and `linkedtrackingnumbers`. A lookup on a transaction refuses them.
-- On a transaction, or when the rule cannot tell the record type: `promocode`, `taxrate`, `istaxable`, `balance` and `employee`, which a lookup on a transaction refuses, and `taxitem`, which it leaves empty on sales types such as an invoice. They are search columns of other records, such as a customer's `balance`, and are reported there.
+- On any record: `subtotal`, `taxamountoverride`, `discounttotal`, `orderstatus`, `currencyname`, `currencysymbol`, `discountitem`, `discountrate`, `couponcode`, `salesgroup`, `fob` and `linkedtrackingnumbers`. A lookup on a transaction refuses them. Oracle's records reference lists one of them, `discounttotal`, as a search column of another record, the invoice group; that was not tested, so the rule stays quiet there too.
+- On a transaction, or when the rule cannot tell the record type: `promocode`, `taxrate`, `istaxable`, `balance` and `employee`, which a lookup on a transaction refuses, and `taxitem`, which it leaves empty on sales types such as an invoice (verified on sales orders, invoices, cash sales, credit memos and return authorizations). They are search columns of other records, such as a customer's `balance`, and are reported there.
 
-A lookup on a transaction also refuses `createddate`. Look up `datecreated`, which has the same value: the message says so. It gives `total` with the opposite sign on a credit memo and a return authorization (verified). So for any other field, check that a lookup gives its value before you change the code, and keep `record.load` when it does not.
+A lookup on a transaction also refuses `createddate` (verified on the same types and on assembly builds). Look up `datecreated`, which has the same value (verified, but not compared on an item fulfillment): the message says so. A lookup gives `total` with the opposite sign on a credit memo and a return authorization (verified). So for any other field, check that a lookup gives its value before you change the code, and keep `record.load` when it does not.
 
 ## Rule source
 

@@ -6,7 +6,7 @@
 - **Method:** deployed RESTlet (the suitescript-verify runner)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/lookup-fields-transaction-types.js](../../../verification/probes/lookup-fields-transaction-types.js)
-- **Contradictions settled:** none
+- **Contradictions settled:** [C-057](../contradictions.md#c-057), for the account tested
 - **Issue:** [#323](https://github.com/nemchik/biome-plugin-suitescript/issues/323)
 
 ## Test
@@ -1470,7 +1470,7 @@ Usage (governance units remaining before and after the run; information only, ne
 
 ## Explanation
 
-**Refused.** On all eleven types that had a record, the lookup refused the same columns with `SSS_INVALID_SRCH_COL`: `subtotal`, `createddate`, `taxamountoverride`, `discounttotal`, `orderstatus`, `currencyname`, `currencysymbol`, `discountitem`, `discountrate`, `couponcode`, `promocode`, `taxrate`, `balance`, `employee`, `linkedtrackingnumbers`, `istaxable`, `fob` and `salesgroup`, and the made-up column (the control). On the nine types with time to ask each one again on its own, each was refused again. All but `taxamountoverride` are body fields in Oracle's records reference, so code that loads a transaction can read them. A refusal may depend on a feature the account has off, which was not checked: the reference lists `promocode` as a search column of a transaction.
+**Refused.** On all eleven types that had a record, the lookup refused the same columns with `SSS_INVALID_SRCH_COL`: `subtotal`, `createddate`, `taxamountoverride`, `discounttotal`, `orderstatus`, `currencyname`, `currencysymbol`, `discountitem`, `discountrate`, `couponcode`, `promocode`, `taxrate`, `balance`, `employee`, `linkedtrackingnumbers`, `istaxable`, `fob` and `salesgroup`, and the made-up column (the control). On the nine types with time to ask each one again on its own, each was refused again. All but `taxamountoverride` are body fields in Oracle's records reference, so code that loads a transaction can read them. A refusal may depend on a feature the account has off, which was not checked: the reference lists `promocode` as a search column of a transaction (C-057).
 
 **Accepted.** The other 47 columns were accepted on every type, also where the record has no such field; the lookup is then often empty. So acceptance does not show that a value is there.
 

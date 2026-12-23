@@ -108,7 +108,8 @@ function loadedType(
 // types do the same is unverified, inferred from those pages.
 // So a load that reads a REFUSED field is not reported, whatever the record type: Oracle's
 // records reference has none of them as both a field and a search column of another record,
-// but `discounttotal` on `invoicegroup`, which was not tested. The fields in
+// but `discounttotal` on `invoicegroup`, which was not tested, so the rule stays quiet there
+// too. It also lists `promocode` as a search column of a transaction (C-057). The fields in
 // REFUSED_ON_TRANSACTION are search columns of other records there, so a load that reads one is
 // reported when its type is known and not a transaction. For `createddate` the message names
 // the column that has its value, `datecreated`. It says "a transaction's", since the reference
