@@ -7,7 +7,7 @@ For the Standards axis of a code review. It points to where this repository's st
 - [AGENTS.md](AGENTS.md), "Code": a generated file is never edited by hand; its generator and header say which. Applies to any change that touches a generated file.
 - [AGENTS.md](AGENTS.md), "GitHub Actions": action pins, tool versions and the SuiteCloud license. Applies to a change under `.github/` or to `devEngines`.
 - [docs/rule-priority.md](docs/rule-priority.md): source tiers, rule names, severity, preset placement, native Biome rules and the contradiction policy. Applies to a rule added or changed.
-- [docs/verification/README.md](docs/verification/README.md): when a platform claim needs a verification and what a results page holds. Applies to a rule or doc that says what NetSuite does.
+- [docs/verification/README.md](docs/verification/README.md): when a platform claim needs a verification, that a claim is as wide as its test, and what a results page holds. Applies to a rule, doc or pull request body that says what NetSuite does: open the page each claim names and compare.
 - [docs/verification/automation.md](docs/verification/automation.md): how probes run and the lessons learned. Applies to a probe or runner change.
 - [ADR 0005](docs/adr/0005-guessing-rules-are-in-no-preset.md): a rule that guesses is in no preset. Applies to a rule's preset.
 - [ADR 0012](docs/adr/0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md): what 1.0 means and which changes are major or minor. Applies to a rule, config or preset removed or renamed, and to the commit type.
