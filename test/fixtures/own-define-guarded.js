@@ -1,5 +1,5 @@
-// The amdefine idiom, for Node: NetSuite has a define, so it never runs the branch, and
-// the call is NetSuite's. requireEntryPoint reports it (#345).
+// The amdefine idiom, for Node. NetSuite has a define and never runs the branch, but the file
+// declares one of its own, so requireEntryPoint has no finding (#345).
 /**
  * @NApiVersion 2.1
  * @NScriptType Suitelet

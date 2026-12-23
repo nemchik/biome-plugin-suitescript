@@ -1,5 +1,5 @@
-// The wrapper's define is NetSuite's, so the top-level require does not stand in place of a
-// define (#345).
+// The parameter is a define of the file's own. That does not mean the file has no define, so
+// requireDefineInScript has no finding for the top-level require (#345).
 /**
  * @NApiVersion 2.1
  * @NScriptType Suitelet

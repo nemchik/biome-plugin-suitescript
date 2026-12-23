@@ -34,6 +34,8 @@ A `define` given its factory by name (`define([], factory)`) is `noInvalidEntryP
 
 An ES module source with no `define` is read by its runtime exports, which its build sets on `exports`. One that exports none of its type's entry points by name is reported, including a misnamed export and `export default { onRequest }`, which NetSuite does not unwrap (verified with swc and tsc output). TypeScript's `import x = require(...)` makes a file an ES module too: that NetSuite refuses such a file is inferred from [compiled-entry-point-shapes](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/compiled-entry-point-shapes.md) (ADR 0016's one-mechanism amendment), since tsc compiles it to the same `define` as `import * as x`. A file that names `exports` itself is not reported: it may set an entry point there.
 
+A file that declares or imports a `define` of its own (`import define from ...`, a parameter named `define`) is not reported: nothing says whose `define` it calls.
+
 ## Rule source
 
 - Tier 0: [ADR 0016](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0016-minimal-reports-only-verified-unrunnable-files.md)

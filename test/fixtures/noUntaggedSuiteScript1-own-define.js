@@ -1,4 +1,5 @@
-// A call to the file's own define is no SuiteScript 2 wrapper: this is a 1.0 script (#345).
+// A top-level call to the file's own define counts as a SuiteScript 2 wrapper, since it may be
+// NetSuite's: no finding (#345).
 function define(name) {
 	return nlapiGetFieldValue(name);
 }

@@ -1,5 +1,5 @@
-// The file imports its own define, so the call is not NetSuite's: the file is an ES module
-// that exports onRequest, and requireEntryPoint has no finding (#345).
+// The file imports its own define, so nothing says whose define the call is:
+// requireEntryPoint has no finding (#345).
 /**
  * @NApiVersion 2.1
  * @NScriptType Suitelet

@@ -3,9 +3,11 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { descendants } from "./ast.ts";
 import { hasModuleSyntax } from "./biome-modules.ts";
-import { isDefineCall } from "./define.ts";
 import { V1_NAME } from "./suitescript.ts";
 import { fileComments, findTag, rootItems } from "./tags.ts";
+
+// Also a `define` of the file's own, which may be NetSuite's (hasOwnDefine).
+const WRAPPERS = new Set(["define", "require"]);
 
 function hasWrapper(root: AnyJsAstNode): boolean {
   return rootItems(root).some((item) => {
@@ -13,7 +15,7 @@ function hasWrapper(root: AnyJsAstNode): boolean {
     const call = item.children()[0];
     return (
       call?.kind === "JS_CALL_EXPRESSION" &&
-      (call.callee?.text === "require" || isDefineCall(call))
+      WRAPPERS.has(call.callee?.text ?? "")
     );
   });
 }
