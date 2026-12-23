@@ -26,6 +26,13 @@ export default {
     ["noRefusedModuleScopeCalls-library.js", 0],
     ["noRefusedModuleScopeCalls-client-library.js", 0],
     ["noRefusedModuleScopeCalls-destructuring-default.js", 1],
+    ["matrix-reused-names.js", 1],
+    ["matrix-reused-names-esm.ts", 0],
+    ["matrix-shadowed-names.js", 0],
+    ["matrix-shadowed-log.js", 0],
+    ["matrix-shadowed-namespace.ts", 0],
+    ["matrix-reassigned-names.js", 0],
+    ["matrix-namespace-names.ts", 0],
   ],
   description:
     "No `N/` API call that costs governance units while `define` runs: it fails there, so call it from an entry point",
