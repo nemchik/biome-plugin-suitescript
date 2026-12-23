@@ -24,7 +24,7 @@ Reported as error: NetSuite discards the Host header set in an N/https request. 
 
 ## Details
 
-Verified for `https.requestSuitelet`, `https.get` and `https.request`; `post`, `put`, `delete` and the other methods are unverified. `JSESSIONID`, which Oracle lists, passed through and is not reported.
+Verified for `https.requestSuitelet`, `get`, `request`, `post`, `put` and `delete`; the other methods and the `.promise` forms are unverified. `JSESSIONID`, which Oracle lists, passed through and is not reported.
 
 ## Rule source
 
@@ -36,5 +36,6 @@ Verified for `https.requestSuitelet`, `https.get` and `https.request`; `post`, `
 - Verified: [https-request-headers-host-length](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-request-headers-host-length.md)
 - Verified: [https-get-headers-chunked](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-get-headers-chunked.md)
 - Verified: [https-request-headers-chunked](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-request-headers-chunked.md)
+- Verified: [https-post-put-delete-headers](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-post-put-delete-headers.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noBlockedHttpsHeader"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
