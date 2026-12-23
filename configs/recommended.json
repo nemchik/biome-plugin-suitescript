@@ -11,12 +11,7 @@
       "preset": "recommended",
       "security": {
         "noGlobalEval": "error",
-        "noSecrets": {
-          "level": "error",
-          "options": {
-            "entropyThreshold": 100
-          }
-        }
+        "noSecrets": "on"
       },
       "suspicious": {
         "noAlert": "warn",
