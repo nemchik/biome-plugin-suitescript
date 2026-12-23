@@ -1,5 +1,5 @@
-// Which side of NetSuite a script type runs on, and the N/ modules that only
-// work on one side. From the "Supported Script Types" column of Oracle's SuiteScript
+// Which side of NetSuite a script type runs on, and the N/ modules Oracle supports
+// on one side only. From the "Supported Script Types" column of Oracle's SuiteScript
 // module reference. What happens on the wrong side is only partly verified: see
 // noWrongScriptTypeModules.ts.
 // N/ui/message is not listed although the table marks it client-only. No agent
@@ -8,7 +8,7 @@
 // message.Type to Form.addPageInitMessage. The type definitions accept a message
 // there too (N/ui/serverWidget.d.ts). And Oracle's Form.addPageInitMessage page
 // (Suitelets and user event beforeLoad) and FAQ sample build the message on the
-// server. Only show() and hide() need a browser.
+// server. That only show() and hide() need a browser is unverified.
 // Pure logic shared by the Biome rules.
 
 export type ScriptSide = "client" | "server";
@@ -59,7 +59,7 @@ export function sideOf(
   return clients === 0 ? "server" : undefined;
 }
 
-/** A message when `module` cannot be loaded by a script on `side`. */
+/** A message when `module` is not supported in a script on `side`. */
 export function misplacedModule(
   side: ScriptSide,
   module: string,
@@ -78,7 +78,7 @@ const CUSTOM_TOOL_UNSUPPORTED = new Set([
   "N/sftp",
 ]);
 
-/** A message when a single script type cannot load `module` at all. */
+/** A message when a single script type does not support `module` at all. */
 export function unsupportedModule(
   scriptType: string,
   module: string,

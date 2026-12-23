@@ -24,7 +24,7 @@ Reported as error: record.load() needs the 'id' option. (`r-typings.js`, line 3)
 
 ## Details
 
-The type definitions say which options are required. That a call without one throws `SSS_MISSING_REQD_ARGUMENT` is verified in a RESTlet for `https.requestSuitelet` (`scriptId`, `deploymentId`), `crypto.createHmac` (`key`), and `action.execute`, `documentCapture.documentToText`, `documentCapture.documentToStructure` and `machineTranslation.translate` with an empty options object. For the other functions and options it is unverified, inferred from those pages.
+The type definitions say which options are required. That a call without one throws `SSS_MISSING_REQD_ARGUMENT` is verified in a RESTlet for `https.requestSuitelet` (`scriptId`, `deploymentId`), `crypto.createHmac` (`key`), and, with an empty options object, `action.execute` (the error names `recordType`), `documentCapture.documentToText` and `documentCapture.documentToStructure` (`file`) and `machineTranslation.translate` (`targetLanguage`). For the other functions and options it is unverified, inferred from those pages.
 
 ## Rule source
 

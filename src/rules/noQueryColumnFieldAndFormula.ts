@@ -1,7 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { hasProperty } from "../lib/log.ts";
 
-// Oracle (N/query): a column's `formula` and `fieldId` "cannot be set at the same
+// Tier 3, Oracle help, Column.fieldId and Column.formula: a column's `formula` and `fieldId` "cannot be set at the same
 // time." What NetSuite does with a column that sets both is unverified: the type definitions
 // repository ran plain columns with one or the other, never both
 // (https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/verification/results/query-create-plain-options.md).

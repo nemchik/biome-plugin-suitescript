@@ -6,9 +6,9 @@ import { definedOptions } from "../lib/required-options.ts";
 // requires. A missing one throws SSS_MISSING_REQD_ARGUMENT, verified in a RESTlet for
 // https.requestSuitelet without scriptId or deploymentId
 // (docs/verification/results/https-request-suitelet.md), crypto.createHmac without key
-// (crypto-hmac-algorithms.md), and action.execute, documentCapture.documentToText and
-// documentToStructure, and machineTranslation.translate with an empty options object
-// (server-promises-other-modules.md). For every other function and option it is unverified,
+// (crypto-hmac-algorithms.md), and, with an empty options object, action.execute (the error
+// names recordType), documentCapture.documentToText and documentToStructure (file) and
+// machineTranslation.translate (targetLanguage) (server-promises-other-modules.md). For every other function and option it is unverified,
 // inferred from those pages. The receiver is resolved from the
 // define() or import binding, so `record.load` is checked only when `record` is
 // N/record. Only an options object literal without a spread is checked, and a

@@ -10,15 +10,16 @@ import {
 // Tier 3, Oracle help, SuiteScript 2.1 Modules (chapter_4220488571): a module in a script type
 // that does not support it causes "an execution error". Loading one is not always that error
 // (C-055, 2026.2): N/currentRecord and N/ui/dialog load with require() in a RESTlet, a Suitelet,
-// a Scheduled and a Map/Reduce script (getInputData), where N/portlet does not
-// (docs/verification/results/server-promise-members.md, server-promise-members-suitelet.md,
+// a Scheduled and a Map/Reduce script (getInputData), where N/portlet did not in
+// the account tested (docs/verification/results/server-promise-members.md, server-promise-members-suitelet.md,
 // server-promise-members-scheduled.md, server-promise-members-mapreduce.md), and in a RESTlet
 // currentRecord.get() returns undefined and does not throw (server-promises-other-modules.md).
 // Unverified: a client-only module as a define() dependency or in the other server script
 // types, N/ui/dialog's methods on a server, a server-only module in a client script, any
 // module in a custom tool (Oracle and the SAFE guide disagree on N/http and N/https, C-053),
-// and a custom module in a bundle installation script. The type is the declared
-// @NScriptType, or, in a file without a valid one, the type the returned entry
+// and a custom module in a bundle installation script. For custom tools the rule follows the
+// SAFE guide (Tier 1, pitfall 83) and, for N/llm, Oracle's page (article_1185045525).
+// The type is the declared @NScriptType, or, in a file without a valid one, the type the returned entry
 // points imply, so untagged libraries and uninferable modules are never flagged.
 // The lists follow Oracle's "Supported Script Types" table, except N/ui/message,
 // which the table marks client-only but which server scripts load to build the

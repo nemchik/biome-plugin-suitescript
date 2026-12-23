@@ -24,7 +24,7 @@ Reported as error: A query column cannot set both fieldId and formula. (`pages-b
 
 ## Details
 
-Oracle says so. What NetSuite does with a column that sets both is unverified.
+Oracle says the two cannot be set at the same time. What NetSuite does with a column that sets both is unverified.
 
 ## Rule source
 
