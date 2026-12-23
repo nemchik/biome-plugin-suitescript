@@ -54,8 +54,11 @@ export function amdReturnedNames(
       .children()
       .find((c) => c.kind === "JS_STATEMENT_LIST")
       ?.children() ?? [];
-  const last = statements.findIndex((s) => s.kind === "JS_RETURN_STATEMENT");
-  const reached = last < 0 ? statements : statements.slice(0, last + 1);
+  const firstReturn = statements.findIndex(
+    (s) => s.kind === "JS_RETURN_STATEMENT",
+  );
+  const reached =
+    firstReturn < 0 ? statements : statements.slice(0, firstReturn + 1);
   const names: string[] = [];
   for (const statement of reached.flatMap(returnsIn)) {
     const found = namesOf(statement.children()[0], statements);
