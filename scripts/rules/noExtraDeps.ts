@@ -6,6 +6,7 @@ export default {
     ["define-shapes.js", 1],
     ["noExtraDeps-project-files.js", 3],
     ["define-rest-parameter.js", 1],
+    ["define-this-parameter.ts", 1],
   ],
   description:
     "An `N/` module listed after the last callback parameter (it loads but is unused)",

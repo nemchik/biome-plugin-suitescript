@@ -113,6 +113,19 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
+  test("the files.includes sample leaves out bundled libraries only", async () => {
+    const code =
+      "define([], () => {\n\tconst a = 1;\n\treturn [a, (a) => a];\n});\n";
+    const own = `${SCRIPTS}/lib/own.js`;
+    assert.deepEqual(
+      await reports("noShadow", sample(/"files"[\s\S]*lib\/vendor/), {
+        [own]: code,
+        [`${SCRIPTS}/lib/vendor/bundle.js`]: code,
+      }),
+      [own],
+    );
+  });
+
   test("the noSecrets review sample reports a random token that the main config does not", async () => {
     // Generated for this test, in no real format.
     const files = {

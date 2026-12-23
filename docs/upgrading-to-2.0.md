@@ -2,9 +2,10 @@
 
 2.0 renames 21 rules, deletes 9 and renames the `all` preset to `strict`. Biome stops with an error when your config names a rule or preset that no longer exists, so change the names first. If your config only extends `configs/minimal` or `configs/recommended`, no name in it changes.
 
-1. In your Biome config, replace each name in [Old and new names](#old-and-new-names). For a deleted rule, remove the entry.
-2. Check your [ignore comments](#ignore-comments). Most need no change.
-3. Run Biome and read the new findings. The rest of this page says where they come from.
+1. If your project holds bundled or minified libraries, [leave them out](adopting-in-an-existing-project.md#bundled-libraries-and-noshadow) with `files.includes`. Biome's `noShadow`, now on in `recommended`, reports a lot in them.
+2. In your Biome config, replace each name in [Old and new names](#old-and-new-names). For a deleted rule, remove the entry.
+3. Check your [ignore comments](#ignore-comments). Most need no change.
+4. Run Biome and read the new findings. The rest of this page says where they come from.
 
 To roll the new findings out one folder or file at a time, see [step 2 of the adoption guide](adopting-in-an-existing-project.md#2-roll-out-one-file-or-folder-at-a-time).
 
@@ -87,7 +88,7 @@ These 11 were only in `all` in 1.x. Each one is a warning:
 | `noImpliedEval`              | No longer on                                                                 | No longer on                      |
 | `useIncludes`                | Was not on                                                                   | No longer on                      |
 
-`noShadow` can report a lot in minified files: see [bundled libraries](adopting-in-an-existing-project.md#bundled-libraries-and-noshadow).
+When `noUnusedFunctionParameters` reports a `define()` callback parameter, the module is not used: delete the parameter and its dependency together. An underscore before the name stops the report, but the script still loads the module, so keep that for a module you load only for its side effects.
 
 ## Rules that report more
 
@@ -97,6 +98,8 @@ These 11 were only in `all` in 1.x. Each one is a warning:
 - `noDynamicModulePath` reports a path worked out at run time that is passed to the `require` `define` gives you, whatever you named it (error).
 - `requireClientValidateReturn` reports a `saveRecord` or `validate...` function that returns a value on some paths only (error).
 - `noToSource` reports `toSource()` in client scripts too (error).
+- `noExtraParams` reports a destructured extra parameter the module uses, such as `load` in `define(["N/record"], (record, { load }) => load)` (error).
+- `noHardcodedAccountUrls` names the access hash (`h=`) in a `media.nl` or `scriptlet.nl` URL, and reports the string that holds it when the URL is built from parts (warning).
 - `noModuleExtensions` also reads `require()`, `noLookupInLoop` also reports `search.lookupFields`, and `requireLogTitle` also reports an empty title.
 
 ## Rules that report less
@@ -106,13 +109,15 @@ Most of these are false reports or second reports that are gone:
 - `noMissingModules` covers only `N/crypto`, `N/log` and `N/util`. Biome's `noUndeclaredVariables` reports any other name nothing declares.
 - `noSuiteScript1Api` leaves bare `nlapi...` and `nlobj...` names to `noUndeclaredVariables`, and untagged 1.0 files to `noUntaggedSuiteScript1`.
 - `noCommentOnlyEntryPoints` leaves an entry point with nothing in it to Biome's `noEmptyBlockStatements`, and one without a return value to `requireClientValidateReturn`.
-- `noUnavailableServerGlobals` accepts code that first checks that the global exists, and leaves `alert` to Biome's `noAlert`.
+- `noUnavailableServerGlobals` skips code a server never reaches because it first checks for a global the server lacks. Behind `if (typeof window !== "undefined")`, for example, it reports no name at all, not only `window`. It also leaves `alert` to Biome's `noAlert`.
+- `noExtraParams` reports only an extra parameter the module uses. Biome's `noUnusedFunctionParameters` reports the unused ones.
 - `noExtraDeps` reports only `N/` modules, because a project file may be loaded for what it does when it loads.
 - `noDynamicModulePath` accepts a `const` that holds a fixed path, or a list of them.
 - `preferLibraryApiVersion` reports only a library with no `@NApiVersion`. `requireApiVersion`, `requireValidApiVersion` and `noOldApiVersion` cover the rest.
-- `noModuleScopeInit` accepts `search.createColumn()`, `noHardcodedSecrets` accepts `custsecret_` script IDs, and `preferMatchingModuleNames` accepts a leading underscore.
+- `noUnsanitizedHtml` accepts HTML joined from variables that only ever hold fixed text.
+- `noModuleScopeInit` accepts `search.createColumn()` and `error.create()`, `noHardcodedSecrets` accepts `custsecret_` script IDs, and `preferMatchingModuleNames` accepts a leading underscore.
 
-**If you list rules one by one** instead of using `configs/recommended` or `configs/strict`, turn on the rules named above that take over a check: `noUndeclaredVariables`, `noEmptyBlockStatements`, `noAlert` and `noShadow` under `linter.rules`, and `noUntaggedSuiteScript1` under `plugins`.
+**If you list rules one by one** instead of using `configs/recommended` or `configs/strict`, turn on the rules named above that take over a check: `noUndeclaredVariables`, `noEmptyBlockStatements`, `noAlert`, `noShadow` and `noUnusedFunctionParameters` under `linter.rules`, and `noUntaggedSuiteScript1` under `plugins`.
 
 ## Checks nothing replaces
 

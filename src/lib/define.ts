@@ -109,7 +109,10 @@ export function parseFactory(
   let rest = false;
   const parameters = callbackChildren.find((c) => c.kind === "JS_PARAMETERS");
   if (parameters) {
-    const all = parameters.children()[0]?.children() ?? [];
+    // A TypeScript `this` parameter only states a type: it takes no argument.
+    const all = (parameters.children()[0]?.children() ?? []).filter(
+      (p) => p.kind !== "TS_THIS_PARAMETER",
+    );
     const positional = all.filter((p) => p.kind !== "JS_REST_PARAMETER");
     rest = positional.length < all.length;
     bindings = positional.map((p) =>

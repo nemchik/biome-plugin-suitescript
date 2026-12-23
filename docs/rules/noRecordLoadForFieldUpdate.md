@@ -22,6 +22,10 @@ const customer = record.load({ id: customerId, type: "customer" });
 
 Reported as warning: This record is loaded only to set body fields and save; record.submitFields() does that for less governance. (`noRecordLoadForFieldUpdate.js`, line 8).
 
+## Details
+
+Check that `record.submitFields()` accepts the field before you change the code. Oracle's [records reference](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-records-reference/SKILL.md) says for each field whether it can be updated that way (`nlapiSubmitField`), and marks some as not, such as a transaction's `trandate` and `shippingcost`. Keep `record.load` and `save` for a field it refuses. Whether NetSuite refuses the fields marked that way is unverified.
+
 ## Rule source
 
 - Tier 1: [SAFE guide, governance best practices](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)

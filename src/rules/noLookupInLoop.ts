@@ -68,12 +68,14 @@ export const noLookupInLoop = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
     let callee = node.callee;
+    let suffix = "";
     // `search.lookupFields.promise()` is `search.lookupFields()`.
     if (
       callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
       callee.children()[1]?.text === "promise"
     ) {
       callee = callee.object;
+      suffix = ".promise";
     }
     if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return;
     const [receiver, member] = callee.children();
@@ -81,10 +83,12 @@ export const noLookupInLoop = defineRule({
     if (!Object.values(LOOKUPS).flat().includes(member.text)) return;
     if (!LOOKUPS[moduleOf(receiver, model)]?.includes(member.text)) return;
     if (inLoop(node)) {
+      // From its parts: the callee's own text has the line breaks and comments in it (#317).
+      const call = `${receiver.text}.${member.text}${suffix}()`;
       registerDiagnostic(
         node,
         "warning",
-        `${node.callee?.text}() inside a loop; fetch what you need with one search or query instead.`,
+        `${call} inside a loop; fetch what you need with one search or query instead.`,
       );
     }
   },

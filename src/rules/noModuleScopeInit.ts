@@ -6,6 +6,12 @@ import {
   moduleScopeCalls,
 } from "../lib/module-scope.ts";
 
+/** Calls that work while `define` runs and only describe something, by module. */
+const FINE: Record<string, string> = {
+  "N/error": "create",
+  "N/search": "createColumn",
+};
+
 // Tier 1, Oracle's SAFE guide, pitfall 129 in its SKILL.md: "Use lazy
 // initialization. Declare as `null` at module scope, initialize on first access
 // from an entry point function." Its reason, that "any N/ API at module scope
@@ -17,7 +23,9 @@ import {
 // (C-011). Governed calls, which do fail, are noModuleScopeApiCalls' or
 // noRefusedModuleScopeCalls'. `search.createColumn()` is not reported: it works there
 // too (the same page, and docs/verification/results/unrunnable-entry-scripts.md) and only
-// describes a column, so there is nothing to put off. Only a call on the module itself
+// describes a column, so there is nothing to put off. Nor is `error.create()` from
+// N/error, for the same reasons: it works at module scope in a library a Suitelet loads
+// (unrunnable-entry-scripts.md, fifth round) and only builds an error (#317). Only a call on the module itself
 // is reported (`search.create()`, not the `.run()` chained on it). A call NetSuite refuses at a
 // server script's script record creation (`search.create`, `runtime.getCurrentUser()`,
 // `format.format`) is noRefusedModuleScopeCalls' when it always runs in a script with
@@ -30,8 +38,7 @@ export const noModuleScopeInit = defineRule({
     const checkedByMinimal = isModuleScopeChecked(node);
     for (const call of moduleScopeCalls(node)) {
       if (!call.direct || isGoverned(call)) continue;
-      if (call.module === "N/search" && call.method === "createColumn")
-        continue;
+      if (FINE[call.module] === call.method) continue;
       if (checkedByMinimal && isRefusedInDefine(call)) continue;
       registerDiagnostic(
         call.node,

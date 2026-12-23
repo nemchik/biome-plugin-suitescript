@@ -5,6 +5,11 @@ export default {
     ["noModuleExtensions-factory.js", 3],
     ["noModuleExtensions-require.js", 5],
     ["noModuleExtensions-own.js", 0],
+    ["noModuleExtensions-node.js", 0],
+    ["noModuleExtensions-umd.js", 1],
+    ["noModuleExtensions-factory-require.js", 1],
+    ["noModuleExtensions-tagged.js", 1],
+    ["noModuleExtensions-es.ts", 1],
   ],
   description:
     "No `.js` in the module names of `define` and `require` (fixable)",

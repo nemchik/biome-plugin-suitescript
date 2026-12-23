@@ -129,18 +129,61 @@ function boundInitializer(
 }
 
 /**
+ * The initializer of the `const`, `let` or `var` an identifier expression reads, when it
+ * is the only value the variable is ever given. Undefined when anything else can write it:
+ * an assignment of any kind, another declaration of the name (each is a binding of its own
+ * in Biome's model, which counts no write for it), a parameter a `var` shares its name
+ * with, or the loop in `for (var x = "a" in y)`.
+ */
+export function onlyValueOf(
+  identifier: AnyJsAstNode,
+  model: SemanticModel,
+): AnyJsAstNode | undefined {
+  const reference = identifier.children()[0];
+  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
+  const binding = model.binding(reference);
+  if (!binding || binding.allWrites().length > 0) return undefined;
+  const declaration = binding.syntax();
+  if (declaration.parent?.parent?.kind !== "JS_VARIABLE_DECLARATOR_LIST")
+    return undefined;
+  const scope = model.scopeHoistedTo(declaration) ?? binding.scope();
+  const sameName = scope
+    .bindings()
+    .filter((b) => b.syntax().text === declaration.text);
+  if (sameName.length > 1) return undefined;
+  // A function's parameters are in the scope around its body's.
+  if (
+    declarationKind(declaration) === "var" &&
+    scope.parent()?.getBinding(declaration.text)
+  )
+    return undefined;
+  return initializerOf(declaration);
+}
+
+/** The initializer of the `const` an identifier expression reads. */
+const constValueOf = (
+  identifier: AnyJsAstNode,
+  model: SemanticModel,
+): AnyJsAstNode | undefined =>
+  constInitializer(declarationOf(identifier, model));
+
+/**
  * Whether an expression is a string fixed in the source: a literal, a template
  * literal, a parenthesised or `+` concatenation, or a same-file `const` initialised
  * that way, where each `${}` and each operand is itself fixed. Nothing in it can
- * change at run time, so it cannot carry caller input.
+ * change at run time, so it cannot carry caller input. `follow` says which variables
+ * are followed, and to what: `const` alone by default. Each `+`, `${}` and variable is one
+ * step, and an expression more than `maxDepth` steps deep is not fixed.
  */
 export function isConstString(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
+  options: { follow?: typeof constValueOf; maxDepth?: number } = {},
   depth = 0,
 ): boolean {
+  const { follow = constValueOf, maxDepth = 5 } = options;
   const expression = unwrap(node);
-  if (!expression || depth > 5) return false;
+  if (!expression || depth > maxDepth) return false;
   switch (expression.kind) {
     case "JS_STRING_LITERAL_EXPRESSION":
       return true;
@@ -153,6 +196,7 @@ export function isConstString(
           isConstString(
             (element as JsTemplateElement).expression,
             model,
+            options,
             depth + 1,
           ),
       );
@@ -161,14 +205,15 @@ export function isConstString(
       const binary = expression as JsBinaryExpression;
       return (
         binary.operatorToken === "+" &&
-        isConstString(binary.left, model, depth + 1) &&
-        isConstString(binary.right, model, depth + 1)
+        isConstString(binary.left, model, options, depth + 1) &&
+        isConstString(binary.right, model, options, depth + 1)
       );
     }
     case "JS_IDENTIFIER_EXPRESSION":
       return isConstString(
-        constInitializer(declarationOf(expression, model)),
+        follow(expression, model),
         model,
+        options,
         depth + 1,
       );
     default:

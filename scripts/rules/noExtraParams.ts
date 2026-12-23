@@ -8,6 +8,7 @@ export default {
     ["noExtraParams-unused.js", 0],
     ["noExtraParams-skipped.js", 0],
     ["noExtraParams-types.ts", 3],
+    ["define-this-parameter.ts", 1],
   ],
   description:
     "A callback parameter that the module uses but no dependency fills (it is always `undefined`)",

@@ -24,7 +24,7 @@ Reported as warning: runtime.getCurrentScript() runs at module scope; initialize
 
 ## Details
 
-`runtime.getCurrentScript()` works there, but the SAFE guide recommends lazy initialization. `search.createColumn()` is fine there and not reported.
+`runtime.getCurrentScript()` works there, but the SAFE guide recommends lazy initialization. `search.createColumn()` and `error.create()` are fine there and not reported.
 
 An ungoverned call NetSuite refuses at a server script's record creation (`search.create`, `runtime.getCurrentUser()`, `format.format`) is `noRefusedModuleScopeCalls`' when it always runs in a script with `@NScriptType` or a library.
 

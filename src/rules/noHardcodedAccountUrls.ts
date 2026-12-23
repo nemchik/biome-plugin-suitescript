@@ -1,4 +1,9 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import {
+  type AnyJsAstNode,
+  ast,
+  defineRule,
+  registerDiagnostic,
+} from "@biomejs/runtime/plugin";
 
 /** An account-specific URL pattern and what to use instead, most specific first. */
 const PATTERNS: { pattern: RegExp; message: string }[] = [
@@ -25,6 +30,57 @@ const PATTERNS: { pattern: RegExp; message: string }[] = [
   },
 ];
 
+/** An `h=` with a long value of letters and digits: not a height, a color or a word. */
+const HASH = /[?&](?:amp;)?h=(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{16}/i;
+
+/** The pages whose URLs carry a hash. */
+const HASHED_PAGE = /\b(?:media|scriptlet)\.nl\b/i;
+
+/** An account id: `compid=`, or `c=` with a value like one or with its value in the next part. */
+const ACCOUNT = /[?&](?:amp;)?(?:compid=|c=(?:[a-z]*\d{3}|$))/i;
+
+const OTHER_SITE = /\bhttps?:\/\/(?![\w.-]*\bnetsuite\.com\b)\w/i;
+
+/** The fixed parts of the string an expression builds with `+` or a template. */
+function* fixedParts(node: AnyJsAstNode): Generator<string> {
+  switch (node.kind) {
+    case "JS_STRING_LITERAL_EXPRESSION":
+      yield node.text.slice(1, -1);
+      break;
+    case "JS_TEMPLATE_CHUNK_ELEMENT":
+      yield node.text;
+      break;
+    case "JS_BINARY_EXPRESSION":
+    case "JS_PARENTHESIZED_EXPRESSION":
+    case "JS_TEMPLATE_ELEMENT":
+    case "JS_TEMPLATE_ELEMENT_LIST":
+    case "JS_TEMPLATE_EXPRESSION":
+      for (const child of node.children()) yield* fixedParts(child);
+      break;
+  }
+}
+
+const JOINS = new Set([
+  "JS_BINARY_EXPRESSION",
+  "JS_PARENTHESIZED_EXPRESSION",
+  "JS_TEMPLATE_ELEMENT",
+  "JS_TEMPLATE_ELEMENT_LIST",
+  "JS_TEMPLATE_EXPRESSION",
+]);
+
+/** Whether a string holds the hash of a NetSuite URL, whole or built from parts around it. */
+function hasAccessHash(node: AnyJsAstNode): boolean {
+  if (!HASH.test(node.text)) return false;
+  let whole = node;
+  while (whole.parent && JOINS.has(whole.parent.kind)) whole = whole.parent;
+  const parts = [...fixedParts(whole)];
+  if (parts.some((part) => HASHED_PAGE.test(part))) return true;
+  return (
+    parts.some((part) => ACCOUNT.test(part)) &&
+    !parts.some((part) => OTHER_SITE.test(part))
+  );
+}
+
 // Tier 1, Oracle's SAFE guide (`netsuite-sdf-safe-guide/SKILL.md`), pitfall 102:
 // "Hardcoding Suitelet Domain or URL: Hardcoding a NetSuite domain (for example,
 // `https://1234567.app.netsuite.com/...`) breaks when the script is deployed to a
@@ -43,9 +99,30 @@ const PATTERNS: { pattern: RegExp; message: string }[] = [
 // string. Relative script paths are reported too, as #59 asks: the skills' own samples
 // hard-code them (C-038, a code sample against pitfall 102's advice, not a
 // recommendation conflict).
+//
+// A URL that also carries an access hash (`h=`) says so instead, and the string with the
+// hash is reported when the URL is built from parts (#317). What Oracle says of it (Tier 3): the
+// image URL to copy from a file with "Available Without Login" checked has the format
+// `/core/media/media.nl?id=20&c=ACCT83022&h=9087...` ("Including Images in Online Forms",
+// article_162316202006), and `isOnline` lets "users download the file outside of a
+// current NetSuite login session" ("File.isOnline", section_4229270451). No Oracle page
+// found says what `h` does. That it is what lets a request in, and that it stops working
+// when it changes, is unverified, so the message claims neither. `file.url` is "The URL of a
+// file" (section_4229268651), and `url.resolveScript` returns a Suitelet's external URL
+// with `returnExternalUrl` (section_4358672433). That page shows `ns-at=` in the external
+// URL, not `h=`, so an external Suitelet URL with `h=` is taken to be an older one
+// (unverified).
 export const noHardcodedAccountUrls = defineRule({
   query: ast("JS_STRING_LITERAL_EXPRESSION", "JS_TEMPLATE_CHUNK_ELEMENT"),
   run(node) {
+    if (hasAccessHash(node)) {
+      registerDiagnostic(
+        node,
+        "warning",
+        "Hard-coded NetSuite URL that carries an access hash (h=); read the URL at run time instead: a file's url from N/file, or url.resolveScript() with returnExternalUrl for a Suitelet.",
+      );
+      return;
+    }
     const found = PATTERNS.find(({ pattern }) => pattern.test(node.text));
     if (found) registerDiagnostic(node, "warning", found.message);
   },
