@@ -2736,10 +2736,26 @@ test("server-dialog-calls tells a throw, a value and a resolved, rejected or pen
  * Runs require-n-module-js-extension. `resolve` maps an asked name to the name the
  * module is kept under, or undefined when NetSuite would refuse it.
  */
-function runJsExtension(resolve: (name: string) => string | undefined) {
+function runJsExtension(
+  resolve: (name: string) => string | undefined,
+  hooks: { remove?: () => void; save?: () => void } = {},
+) {
+  const files = new Map<string, string>();
   const modules = new Map<string, object>();
   const loadedNames = new Set<string>();
-  const load = (name: string) => {
+  const load = (name: string): object => {
+    if (name.startsWith("/")) {
+      const code = files.get(`${name.slice(1)}.js`);
+      assert.ok(code, `${name} was not saved`);
+      let exported: object | undefined;
+      runInNewContext(code, {
+        define: ([dependency]: string[], factory: (m: object) => object) => {
+          exported = factory(load(dependency ?? ""));
+        },
+      });
+      assert.ok(exported);
+      return exported;
+    }
     const key = resolve(name);
     if (key === undefined || key.startsWith("N/doesnotexist")) {
       throw nsError(
@@ -2765,12 +2781,29 @@ function runJsExtension(resolve: (name: string) => string | undefined) {
     }
     return load(name);
   };
-  return runProbe(
+  const file = {
+    create: ({ contents, name }: { contents: string; name: string }) => ({
+      save: () => {
+        hooks.save?.();
+        files.set(`scratch/${name}`, contents);
+        return `scratch/${name}`;
+      },
+    }),
+    delete: ({ id }: { id: string }) => {
+      hooks.remove?.();
+      assert.ok(files.delete(id));
+    },
+    load: ({ id }: { id: string }) => ({ path: id }),
+    Type: { JAVASCRIPT: "JAVASCRIPT" },
+  };
+  const result = runProbe(
     "require-n-module-js-extension",
-    { require },
-    {},
+    { "N/file": file, require },
+    scratchContext,
     { require },
   );
+  assert.doesNotMatch(JSON.stringify(result), /ssv-run-/);
+  return { left: files.size, result };
 }
 
 test("require-n-module-js-extension tells one module, a second copy and a refusal apart", () => {
@@ -2785,10 +2818,31 @@ test("require-n-module-js-extension tells one module, a second copy and a refusa
       ([key]) => /^N\//.test(key) && key !== USED && !/doesnotexist/.test(key),
     ) as [string, Record<string, string>][];
 
-  const same = runJsExtension((name) => name.replace(/\.js$/, ""));
+  const JS = 'define(["N/file.js"])';
+  const CONTROL = 'define(["N/file"]) (control)';
+  const DEFINED = "N/file: the .js dependency against the control";
+  const defined = (result: Result) =>
+    result["in a define list"] as Record<string, unknown>;
+
+  const { left, result: same } = runJsExtension((name) =>
+    name.replace(/\.js$/, ""),
+  );
+  assert.equal(left, 0);
+  assert.match(String(defined(same)[JS]), /^the module loaded, .* 2 members/);
+  assert.equal(defined(same)[DEFINED], "the same object");
+  assert.equal(defined(same)["files saved"], 6);
+  assert.equal(defined(same)["files deleted"], 6);
+  for (const name of ["N/doesnotexist", "N/doesnotexist.js"]) {
+    assert.match(
+      String(defined(same)[`define(["${name}"]) (control, should be refused)`]),
+      /^the module did not load: THROWS: MODULE_DOES_NOT_EXIST/,
+    );
+  }
   assert.equal(cases(same).length, 10);
   for (const [key, value] of cases(same)) {
-    assert.match(value[FIRST] ?? "", /has not been loaded yet/, key);
+    // The saved modules asked for N/file.js first.
+    if (key !== "N/file")
+      assert.match(value[FIRST] ?? "", /has not been loaded yet/, key);
     assert.match(value[LISTED] ?? "", /^callback, gave object with 2/, key);
     assert.match(value[AGAIN] ?? "", /^returned, gave object/, key);
     assert.equal(value[COMPARED], "the same object", key);
@@ -2801,22 +2855,51 @@ test("require-n-module-js-extension tells one module, a second copy and a refusa
   assert.match(bad[LISTED] ?? "", /^THROWS: MODULE_DOES_NOT_EXIST/);
   assert.match(bad[PLAIN] ?? "", /^THROWS: MODULE_DOES_NOT_EXIST/);
 
-  for (const [key, value] of cases(runJsExtension((name) => name))) {
+  for (const [key, value] of cases(runJsExtension((name) => name).result)) {
     assert.equal(
       value[COMPARED],
       "another object with the same member names",
       key,
     );
   }
-  const refused = runJsExtension((name) =>
+  const { left: leftRefused, result: refused } = runJsExtension((name) =>
     name.endsWith(".js") ? undefined : name,
   );
+  assert.equal(leftRefused, 0);
+  assert.match(
+    String(defined(refused)[JS]),
+    /^the module did not load: THROWS: MODULE_DOES_NOT_EXIST/,
+  );
+  assert.match(String(defined(refused)[CONTROL]), /^the module loaded/);
+  assert.match(String(defined(refused)[DEFINED]), /^not comparable/);
   for (const [key, value] of cases(refused)) {
     assert.match(value[LISTED] ?? "", /^THROWS: MODULE_DOES_NOT_EXIST/, key);
     assert.match(value[PLAIN] ?? "", /^callback, gave object/, key);
     assert.match(value[COMPARED] ?? "", /^not comparable/, key);
   }
   assert.equal(refused[USED], "not loaded");
+
+  const kept = runJsExtension((name) => name, {
+    remove: () => {
+      throw nsError("CANT_DELETE", "scratch/ssv-run-define-1.js");
+    },
+  });
+  assert.equal(kept.left, 6);
+  assert.equal(defined(kept.result)["files deleted"], 0);
+  assert.match(
+    String(defined(kept.result)["to find what is left"]),
+    /scratch folder .* files named ssv-/,
+  );
+  const unsaved = runJsExtension((name) => name, {
+    save: () => {
+      throw nsError("INSUFFICIENT_PERMISSION", "no uploads");
+    },
+  });
+  assert.match(
+    String(defined(unsaved.result)[JS]),
+    /^SAVE THROWS: INSUFFICIENT_PERMISSION/,
+  );
+  assert.equal(cases(unsaved.result).length, 10);
 });
 
 type OrderHooks = {
