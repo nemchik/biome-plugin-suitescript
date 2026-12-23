@@ -33,6 +33,7 @@ npm run docs           # writes the rule pages, their index and the ESLint migra
 npm run sync-modules   # refreshes the N/ module list from @hitc/netsuite-types
 npm run sync-typings   # refreshes the type-definition data from @hitc/netsuite-types
 npm test               # builds first, then tests the built package
+npm run breaking-notes # checks that a pull request's squash merge keeps its breaking notes (docs/maintaining.md)
 npm run compare        # shows what a change makes the rules report (see "Evidence")
 ```
 
@@ -105,7 +106,7 @@ Generated files (`biome-manifest.json`, `configs/`, `src/lib/modules.ts`, `src/l
 
 ## Pull requests
 
-- Use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `ci:`...); release-please builds the changelog and versions from them. Versions follow the policy in [ADR 0012](docs/adr/0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md), so pick the type that matches it (removing or renaming a rule, config or preset is breaking). The pull request title must follow them too: the squash commit takes it, and the `PR title` check enforces it ([#48](https://github.com/nemchik/biome-plugin-suitescript/issues/48)).
+- Use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `ci:`...); release-please builds the changelog and versions from them. Versions follow the policy in [ADR 0012](docs/adr/0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md), so pick the type that matches it (removing or renaming a rule, config or preset is breaking). The pull request title must follow them too: the squash commit takes it, and the `PR title` check enforces it ([#48](https://github.com/nemchik/biome-plugin-suitescript/issues/48)). A branch with several breaking commits may also need an override block in the pull request's text, which the `Breaking notes` check tells you ([docs/maintaining.md](docs/maintaining.md#breaking-notes)).
 - Run `npm run format` and `npm test` before pushing. CI runs `biome ci --error-on-warnings`, `tsc` and the tests against the pinned and the latest Biome.
 - Keep a pull request to one concern, and link the issue it closes.
 - Map every acceptance criterion to its evidence, as the next section describes.

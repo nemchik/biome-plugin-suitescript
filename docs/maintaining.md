@@ -10,3 +10,31 @@ Scheduled workflows keep generated data and vendored files current. Each opens a
 Renovate keeps dependencies and action pins current and auto-merges safe updates (see `.github/renovate.json`): dev dependencies are pinned, the `@biomejs/biome` peer range stays a caret, and Biome and `@biomejs/runtime` update together. On a `@hitc/netsuite-types` update, `renovate-typings.yml` runs `npm run sync-modules` and `npm run sync-typings` on Renovate's branch, pushes the result as `github-actions[bot]` and dispatches `ci.yml` and `code-quality.yml`, because GitHub may hold `pull_request` runs from a `GITHUB_TOKEN` push for approval; those held runs can be ignored. If the required checks still show "Expected" on such a pull request, close and reopen it to start them. New modules and options appear in `src/lib/modules.ts` and `src/lib/typings-data.ts`; if the typings gap test fails, a gap in `scripts/typings-gaps.ts` was fixed upstream and can be removed. Releases come from release-please: merging its release PR publishes to npm through trusted publishing (`release.yml`, no token).
 
 The code-owner rule in `.github/CODEOWNERS` makes review of `.agents/` and `skills-lock.json` mandatory.
+
+## Breaking notes
+
+The `Breaking notes` check fails a pull request whose squash merge would drop a breaking note from the changelog, and names each lost note. Its log prints the squash commit and the changelog the merge would produce. `npm run breaking-notes -- <pull request number>` runs the same check locally.
+
+release-please keeps one breaking note for each commit it finds in the squash message, and a branch with several commits usually reads as one commit. When the check fails, either split the pull request so each part has one breaking note, or add an override block to the pull request's text. release-please then reads the block instead of the squash message, so list everything the changelog should have:
+
+```text
+BEGIN_COMMIT_OVERRIDE
+feat(rules): delete noFoo
+
+BREAKING CHANGE: `noFoo` is deleted. Remove it from your config's plugins.
+
+feat(rules): rename noBar to noBaz
+
+BREAKING CHANGE: `noBar` is now `noBaz`.
+
+fix(rules): report a shape noQux missed
+END_COMMIT_OVERRIDE
+```
+
+- Start each entry with `type: ` or `type(scope): ` after a blank line. An entry that starts with `type!: ` is not separated from the one before it, so mark a breaking entry with a `BREAKING CHANGE:` footer instead.
+- Keep each note to one paragraph: release-please drops what follows a blank line, and the check notices only when that is a `-` list.
+- Write each marker once and nowhere else in the text, not even in a sentence: release-please reads from the first one.
+
+A breaking commit that a later commit on the branch reverts still counts: take both off the branch.
+
+Editing the text runs the check again. The text also counts after the merge, until the release: a block edited then changes the next release pull request.
