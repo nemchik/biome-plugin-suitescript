@@ -22,6 +22,10 @@ form.clientScriptModulePath = './client.js';
 
 Reported as error: Set either clientScriptFileId or clientScriptModulePath on form, not both. (`r-server.js`, line 43).
 
+## Details
+
+Oracle says setting the second one throws `PROPERTY_VALUE_CONFLICT`. That is unverified.
+
 ## Rule source
 
 - Tier 3: [Oracle help: Form.clientScriptModulePath](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4625445350.html)
