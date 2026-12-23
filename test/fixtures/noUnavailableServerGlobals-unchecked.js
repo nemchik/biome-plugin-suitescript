@@ -18,9 +18,9 @@ define([], () => {
 		else fetch('c'); // the same
 		typeof fetch !== 'undefined' || fetch('d'); // the same
 		typeof fetch === 'function' ? 0 : fetch('e'); // the same
-		if (typeof fetch !== 'undefined' || url) fetch('f'); // url alone gets here
+		if (typeof fetch !== 'undefined' || type) fetch('f'); // type alone gets here
 		if (typeof fetch !== undefined) fetch('g'); // always true
-		if (typeof URL !== 'undefined') fetch('h'); // another name
+		if (typeof alert !== 'undefined') fetch('h'); // a name the server has
 		if (typeof fetch && fetch('i')) return; // a type is never empty
 		if (a) fetch('j'); // not a check
 		if (typeof fetch === 'undefined') log.debug('t', 'd');

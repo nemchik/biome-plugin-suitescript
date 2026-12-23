@@ -474,6 +474,28 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
+  test("noUnavailableServerGlobals reports the code a server reaches, once per line", async () => {
+    const out = await lint(
+      rule("noUnavailableServerGlobals"),
+      "noUnavailableServerGlobals-reached.js",
+    );
+    assert.deepEqual(
+      out.map((d) => d.line),
+      [9, 10, 11, 12, 13, 15, 16, 18, 20, 21, 22, 23, 24, 25, 28, 29, 30, 36],
+    );
+  });
+
+  test("code a server never reaches still gets noMissingModules' one finding for N/crypto", async () => {
+    const out = await lint(
+      rule("noUnavailableServerGlobals", "noMissingModules"),
+      "noUnavailableServerGlobals-crypto-unreached.js",
+    );
+    assert.deepEqual(
+      out.map((d) => [d.line, d.message]),
+      [[9, "'crypto' is used but N/crypto is not loaded."]],
+    );
+  });
+
   test("requireServerWidgetOptions fails the build on the options verified as required (C-003)", async () => {
     const found = messages(
       await lint(rule("requireServerWidgetOptions"), "r-server.js"),
