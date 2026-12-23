@@ -22,3 +22,7 @@ Every rule has one fixed level, and a consumer cannot change it: Biome does not 
 ## Amendment (2026-12-22, #306)
 
 "Style rules are in `all`" (the preset is named `strict` from 2.0) now covers only **preference rules** ([ADR 0019](0019-preference-rules-say-why-they-exist.md)). A naming or logging convention that Oracle states as a requirement is not a preference. Where each `warn` goes is stated in [rule-priority.md](../rule-priority.md#severity-and-presets).
+
+## Amendment (2026-12-22, #317)
+
+"Only `error` and `warn`" covers this plugin's own rules, whose level a consumer cannot change. A consumer can set the level of a native Biome rule, so one that the configs turn on, such as `noSecrets`, may stay at Biome's default level, even `info`.
