@@ -4,8 +4,7 @@ export default {
   cases: [
     ["noErrorStringify.js", 3],
     ["noErrorStringify-client.js", 0],
-    // Missed: a call split over lines (#323).
-    ["matrix-split-calls-response.js", 0],
+    ["matrix-split-calls-response.js", 1],
   ],
   description:
     "No `JSON.stringify` of an `Error` created with a message (`new Error('x')`): SuiteScript 2.1 drops the non-enumerable `message`",

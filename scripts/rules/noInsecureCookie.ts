@@ -1,7 +1,10 @@
 import { owasp, type RuleData } from "../sources.ts";
 
 export default {
-  cases: [["r-server.js", 1]],
+  cases: [
+    ["r-server.js", 1],
+    ["matrix-split-after-dot.js", 1],
+  ],
   description:
     "A literal `Set-Cookie` value has `HttpOnly`, `Secure` and `SameSite`",
   preset: {

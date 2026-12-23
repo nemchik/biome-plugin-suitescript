@@ -1,7 +1,7 @@
 // Helpers over Biome's JS plugin AST: the file root, every node below one, and the
 // functions around a node and their names. What a file is (script or library, its
 // script type and side) is src/lib/classify.ts's.
-import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { unquote } from "./options.ts";
 
 /** The file root above `node`, or `node` itself when it is the root. */
@@ -79,15 +79,32 @@ export function* descendants(node: AnyJsAstNode): Generator<AnyJsAstNode> {
 }
 
 /**
- * An expression as a message names it, on one line. A member chain (`record.load`) is
+ * An expression on one line, for a message or to match. A member chain (`record.load`) is
  * built from its parts, because its own text has the line breaks and the comments between
- * them in it (#317); in anything else each line break becomes a space.
+ * them in it (#317), also when a call is one of its parts (`search.create({}).run().each`).
+ * In anything else each line break becomes a space.
  */
 export function oneLine(node: AnyJsAstNode): string {
+  const { text } = node;
+  // Nothing stands between the parts, as in most calls. Rules ask this of every call.
+  if (!/[\s/]/.test(text)) return text;
   if (node.kind === "JS_STATIC_MEMBER_EXPRESSION") {
     const [object, member] = node.children();
     if (object && member)
       return `${oneLine(object)}${node.operatorToken ?? "."}${member.text}`;
   }
-  return node.text.replace(/\s*\n\s*/g, " ");
+  if (node.kind === "JS_CALL_EXPRESSION" && node.callee) {
+    const { callee } = node;
+    return `${oneLine(callee)}${flat(text.slice(callee.text.length))}`;
+  }
+  return flat(text);
 }
+
+const flat = (text: string): string => text.replace(/\s*\n\s*/g, " ");
+
+/**
+ * What a call calls, to match by its text (`https.get`, `JSON.parse`). Read it here and not
+ * from `callee.text`, which holds the line breaks and comments of a call split over lines (#323).
+ */
+export const calleeText = (call: JsCallExpression): string =>
+  call.callee ? oneLine(call.callee) : "";

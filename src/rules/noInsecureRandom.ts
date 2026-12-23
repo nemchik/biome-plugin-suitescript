@@ -5,7 +5,7 @@ import {
   type JsCallExpression,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
-import { functionName, isFunction } from "../lib/ast.ts";
+import { calleeText, functionName, isFunction } from "../lib/ast.ts";
 import { propertyKeyName } from "../lib/options.ts";
 import {
   carriesValue,
@@ -100,7 +100,7 @@ function isClockTokenName(name: string, madeString: boolean): boolean {
 
 /** `Date.now()`, or `getTime()`/`valueOf()` on a `new Date()` made with no arguments. */
 function isClock(call: JsCallExpression): boolean {
-  const callee = call.callee?.text.replace(/\s/g, "");
+  const callee = calleeText(call).replace(/\s/g, "");
   if (call.arguments?.args.length) return false;
   return (
     callee === "Date.now" ||
@@ -205,7 +205,7 @@ export const noInsecureRandom = defineRule({
       );
       return;
     }
-    if (node.callee?.text !== "Math.random" || !looksLikeToken(node)) return;
+    if (calleeText(node) !== "Math.random" || !looksLikeToken(node)) return;
     registerDiagnostic(
       node,
       "error",

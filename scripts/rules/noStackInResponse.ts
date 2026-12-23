@@ -10,8 +10,7 @@ export default {
     ["noStackInResponse-methods.js", 23],
     ["noStackInResponse-untagged.js", 0],
     ["r-server.js", 0],
-    // Missed: a call split over lines (#323).
-    ["matrix-split-calls-response.js", 0],
+    ["matrix-split-calls-response.js", 1],
     // Missed: an entry point returned under another name (#323).
     ["matrix-renamed-restlet.js", 0],
   ],

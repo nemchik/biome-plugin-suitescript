@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import {
   objectMembers,
   optionsObject,
@@ -16,7 +17,7 @@ const INTERNAL =
 export const noAuthorizationHeaderInInternalRequest = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!INTERNAL.test(node.callee?.text ?? "")) return;
+    if (!INTERNAL.test(calleeText(node))) return;
     const options = optionsObject(node);
     const headers = options && propertyValue(options, "headers");
     if (headers?.kind !== "JS_OBJECT_EXPRESSION") return;

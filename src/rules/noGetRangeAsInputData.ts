@@ -1,7 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { descendants, enclosingFunctionNames, isFunction } from "../lib/ast.ts";
 
-const RESULTS = /\.getRange\(/;
+const RESULTS = /\.\s*getRange\s*\(/;
 
 // Tier 3, Oracle's map/reduce best practices page: "if you run a search within the
 // getInputData function and return the results (for example, as an array), there is a

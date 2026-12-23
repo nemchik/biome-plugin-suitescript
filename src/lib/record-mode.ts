@@ -1,6 +1,7 @@
 // The mode (standard or dynamic) of a record an N/record call returns, for the rules
 // that report a method the record of that mode lacks.
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
+import { calleeText } from "./ast.ts";
 import { declarationOf, initializerOf, unwrap } from "./bindings.ts";
 import { moduleCall } from "./module-calls.ts";
 import { optionsObject, propertyValue } from "./options.ts";
@@ -17,7 +18,7 @@ export function modeOf(
   model: SemanticModel,
 ): "dynamic" | "standard" | undefined {
   if (node?.kind !== "JS_CALL_EXPRESSION") return undefined;
-  if (node.callee?.text.endsWith(".promise")) return undefined;
+  if (calleeText(node).endsWith(".promise")) return undefined;
   const call = moduleCall(node, model);
   if (call?.module !== "N/record" || !MAKERS.has(call.fn)) return undefined;
   const options = optionsObject(node);

@@ -1,6 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { isFunction } from "../lib/ast.ts";
+import { calleeText, isFunction } from "../lib/ast.ts";
 import { callArguments } from "../lib/options.ts";
 
 const EACH = /\.(run|iterator)\(\)\.each(\.promise)?$/;
@@ -29,7 +29,7 @@ function returnsValue(node: AnyJsAstNode): boolean {
 export const requireEachReturn = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!EACH.test(node.callee?.text ?? "")) return;
+    if (!EACH.test(calleeText(node))) return;
     const callback = callArguments(node)[0];
     if (!callback || !isFunction(callback)) return;
     const body = callback.children().find((c) => c.kind === "JS_FUNCTION_BODY");
