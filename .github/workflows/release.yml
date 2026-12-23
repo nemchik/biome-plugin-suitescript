@@ -11,12 +11,20 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
+      released_before: ${{ steps.before.outputs.released }}
     steps:
       - id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      # "Re-run all jobs" on a release creates no second release, so `publish` is skipped.
+      # Without this, `try-release` would be too, and the run would turn green.
+      - id: before
+        if: steps.release.outputs.release_created != 'true'
+        run: |
+          tags=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" 'refs/tags/biome-plugin-suitescript-v*')
+          if grep -q "^$GITHUB_SHA" <<< "$tags"; then echo "released=true" >> "$GITHUB_OUTPUT"; fi
   publish:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
@@ -31,3 +39,21 @@ jobs:
       - run: npm run build && npm run docs && npm test
       # Authenticates with npm trusted publishing (OIDC); there is no token secret.
       - run: npm publish --provenance --access public
+  # A job of its own, so "Re-run failed jobs" repeats the check and never the publish.
+  try-release:
+    needs: [release-please, publish]
+    if: >-
+      !cancelled() && (needs.publish.result == 'success' ||
+      needs.release-please.outputs.released_before == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          cache: "false"
+      - run: node scripts/try-release.ts
+        env:
+          PUBLISH_RESULT: ${{ needs.publish.result }}
