@@ -12,5 +12,6 @@ define(["N/https"], (https) => {
   const tail = "&c=1234567&h=a1b2c3d4e5f6a7b8c9d0"; // by the account id beside it
   const query = "?id=" + id + "&compid=" + account + "&h=a1b2c3d4e5f6a7b8c9d0"; // by compid=
   const nested = "media.nl?id=" + (id + ("&h=a1b2c3d4e5f6a7b8c9d0" + "&_xt=.pdf")); // by media.nl
-  https.get({ url: `${image}${suitelet}${html}${joined}${template}${tail}${query}${nested}` });
+  const custom = "https://shop.example.com" + "/core/media/media.nl?id=" + id + "&h=a1b2c3d4e5f6a7b8c9d0"; // both parts
+  https.get({ url: `${custom}${image}${suitelet}${html}${joined}${template}${tail}${query}${nested}` });
 });

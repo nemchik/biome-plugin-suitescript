@@ -3,7 +3,7 @@ import { help, owasp, type RuleData, safe, upgrade } from "../sources.ts";
 export default {
   cases: [
     ["noHardcodedAccountUrls.js", 6],
-    ["noHardcodedAccountUrls-hash.js", 10],
+    ["noHardcodedAccountUrls-hash.js", 12],
     ["noHardcodedAccountUrls-other-hash.js", 0],
     ["noHardcodedAccountUrls-ns-at.js", 7],
     ["noHardcodedAccountUrls-other-ns-at.js", 0],

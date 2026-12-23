@@ -12,6 +12,8 @@ define(["N/https", "N/runtime"], (https, runtime) => {
     "&c=1234567&h=" + hash,
     "https://cdn.example.com/a?c=1234567&h=a1b2c3d4e5f6a7b8c9d0",
     "https://cdn.example.com/a?v=1&h=a1b2c3d4e5f6a7b8c9d0",
+    "https://www.media.nl/article?h=a1b2c3d4e5f6a7b8c9d0",
+    "https://www.media.nl/article?id=" + hash + "&h=a1b2c3d4e5f6a7b8c9d0",
     "&h=a1b2c3d4e5f6a7b8c9d0",
     "&c=red&h=a1b2c3d4e5f6a7b8c9d0",
     "&width=a1b2c3d4e5f6a7b8c9d0",

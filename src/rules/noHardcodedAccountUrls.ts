@@ -86,7 +86,7 @@ function accessMessage(node: AnyJsAstNode): string | undefined {
   while (whole.parent && JOINS.has(whole.parent.kind)) whole = whole.parent;
   const parts = [...fixedParts(whole)];
   const ofNetSuite =
-    parts.some((part) => ACCESS_PAGE.test(part)) ||
+    parts.some((part) => ACCESS_PAGE.test(part) && !OTHER_SITE.test(part)) ||
     (parts.some((part) => ACCOUNT.test(part)) &&
       !parts.some((part) => OTHER_SITE.test(part)));
   return ofNetSuite ? ACCESS_MESSAGES[name.toLowerCase()] : undefined;
