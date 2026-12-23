@@ -197,7 +197,7 @@ function fileSource(root: AnyJsAstNode): string {
  * SuiteScript). An `import type` or `export type` counts: it loads nothing, but names
  * NetSuite's types all the same.
  */
-function importsNetSuite(root: AnyJsAstNode): boolean {
+function namesNetSuiteModule(root: AnyJsAstNode): boolean {
   if (root.kind !== "JS_MODULE") return false;
   return moduleItems(root).some((item) => {
     const name = moduleSource(item)?.name;
@@ -260,7 +260,7 @@ function fileFacts(root: AnyJsAstNode) {
   const netSuiteEsModule = () =>
     fact(
       "netSuiteEsModule",
-      (r) => importsNetSuite(r) && !findFirstDefine(r),
+      (r) => namesNetSuiteModule(r) && !findFirstDefine(r),
     ) ?? false;
   const declaredType = () =>
     fact("declaredType", (r) => {
@@ -268,7 +268,7 @@ function fileFacts(root: AnyJsAstNode) {
       return value ? typeByName(value) : undefined;
     });
   // A file read by its exports: no `define`, and a declared `@NScriptType` or an `N/`
-  // import. `esScript` also needs a top-level `import` or `export`.
+  // import or re-export. `esScript` also needs a top-level `import` or `export`.
   const readByExports = () =>
     fact(
       "readByExports",
