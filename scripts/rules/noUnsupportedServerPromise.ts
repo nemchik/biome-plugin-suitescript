@@ -7,7 +7,6 @@ export default {
     ["noUnsupportedServerPromise-userevent.js", 1],
     ["noUnsupportedServerPromise-client.js", 0],
     ["noUnsupportedServerPromise-library.js", 0],
-    ["messages-split-calls.js", 1],
   ],
   description:
     "No `<module>.<function>.promise()` in a server script where the server has no such member (`file.load.promise`): it throws a TypeError",

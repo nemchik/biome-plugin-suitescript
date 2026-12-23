@@ -4,7 +4,7 @@
  * @NScriptType ClientScript
  */
 define(['N/currentRecord'], (currentRecord) => {
-	function pageInit() {
+	function pageInit(context) {
 		log
 			.debug({ title: 'loaded', details: 'a' });
 		localStorage
@@ -14,12 +14,13 @@ define(['N/currentRecord'], (currentRecord) => {
 			.postMessage({ ready: true }, '*');
 		window
 			.addEventListener('message', (event) => {
-				document
-					.querySelector('#a')
-					.insertAdjacentHTML('beforeend', event.data);
-				document
-					.write(event.data);
+				console.log(event.data);
 			});
+		document
+			.querySelector('#a')
+			.insertAdjacentHTML('beforeend', context.mode);
+		document
+			.write(context.mode);
 		currentRecord
 			.bogus();
 	}

@@ -14,7 +14,7 @@ define(["N/file", "N/log", "N/record"], function (this: any, file: any, log: any
 			rec.load({ id });
 		});
 		require(["N/search"], function (this: any, s: any) {
-			s.bogus();
+			for (const id of ["a"]) s.load({ id });
 		});
 		response.write("done");
 	}

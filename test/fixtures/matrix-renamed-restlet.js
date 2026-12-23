@@ -1,5 +1,6 @@
 // Matrix: a tagged RESTlet that returns its functions under other names. `get`, `post`, `put`
-// and `delete` are the entry points, whatever each function is called.
+// and `delete` are the entry points, whatever each function is called. Tagged 2.x
+// because noRestletStringReturn checks only 2.0 and 2.x.
 /**
  * @NApiVersion 2.x
  * @NScriptType Restlet

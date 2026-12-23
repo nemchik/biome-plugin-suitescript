@@ -20,7 +20,7 @@ export default {
     // One is missed: a bare call of a named import (#323).
     ["matrix-mixed-import.ts", 1],
     ["matrix-split-calls.js", 1],
-    ["matrix-this-parameter.ts", 1],
+    ["matrix-this-parameter.ts", 2],
   ],
   description:
     "No `record.load`, `query.runSuiteQL`, `search.create`, `search.load` or `search.lookupFields` inside loops or `forEach`/`each`/`map` callbacks",

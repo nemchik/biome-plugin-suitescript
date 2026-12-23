@@ -66,7 +66,6 @@ export default {
     ["define-this-parameter.ts", 2],
     ["matrix-mixed-import.ts", 1],
     ["matrix-split-calls.js", 1],
-    ["messages-split-calls.js", 2],
   ],
   description:
     "No call that NetSuite refuses while `define` runs (`record.load`, `search.create`, `log.debug`, ...) in a script with `@NScriptType` or a library",

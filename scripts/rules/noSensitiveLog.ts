@@ -7,7 +7,7 @@ export default {
     ["matrix-this-parameter.ts", 1],
     // Missed: an entry point returned under another name.
     ["matrix-renamed-suitelet.js", 0],
-    // Missed: a call split over lines (#323).
+    // Missed: `JSON.stringify` split over lines (#323).
     ["matrix-split-calls.js", 0],
   ],
   description:
