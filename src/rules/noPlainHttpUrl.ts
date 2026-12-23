@@ -1,7 +1,8 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 
 // Tier 3, Oracle help, N/https (section_4418229131): the module "does not allow the HTTP
-// protocol".
+// protocol". Unverified, and Oracle's https.get page says the URL must be "a fully qualified
+// HTTP/HTTPS URL" (C-054): no results page passes an http:// URL to N/https.
 export const noPlainHttpUrl = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

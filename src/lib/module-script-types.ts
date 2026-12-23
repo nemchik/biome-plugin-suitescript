@@ -1,6 +1,7 @@
 // Which side of NetSuite a script type runs on, and the N/ modules that only
 // work on one side. From the "Supported Script Types" column of Oracle's SuiteScript
-// module reference; loading a module on the wrong side fails at runtime.
+// module reference. What happens on the wrong side is only partly verified: see
+// noWrongScriptTypeModules.ts.
 // N/ui/message is not listed although the table marks it client-only. No agent
 // skill requires it to be client-only: the SAFE guide's complete Suitelet sample
 // (references/appendices/appendix-ncache-sample.md) loads it and passes

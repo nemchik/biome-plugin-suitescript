@@ -22,6 +22,10 @@ record.load({ type: context.newRecord.type, id: context.newRecord.id });
 
 Reported as error: record.load() on the record being saved is not allowed in beforeSubmit. (`ue.js`, line 3).
 
+## Details
+
+Oracle advises against reloading or editing the record being saved there. That a reload fails with "Record has been changed", as Oracle says, is unverified, and so is what `submitFields` and `delete` do.
+
 ## Rule source
 
 - Tier 3: [Oracle help: script architecture](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_0804042112.html)

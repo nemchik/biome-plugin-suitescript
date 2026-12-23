@@ -431,3 +431,27 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Sources:** [records reference](../../.agents/skills/netsuite-suitescript-records-reference/SKILL.md#L56) vs the verified behavior
 - **Results or issue:** [submit-fields-transaction-body](results/submit-fields-transaction-body.md), #317
 - **Decision:** Verified on an estimate in a RESTlet at 2026.2: `trandate` (a `Date` or a string in the user's format) and `shippingcost` are saved, alone and in one call. The reference is wrong for these two; the other fields it marks that way and other transaction types were not tested. `noRecordLoadForFieldUpdate` keeps reporting them.
+
+### C-053
+
+- **Status:** unverified
+- **Contradiction:** Can a custom tool script use `N/http` and `N/https`? The SAFE guide says they "are NOT supported" and that including them fails with "Couldn't load modules in the custom tool script because it uses unsupported modules."; Oracle's custom tool page says both "are supported, but requests are limited to permitted URLs".
+- **Sources:** [SAFE guide, pitfall 83](../../.agents/skills/netsuite-sdf-safe-guide/SKILL.md#L1772), [custom tool runtime appendix](../../.agents/skills/netsuite-sdf-safe-guide/references/appendices/appendix-customtool-runtime.md#L130) vs [Oracle, SuiteScript 2.1 Custom Tool Script Type](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_1185045525.html), [Custom Tool Script Requirements](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_13192014863.html)
+- **Results or issue:** #323
+- **Decision:** None yet. `noWrongScriptTypeModules` follows the SAFE guide, the higher tier, and reports both as an `error`, which is wrong if Oracle's page describes the current platform. The two agree on `N/sftp`; only Oracle's page names `N/llm`.
+
+### C-054
+
+- **Status:** unverified
+- **Contradiction:** Does `N/https` accept an `http://` URL? Oracle's module page says it "does not allow the HTTP protocol"; its `https.get` page describes `SSS_INVALID_URL` as "The URL must be a fully qualified HTTP/HTTPS URL."
+- **Sources:** [Oracle, N/https](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4418229131.html) vs [Oracle, https.get](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4567631366.html)
+- **Results or issue:** #323
+- **Decision:** None yet. `noPlainHttpUrl` follows the module page, which speaks about the protocol directly.
+
+### C-055
+
+- **Status:** verified
+- **Contradiction:** Does a client-only module cause an error in a server script? Oracle's module table marks `N/currentRecord` and `N/ui/dialog` "Client scripts" and says that including a module in a script type that does not support it means "an execution error will occur"; both modules load in server scripts.
+- **Sources:** [Oracle, SuiteScript 2.1 Modules](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_4220488571.html) vs the verified behavior
+- **Results or issue:** [server-promise-members](results/server-promise-members.md), [server-promise-members-suitelet](results/server-promise-members-suitelet.md), [server-promise-members-scheduled](results/server-promise-members-scheduled.md), [server-promise-members-mapreduce](results/server-promise-members-mapreduce.md), [server-promises-other-modules](results/server-promises-other-modules.md), #323
+- **Decision:** Verified at 2026.2 for loading with `require` inside a RESTlet, a Suitelet, a Scheduled and a Map/Reduce script (`getInputData`): both modules load, and in a RESTlet `currentRecord.get()` returns `undefined` without an error. Not tested: either module as a `define` dependency, the methods of `N/ui/dialog`, and the other server script types. `N/portlet` did not load (`MODULE_DOES_NOT_EXIST`). `noWrongScriptTypeModules` still reports all three; whether its severity and message should change is the maintainer's decision.

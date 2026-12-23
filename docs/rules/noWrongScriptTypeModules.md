@@ -24,10 +24,17 @@ Reported as error: N/currentRecord is only available in client scripts. (`side-s
 
 ## Details
 
-`N/currentRecord` and `N/ui/dialog` are client-only. The declared `@NScriptType` decides the type.
+Oracle's module table marks `N/currentRecord` and `N/ui/dialog` client-only. The declared `@NScriptType` decides the type.
+
+Oracle says an unsupported module causes an execution error, but these two load in a RESTlet, a Suitelet, a Scheduled and a Map/Reduce script, and in a RESTlet `currentRecord.get()` returns `undefined` without an error ([C-055](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-055)). What a server-only module does in a client script is unverified, and so are the modules reported in a custom tool or a bundle installation script. For `N/http` and `N/https` in a custom tool, Oracle's pages and its SAFE guide disagree ([C-053](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-053)).
 
 ## Rule source
 
 - Tier 3: [Oracle help: SuiteScript 2.1 modules](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_4220488571.html)
+- Tested, not confirmed: [server-promise-members](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members.md)
+- Tested, not confirmed: [server-promise-members-suitelet](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members-suitelet.md)
+- Tested, not confirmed: [server-promise-members-scheduled](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members-scheduled.md)
+- Tested, not confirmed: [server-promise-members-mapreduce](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members-mapreduce.md)
+- Tested, not confirmed: [server-promises-other-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promises-other-modules.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noWrongScriptTypeModules"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

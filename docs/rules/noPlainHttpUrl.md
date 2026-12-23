@@ -7,7 +7,7 @@
 
 # `noPlainHttpUrl`
 
-No `http://` URL passed to `https.*` (N/https refuses plain HTTP).
+No `http://` URL passed to `https.*` (Oracle: N/https does not allow HTTP).
 
 - **Severity:** error
 - **Presets:** recommended, strict
@@ -21,6 +21,10 @@ https.get({ url: 'http://example.com', headers: { X_Custom: '1', 'X-Fine': '2' }
 ```
 
 Reported as error: N/https does not allow http:// URLs. (`pages-bad.js`, line 7).
+
+## Details
+
+That NetSuite refuses the request is unverified, and Oracle's pages disagree ([C-054](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-054)).
 
 ## Rule source
 
