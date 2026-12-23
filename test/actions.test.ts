@@ -99,6 +99,6 @@ test("the breaking notes check runs on every title and text change, read-only, a
   assert.doesNotMatch(workflow, /pull_request_target:|: write/);
   assert.deepEqual(
     [...workflow.matchAll(/\$\{\{\s*(.*?)\s*\}\}/g)].map((match) => match[1]),
-    ["github.token", "github.event.pull_request.number"],
+    ["github.token", "inputs.pull-request || github.event.pull_request.number"],
   );
 });

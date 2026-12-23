@@ -26,6 +26,7 @@ function pullRequest(
       ? commits.map((message) => `* ${message}`).join("\n\n")
       : lines.join("\n").trim(),
     squashTitle: `${more.length ? title : subject} (#7)`,
+    title,
     ...rest,
   };
 }
@@ -117,6 +118,26 @@ describe("without an override block", () => {
     }
   });
 
+  test("a breaking title of a one-commit branch is lost: GitHub takes the commit's subject", async () => {
+    const { problems } = await check(
+      pullRequest("feat!: delete noA", ["feat: delete noA"]),
+    );
+    assert.deepEqual(problems, [
+      "The changelog would have no breaking note, but the title is breaking: feat!: delete noA",
+    ]);
+  });
+
+  test("a breaking title is lost when the squash message ends in an empty footer", async () => {
+    const { problems } = await check(
+      pullRequest("feat!: delete noA", [
+        "feat: delete noA",
+        "docs: say so\n\nBREAKING CHANGE:",
+      ]),
+    );
+    assert.equal(problems.length, 1);
+    assert.match(problems[0] ?? "", /the title is breaking/);
+  });
+
   test("trailers right below a note are not part of it", async () => {
     const commit = `${REMOVE_A}\nCloses #1\nCo-Authored-By: A <a@example.com>`;
     for (const commits of [[commit], [commit, "docs: say so"]]) {
@@ -174,6 +195,26 @@ describe("with an override block", () => {
       ),
     );
     assert.match(problems[0] ?? "", /END_COMMIT_OVERRIDE more than once/);
+  });
+
+  test("a block with fewer notes than the branch passes, and the notice lists the branch's", async () => {
+    const { notice, problems } = await withBody(
+      block("feat: delete noA\n\nBREAKING CHANGE: noA is gone."),
+    );
+    assert.deepEqual(problems, []);
+    assert.equal(
+      notice,
+      "The branch declares 2 breaking notes and the override block has 1. The branch's:\n- noA is gone.\n- noB is gone. Use: - noC - noD",
+    );
+  });
+
+  test("the breaking title of a one-commit branch needs a breaking note in the block", async () => {
+    const { problems } = await check(
+      pullRequest("feat!: delete noA", ["feat: delete noA"], {
+        body: block("feat: delete noA"),
+      }),
+    );
+    assert.equal(problems.length, 1);
   });
 
   test("a breaking title needs a breaking note in the block", async () => {

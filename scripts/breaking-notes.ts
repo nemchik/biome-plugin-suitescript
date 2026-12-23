@@ -21,7 +21,8 @@ export interface PullRequest {
   number: number;
   /** The pull request's text. */
   body: string;
-  /** The title of the squash commit. */
+  title: string;
+  /** The title of the squash commit: the commit's own subject when the branch has one commit. */
   squashTitle: string;
   /** The rest of the squash commit's message. */
   squashBody: string;
@@ -34,6 +35,8 @@ export interface Outcome {
   changelog: string;
   /** Why the merge must wait. Empty when the changelog keeps every breaking note. */
   problems: string[];
+  /** With an override block, how its notes compare with the ones the branch declares. */
+  notice?: string;
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -151,7 +154,11 @@ function overrideProblems(
   for (const note of lostNotes(block, parsed.notes)) {
     problems.push(`The override block loses its breaking note: ${note}`);
   }
-  const texts = [pullRequest.squashTitle, ...pullRequest.commits];
+  const texts = [
+    pullRequest.title,
+    pullRequest.squashTitle,
+    ...pullRequest.commits,
+  ];
   if (
     !parsed.notes.length &&
     texts.some((text) => declaredNotes(text).length)
@@ -171,6 +178,7 @@ export async function checkPullRequest(
   const message = `${pullRequest.squashTitle}\n\n${pullRequest.squashBody}`;
   const parsed = parse(message, pullRequest);
   let problems = overrideProblems(pullRequest, parsed);
+  let notice: string | undefined;
   if (!problems) {
     // GitHub ends some squash commits with the co-authors under a line of dashes and leaves them
     // out of others, and release-please reads the last footer differently without them.
@@ -179,14 +187,27 @@ export async function checkPullRequest(
       .replace(/\n-{9}(?:\n+Co-authored-by: .*)+$/i, "");
     const lost = [message, bare].flatMap((text) => {
       const { notes } = parse(text, pullRequest);
-      return pullRequest.commits.flatMap((commit) =>
+      const fromCommits = pullRequest.commits.flatMap((commit) =>
         lostNotes(commit, notes).map(
           (note) =>
             `The changelog would lose a breaking note: ${note}\n  from the commit: ${commit.split("\n")[0]}`,
         ),
       );
+      const title = [pullRequest.title, pullRequest.squashTitle].find(
+        (candidate) => declaredNotes(candidate).length,
+      );
+      if (notes.length || fromCommits.length || !title) return fromCommits;
+      return [
+        `The changelog would have no breaking note, but the title is breaking: ${title}`,
+      ];
     });
     problems = [...new Set(lost)];
+  } else {
+    const declared = pullRequest.commits.flatMap(declaredNotes);
+    if (declared.length) {
+      const list = declared.map((note) => `\n- ${note}`).join("");
+      notice = `The branch declares ${declared.length} breaking notes and the override block has ${parsed.notes.length}. The branch's:${list}`;
+    }
   }
 
   const current = Version.parse(version);
@@ -204,12 +225,13 @@ export async function checkPullRequest(
       version: next.toString(),
     },
   );
-  return { changelog, problems };
+  return notice ? { changelog, notice, problems } : { changelog, problems };
 }
 
 const QUERY = `query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
+      title
       body
       viewerMergeHeadlineText(mergeType: SQUASH)
       viewerMergeBodyText(mergeType: SQUASH)
@@ -225,6 +247,7 @@ interface Page {
   data: {
     repository: {
       pullRequest: {
+        title: string;
         body: string;
         viewerMergeHeadlineText: string;
         viewerMergeBodyText: string;
@@ -257,18 +280,22 @@ function fetchPullRequest(number: number): PullRequest {
     number,
     squashBody: first.viewerMergeBodyText,
     squashTitle: first.viewerMergeHeadlineText,
+    title: first.title,
   };
 }
 
 async function main(): Promise<void> {
-  const number = Number(process.argv[2]);
-  if (!Number.isInteger(number) || number < 1) {
+  const [, , number = ""] = process.argv;
+  if (!/^[1-9]\d*$/.test(number)) {
     throw new Error("Usage: npm run breaking-notes -- <pull request number>");
   }
   const manifest = new URL("../.release-please-manifest.json", import.meta.url);
   const version: string = JSON.parse(readFileSync(manifest, "utf8"))["."];
-  const pullRequest = fetchPullRequest(number);
-  const { changelog, problems } = await checkPullRequest(pullRequest, version);
+  const pullRequest = fetchPullRequest(Number(number));
+  const { changelog, notice, problems } = await checkPullRequest(
+    pullRequest,
+    version,
+  );
 
   // What follows quotes the pull request, and GitHub Actions obeys any line that starts with `::`.
   if (process.env.GITHUB_ACTIONS) {
@@ -277,12 +304,17 @@ async function main(): Promise<void> {
   console.log(`The squash commit:\n\n${pullRequest.squashTitle}\n`);
   console.log(`${pullRequest.squashBody}\n`);
   console.log(`The changelog this merge would produce:\n\n${changelog}\n`);
+  if (notice) console.log(`${notice}\n`);
   if (problems.length) {
     console.log(`${problems.join("\n")}\n`);
     console.log('See docs/maintaining.md, "Breaking notes".');
     process.exitCode = 1;
   } else {
-    console.log("The changelog keeps every breaking note.");
+    console.log(
+      notice
+        ? "release-please reads the override block without a problem."
+        : "The changelog keeps every breaking note.",
+    );
   }
 }
 
