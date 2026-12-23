@@ -186,10 +186,7 @@ function isRequestValue(
   model: SemanticModel,
   depth = 0,
 ): boolean {
-  const read = pathRead(expression, model, {
-    followReassigned: true,
-    strip: withoutCasts,
-  });
+  const read = pathRead(expression, model, withoutCasts);
   if (!read || depth > MAX_STRINGS) return false;
   const { fn, path, source, through } = read;
   let start: Level | undefined;

@@ -185,10 +185,23 @@ export function onlyValueOf(
   return initializerOf(declaration);
 }
 
+/** Whether a variable, also a destructured one, is declared with `const` or `let`. */
+function isConstOrLet(binding: AnyJsAstNode): boolean {
+  let whole = binding;
+  while (whole.parent?.kind.includes("_BINDING_PATTERN")) whole = whole.parent;
+  const declaration = whole.parent?.parent?.parent;
+  return (
+    declaration?.kind === "JS_VARIABLE_DECLARATION" &&
+    (declaration.kindToken === "const" || declaration.kindToken === "let")
+  );
+}
+
 /** Whether nothing but its own declaration gives a variable a value: `onlyValueOf` says what can. */
 export function isGivenOnce(binding: Binding, model: SemanticModel): boolean {
   if (binding.allWrites().length > 0) return false;
   const declaration = binding.syntax();
+  // Nothing can declare it again, so the scope, which can be long, is not searched.
+  if (isConstOrLet(declaration)) return true;
   const scope = model.scopeHoistedTo(declaration) ?? binding.scope();
   const sameName = scope
     .bindings()

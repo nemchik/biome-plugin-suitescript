@@ -76,17 +76,16 @@ function bindingRead(
  * The path `node` reads and where it starts: `event.origin`, `event["origin"]`, `{ origin }`
  * or `{ "origin": o }` destructured from the parameter or from a variable, a member of an
  * object rest (`{ data, ...rest }`), and a copy of any of them. A variable is followed to its
- * initializer when nothing else gives it a value (`isGivenOnce`), or always with
- * `followReassigned`. `strip` takes off what stands around a value, parentheses by default.
+ * initializer whatever else gives it a value (`readsFromParameter` leaves such a one out). A
+ * parameter that is assigned again is followed too: that is mostly a default (`event = event ||
+ * window.event`), which keeps what it holds, but `options = JSON.parse(...)` does not. `strip`
+ * takes off what stands around a value, parentheses by default.
  * Undefined when the path goes through more than `MAX_VARIABLES` variables or in a circle.
  */
 export function pathRead(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
-  {
-    followReassigned = false,
-    strip = unwrap,
-  }: { followReassigned?: boolean; strip?: typeof unwrap } = {},
+  strip = unwrap,
 ): PathRead | undefined {
   const path: (string | undefined)[] = [];
   const variables: { binding: Binding; after: number }[] = [];
@@ -114,10 +113,9 @@ export function pathRead(
     if (!binding) return read({ source: current });
     const { keys, whole } = destructured(binding.syntax());
     const fn = functionOfFirst(whole);
-    const value: AnyJsAstNode | undefined =
-      !fn && (followReassigned || isGivenOnce(binding, model))
-        ? initializerOf(whole)
-        : undefined;
+    const value: AnyJsAstNode | undefined = !fn
+      ? initializerOf(whole)
+      : undefined;
     if (!fn && !value) return read({ source: current });
     variables.push({ after: path.length, binding });
     path.unshift(...keys);
@@ -129,7 +127,8 @@ export function pathRead(
 
 /**
  * The function whose first parameter `node` reads exactly `keys` from (`context.request`,
- * `"request"`); undefined when it reads anything else.
+ * `"request"`); undefined when it reads anything else, or through a variable that something else
+ * gives a value too (`isGivenOnce`).
  */
 export function readsFromParameter(
   node: AnyJsAstNode | undefined,
@@ -137,8 +136,14 @@ export function readsFromParameter(
   ...keys: string[]
 ): AnyJsAstNode | undefined {
   const read = pathRead(node, model);
-  return read?.path.length === keys.length &&
-    keys.every((key, i) => read.path[i] === key)
+  if (
+    read?.path.length !== keys.length ||
+    !keys.every((key, i) => read.path[i] === key)
+  )
+    return undefined;
+  // Asked last, since it can search a whole scope. The last one is the parameter itself.
+  const variables = read.fn ? read.through.slice(0, -1) : [];
+  return variables.every(({ binding }) => isGivenOnce(binding, model))
     ? read.fn
     : undefined;
 }

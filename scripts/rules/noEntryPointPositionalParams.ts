@@ -24,11 +24,15 @@ export default {
     ["entry-point-other-name-own-name.js", 1],
     ["entry-point-other-name-shapes.ts", 2],
     ["entry-point-other-name-factory-exports.js", 1],
+    ["entry-point-other-name-typed-copy.ts", 1],
+    ["entry-point-other-name-local-copy.js", 1],
+    ["entry-point-other-name-local-copy-es.js", 1],
+    ["entry-point-second-argument.js", 2],
   ],
   description:
     "No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object",
   details: [
-    "The rest are `undefined` (verified). A function the script also calls itself with a second argument is not reported.",
+    "The rest are `undefined` (verified). A parameter with a default is not reported, nor is a function the script itself may give a second argument: one it calls with two, or uses other than to call it with one argument or to name it for the module (`rows.map(toRow)`, `wrap(doGet)`).",
     "A function set on `exports` or `module.exports` is checked too. That NetSuite reads them is verified for a Suitelet, and `exports` for a scheduled script; for client scripts it is unverified.",
   ].join("\n\n"),
   preset: "recommended",

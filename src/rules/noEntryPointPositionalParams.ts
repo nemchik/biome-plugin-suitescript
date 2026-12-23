@@ -1,24 +1,17 @@
-import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
+import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { isFunction, oneLine } from "../lib/ast.ts";
+import { oneLine } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
-import { entryPointsOf, readsOfFunction } from "../lib/entry-point-lookup.ts";
-import { isFactory } from "../lib/module-functions.ts";
-import { callArguments } from "../lib/options.ts";
+import {
+  entryPointsOf,
+  mayGetSecondArgument,
+} from "../lib/entry-point-lookup.ts";
+import { isAtModuleLevel } from "../lib/module-functions.ts";
 import { parametersOf } from "../lib/parameters.ts";
 
-/** Whether `fn` sits at module level: in no function, or only in the factory of the `define` NetSuite runs. */
-function atModuleLevel(fn: AnyJsAstNode): boolean {
-  const outer = fn.ancestors().filter(isFunction);
-  return outer.length === 0 || (outer.length === 1 && isFactory(outer[0]));
-}
-
-/** Whether the script itself calls `fn` with a second argument, so its parameter can have a value. */
-const isCalledWithMore = (fn: AnyJsAstNode, model: SemanticModel): boolean =>
-  readsOfFunction(fn, model).some(
-    ({ parent }) =>
-      parent?.kind === "JS_CALL_EXPRESSION" && callArguments(parent).length > 1,
-  );
+/** Whether `parameter` has a default (`logger = log`), so it is not undefined. */
+const hasDefault = (parameter: AnyJsAstNode): boolean =>
+  parameter.children().some((c) => c.kind === "JS_INITIALIZER_CLAUSE");
 
 // Tier 1, Oracle's upgrade skill. references/conversion-guide.md, "Step 6: Entry
 // Point Migration": "All entry points receive a context object: Not individual
@@ -35,8 +28,10 @@ const isCalledWithMore = (fn: AnyJsAstNode, model: SemanticModel): boolean =>
 // at module level: a property of the returned object, or a function declared beside
 // it; or a function the module returns, exports or sets on `exports` under that name,
 // `entryPointsOf`) with two or more parameters. That NetSuite reads `exports` is unverified
-// for client scripts. Not one the script itself calls with a second argument, which the
-// parameter can then have. Not one in a later `define`: NetSuite runs the first
+// for client scripts. Not a parameter with a default, which is not undefined. Not a function
+// that only has the name, when the returned names can be read and leave it out: here the name
+// is the whole claim. Not one the script itself may give a second argument, which the
+// parameter can then have (`mayGetSecondArgument`). Not one in a later `define`: NetSuite runs the first
 // (docs/verification/results/unrunnable-entry-scripts.md). An untagged file gets
 // nothing: its type would be inferred from the same names, a guess (ADR 0005). Every
 // 2.x entry point takes one argument, so the second parameter is reported whatever the
@@ -50,21 +45,24 @@ export const noEntryPointPositionalParams = defineRule({
     { semantic: true },
   ),
   run(node, { model }) {
-    const second = parametersOf(node)[1];
-    if (!second) return;
+    const extra = parametersOf(node)
+      .slice(1)
+      .find((parameter) => !hasDefault(parameter));
+    if (!extra) return;
     const type = classify(node).declaredType;
     if (!type) return;
     const [entryPoint] = entryPointsOf(
       node,
       model,
       (name) => type.entryPoints.includes(name),
-      () => atModuleLevel(node),
+      (name, { returnedNames }) =>
+        isAtModuleLevel(node) && returnedNames?.includes(name) !== false,
     );
-    if (!entryPoint || isCalledWithMore(node, model)) return;
+    if (!entryPoint || mayGetSecondArgument(node, model)) return;
     registerDiagnostic(
-      second,
+      extra,
       "error",
-      `Entry point '${entryPoint.name}' gets one context object, so '${oneLine(second)}' is always undefined: read it from the context (for example context.response).`,
+      `Entry point '${entryPoint.name}' gets one context object, so '${oneLine(extra)}' is always undefined: read it from the context (for example context.response).`,
     );
   },
 });

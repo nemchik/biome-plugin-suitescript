@@ -34,7 +34,7 @@ A caught error's string form is not reported when it is only tested (`e.toString
 
 Text stored in a variable first (`const text = String(e); return { text };`) is not followed.
 
-A RESTlet's function is checked when its own name is an entry point's (`get`, `post`, `put`, `delete`) or the module returns, exports or sets it under one, such as `doGet` in `return { get: doGet }`. One that reaches the module through a call (`get: wrap(doGet)`) or another object is not followed.
+A RESTlet's function is checked when its own name is an entry point's (`get`, `post`, `put`, `delete`) or the module returns, exports or sets it under one, such as `doGet` in `return { get: doGet }`. One that reaches the module through a call (`get: wrap(doGet)`) or another object is not followed. That NetSuite reads `exports` is verified for a Suitelet and a scheduled script; for a RESTlet it is inferred from those.
 
 ## Rule source
 
@@ -43,5 +43,6 @@ A RESTlet's function is checked when its own name is an entry point's (`get`, `p
 - Verified: [error-serialisation](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/error-serialisation.md)
 - Verified: [suitelet-write-error](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitelet-write-error.md)
 - Verified: [error-string-forms](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/error-string-forms.md)
+- Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noStackInResponse"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

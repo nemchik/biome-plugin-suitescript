@@ -11,6 +11,7 @@ export default {
     ["matrix-this-parameter.ts", 1],
     // An entry point returned, exported or set on `exports` under another name.
     ["entry-point-other-name-restlet.js", 2],
+    ["entry-point-other-name-typed-copy.ts", 1],
     ["matrix-renamed-restlet.js", 1],
     ["matrix-renamed-suitelet.js", 1],
     // Read by destructuring, a quoted key or a copy.

@@ -41,3 +41,9 @@ export const isFirstDefine = (call: AnyJsAstNode | undefined): boolean =>
 export const isFactory = (fn: AnyJsAstNode | undefined): boolean =>
   !!fn &&
   (isFirstDefine(fn.parent?.parent?.parent) || classify(fn).namedFactory);
+
+/** Whether `node` sits at module level: in no function, or only in the factory of the `define` NetSuite runs. */
+export function isAtModuleLevel(node: AnyJsAstNode): boolean {
+  const outer = node.ancestors().filter(isFunction);
+  return outer.length === 0 || (outer.length === 1 && isFactory(outer[0]));
+}

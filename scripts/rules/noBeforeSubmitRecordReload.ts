@@ -7,6 +7,8 @@ export default {
     // An entry point returned, exported or set on `exports` under another name.
     ["entry-point-other-name-es.js", 1],
     ["entry-point-other-name-unreadable.js", 1],
+    ["entry-point-other-name-chained.js", 1],
+    ["entry-point-own-name-dispatch-ue.js", 1],
     ["matrix-renamed-user-event.js", 1],
     ["matrix-split-calls-user-event.js", 1],
   ],

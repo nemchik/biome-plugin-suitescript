@@ -10,7 +10,9 @@ export default {
     ["matrix-split-calls.js", 1],
     // Read by destructuring, a quoted key or a copy.
     ["parameter-read-suitelet.js", 6],
-    ["entry-point-other-name-own-name.js", 0],
+    // A function with an entry point's name that the module does not return.
+    ["entry-point-other-name-own-name.js", 1],
+    ["entry-point-own-name-dispatch.js", 2],
   ],
   description:
     "No entry point request headers, whole `https` response or whole response headers in a `log.*` call",
