@@ -25,6 +25,11 @@ describe("concurrent", { concurrency: true }, () => {
   // A message that names code must name it on one line, without the comments in it (#317).
   test("no rule's message holds a line break or a comment, on any fixture", async () => {
     const found = await lint(rule(...Object.keys(RULES)), FIXTURES);
+    // Anything else is Biome's own, such as a fixture it cannot parse, which no rule reads.
+    assert.deepEqual(
+      found.filter((d) => d.category !== "plugin"),
+      [],
+    );
     assert.deepEqual(
       found
         // `//` that is not in a URL is a comment.
@@ -278,12 +283,18 @@ describe("concurrent", { concurrency: true }, () => {
       rule(
         "noConflictingClientScriptProps",
         "noDeprecatedMember",
+        "noEntryPointPositionalParams",
+        "noLookupInLoop",
         "noModuleScopeInit",
         "noRefusedModuleScopeCalls",
         "noUnsupportedServerPromise",
         "requireOptions",
       ),
-      "messages-split-calls.js",
+      [
+        "messages-split-calls.js",
+        "noEntryPointPositionalParams-split.js",
+        "noLookupInLoop-split-call.js",
+      ],
     );
     for (const named of [
       /^record\.load\(\) /,
@@ -296,9 +307,12 @@ describe("concurrent", { concurrency: true }, () => {
       /^record\?\.load\(\) needs the 'type' option/,
       / on context\.form, not both\.$/,
       / on getForm\( "main", \)\.page, not both\.$/,
+      /^search\.lookupFields\(\) inside a loop/,
+      /^record\.load\.promise\(\) inside a loop/,
+      /so '\{ response, status = 200, \}' is always undefined/,
     ])
       assertReports(found, named);
-    assert.equal(found.length, 10, messages(found).join("\n"));
+    assert.equal(found.length, 13, messages(found).join("\n"));
   });
 
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
