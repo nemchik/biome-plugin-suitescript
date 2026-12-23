@@ -146,6 +146,7 @@ Biome doesn't let you change a plugin rule's severity or drop one rule from a pr
 
 ## Upgrading
 
+- **From version 1.x of this plugin:** 2.0 renames and removes rules, and the `all` preset is now `strict`. The [2.0 migration table](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/upgrading-to-2.0.md#old-and-new-names) lists every old name with its new one.
 - **From SuiteScript 1.0 or 2.0:** start with `configs/minimal`, then move to `configs/recommended`, where `noOldApiVersion` and `noUntaggedSuiteScript1` list the files still to upgrade. The [adoption guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adopting-in-an-existing-project.md) goes one folder, file or feature at a time.
 - **From the ESLint plugins:** the [ESLint migration guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/migrating-from-eslint.md) maps each of their rules to ours.
 - **To a new version of this plugin:** a minor release can add a rule to a preset or raise a severity, so pin an exact version and read the [changelog](https://github.com/nemchik/biome-plugin-suitescript/blob/main/CHANGELOG.md) when you upgrade.

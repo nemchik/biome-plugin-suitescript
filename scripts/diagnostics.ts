@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pool } from "./pool.ts";
 
@@ -78,6 +78,27 @@ export async function lint(
     const dir = sharedProject(packageRoot, files);
     const config = writeConfig(dir, plugins, extend, nativePreset);
     return parse(await run(dir, config, pluginsOnly, files), files);
+  });
+}
+
+/**
+ * Lints a project given as text: its Biome config, as a consumer writes it (comments
+ * allowed), and its files by path. Reports Biome's own rules too. Throws as {@link lint}
+ * does, so also when Biome refuses the config.
+ */
+export async function lintProject(
+  config: string,
+  files: Record<string, string>,
+): Promise<Diagnostic[]> {
+  return inTurn(async () => {
+    const dir = consumerProject(root, []);
+    const name = `biome-${configs++}.jsonc`;
+    for (const [path, text] of Object.entries({ ...files, [name]: config })) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), text);
+    }
+    const sources = Object.keys(files).filter((path) => /\.[jt]s$/.test(path));
+    return parse(await run(dir, name, false, sources), sources);
   });
 }
 

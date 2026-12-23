@@ -191,25 +191,59 @@ What this repo verified, and what it did not:
 - "Client scripts are not affected by the server-script preference" ([Troubleshooting SuiteScript 2.1 Migration Issues](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_0827015351.html)): they run in the user's browser ([ecmascript-level](verification/results/ecmascript-level.md)). Their script record is still refused for 2.1-only syntax under a 2.0 or 2.x tag: a 2.0 and a 2.x client script with an arrow function were refused ([unrunnable-entry-scripts](verification/results/unrunnable-entry-scripts.md); `noSuiteScript20SyntaxError` reports it).
 - A custom module runs on the engine of the script that loads it, whatever its own tag says ([engine-untagged](verification/results/engine-untagged.md), [engine-tagged-2-0](verification/results/engine-tagged-2-0.md)). `preferLibraryApiVersion` (in `strict`) reports a library with no `@NApiVersion` tag, if you want the tag there too; `requireApiVersion` reports a script without one, and `noOldApiVersion` an old tag in any file.
 
-## 5. Choose one log style and one util style
+## 5. Fit two of Biome's own rules to your folders
 
-NetSuite provides `log` and `util` as globals, and Oracle's sources disagree on whether to load `N/log` and `N/util` anyway ([ADR 0006](adr/0006-suitescript-globals-have-two-opposite-loading-styles.md)). Pick one style per module and enable only its rule:
+### `console` and `noConsole`
 
-| Style           | `log`                                    | `util`                                    |
-| --------------- | ---------------------------------------- | ----------------------------------------- |
-| Load the module | `requireLogModule` (`warn`, in `strict`) | `requireUtilModule` (`warn`, in `strict`) |
-| Use the global  | `noLogModule` (`warn`, opt-in)           | `noUtilModule` (`warn`, opt-in)           |
+`console` works only in client scripts. `noUnavailableServerGlobals` reports it in a server script, but not in a library, because a client script may load that. Biome's `noConsole` reports `console` in every file, so turn it on and leave your client scripts out.
 
-`configs/strict` includes `requireLogModule` and `requireUtilModule`, and a preset rule cannot be dropped. If you choose the global style, extend `configs/recommended`, add `noLogModule` and `noUtilModule`, and add the other `strict` rules you want one by one:
+**Client scripts in their own folder:** turn it off there with `overrides`:
 
 ```jsonc
 {
     "extends": ["biome-plugin-suitescript/configs/recommended"],
-    "plugins": [
-        "biome-plugin-suitescript/noLogModule",
-        "biome-plugin-suitescript/noUtilModule",
-        "biome-plugin-suitescript/preferLogDetails",
-        "biome-plugin-suitescript/preferMatchingModuleNames"
+    "linter": {
+        "rules": {
+            "suspicious": { "noConsole": "error" }
+        }
+    },
+    "overrides": [
+        {
+            "includes": ["src/FileCabinet/SuiteScripts/client/**"],
+            "linter": {
+                "rules": {
+                    "suspicious": { "noConsole": "off" }
+                }
+            }
+        }
+    ]
+}
+```
+
+**Client and server scripts in one folder:** leave out the `overrides`, and put a comment at the top of each client script:
+
+```js
+// biome-ignore-all lint/suspicious/noConsole: client script
+```
+
+For one line, put `// biome-ignore lint/suspicious/noConsole: your reason` above it. With `noConsole` on, `console` in a server script gets two reports, one from each rule.
+
+### Bundled libraries and `noShadow`
+
+Minified files reuse short variable names, so `noShadow` reports them often. The simplest answer is not to lint a library you didn't write: exclude its folder as in [step 2](#2-roll-out-one-file-or-folder-at-a-time). To keep the other rules on it, turn off only `noShadow` there:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "overrides": [
+        {
+            "includes": ["src/FileCabinet/SuiteScripts/lib/vendor/**"],
+            "linter": {
+                "rules": {
+                    "suspicious": { "noShadow": "off" }
+                }
+            }
+        }
     ]
 }
 ```
@@ -256,7 +290,6 @@ The rules marked `opt-in` in the [list of rules](rules/README.md) are in no pres
 
 - **Security reviews:** `noHardcodedSecrets`, `noInsecureCookie`, `noInsecureRandom`, `noLocationHeader`, `noRequestDrivenAccess`, `noPublicFileUpload`, `noPublicSavedSearch`, `noSensitiveBrowserStorage` and `noUnsafeCsp`.
 - **SuiteQL hygiene:** `noSuiteQLSelectStar` and `noSuiteQLSystemNoteJoin`.
-- **Style:** `noLogModule` and `noUtilModule` (section 5).
 
 A review can run with extra rules without changing the main config. Put them in a second file next to `biome.json` that extends it, and run `npx biome lint --config-path=biome.review.jsonc .`:
 
@@ -276,10 +309,17 @@ Keep it in the project root under a name other than `biome.json`: a `biome.json`
 
 ### Biome's `noSecrets`
 
-Biome's `noSecrets` matches known token formats and high-entropy strings. `configs/recommended` and `configs/strict` enable it with `entropyThreshold` 100, which leaves only the known formats: a random string, such as a 64-character hex token, is not reported. At Biome's default of 41 it reports those too, but on a real SuiteScript codebase it reported mostly false positives (log messages, NetSuite URLs, minified vendor files). To see them once in a security review, lower the threshold in the review config:
+`configs/recommended` and `configs/strict` run it with `entropyThreshold` 100, and [how the rules work](how-rules-work.md#native-biome-rules) says why. We measured both thresholds with generated fake credentials on Biome 2.6.11:
+
+- **At 100** it reports the formats Biome knows: AWS key ids, Slack tokens, JWTs and passwords in URLs. It misses GitHub, Stripe and Google keys, and random and hex tokens.
+- **At 41**, Biome's default, it reports nearly all of those too, but also some ordinary strings, such as NetSuite URLs.
+
+So review the project once at 41, before you rely on 100. Put this in a review config and run it as above:
 
 ```jsonc
+// biome.secrets.jsonc
 {
+    "extends": ["./biome.json"],
     "linter": {
         "rules": {
             "security": {
@@ -293,7 +333,75 @@ Biome's `noSecrets` matches known token formats and high-entropy strings. `confi
 }
 ```
 
-A `biome-ignore` comment with a reason is the way to accept a string it reports wrongly.
+If you find a real credential, revoke it as well as removing it: it is still in your Git history.
+
+To accept a string the main config reports wrongly, use a `biome-ignore` comment with a reason.
+
+### Biome rules our configs leave off
+
+Besides `noConsole` ([step 5](#console-and-noconsole)), two stable rules are worth a look:
+
+- **`noRestrictedGlobals`** (`style`) reports the globals you list in `deniedGlobals`, for example `XMLHttpRequest` in client scripts that should use `N/https`. It also reports the globals `event` and `error`.
+- **`noUnresolvedImports`** (`correctness`) reports an `import` of a file that doesn't exist, or of a name the file doesn't export. It doesn't read `define()`. It reports every `N/` import until `paths` in your `tsconfig.json` maps `N/*` to the type definitions. On Windows it also reported an absolute path such as `/SuiteScripts/lib/helper` that `paths` mapped. In TypeScript, `tsc` already checks this.
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "linter": {
+        "rules": {
+            "correctness": { "noUnresolvedImports": "error" },
+            "style": {
+                "noRestrictedGlobals": {
+                    "level": "warn",
+                    "options": {
+                        "deniedGlobals": {
+                            "XMLHttpRequest": "Use N/https instead."
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+### Biome's nursery rules
+
+**These may change.** Biome's nursery group holds rules it is still working on. When a release renames one or moves it out of nursery, Biome can stop with an error on a config that names it. That is why no config of ours turns one on. If you add one, pin an exact Biome version and check these names when you update.
+
+These were in nursery in Biome 2.6.11:
+
+- **`noImpliedEval`:** no `new Function("...")`, and no string passed to `setTimeout` or `setInterval`. Our 1.x configs had it on.
+- **`noMixedReturns`:** a function that returns a value on some paths returns one on every path.
+- **`noJsRestrictedProperties`:** no use of the object members you list. It reports nothing until you list some.
+- **`useIncludes`:** `list.includes(x)` instead of `list.indexOf(x) !== -1`, where Biome can tell that `list` is an array. The 1.x `configs/all` had it on.
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "linter": {
+        "rules": {
+            "nursery": {
+                "noImpliedEval": "error",
+                "noMixedReturns": "warn",
+                "useIncludes": "warn",
+                "noJsRestrictedProperties": {
+                    "level": "warn",
+                    "options": {
+                        "entries": [
+                            {
+                                "object": "log",
+                                "property": "debug",
+                                "message": "Remove debug logging before you merge."
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}
+```
 
 ## 8. Lint TypeScript sources, not the compiled AMD
 

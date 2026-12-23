@@ -51,7 +51,7 @@ The type definitions can lag a NetSuite release, so `noUnknownModuleMember` can 
 
 ## Native Biome rules
 
-Where Biome has a rule that does the job, the configs turn it on and this plugin has none of its own ([ADR 0018](adr/0018-native-biome-rules-come-first.md)). The [list of rules](rules/README.md#native-biome-rules) has each one. `configs/minimal` turns all of Biome's own rules off. No config turns on a rule from Biome's nursery group, because a Biome release that renames or moves one stops a config that names it.
+Where Biome has a rule that does the job, the configs turn it on and this plugin has none of its own ([ADR 0018](adr/0018-native-biome-rules-come-first.md)). The [list of rules](rules/README.md#native-biome-rules) has each one. `configs/minimal` turns all of Biome's own rules off. No config turns on a rule from Biome's nursery group, because a Biome release that renames or moves one stops a config that names it. The adoption guide lists the [nursery rules](adopting-in-an-existing-project.md#biomes-nursery-rules) and the [other Biome rules](adopting-in-an-existing-project.md#biome-rules-our-configs-leave-off) you may want to add.
 
 - **`noUndeclaredVariables`:** an assignment to an undeclared variable under `'use strict'` is ignored in 2.0 and throws in 2.1 (Oracle's [Strict Mode](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_159526433919.html) page, verified in [strict-mode](verification/results/strict-mode.md)).
 - **`noUnusedFunctionParameters`:** an unused `define()` callback parameter is usually a dependency to remove. For a module loaded only for its side effects, start the parameter's name with an underscore.

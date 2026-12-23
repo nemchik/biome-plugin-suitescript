@@ -64,6 +64,26 @@ export function assertAll(found: Diagnostic[], severity: Severity): void {
   );
 }
 
+/**
+ * Each 1.x rule and preset that 2.0 does not have, with the names that take its place (none
+ * for a check that is gone), from the table in docs/upgrading-to-2.0.md.
+ */
+export function movedIn2(): Map<string, string[]> {
+  const text = readFileSync(
+    new URL("../docs/upgrading-to-2.0.md", import.meta.url),
+    "utf8",
+  );
+  const section = /^## Old and new names$([\s\S]*?)^## /m.exec(text)?.[1] ?? "";
+  const names = (cell = "") =>
+    [...cell.matchAll(/`([\w/]+)`/g)].map((match) => match[1] ?? "");
+  const rows = section
+    .split("\n")
+    .filter((line) => line.startsWith("| `"))
+    .map((line) => line.split(" | "));
+  assert.ok(rows.length > 0, "docs/upgrading-to-2.0.md has no table");
+  return new Map(rows.map(([old, now]) => [names(old)[0] ?? "", names(now)]));
+}
+
 /** Every lint rule in the installed Biome by group, nursery included, from its configuration schema. */
 export function nativeRules(): Record<string, string[]> {
   const { $defs } = JSON.parse(

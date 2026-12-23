@@ -26,7 +26,9 @@ Do not re-run these by hand; a failing one fails `npm test` or CI.
 - Account numbers, hosts, tokens and emails in probes and results pages: `test/verification.test.ts`.
 - Characters that are not typed on a keyboard in any tracked file: `test/keyboard-characters.test.ts`.
 - The rule pages and their index (`docs/rules/README.md`) in sync with the rules, and each description within the limit: `test/docs.test.ts`.
-- Every rule the README names exists: `test/readme.test.ts`.
+- Every rule the README and the guides name exists: `test/readme.test.ts`.
+- Biome accepts every sample config in the README and the guides: `test/sample-configs.test.ts`.
+- The 2.0 upgrade table lists every 1.x rule that is gone, and only current names replace them: `test/upgrading.test.ts`.
 - The ESLint migration table in sync with the rules: `test/migration.test.ts`.
 - Generated files in sync (`biome-manifest.json`, `configs/`): `npm run build && git diff --exit-code` in `.github/workflows/ci.yml`. The module and typings data: `npm run sync-modules -- --check` and `npm run sync-typings -- --check` in the same workflow.
 - Actions pinned to a SHA with a semver comment, and the SuiteCloud license variable set only where ADR 0008 allows: `test/actions.test.ts`.
