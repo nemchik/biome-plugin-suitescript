@@ -1,12 +1,17 @@
-import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
+import type {
+  AnyJsAstNode,
+  JsCallExpression,
+  JsComputedMemberExpression,
+  JsStaticMemberExpression,
+} from "@biomejs/runtime/plugin";
 import { descendants, fileRoot, isFunction } from "./ast.ts";
 import {
+  bareValue,
   constInitializer,
   declaresGlobal,
   initializerOf,
-  unwrap,
 } from "./bindings.ts";
-import { stringValue } from "./options.ts";
+import { callArguments, stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
 
 const FUNCTION_KINDS = [
@@ -75,28 +80,132 @@ const DECLARING_KINDS = new Set([
   "TS_PROPERTY_PARAMETER",
 ]);
 
+// What holds the `var`s of the code directly in it: a function's body, a class's static
+// block, a TypeScript namespace.
+const VAR_SCOPES = new Set([
+  "JS_FUNCTION_BODY",
+  "JS_STATIC_INITIALIZATION_BLOCK_CLASS_MEMBER",
+  "TS_MODULE_BLOCK",
+]);
+
+/** Whether an expression is the global object: one of its names, or `this` outside any function but an arrow. */
+function isGlobalObject(node: AnyJsAstNode | undefined): boolean {
+  const value = bareValue(node);
+  if (value?.kind === "JS_THIS_EXPRESSION")
+    return !value
+      .ancestors()
+      .some(
+        (a) =>
+          VAR_SCOPES.has(a.kind) &&
+          a.parent?.kind !== "JS_ARROW_FUNCTION_EXPRESSION",
+      );
+  return (
+    value?.kind === "JS_IDENTIFIER_EXPRESSION" &&
+    /^(?:global|globalThis|self|window)$/.test(value.text)
+  );
+}
+
+/** Whether `node` reads a member named `define`: `x.define` or `x["define"]`. */
+const readsDefineMember = (
+  node: AnyJsAstNode,
+): node is JsStaticMemberExpression | JsComputedMemberExpression =>
+  (node.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
+    node.member?.text === "define") ||
+  (node.kind === "JS_COMPUTED_MEMBER_EXPRESSION" &&
+    stringValue(node.member) === "define");
+
 /**
- * Whether the `define` that `binding` declares is given NetSuite's: it is initialised with
- * it (`const define = globalThis.define`), or is a parameter of a function called where it
- * stands with it (`(function (define) {})(typeof define === "function" ? define : shim)`).
- * Any mention counts, since `minimal` never guesses (ADR 0016).
+ * Whether the value of an expression can be NetSuite's `define`: the name (when `isGlobal`
+ * says that it is the global's there), a member of the global object, or either result of
+ * a condition (`typeof define === "function" ? define : shim`). Not what a call returns.
+ */
+function isGlobalDefine(
+  node: AnyJsAstNode | undefined,
+  isGlobal: (name: AnyJsAstNode) => boolean,
+): boolean {
+  const value = bareValue(node);
+  if (!value) return false;
+  if (readsDefineMember(value)) return isGlobalObject(value.object);
+  switch (value.kind) {
+    case "JS_IDENTIFIER_EXPRESSION":
+      return value.text === "define" && isGlobal(value);
+    case "JS_CONDITIONAL_EXPRESSION":
+      return (
+        isGlobalDefine(value.consequent, isGlobal) ||
+        isGlobalDefine(value.alternate, isGlobal)
+      );
+    case "JS_LOGICAL_EXPRESSION":
+      return (
+        isGlobalDefine(value.right, isGlobal) ||
+        (value.operatorToken !== "&&" && isGlobalDefine(value.left, isGlobal))
+      );
+    default:
+      return false;
+  }
+}
+
+/**
+ * The argument a parameter gets when its function is called where it stands:
+ * `(function (define) {})(x)`, `.call(this, x)` or `.apply(this, [x])`.
+ */
+function argumentGiven(parameter: AnyJsAstNode): AnyJsAstNode | undefined {
+  const fn =
+    parameter.kind === "JS_FORMAL_PARAMETER"
+      ? parameter.parent?.parent?.parent
+      : parameter.parent; // `define => ...`
+  if (!fn || !isFunction(fn)) return undefined;
+  const above = (node: AnyJsAstNode) =>
+    node.ancestors().find((a) => a.kind !== "JS_PARENTHESIZED_EXPRESSION");
+  const user = above(fn);
+  const method =
+    user?.kind === "JS_STATIC_MEMBER_EXPRESSION"
+      ? user.member?.text
+      : undefined;
+  const call = user && method ? above(user) : user;
+  // A function that is an argument is in the call's argument list, not in the call.
+  if (call?.kind !== "JS_CALL_EXPRESSION") return undefined;
+  let given = callArguments(call);
+  if (method === "call") given = given.slice(1);
+  else if (method === "apply")
+    given =
+      given[1]?.kind === "JS_ARRAY_EXPRESSION"
+        ? (given[1].children()[0]?.children() ?? [])
+        : [];
+  else if (method) return undefined;
+  const index = parametersOf(fn).findIndex((p) => p.text === parameter.text);
+  // After a spread, the positions are unknown.
+  return given.slice(0, index).some((g) => g.kind === "JS_SPREAD")
+    ? undefined
+    : given[index];
+}
+
+/**
+ * Whether the `define` that `binding` declares is given NetSuite's: a variable initialised
+ * with it (`const define = globalThis.define`, `const { define } = globalThis`), or a
+ * parameter of a function called where it stands with it
+ * (`(function (define) {})(typeof define === "function" ? define : shim)`).
  */
 function isGivenGlobal(binding: AnyJsAstNode): boolean {
-  let given = initializerOf(binding)?.text;
-  if (binding.parent?.kind !== "JS_VARIABLE_DECLARATOR") {
-    const fn = binding.ancestors().find(isFunction);
-    let call = fn?.parent;
-    while (call?.kind === "JS_PARENTHESIZED_EXPRESSION") call = call.parent;
-    if (
-      call?.kind === "JS_CALL_EXPRESSION" &&
-      unwrap(call.callee)?.text === fn?.text
-    )
-      given = call.arguments?.text;
+  const shorthand =
+    binding.parent?.kind === "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY";
+  // `{ define }`: binding -> property -> list -> pattern.
+  const declared = shorthand ? binding.parent?.parent?.parent : binding;
+  if (!declared) return false;
+  if (declared.parent?.kind === "JS_VARIABLE_DECLARATOR") {
+    const value = initializerOf(declared);
+    // In `var define = define || shim` the name is the global's.
+    return shorthand
+      ? isGlobalObject(value)
+      : isGlobalDefine(value, () => true);
   }
-  return (
-    !!given &&
-    /(?<![\w$.])(?:(?:global|globalThis|self|window)\.)?define\b/.test(given)
+  const given = argumentGiven(
+    declared.parent?.kind === "JS_FORMAL_PARAMETER"
+      ? declared.parent
+      : declared,
   );
+  return shorthand
+    ? isGlobalObject(given)
+    : isGlobalDefine(given, (name) => !seesOwnDefine(name));
 }
 
 /** Whether `node` declares a `define` of the file's own for the code beside it. */
@@ -114,19 +223,35 @@ function declaresOwnDefine(node: AnyJsAstNode): boolean {
   );
 }
 
-/** Whether a block inside `node`, but not a function in it, has a `var define` of its own. */
+/** Whether a block inside `node`, but not a scope of its own in it (VAR_SCOPES), has an own `var define`. */
 function hoistsOwnDefine(node: AnyJsAstNode): boolean {
   return node
     .children()
     .some(
       (c) =>
-        !isFunction(c) &&
+        !VAR_SCOPES.has(c.kind) &&
         ((c.kind.endsWith("VARIABLE_DECLARATION") &&
           /^var\b/.test(c.text.trimStart()) &&
           declaresOwnDefine(c)) ||
           hoistsOwnDefine(c)),
     );
 }
+
+/** Whether the name `define` at `node` is one the file declares or imports. */
+const seesOwnDefine = (node: AnyJsAstNode): boolean =>
+  node
+    .ancestors()
+    .some(
+      (a) =>
+        a.children().some(declaresOwnDefine) ||
+        (VAR_SCOPES.has(a.kind) && hoistsOwnDefine(a)),
+    );
+
+/** Whether `node` is a call written `define(...)`, NetSuite's or the file's own. */
+export const isCallNamedDefine = (
+  node: AnyJsAstNode | undefined,
+): node is JsCallExpression =>
+  node?.kind === "JS_CALL_EXPRESSION" && node.callee?.text === "define";
 
 /**
  * Whether `node` calls NetSuite's `define` (RequireJS's global), not one the file
@@ -141,16 +266,42 @@ function hoistsOwnDefine(node: AnyJsAstNode): boolean {
 export function isDefineCall(
   node: AnyJsAstNode | undefined,
 ): node is JsCallExpression {
+  return isCallNamedDefine(node) && !seesOwnDefine(node);
+}
+
+/**
+ * Whether `name` reads the global `define` for more than a call of it, a member of it or
+ * its type: `wrap(define)`, but not `define([], f)`, `define.amd` or `typeof define`.
+ */
+function passesOnGlobal(name: AnyJsAstNode): boolean {
+  if (name.kind !== "JS_REFERENCE_IDENTIFIER" || name.text !== "define")
+    return false;
+  const user = name.parent?.parent;
+  const kept =
+    user?.kind === "JS_STATIC_MEMBER_EXPRESSION" ||
+    isCallNamedDefine(user) ||
+    (user?.kind === "JS_UNARY_EXPRESSION" && /^typeof\b/.test(user.text));
+  return !kept && !seesOwnDefine(name);
+}
+
+/**
+ * Whether the file calls a `define` of its own that may hold NetSuite's in a way
+ * isGivenGlobal does not follow (`function wrap(define) {}` and then `wrap(define)`): it
+ * also passes on the global, reads a member named `define`, or destructures one, of any
+ * object.
+ */
+export function hasUnclearDefine(root: AnyJsAstNode): boolean {
+  const nodes = [...descendants(root)];
   return (
-    node?.kind === "JS_CALL_EXPRESSION" &&
-    node.callee?.text === "define" &&
-    !node
-      .ancestors()
-      .some(
-        (a) =>
-          a.children().some(declaresOwnDefine) ||
-          (a.kind === "JS_FUNCTION_BODY" && hoistsOwnDefine(a)),
-      )
+    nodes.some((n) => isCallNamedDefine(n) && !isDefineCall(n)) &&
+    nodes.some(
+      (n) =>
+        readsDefineMember(n) ||
+        passesOnGlobal(n) ||
+        ((n.kind === "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY" ||
+          n.kind === "JS_OBJECT_BINDING_PATTERN_PROPERTY") &&
+          n.children()[0]?.text === "define"),
+    )
   );
 }
 

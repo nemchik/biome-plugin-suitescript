@@ -51,6 +51,7 @@ export default {
     ["module-syntax-namespace-alias.ts", 1],
     // A define given NetSuite's is NetSuite's (#345).
     ["own-define-require.js", 0],
+    ["own-define-unclear.js", 0],
   ],
   description:
     "A script with `@NScriptType` (server or client) uses `define()`, not a top-level `require([...], cb)` (NetSuite refuses its script record, verified)",

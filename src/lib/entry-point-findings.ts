@@ -1,4 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { descendants } from "./ast.ts";
 import { esExportNames, esRuntimeExports } from "./biome-modules.ts";
 import { classify, findFirstDefine } from "./classify.ts";
 import { type ParsedDefine, parseDefine, parseNamedDefine } from "./define.ts";
@@ -73,7 +74,8 @@ function typeWithNoEntryPoint(def: ParsedDefine): ScriptType | undefined {
  * output: NetSuite does not unwrap it), the same way as a `define` that returns none
  * (verified 2026.2, docs/verification/results/compiled-entry-point-shapes.md). For the
  * types in VERIFIED_TYPES only; undefined when an export's name cannot be read
- * (`export *` from another module, `export =`).
+ * (`export *` from another module, `export =`), and when the file names `exports` itself:
+ * tsc keeps `exports.onRequest = ...` as it is, on the object NetSuite reads.
  */
 function esTypeWithNoEntryPoint(
   root: AnyJsAstNode,
@@ -84,7 +86,10 @@ function esTypeWithNoEntryPoint(
   if (!declared || !VERIFIED_TYPES.has(declared.name)) return undefined;
   const names = esRuntimeExports(root);
   if (!names) return undefined;
-  return names.some((n) => declared.entryPoints.includes(n))
+  if (names.some((n) => declared.entryPoints.includes(n))) return undefined;
+  return [...descendants(root)].some(
+    (n) => n.kind === "JS_REFERENCE_IDENTIFIER" && n.text === "exports",
+  )
     ? undefined
     : { exportsDefault: names.includes("default"), type: declared };
 }
@@ -161,7 +166,7 @@ export function entryPointFindings(root: AnyJsAstNode): EntryPointFinding[] {
     if (!names?.length) return [];
     const file = classify(root);
     declared = file.declaredType;
-    if (!declared && !file.netSuiteEsModule) return [];
+    if (!file.esScript) return [];
     reportOn = esReportNode(root);
   }
   if (!names) return [];

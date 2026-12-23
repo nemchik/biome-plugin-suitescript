@@ -58,4 +58,26 @@ switch (runtime.envType) {
 for (const define of [parameter]) {
 	define(14);
 }
-export { arrow, bare, destructured, fromModule, hoisted, hoistedFromBlock, Loader, named, parameter, renamed, rest, variable };
+// What only says "define" gives no NetSuite define.
+function checked() {
+	const define = (value) => {
+		// define needs a value
+		if (!value) throw new Error("define needs a value");
+	};
+	define(17);
+}
+const selfNamed = function () {
+	const define = function define(value) {
+		return value;
+	};
+	define(18);
+};
+function fromMethod() {
+	const define = { run(define) { return define; } }.run(parameter);
+	define(19);
+}
+((define) => define(20))(require("./define"));
+(function (define, amd) {
+	define(21, amd);
+})(require("./define"), globalThis.define);
+export { arrow, bare, checked, destructured, fromMethod, fromModule, hoisted, hoistedFromBlock, Loader, named, parameter, renamed, rest, selfNamed, variable };

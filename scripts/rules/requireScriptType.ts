@@ -66,7 +66,7 @@ export default {
     ["requireScriptType-import-type.ts", 1],
     // The names an ES module exports at run time (#352).
     ["es-exports-reexport.js", 1],
-    ["es-exports-star.js", 0],
+    ["es-exports-star.js", 1],
     ["es-exports-type-only.ts", 0],
   ],
   description:
