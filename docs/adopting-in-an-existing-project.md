@@ -36,7 +36,7 @@ One finding can come from a script that still works. `noUnsupportedScriptType` r
 
 ## 1. Decide what Biome lints
 
-Lint your **script sources**: the files you deploy to the File Cabinet, or the TypeScript they are compiled from. Never lint build output: it loses what the rules look for and misleads Biome's own rules, and a problem belongs where you edit, before the build ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). Do not lint build scripts or tests with this plugin either: its rules assume NetSuite's runtime, so a build script that uses `document` is reported for no reason.
+Lint your **script sources**: the files you deploy to the File Cabinet, or the TypeScript they are compiled from. Never lint build output: it loses what the rules look for and misleads Biome's own rules, and a problem belongs where you edit, before the build ([ADR 0017](adr/0017-lint-script-sources-never-build-output.md)). Do not lint build scripts or tests with this plugin either: its rules assume NetSuite's runtime, so a build script that uses `document` is reported for no reason. Leave out unit tests that import Oracle's test stubs, such as `N/runtime/script` or `N/currentRecord/instance`, too: NetSuite has no such modules, so every config, `minimal` included, reports them as errors.
 
 **Only script sources.** If Biome lints nothing else in the repo, limit the linter with `linter.includes` and keep the config the README recommends (in a TypeScript project, your sources' glob in place of the File Cabinet path, as in [step 0](#0-start-with-configsminimal)):
 

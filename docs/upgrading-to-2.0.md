@@ -103,24 +103,29 @@ When `noUnusedFunctionParameters` reports a `define()` callback parameter, the m
 - `noUnavailableServerGlobals` reports `console` and many more browser and Node globals (error).
 - `noUnknownModuleMember` reports a misspelled name in `import { ... } from "N/record"` (error).
 - `noDynamicModulePath` reports a path worked out at run time that is passed to the `require` `define` gives you, whatever you named it (error).
-- `requireClientValidateReturn` reports a `saveRecord` or `validate...` function that returns a value on some paths only (error).
+- `requireClientValidateReturn` reports a `saveRecord` or `validate...` function that returns a value on some paths only (error). It also follows a validator returned under another name, as in `return { saveRecord: checkSave }`, or set on `exports`.
 - `noToSource` reports `toSource()` in client scripts too (error).
 - `noExtraParams` reports a destructured extra parameter the module uses, such as `load` in `define(["N/record"], (record, { load }) => load)` (error).
 - `noHardcodedAccountUrls` names the access hash (`h=`) in a `media.nl` or `scriptlet.nl` URL and the anti-tampering value (`ns-at=`) in a `scriptlet.nl` URL, and reports the string that holds one when the URL is built from parts (warning).
-- `noStackInResponse` reports a caught error that a RESTlet returns as text: `String(e)`, `e.toString()`, a template with `${e}` or `"..." + e`. It also reports `e.toString()` written to a response (warning).
-- `noModuleExtensions` also reads `require()`, `noLookupInLoop` also reports `search.lookupFields`, and `requireLogTitle` also reports an empty title.
+- `noStackInResponse` reports a caught error that a RESTlet returns as text: `String(e)`, `e.toString()`, a template with `${e}` or `"..." + e`. It also reports `e.toString()` written to a response (warning). Text that is only compared, read (`String(e).includes("x")`) or logged is not reported.
+- `noModuleExtensions` also reads `require()`, `noLookupInLoop` also reports `search.lookupFields` and modules loaded under another name (`import * as s from "N/search"`), and `requireLogTitle` also reports an empty title.
+- Rules that check calls to a module now know the default name in `import record, { Type } from "N/record"`. On such a file, `noUnknownModuleMember`, `noLookupInLoop`, `noHardcodedInternalIds`, `preferLogDetails` and `preferMatchingModuleNames` can report more.
+- In TypeScript, a `this` parameter (`function (this: any, record: any)`) no longer counts as the first parameter. Rules that match parameters to modules or to the entry point's context can report more there, such as `requireOptions`, `noExtraDeps` and `requireUserEventTypeEnum`. The false reports it caused, such as those of `noExtraParams` and `noEntryPointPositionalParams`, are gone.
 
 ## Rules that report less
 
 Most of these are false reports or second reports that are gone:
 
 - `noMissingModules` covers only `N/crypto`, `N/log` and `N/util`. Biome's `noUndeclaredVariables` reports any other name nothing declares.
-- `noSuiteScript1Api` leaves bare `nlapi...` and `nlobj...` names to `noUndeclaredVariables`, and untagged 1.0 files to `noUntaggedSuiteScript1`.
+- `noSuiteScript1Api` leaves bare `nlapi...` and `nlobj...` names to `noUndeclaredVariables`, and untagged 1.0 files to `noUntaggedSuiteScript1`. So an untagged 1.0 file gets one warning from us, and still an error from `noUndeclaredVariables` for each use of a bare 1.0 name.
 - `noCommentOnlyEntryPoints` leaves an entry point with nothing in it to Biome's `noEmptyBlockStatements`, and one without a return value to `requireClientValidateReturn`.
 - `noUnavailableServerGlobals` skips code a server never reaches because it first checks for a global the server lacks. Behind `if (typeof window !== "undefined")`, for example, it reports no name at all, not only `window`. It also leaves `alert` to Biome's `noAlert`.
 - `noExtraParams` reports only an extra parameter the module uses. Biome's `noUnusedFunctionParameters` reports the unused ones.
-- `noExtraDeps` reports only `N/` modules, because a project file may be loaded for what it does when it loads.
-- `noDynamicModulePath` accepts a `const` that holds a fixed path, or a list of them.
+- `noExtraDeps` reports only `N/` modules, because a project file may be loaded for what it does when it loads. It accepts a rest parameter (`(...modules) =>`), which receives every module left.
+- `noDynamicModulePath` accepts a `const` that holds a fixed path, or a list of them, a template with nothing inserted, and a call to your own function named `require`.
+- `noDynamicSuiteQL` accepts a long query joined from fixed strings.
+- `noLookupInLoop` leaves a lookup that runs once, such as the list in `for (const row of query.runSuiteQL(...).asMappedResults())`, and a variable named `record`, `search` or `query` that doesn't hold the module.
+- `requireClientValidateReturn` leaves a validator that always throws.
 - `preferLibraryApiVersion` reports only a library with no `@NApiVersion`. `requireApiVersion`, `requireValidApiVersion` and `noOldApiVersion` cover the rest.
 - `noUnsanitizedHtml` accepts HTML joined from variables that only ever hold fixed text.
 - `noModuleScopeInit` accepts `search.createColumn()` and `error.create()`, `noHardcodedSecrets` accepts `custsecret_` script IDs, and `preferMatchingModuleNames` accepts a leading underscore.

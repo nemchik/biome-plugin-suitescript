@@ -20,7 +20,9 @@ import { untaggedV1Reference } from "../lib/untagged-suitescript1.ts";
 //
 // Tier 0, ADR 0013: `warn`, in `recommended`, as `noOldApiVersion` is for
 // `@NApiVersion 1.0`, although the skill rates SS1.0 Critical: the code still runs until
-// 2028.2, and a legacy project sees every file left to upgrade without failing CI.
+// 2028.2. It does not keep a run from failing: Biome's noUndeclaredVariables, an `error`
+// that `recommended` and `strict` turn on, reports each use of a bare 1.0 name in the file too.
+// The maintainer decided to keep those findings (#305).
 export const noUntaggedSuiteScript1 = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
