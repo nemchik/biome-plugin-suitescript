@@ -79,7 +79,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `suiteql.ts`: recognise `runSuiteQL` calls and read their query.
 - `suitescript-21-only.ts`: the `define` dependencies and imports (an ES module's, when its build keeps them) a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
-- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file.
+- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file, and the line of the first node that matches (`firstLine`).
 - `typescript-source.ts`: whether the linted file is a TypeScript source.
 - `typings.ts`, `typings-data.ts`: the shape of the type-definition data, and the data itself (generated; `npm run sync-typings`).
 - `unknown-modules.ts`: the `N/` modules a `define`, `require`, `import` or `export ... from` names that NetSuite cannot load (type-only or unknown), and which are unrunnable (a split pair's shared module).

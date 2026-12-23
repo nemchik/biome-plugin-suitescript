@@ -17,12 +17,14 @@ No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, shorthand
 Flagged when this rule alone is enabled:
 
 ```js
-return { find: () => search.lookupFields({ type: 'customer', id: LIMIT, columns: ['entityid'] }) };
+/** @NApiVersion 2.x */
 ```
 
-Reported as error: An arrow function is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion 2.x: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1. (`noOldApiVersion-library.js`, line 7).
+Reported as error: This library is tagged @NApiVersion 2.x but has SuiteScript 2.1 syntax in 7 places, the first on line 7: a let declaration (2), an arrow function (2), a template literal (1), the ?? operator (1), a shorthand property (1). A library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1. (`noModernSyntaxInSuiteScript20-library.js`, line 4).
 
 ## Details
+
+A library gets one report, on the JSDoc block with its `@NApiVersion` tag: it counts what was found and gives the first line. A script gets one report for each construct.
 
 In a library, the entry script that loads it picks the engine, and the code fails under any 2.0 entry script. `import()` and `import.meta` fail when they run.
 
