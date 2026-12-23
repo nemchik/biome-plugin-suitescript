@@ -3,6 +3,7 @@
 // so here the bad script is linted with this checkout: a rule that stops reporting it, or says
 // it in other words, fails here and not after a publish.
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { type TestContext, test } from "node:test";
@@ -62,6 +63,19 @@ test("the wait fails after the time limit and says what npm still serves", async
   await assert.rejects(
     waitUntilServed("2.0.0", { everyMs: 1, limitMs: 20, registry: down.url }),
     /HTTP 503/,
+  );
+  const gone = createServer().listen(0, "127.0.0.1");
+  await once(gone, "listening");
+  const { port } = gone.address() as AddressInfo;
+  gone.close();
+  await once(gone, "close");
+  await assert.rejects(
+    waitUntilServed("2.0.0", {
+      everyMs: 1,
+      limitMs: 20,
+      registry: `http://127.0.0.1:${port}`,
+    }),
+    /ECONNREFUSED/,
   );
 });
 

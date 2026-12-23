@@ -20,8 +20,9 @@ jobs:
           manifest-file: .release-please-manifest.json
       # "Re-run all jobs" on a release creates no second release, so `publish` is skipped.
       # Without this, `try-release` would be too, and the run would turn green.
+      # Only on a re-run, so a network error here cannot fail an ordinary push.
       - id: before
-        if: steps.release.outputs.release_created != 'true'
+        if: github.run_attempt > 1 && steps.release.outputs.release_created != 'true'
         run: |
           tags=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" 'refs/tags/biome-plugin-suitescript-v*')
           if grep -q "^$GITHUB_SHA" <<< "$tags"; then echo "released=true" >> "$GITHUB_OUTPUT"; fi

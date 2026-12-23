@@ -44,7 +44,9 @@ async function whyNotServed(
     if (has && tags.latest === version) return undefined;
     return `it has ${has ? "" : "no "}version ${version}, and latest is ${tags.latest}`;
   } catch (error) {
-    return `the request failed: ${error}`;
+    // fetch says only "fetch failed"; its cause says why.
+    const { cause } = error as { cause?: { code?: string } };
+    return `the request failed: ${error}${cause ? ` (${cause.code ?? cause})` : ""}`;
   }
 }
 
@@ -71,6 +73,8 @@ export async function waitUntilServed(
 function tryOut(version: string): void {
   const dir = mkdtempSync(join(tmpdir(), "bps-release-"));
   try {
+    // Without its own package.json, npm can install into a folder above this one.
+    writeFileSync(join(dir, "package.json"), "{}");
     // One string, because Windows runs npm.cmd only through a shell.
     execSync(
       `npm install --save-dev --prefer-online ${PACKAGE}@${version} @biomejs/biome`,
