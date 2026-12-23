@@ -56,8 +56,9 @@ export interface ModuleSource {
   /** `import type` or `export type`: every compiler setting drops it, so it never loads. */
   erased: boolean;
   /**
-   * `erased`, or named specifiers that are each `type`. TypeScript's
-   * `verbatimModuleSyntax` keeps the second as `import {} from "x"`, so it can still load.
+   * `erased`, or named specifiers that are each `type` with no default import beside
+   * them, which is a value import. TypeScript's `verbatimModuleSyntax` keeps the second
+   * as `import {} from "x"`, so it can still load.
    */
   typeOnly: boolean;
   /**
@@ -132,7 +133,11 @@ export function moduleSource(item: AnyJsAstNode): ModuleSource | undefined {
     }
   }
   const erased = hasTypeKeyword(clause);
-  const typeOnly = erased || (specifiers > 0 && typeSpecifiers === specifiers);
+  const typeOnly =
+    erased ||
+    (defaultImport.length === 0 &&
+      specifiers > 0 &&
+      typeSpecifiers === specifiers);
   const alwaysKept =
     !typeOnly &&
     (clause.kind === "JS_IMPORT_BARE_CLAUSE" ||
