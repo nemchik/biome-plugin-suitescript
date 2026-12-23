@@ -24,12 +24,13 @@ Reported as error: N/https does not allow http:// URLs. (`pages-bad.js`, line 7)
 
 ## Details
 
-External calls must use HTTPS. That NetSuite refuses an `http://` URL is unverified, and Oracle's skills and pages disagree ([C-054](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-054)).
+External calls must use HTTPS. `https.get`, `post` and `request` throw `SSS_INVALID_URL` for an `http://` URL (verified in a RESTlet, [C-054](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-054)). The other methods are unverified.
 
 ## Rule source
 
 - Tier 1: [OWASP skill, data in transit](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/06-cryptography-data-protection.md)
 - Tier 1: [SAFE guide, security and privacy](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/references/05-security-privacy.md)
 - Tier 3: [Oracle help: N/https](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4418229131.html)
+- Verified: [https-plain-http-url](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-plain-http-url.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noPlainHttpUrl"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

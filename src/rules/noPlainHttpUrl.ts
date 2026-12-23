@@ -5,8 +5,10 @@ import { optionsObject, propertyValue, stringValue } from "../lib/options.ts";
 // Tier 1, OWASP skill (06-cryptography-data-protection.md, "Data in Transit"): "All external
 // communications must use HTTPS", with an https.post to an http:// URL as its bad sample; the
 // SAFE guide (05-security-privacy.md) says "HTTPS only" too. Tier 3, Oracle help, N/https
-// (section_4418229131): the module "does not allow the HTTP protocol". That NetSuite refuses the
-// URL is unverified, and the OWASP sample implies the request is sent (C-054).
+// (section_4418229131): the module "does not allow the HTTP protocol". Verified
+// (2026.2, a RESTlet, docs/verification/results/https-plain-http-url.md, C-054): https.get, post
+// and request throw SSS_INVALID_URL for one, so the OWASP sample would not send its request. The
+// other methods and the `.promise` forms are unverified.
 export const noPlainHttpUrl = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
