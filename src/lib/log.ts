@@ -4,6 +4,8 @@ import type {
   SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { dependencies } from "./biome-modules.ts";
+import { callArguments } from "./options.ts";
+import { rootItems } from "./tags.ts";
 
 const LOG_MEMBERS = ["debug", "audit", "error", "emergency"];
 
@@ -11,12 +13,7 @@ const LOG_MEMBERS = ["debug", "audit", "error", "emergency"];
 function logIdentifier(call: JsCallExpression): string | undefined {
   for (const ancestor of call.ancestors()) {
     const scopes =
-      ancestor.kind === "JS_MODULE"
-        ? (ancestor
-            .children()
-            .find((c) => c.kind === "JS_MODULE_ITEM_LIST")
-            ?.children() ?? [])
-        : [ancestor];
+      ancestor.kind === "JS_MODULE" ? rootItems(ancestor) : [ancestor];
     for (const scope of scopes) {
       const found = dependencies(scope).find(
         (d) => d.name === "N/log" && d.param,
@@ -59,17 +56,8 @@ export function logCall(
     )
       return undefined;
   }
-  const args = call.arguments?.children()[0]?.children() ?? [];
+  const args = callArguments(call);
   const firstArg = args[0];
   if (!firstArg) return undefined;
   return { args, firstArg, prop: member.text };
-}
-
-/** Whether an object literal argument defines `key`. */
-export function hasProperty(objectNode: AnyJsAstNode, key: string): boolean {
-  const members = objectNode.children()[0]?.children() ?? [];
-  return members.some((m) => {
-    const name = m.children()[0]?.text;
-    return name === key || name === `"${key}"` || name === `'${key}'`;
-  });
 }

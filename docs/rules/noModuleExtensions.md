@@ -24,7 +24,9 @@ Reported as warning: Module name should not include file extension. (`bad.js`, l
 
 ## Details
 
-Change every name of a module together, in the whole project. `define` and `require([...])` load the same file with or without `.js`, but `require("./helper.js")` with a single name loads nothing: it finds the module only if it was loaded as `./helper.js`, and throws "has not been loaded yet" if it was loaded as `./helper` (verified). So the fix is an unsafe one, which Biome applies only with `--write --unsafe`: run it on the whole project, not on one file.
+Change every name of a module together, in the whole project. `define` and `require([...])` load the same file of yours with or without `.js`, but `require("./helper.js")` with a single name loads nothing: it finds the module only if it was loaded as `./helper.js`, and throws "has not been loaded yet" if it was loaded as `./helper` (verified). So the fix is an unsafe one, which Biome applies only with `--write --unsafe`: run it on the whole project, not on one file.
+
+Never name a built-in module with `.js`. In a RESTlet, for ten modules in the `require` or `define` list of a module, only one of `N/x` and `N/x.js` had loaded when `require` returned, sometimes the `.js` one, and the other had given no callback and no error by then (verified).
 
 A `require("./helper.js")` with a single name is checked only in SuiteScript code. Elsewhere it is Node's own `require`, which may need the extension.
 
@@ -35,5 +37,6 @@ A `require("./helper.js")` with a single name is checked only in SuiteScript cod
 - Tier 4: [amd `no-module-extensions`](https://github.com/acdvs/eslint-plugin-amd/blob/main/lib/rules/no-module-extensions.ts)
 - Verified: [amd-module-loading](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/amd-module-loading.md)
 - Verified: [require-single-name](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/require-single-name.md)
+- Verified: [require-n-module-js-extension](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/require-n-module-js-extension.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noModuleExtensions"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

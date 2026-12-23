@@ -11,7 +11,11 @@ import { classify } from "../lib/classify.ts";
 import { bodyCompletion } from "../lib/completion.ts";
 import { isDefineCall, parseDefine } from "../lib/define.ts";
 import { mayExportEntryPoints } from "../lib/entry-points.ts";
-import { functionsOutsideDefineCopies } from "../lib/module-functions.ts";
+import {
+  functionsOutsideDefineCopies,
+  isFactory,
+  isFirstDefine,
+} from "../lib/module-functions.ts";
 import { unquote } from "../lib/options.ts";
 import { CLIENT_VALIDATORS } from "../lib/script-types.ts";
 
@@ -37,20 +41,12 @@ function readsOf(
   return variable.allReads().flatMap((read) => read.syntax().parent ?? []);
 }
 
-/** Whether `call` is the `define` NetSuite runs. */
-const isModule = (call: AnyJsAstNode | undefined): boolean =>
-  isDefineCall(call) && classify(call).firstDefine;
-
-/** Whether `fn` is the factory, inline or named, of the `define` NetSuite runs. */
-const isFactory = (fn: AnyJsAstNode | undefined): boolean =>
-  !!fn && (isModule(fn.parent?.parent?.parent) || classify(fn).namedFactory);
-
 /** Whether `node` is the `exports` or `module.exports` that `define` provides. */
 function isExports(node: AnyJsAstNode | undefined): boolean {
   if (node?.text !== "exports" && node?.text !== "module.exports") return false;
   const call = node.ancestors().find(isDefineCall);
   const def = call && parseDefine(call);
-  return !!def && isModule(call) && mayExportEntryPoints(def);
+  return !!def && isFirstDefine(call) && mayExportEntryPoints(def);
 }
 
 /** Whether the module returns `value` or sets `module.exports` to it. */

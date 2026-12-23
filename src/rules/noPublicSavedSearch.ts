@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { assignedProperty } from "../lib/ast.ts";
 import { moduleCall } from "../lib/module-calls.ts";
 import { optionsObject, propertyValue } from "../lib/options.ts";
 
@@ -22,12 +23,8 @@ export const noPublicSavedSearch = defineRule({
   }),
   run(node, { model }) {
     if (node.kind === "JS_ASSIGNMENT_EXPRESSION") {
-      const [target, value] = node.children();
-      if (
-        target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT" &&
-        target.children()[1]?.text === "isPublic" &&
-        value?.text === "true"
-      ) {
+      const value = node.children()[1];
+      if (assignedProperty(node) === "isPublic" && value?.text === "true") {
         registerDiagnostic(value, "warning", MESSAGE);
       }
       return;

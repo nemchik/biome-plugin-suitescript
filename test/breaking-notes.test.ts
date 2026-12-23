@@ -118,7 +118,7 @@ describe("without an override block", () => {
     }
   });
 
-  test("a breaking title of a one-commit branch is lost: GitHub takes the commit's subject", async () => {
+  test("a breaking title of a one-commit branch is lost when GitHub is set to take the commit's subject", async () => {
     const { problems } = await check(
       pullRequest("feat!: delete noA", ["feat: delete noA"]),
     );

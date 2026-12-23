@@ -32,3 +32,12 @@ export function functionsOutsideDefineCopies(
   });
   return functions;
 }
+
+/** Whether `call` is the `define` NetSuite runs. */
+export const isFirstDefine = (call: AnyJsAstNode | undefined): boolean =>
+  isDefineCall(call) && classify(call).firstDefine;
+
+/** Whether `fn` is the factory, inline or named, of the `define` NetSuite runs. */
+export const isFactory = (fn: AnyJsAstNode | undefined): boolean =>
+  !!fn &&
+  (isFirstDefine(fn.parent?.parent?.parent) || classify(fn).namedFactory);

@@ -20,7 +20,9 @@ const ALLOWED = ["setValue", "save"];
 // record `submitFields` cost 2 units and `load` 2, as the SAFE guide says.
 // Oracle's records reference marks a transaction's `trandate` and `shippingcost`
 // `nlapiSubmitField: false`, but `submitFields` saves both, verified on an estimate (C-052,
-// docs/verification/results/submit-fields-transaction-body.md), so no field is left out.
+// docs/verification/results/submit-fields-transaction-body.md). It saves 13 fields marked that way
+// on a sales order or a purchase order too, the latter with `ignoreMandatoryFields: true` because
+// a mandatory field was empty (submit-fields-orders.md), so no field is left out.
 export const noRecordLoadForFieldUpdate = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {

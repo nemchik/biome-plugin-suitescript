@@ -1,7 +1,10 @@
 import { owasp, type RuleData } from "../sources.ts";
 
 export default {
-  cases: [["noUnsafeCsp.js", 5]],
+  cases: [
+    ["noUnsafeCsp.js", 5],
+    ["noUnsafeCsp-variable.js", 2],
+  ],
   description:
     "No Content-Security-Policy that lets any script run (`'unsafe-inline'`, `'unsafe-eval'`, `*` or a bare scheme for scripts)",
   details:

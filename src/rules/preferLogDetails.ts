@@ -1,5 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { hasProperty, logCall } from "../lib/log.ts";
+import { logCall } from "../lib/log.ts";
+import { hasProperty } from "../lib/options.ts";
 
 // Tier 0: docs/adr/0002-options-are-separate-rules.md.
 // Oracle's help center marks log `details` optional on all four log method pages;

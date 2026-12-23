@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
+import { TYPINGS } from "../src/lib/typings-data.ts";
 
 // Runs a probe's `run()` in Node against stub N/ modules, to catch probe bugs
 // before a deploy. Each stub copies a behavior a sandbox run recorded (#228's
@@ -1937,4 +1938,1383 @@ test("submit-fields-transaction-body saves nothing it cannot keep quiet or creat
     /^NO, delete by hand .*CANT_DELETE/,
   );
   assert.equal(stuck.result["leftover estimates after"], 1);
+});
+
+const LOCALE_METHODS = [
+  "toLocaleDateString",
+  "toLocaleTimeString",
+  "toLocaleString",
+] as const;
+
+/** Runs format-parse-locale-methods with a `format.parse` of the caller's choice. */
+function runParseLocale(parse: (text: string) => unknown) {
+  const calls: Record<string, Result[]> = { format: [], parse: [] };
+  const result = runProbe("format-parse-locale-methods", {
+    "N/format": {
+      format: (options: Result) => {
+        calls.format?.push(options);
+        return (options.value as Date).toISOString();
+      },
+      parse: (options: Result) => {
+        calls.parse?.push(options);
+        return parse(String(options.value));
+      },
+      Timezone: {
+        AMERICA_NEW_YORK: "America/New_York",
+        ASIA_TOKYO: "Asia/Tokyo",
+      },
+      Type: { DATE: "date", DATETIME: "datetime", DATETIMETZ: "datetimetz" },
+    },
+    "N/runtime": {
+      getCurrentUser: () => ({
+        getPreference: ({ name }: { name: string }) => {
+          if (name === "LANGUAGE") throw nsError("NO_PREFERENCE", name);
+          return "America/New_York";
+        },
+        id: 4242,
+      }),
+    },
+  }) as Record<string, Record<string, unknown>>;
+  assert.doesNotMatch(JSON.stringify(result), /4242/);
+  return { calls, result };
+}
+
+test("format-parse-locale-methods sets each method of a parsed Date beside a plain Date, the server's zone and the parsed zone", () => {
+  const { calls, result } = runParseLocale((text) => new Date(text));
+  const instant = new Date(Date.UTC(2012, 11, 21, 6, 30));
+  const cases = Object.keys(result).filter((key) => /^DATE/.test(key));
+  assert.equal(cases.length, 9);
+  for (const key of cases) {
+    const zone = /, timezone (\S+)/.exec(key)?.[1] ?? "UTC";
+    assert.equal(result[key]?.["the instant that was formatted"], true, key);
+    assert.deepEqual(result[key]?.["own locale methods"], [], key);
+    for (const method of LOCALE_METHODS) {
+      const said = result[key]?.[method] as Result;
+      assert.equal(said["no arguments"], instant[method](), key);
+      assert.equal(said["same as a plain Date"], true, key);
+      assert.equal(
+        said["same with the server's locale and zone named"],
+        true,
+        key,
+      );
+      assert.equal(
+        said[`timeZone ${zone}`],
+        instant[method](String(result["server locale"]), { timeZone: zone }),
+        key,
+      );
+    }
+  }
+  assert.ok(result["plain Date (control)"]?.toLocaleDateString);
+  // A left-out time zone is left out, not passed as undefined.
+  for (const list of [calls.format, calls.parse]) {
+    assert.equal(list?.length, 9);
+    assert.equal(list?.filter((o) => Object.hasOwn(o, "timezone")).length, 6);
+    assert.ok(!list?.some((o) => "timezone" in o && !o.timezone));
+  }
+  assert.equal(
+    result["runtime user preference LANGUAGE"],
+    "THROWS: NO_PREFERENCE: LANGUAGE",
+  );
+});
+
+test("format-parse-locale-methods tells a Date that renders by its own zone, a shifted instant, text and a refusal apart", () => {
+  const key = "DATETIME, timezone Asia/Tokyo";
+  const own = runParseLocale((text) =>
+    Object.assign(new Date(text), {
+      toLocaleDateString: () => "the parsed zone's day",
+    }),
+  ).result[key];
+  assert.deepEqual(own?.["own locale methods"], ["toLocaleDateString"]);
+  const day = own?.toLocaleDateString as Result;
+  assert.equal(day["no arguments"], "the parsed zone's day");
+  assert.equal(day["same as a plain Date"], false);
+  assert.equal(
+    (own?.toLocaleTimeString as Result | undefined)?.["same as a plain Date"],
+    true,
+  );
+
+  const shifted = runParseLocale(
+    (text) => new Date(new Date(text).getTime() + 3600000),
+  ).result[key];
+  assert.equal(shifted?.["the instant that was formatted"], false);
+  assert.equal(shifted?.["parsed instant"], "2012-12-21T07:30:00.000Z");
+
+  assert.equal(
+    runParseLocale((text) => text).result[key]?.["not a Date"],
+    "string",
+  );
+  const refused = runParseLocale(() => {
+    throw nsError("SSS_INVALID", "no");
+  }).result;
+  assert.equal(refused[key], "THROWS: SSS_INVALID: no");
+  assert.ok(refused["plain Date (control)"]?.toLocaleDateString);
+});
+
+const TRANSACTION_TYPES = [
+  "salesorder",
+  "purchaseorder",
+  "invoice",
+  "estimate",
+  "cashsale",
+  "creditmemo",
+  "returnauthorization",
+  "itemfulfillment",
+  "itemreceipt",
+  "vendorbill",
+  "customerpayment",
+  "journalentry",
+];
+const REFUSED_COLUMNS = ["ssv_no_such_column", "subtotal", "createddate"];
+
+/** Runs lookup-fields-transaction-types against made-up records 87651 to 87653. */
+function runLookupTypes(
+  options: {
+    from?: string;
+    ids?: number[];
+    load?: (id: number) => void;
+    /** What a lookup gives for a column; undefined leaves it out of the answer. */
+    looked?: Result;
+    /** Throws to refuse a lookup. */
+    refuse?: (columns: string[]) => void;
+    /** Milliseconds that pass at each look at the clock. */
+    tick?: number;
+    type?: string;
+    values?: Result;
+  } = {},
+) {
+  let now = 0;
+  class Clock extends Date {
+    static override now() {
+      now += options.tick ?? 0;
+      return now;
+    }
+  }
+  const asked: string[][] = [];
+  const codes: string[] = [];
+  const refuse =
+    options.refuse ??
+    ((columns: string[]) => {
+      const bad = columns.find((column) => REFUSED_COLUMNS.includes(column));
+      if (bad) {
+        throw nsError(
+          "SSS_INVALID_SRCH_COL",
+          `An nlobjSearchColumn contains an invalid column, or is not in proper syntax: ${bad}.`,
+        );
+      }
+    });
+  const values = options.values ?? {};
+  const result = runProbe(
+    "lookup-fields-transaction-types",
+    {
+      "N/format": stubFormat,
+      "N/query": {
+        runSuiteQL: ({ params }: { params: string[] }) => {
+          codes.push(String(params[0]));
+          return {
+            asMappedResults: () =>
+              (options.ids ?? [87651, 87652, 87653]).map((id) => ({ id })),
+          };
+        },
+      },
+      "N/record": {
+        load: ({ id }: { id: number }) => {
+          options.load?.(id);
+          return {
+            getFields: () => Object.keys(values),
+            getValue: ({ fieldId }: { fieldId: string }) => values[fieldId],
+          };
+        },
+      },
+      "N/search": {
+        lookupFields: ({ columns }: { columns: string[] }) => {
+          asked.push([...columns]);
+          refuse(columns);
+          const looked = options.looked ?? {};
+          return Object.fromEntries(
+            columns
+              .filter((c) => !(c in looked) || looked[c] !== undefined)
+              .map((c) => [c, looked[c] ?? ""]),
+          );
+        },
+      },
+    },
+    {},
+    { Date: Clock },
+    { from: options.from ?? "0", type: options.type ?? "salesorder" },
+  ) as Record<string, unknown> & {
+    accepted: string[];
+    compared: Record<string, string[]>;
+    loaded: Record<string, string>;
+    refused: Record<string, string[]>;
+  };
+  assert.doesNotMatch(JSON.stringify(result), /8765|SECRET/);
+  const verdict = (column: string) =>
+    Object.entries(result.compared).find(([, names]) =>
+      names.includes(column),
+    )?.[0];
+  return { asked, codes, result, verdict };
+}
+
+test("lookup-fields-transaction-types drops each refused column by name, compares the rest and prints no value or id", () => {
+  const made = new Date("2026-01-02T03:04:05Z");
+  const { asked, result, verdict } = runLookupTypes({
+    looked: {
+      amount: "-20.50",
+      class: undefined,
+      currency: [{ text: "SECRET dollar", value: "1" }],
+      datecreated: made.toISOString(),
+      department: [{ text: "SECRET", value: "7" }],
+      discountrate: "-5.0%",
+      email: "SECRET@example",
+      memo: "SECRET line one line two",
+      status: [{ text: "SECRET status", value: "secretStatus" }],
+      statusref: [{ text: "SECRET status", value: "secretStatus" }],
+      taxrate: "9",
+      tobeemailed: false,
+      tobeprinted: "T",
+      total: "1,020.50",
+      trandate: made.toISOString(),
+    },
+    values: {
+      amountremaining: 0,
+      createddate: made,
+      currency: "1",
+      department: "8",
+      discountrate: -5,
+      location: "3",
+      memo: "SECRET line one\r\nline two",
+      status: "SECRET status",
+      taxrate: 8,
+      tobeemailed: false,
+      tobeprinted: true,
+      total: 1020.5,
+      trandate: new Date(made.getTime() + 60 * 60000),
+    },
+  });
+  assert.equal(result.records, 3);
+  assert.equal(result["next from"], "none, all were asked");
+  assert.deepEqual(Object.values(result.refused), [REFUSED_COLUMNS]);
+  assert.match(
+    Object.keys(result.refused)[0] ?? "",
+    /^THROWS: SSS_INVALID_SRCH_COL: .*: <column>\.$/,
+  );
+  // Every column is settled one way, none twice.
+  const settled = [...result.accepted, ...REFUSED_COLUMNS];
+  assert.equal(settled.length, result["columns in all"]);
+  assert.equal(new Set(settled).size, settled.length);
+  assert.deepEqual(result["accepted, but not in the answer"], ["class"]);
+  assert.deepEqual(result["refused columns, asked again on their own"], {
+    "accepted on its own": [],
+    "not asked": [],
+    refused: 3,
+  });
+  assert.deepEqual(asked.slice(-3), [
+    ["ssv_no_such_column"],
+    ["subtotal"],
+    ["createddate"],
+  ]);
+  for (const [column, expected] of Object.entries({
+    amount: "different, lookup string, record number (record field total) x3",
+    amountremaining: "the record has 0, the lookup is empty x3",
+    balance: "no such record field, the lookup is empty x3",
+    currency: "equal x3",
+    datecreated: "equal (record field createddate) x3",
+    department: "different, lookup array of 1, record string x3",
+    discountrate: "equal x3",
+    email: "no such record field, the lookup has a value x3",
+    location: "only the record has a value x3",
+    memo: "equal but for line breaks and spaces x3",
+    status: "equal to the lookup's text x3",
+    statusref: "equal to the lookup's text (record field status) x3",
+    taxrate: "different, lookup string, record number x3",
+    tobeemailed: "equal x3",
+    tobeprinted: "equal x3",
+    total: "equal x3",
+    trandate: "different, -60 minutes apart x3",
+  })) {
+    assert.equal(verdict(column), expected, column);
+  }
+});
+
+test("lookup-fields-transaction-types prints a refusal it cannot match and asks that set one column at a time", () => {
+  const { result } = runLookupTypes({
+    refuse: (columns) => {
+      if (!columns.includes("subtotal")) return;
+      throw nsError("ODD", "record 87651 of custbody_SECRET refused");
+    },
+  });
+  const unmatched = result["refusals that name no column asked for"] as Result;
+  assert.equal(Object.keys(unmatched).length, 1);
+  assert.match(Object.keys(unmatched)[0] ?? "", /subtotal/);
+  assert.equal(
+    Object.values(unmatched)[0],
+    "THROWS: ODD: record <N> of <custom> refused",
+  );
+  assert.deepEqual(Object.values(result.refused), [["subtotal"]]);
+  assert.equal(result.accepted.length, Number(result["columns in all"]) - 1);
+});
+
+test("lookup-fields-transaction-types names a column refused only beside others", () => {
+  const { result } = runLookupTypes({
+    refuse: (columns) => {
+      if (columns.length > 1 && columns.includes("memo")) {
+        throw nsError("SSS_INVALID_SRCH_COL", "not in proper syntax: memo.");
+      }
+    },
+  });
+  assert.deepEqual(result["refused columns, asked again on their own"], {
+    "accepted on its own": ["memo"],
+    "not asked": [],
+    refused: 0,
+  });
+});
+
+test("lookup-fields-transaction-types stops on time and the next run goes on from there", () => {
+  const seen: string[] = [];
+  let from = "0";
+  let runs = 0;
+  let columns = 0;
+  while (/^[0-9]{1,2}$/.test(from)) {
+    assert.ok(++runs < 20, "the runs do not get further");
+    const { result } = runLookupTypes({ from, tick: 1500 });
+    seen.push(...result.accepted, ...Object.values(result.refused).flat());
+    // A run out of time for its sets still compares what it accepted.
+    assert.equal(result.loaded["record 1"], "compared");
+    assert.ok(!("not compared" in result.compared));
+    from = String(result["next from"]);
+    columns = Number(result["columns in all"]);
+  }
+  assert.ok(runs > 1, "the first run did not stop early");
+  assert.equal(seen.length, columns);
+  assert.equal(new Set(seen).size, columns);
+});
+
+test("lookup-fields-transaction-types says which records and columns it had no time for", () => {
+  const { result } = runLookupTypes({ from: "60", tick: 6000 });
+  assert.equal(result.loaded["record 3"], "SKIPPED: over the 22 s budget");
+  const late = runLookupTypes({ tick: 2000 }).result;
+  const alone = late["refused columns, asked again on their own"] as {
+    "not asked": string[];
+    refused: number;
+  };
+  assert.ok(alone["not asked"].length > 0);
+  assert.equal(
+    alone["not asked"].length + alone.refused,
+    Object.values(late.refused).flat().length,
+  );
+});
+
+test("lookup-fields-transaction-types reports no records and a refused load, and knows every type it takes", () => {
+  const none = runLookupTypes({ ids: [] });
+  assert.match(String(none.result.records), /^0: nothing was tested/);
+  assert.equal(none.asked.length, 0);
+
+  const refused = runLookupTypes({
+    load: (id) => {
+      if (id === 87652) throw nsError("NO_PERMISSION", `record ${id}`);
+    },
+  });
+  assert.deepEqual(refused.result.loaded, {
+    "record 1": "compared",
+    "record 2": "THROWS: NO_PERMISSION: record <N>",
+    "record 3": "compared",
+  });
+  assert.equal(
+    refused.verdict("memo"),
+    "no such record field, the lookup is empty x2",
+  );
+
+  const source = readFileSync(
+    join(probesDir, "lookup-fields-transaction-types.js"),
+    "utf8",
+  );
+  const pattern = /@param type \^\((.*)\)\$/.exec(source)?.[1];
+  assert.deepEqual(pattern?.split("|"), TRANSACTION_TYPES);
+  const codes = TRANSACTION_TYPES.flatMap(
+    (type) => runLookupTypes({ type }).codes,
+  );
+  assert.equal(new Set(codes).size, TRANSACTION_TYPES.length);
+  assert.ok(!codes.includes("undefined"));
+});
+
+// The five probes below have not run yet, so what their stubs do is hypothetical,
+// not platform behavior: the tests check what each probe makes of an outcome.
+
+/** Runs https-plain-http-url with a `send` of the caller's choice behind N/http and N/https. */
+function runPlainHttp(
+  send: (module: string, options: { body?: string; url?: string }) => unknown,
+) {
+  const sent: string[] = [];
+  const client = (module: string) => {
+    const call = (options: { body?: string; url?: string }) => {
+      if (options.url === undefined) {
+        throw nsError("SSS_MISSING_REQD_ARGUMENT", "options.url");
+      }
+      assert.deepEqual(Object.keys(options).includes("headers"), false);
+      const answer = send(module, options);
+      sent.push(`${module} ${options.url}`);
+      return answer;
+    };
+    return { get: call, Method: { GET: "GET" }, post: call, request: call };
+  };
+  const result = runProbe("https-plain-http-url", {
+    "N/http": client("http"),
+    "N/https": client("https"),
+  });
+  return { result, sent };
+}
+
+test("https-plain-http-url tells a refused scheme from a request that was sent", () => {
+  const page = { body: "<h1>Example Domain</h1>", code: 200 };
+  const refused = runPlainHttp((module, { url }) => {
+    if (module === "https" && url?.startsWith("http:")) {
+      throw nsError("SSS_INVALID_URL", "no");
+    }
+    return page;
+  });
+  assert.deepEqual(refused.sent, [
+    "https https://example.com/",
+    "http http://example.com/",
+  ]);
+  for (const call of ["get", "post", "request"]) {
+    assert.equal(
+      refused.result[`https.${call}, http://`],
+      "THROWS: SSS_INVALID_URL: no",
+    );
+  }
+  assert.deepEqual(refused.result["https.get, https:// (control)"], {
+    code: 200,
+    "the host's page": true,
+  });
+  assert.equal(
+    refused.result["https.get without url"],
+    "THROWS: SSS_MISSING_REQD_ARGUMENT: options.url",
+  );
+
+  const accepted = runPlainHttp((_module, { body }) =>
+    body ? { body: "", code: 405 } : page,
+  );
+  assert.equal(accepted.sent.length, 5);
+  assert.deepEqual(accepted.result["https.post, http://"], {
+    code: 405,
+    "the host's page": false,
+  });
+});
+
+/** An `N/query` stub: `refuse` throws for a column, `cell` gives the first value of a run. */
+function runQueryColumns(options: {
+  cell?: (column: Result) => unknown;
+  count?: number;
+  refuse?: (column: Result) => void;
+}) {
+  const make = (column: Result) => {
+    options.refuse?.(column);
+    return column;
+  };
+  return runProbe("query-column-field-and-formula", {
+    "N/query": {
+      create: ({ columns = [] }: { columns?: Result[] }) => {
+        const q = {
+          columns: columns.map(make),
+          createColumn: make,
+          root: { createColumn: make },
+          runPaged: () => ({
+            count: options.count ?? 1,
+            fetch: () => ({
+              data: {
+                results: [{ values: [options.cell?.(q.columns[0] ?? {})] }],
+              },
+            }),
+          }),
+          toSuiteQL: () => ({ query: "SELECT 1" }),
+        };
+        return q;
+      },
+      ReturnType: { STRING: "STRING" },
+      Type: {},
+    },
+  }) as Record<string, Result>;
+}
+
+test("query-column-field-and-formula says which of the two a column used, and returns no field value", () => {
+  const result = runQueryColumns({
+    cell: (column) => (column.fieldId ? 87654 : "ssv formula"),
+  });
+  assert.doesNotMatch(JSON.stringify(result), /87654/);
+  const cases = Object.keys(result).filter((key) => key !== "engine");
+  assert.equal(cases.length, 15);
+  for (const key of cases) {
+    assert.equal(
+      (result[key]?.run as Result | undefined)?.["first value"],
+      key.includes("formula alone")
+        ? "the formula's constant"
+        : "another value, a number",
+      key,
+    );
+  }
+  assert.deepEqual(result["Query.createColumn: both, no type"], {
+    create: "accepted",
+    run: { "first value": "another value, a number", "values in a row": 1 },
+    SuiteQL: "SELECT 1",
+    "the column holds": {
+      fieldId: "id",
+      formula: "'ssv formula'",
+      type: "undefined",
+    },
+  });
+  assert.equal(
+    runQueryColumns({ count: 0 })["Query.createColumn: both, no type"]?.run,
+    "ran, no rows",
+  );
+});
+
+test("query-column-field-and-formula reports a refused column at the step that refused it", () => {
+  const result = runQueryColumns({
+    refuse: (column) => {
+      if (column.fieldId && column.formula) throw nsError("ODD", "both");
+    },
+  });
+  for (const [key, out] of Object.entries(result)) {
+    if (key === "engine") continue;
+    if (key.includes("both")) {
+      assert.deepEqual(out, { create: "THROWS: ODD: both" }, key);
+    } else {
+      assert.equal(out.create, "accepted", key);
+    }
+  }
+});
+
+/** Runs serverwidget-client-script-conflict on pages whose `set` decides what an assignment does. */
+function runClientScript(
+  set: (page: Result, property: string, value: unknown) => void,
+  query: Fn = (({ params }: { params: string[] }) => ({
+    asMappedResults: () => [
+      { scriptfile: params[0] === "CLIENT%" ? 87652 : 87651 },
+    ],
+  })) as Fn,
+) {
+  const page = () =>
+    new Proxy({} as Result, {
+      set(target, property, value) {
+        set(target, String(property), value);
+        return true;
+      },
+    });
+  const result = runProbe("serverwidget-client-script-conflict", {
+    "N/query": { runSuiteQL: query },
+    "N/runtime": { getCurrentScript: () => ({ id: "CUSTOMSCRIPT_X" }) },
+    "N/ui/serverWidget": {
+      createAssistant: page,
+      createForm: page,
+      createList: page,
+    },
+  }) as Record<string, Result>;
+  assert.doesNotMatch(JSON.stringify(result), /8765|999999999/);
+  return result;
+}
+
+test("serverwidget-client-script-conflict tells a conflict, in either order, from a pair that is kept", () => {
+  const other: Record<string, string> = {
+    clientScriptFileId: "clientScriptModulePath",
+    clientScriptModulePath: "clientScriptFileId",
+  };
+  const conflict = runClientScript((page, property, value) => {
+    if (page[other[property] ?? ""] !== undefined) {
+      throw nsError(
+        "PROPERTY_VALUE_CONFLICT",
+        "file 87652, /SuiteScripts/SECRET/a.js",
+      );
+    }
+    page[property] = value;
+  });
+  const kept = runClientScript((page, property, value) => {
+    page[property] = value;
+  });
+  const pairs = Object.keys(kept).filter((key) => key.includes(", then "));
+  assert.equal(pairs.length, 3 * 2 * 2 + 2 * 2);
+  for (const key of pairs) {
+    const [first, second] = Object.values(conflict[key] ?? {});
+    assert.equal(first, "accepted", key);
+    assert.equal(
+      second,
+      "THROWS: PROPERTY_VALUE_CONFLICT: file <N>, <file>",
+      key,
+    );
+    assert.equal(kept[key]?.["clientScriptFileId after"], "the value set");
+    assert.equal(kept[key]?.["clientScriptModulePath after"], "the value set");
+  }
+  // The controls set one property only, so none of them meets the conflict.
+  for (const [key, out] of Object.entries(conflict)) {
+    if (key.includes("(control)")) {
+      assert.doesNotMatch(JSON.stringify(out), /THROWS/, key);
+    }
+  }
+});
+
+test("serverwidget-client-script-conflict still runs with the made-up id when no file id can be read", () => {
+  const result = runClientScript(
+    (page, property, value) => {
+      page[property] = value;
+    },
+    () => {
+      throw nsError("INVALID", "no table");
+    },
+  );
+  assert.equal(
+    result["own Suitelet's file found"],
+    "THROWS: INVALID: no table",
+  );
+  assert.equal(result["file id in the cases that name none"], "made-up id");
+  assert.ok(result["Form: made-up id, then own path"]);
+});
+
+/** Runs require-options-missing, where every function of every module is `call`. */
+function runMissingOptions(call: (name: string, options: Result) => unknown) {
+  const calls: Array<[string, string[]]> = [];
+  const module = (name: string, members: Result = {}) =>
+    new Proxy(members, {
+      get: (target, key) =>
+        target[String(key)] ??
+        ((options: Result) => {
+          const fn = `${name}.${String(key)}`;
+          calls.push([fn, Object.keys(options).sort()]);
+          return call(fn, options);
+        }),
+    });
+  const result = runProbe("require-options-missing", {
+    "N/format": module("format", {
+      Type: { CURRENCY: "currency", FLOAT: "float" },
+    }),
+    "N/record": module("record"),
+    "N/render": module("render"),
+    "N/search": module("search"),
+    "N/url": module("url", { HostType: { APPLICATION: "APPLICATION" } }),
+  }) as Record<string, Record<string, string>>;
+  return { calls, result };
+}
+
+test("require-options-missing leaves out each option requireOptions asks for, one at a time", () => {
+  const { calls, result } = runMissingOptions(() => null);
+  const names = Object.keys(result).filter((key) => key !== "engine");
+  const needed = (name: string): string[] | undefined => {
+    const [module, fn] = name.split(".");
+    const alternatives = TYPINGS[`N/${module}`]?.functions[fn ?? ""];
+    return Array.isArray(alternatives) ? alternatives[0]?.[0] : undefined;
+  };
+  for (const name of names) {
+    const required = needed(name);
+    assert.ok(required?.length, `${name} has no required option`);
+    assert.deepEqual(
+      calls.filter(([fn]) => fn === name).map(([, options]) => options),
+      [
+        required,
+        ...Object.keys(result[name] ?? {})
+          .slice(1)
+          .map((key) => required.filter((o) => key !== `without ${o}`)),
+      ],
+      name,
+    );
+    assert.deepEqual(
+      Object.keys(result[name] ?? {}).sort(),
+      [
+        "all required options (control)",
+        ...required.map((option) => `without ${option}`),
+      ].sort(),
+      name,
+    );
+  }
+  // Every function of these three modules that has a required option is covered.
+  for (const module of ["format", "render", "url"]) {
+    for (const fn of Object.keys(TYPINGS[`N/${module}`]?.functions ?? {})) {
+      const name = `${module}.${fn}`;
+      if (needed(name)?.length) assert.ok(names.includes(name), name);
+    }
+  }
+  // Nothing that writes, sends or deletes is ever called.
+  assert.deepEqual(
+    names.filter((name) => /^(record|search)\./.test(name)).sort(),
+    ["record.load", "search.create", "search.lookupFields"],
+  );
+});
+
+test("require-options-missing prints no host, account or long id, and says what was accepted", () => {
+  const { result } = runMissingOptions((name) => {
+    if (name === "record.load") {
+      throw nsError(
+        "ODD",
+        "see https://1234567.app.example/x or 1234567.app.netsuite.com, id 87654",
+      );
+    }
+    return "SECRET 1,234.50";
+  });
+  assert.equal(
+    result["record.load"]?.["without id"],
+    "THROWS: ODD: see <host>/x or <host>, id <N>",
+  );
+  assert.equal(
+    result["url.resolveDomain"]?.["without hostType"],
+    "accepted, returned a value of type string",
+  );
+  assert.equal(
+    result["format.format"]?.["without type"],
+    "accepted, returned a value of type string: SECRET 1,234.50",
+  );
+});
+
+/** Runs server-dialog-calls, whose `run` is async, with a stub N/ui/dialog. */
+async function runDialog(method: string, dialog: Result | undefined) {
+  let factory: (() => { run: Fn }) | undefined;
+  runInNewContext(
+    readFileSync(join(probesDir, "server-dialog-calls.js"), "utf8"),
+    {
+      define: (_deps: string[], f: () => { run: Fn }) => {
+        factory = f;
+      },
+      require: (
+        _names: string[],
+        ok: (module: Result) => void,
+        fail: (e: Error) => void,
+      ) =>
+        dialog
+          ? ok(dialog)
+          : fail(nsError("MODULE_DOES_NOT_EXIST", "N/ui/dialog")),
+    },
+  );
+  assert.ok(factory);
+  const run = factory().run as (params: Result) => Promise<Result>;
+  return JSON.parse(JSON.stringify(await run({ method }))) as Result;
+}
+
+test("server-dialog-calls tells a throw, a value and a resolved, rejected or pending Promise apart", async () => {
+  const dialog = {
+    alert: (options?: object) =>
+      options ? new Promise(() => {}) : Promise.resolve(true),
+    confirm: (options?: object) =>
+      options ? undefined : Promise.reject(nsError("ODD", "no")),
+    create: () => {
+      throw nsError("ReferenceError", "window is not defined");
+    },
+  };
+  const all = await runDialog("all", dialog);
+  assert.equal(
+    all["alert, title and message"],
+    "returned a Promise, pending after 200 turns",
+  );
+  assert.equal(
+    all["alert, no argument"],
+    "returned a Promise that resolved: boolean: true",
+  );
+  assert.equal(
+    all["confirm, title and message"],
+    "returned undefined: undefined",
+  );
+  assert.equal(
+    all["confirm, no argument"],
+    "returned a Promise that REJECTS: ODD: no",
+  );
+  assert.equal(
+    all["create, one button"],
+    "THROWS: ReferenceError: window is not defined",
+  );
+  assert.match(
+    String(all["a method that does not exist (control)"]),
+    /^THROWS: TypeError/,
+  );
+
+  const one = await runDialog("confirm", dialog);
+  assert.deepEqual(
+    Object.keys(one).filter((key) => /^(alert|confirm|create),/.test(key)),
+    ["confirm, title and message", "confirm, no argument"],
+  );
+  assert.equal(
+    (await runDialog("all", undefined)).loaded,
+    "error: MODULE_DOES_NOT_EXIST: N/ui/dialog",
+  );
+});
+
+/**
+ * Runs require-n-module-js-extension. `resolve` maps an asked name to the name the
+ * module is kept under, or undefined when NetSuite would refuse it.
+ */
+function runJsExtension(
+  resolve: (name: string) => string | undefined,
+  hooks: { remove?: () => void; save?: () => void } = {},
+) {
+  const files = new Map<string, string>();
+  const modules = new Map<string, object>();
+  const loadedNames = new Set<string>();
+  const load = (name: string): object => {
+    if (name.startsWith("/")) {
+      const code = files.get(`${name.slice(1)}.js`);
+      assert.ok(code, `${name} was not saved`);
+      let exported: object | undefined;
+      runInNewContext(code, {
+        define: ([dependency]: string[], factory: (m: object) => object) => {
+          exported = factory(load(dependency ?? ""));
+        },
+      });
+      assert.ok(exported);
+      return exported;
+    }
+    const key = resolve(name);
+    if (key === undefined || key.startsWith("N/doesnotexist")) {
+      throw nsError(
+        "MODULE_DOES_NOT_EXIST",
+        `Module does not exist: ${name}.js`,
+      );
+    }
+    loadedNames.add(name);
+    const module = modules.get(key) ?? {
+      parse: ({ value }: { value: string }) => Number(value),
+      Type: { FLOAT: "float" },
+    };
+    modules.set(key, module);
+    return module;
+  };
+  const require = (
+    name: string | string[],
+    callback?: (module: object) => void,
+  ) => {
+    if (Array.isArray(name)) return callback?.(load(name[0] ?? ""));
+    if (!loadedNames.has(name)) {
+      throw nsError("Error", `Module name "${name}" has not been loaded yet`);
+    }
+    return load(name);
+  };
+  const file = {
+    create: ({ contents, name }: { contents: string; name: string }) => ({
+      save: () => {
+        hooks.save?.();
+        files.set(`scratch/${name}`, contents);
+        return `scratch/${name}`;
+      },
+    }),
+    delete: ({ id }: { id: string }) => {
+      hooks.remove?.();
+      assert.ok(files.delete(id));
+    },
+    load: ({ id }: { id: string }) => ({ path: id }),
+    Type: { JAVASCRIPT: "JAVASCRIPT" },
+  };
+  const result = runProbe(
+    "require-n-module-js-extension",
+    { "N/file": file, require },
+    scratchContext,
+    { require },
+  );
+  assert.doesNotMatch(JSON.stringify(result), /ssv-run-/);
+  return { left: files.size, result };
+}
+
+test("require-n-module-js-extension tells one module, a second copy and a refusal apart", () => {
+  const FIRST = 'require("<name>.js"), first';
+  const LISTED = 'require(["<name>.js"], callback)';
+  const PLAIN = 'require(["<name>"], callback) (control)';
+  const AGAIN = 'require("<name>.js"), after both';
+  const COMPARED = "the .js module against the control";
+  const USED = "N/format.js used: parse of the text 1234.5";
+  const cases = (result: Result) =>
+    Object.entries(result).filter(
+      ([key]) => /^N\//.test(key) && key !== USED && !/doesnotexist/.test(key),
+    ) as [string, Record<string, string>][];
+
+  const JS = 'define(["N/file.js"])';
+  const CONTROL = 'define(["N/file"]) (control)';
+  const DEFINED = "N/file: the .js dependency against the control";
+  const defined = (result: Result) =>
+    result["in a define list"] as Record<string, unknown>;
+
+  const { left, result: same } = runJsExtension((name) =>
+    name.replace(/\.js$/, ""),
+  );
+  assert.equal(left, 0);
+  assert.match(String(defined(same)[JS]), /^the module loaded, .* 2 members/);
+  assert.equal(defined(same)[DEFINED], "the same object");
+  assert.equal(defined(same)["files saved"], 6);
+  assert.equal(defined(same)["files deleted"], 6);
+  for (const name of ["N/doesnotexist", "N/doesnotexist.js"]) {
+    assert.match(
+      String(defined(same)[`define(["${name}"]) (control, should be refused)`]),
+      /^the module did not load: THROWS: MODULE_DOES_NOT_EXIST/,
+    );
+  }
+  assert.equal(cases(same).length, 10);
+  for (const [key, value] of cases(same)) {
+    // The saved modules asked for N/file.js first.
+    if (key !== "N/file")
+      assert.match(value[FIRST] ?? "", /has not been loaded yet/, key);
+    assert.match(value[LISTED] ?? "", /^callback, gave object with 2/, key);
+    assert.match(value[AGAIN] ?? "", /^returned, gave object/, key);
+    assert.equal(value[COMPARED], "the same object", key);
+  }
+  assert.equal(same[USED], 1234.5);
+  const bad = same["N/doesnotexist (control, should be refused)"] as Record<
+    string,
+    string
+  >;
+  assert.match(bad[LISTED] ?? "", /^THROWS: MODULE_DOES_NOT_EXIST/);
+  assert.match(bad[PLAIN] ?? "", /^THROWS: MODULE_DOES_NOT_EXIST/);
+
+  for (const [key, value] of cases(runJsExtension((name) => name).result)) {
+    assert.equal(
+      value[COMPARED],
+      "another object with the same member names",
+      key,
+    );
+  }
+  const { left: leftRefused, result: refused } = runJsExtension((name) =>
+    name.endsWith(".js") ? undefined : name,
+  );
+  assert.equal(leftRefused, 0);
+  assert.match(
+    String(defined(refused)[JS]),
+    /^the module did not load: THROWS: MODULE_DOES_NOT_EXIST/,
+  );
+  assert.match(String(defined(refused)[CONTROL]), /^the module loaded/);
+  assert.match(String(defined(refused)[DEFINED]), /^not comparable/);
+  for (const [key, value] of cases(refused)) {
+    assert.match(value[LISTED] ?? "", /^THROWS: MODULE_DOES_NOT_EXIST/, key);
+    assert.match(value[PLAIN] ?? "", /^callback, gave object/, key);
+    assert.match(value[COMPARED] ?? "", /^not comparable/, key);
+  }
+  assert.equal(refused[USED], "not loaded");
+
+  const kept = runJsExtension((name) => name, {
+    remove: () => {
+      throw nsError("CANT_DELETE", "scratch/ssv-run-define-1.js");
+    },
+  });
+  assert.equal(kept.left, 6);
+  assert.equal(defined(kept.result)["files deleted"], 0);
+  assert.match(
+    String(defined(kept.result)["to find what is left"]),
+    /scratch folder .* files named ssv-/,
+  );
+  const unsaved = runJsExtension((name) => name, {
+    save: () => {
+      throw nsError("INSUFFICIENT_PERMISSION", "no uploads");
+    },
+  });
+  assert.match(
+    String(defined(unsaved.result)[JS]),
+    /^SAVE THROWS: INSUFFICIENT_PERMISSION/,
+  );
+  assert.equal(cases(unsaved.result).length, 10);
+});
+
+type OrderHooks = {
+  afterCreate?: (order: Result) => void;
+  beforeCreate?: (attempt: number) => void;
+  clock?: () => number;
+  createpo?: string;
+  find?: () => void;
+  leftover?: boolean;
+  remove?: () => void;
+  stuck?: string;
+  submit?: (values: Result, stored: Result, given: Result) => void;
+};
+
+/**
+ * Runs submit-fields-orders against a made-up account that holds one order of
+ * somebody else's. Real ids are 5-digit repeats of 3 to 8, so that one in the
+ * output is seen.
+ */
+function runOrders(type: string, hooks: OrderHooks = {}) {
+  const FOREIGN = 88888;
+  const EXTERNAL = `suitescript-verify-submit-fields-${type}`;
+  const orders = new Map<number, Result>([
+    [FOREIGN, { externalid: "theirs", memo: "theirs" }],
+  ]);
+  if (hooks.leftover) orders.set(77777, { externalid: EXTERNAL, memo: "old" });
+  const log: string[] = [];
+  const touched = new Set<number>();
+  let creates = 0;
+  let nextId = 44444;
+  const fields = [
+    "memo",
+    "status",
+    "total",
+    "trandate",
+    "otherrefnum",
+    "location",
+    "department",
+    "class",
+    "shipdate",
+    "duedate",
+    "terms",
+    "shippingcost",
+    "shipmethod",
+    "shipcomplete",
+    "message",
+  ];
+  const own = () =>
+    [...orders].filter(([, order]) => order.externalid === EXTERNAL);
+  const makeRecord = (values: Result, id?: number) => {
+    let line: Result | undefined;
+    let lines = 0;
+    const rec: Record<string, unknown> = {
+      cancelLine: () => {
+        line = undefined;
+        return rec;
+      },
+      commitLine: () => {
+        lines += 1;
+        return rec;
+      },
+      getCurrentSublistValue: () => hooks.createpo ?? "",
+      getField: ({ fieldId }: { fieldId: string }) =>
+        fieldId === "class"
+          ? null
+          : {
+              getSelectOptions: () =>
+                [-1, 55555, 66666].map((value) => ({ value: String(value) })),
+            },
+      getFields: () => fields,
+      getLineCount: () => lines,
+      getValue: ({ fieldId }: { fieldId: string }) =>
+        fieldId === hooks.stuck ? true : values[fieldId],
+      save: () => {
+        if (id !== undefined) {
+          log.push("save");
+          orders.set(id, { ...values });
+          return id;
+        }
+        creates += 1;
+        hooks.beforeCreate?.(creates);
+        if (own().length > 0) throw nsError("DUP_RCRD", "exists");
+        const stored = { ...values, status: "Pending", total: 1 };
+        orders.set(nextId, stored);
+        log.push("create");
+        nextId += 11111;
+        hooks.afterCreate?.(stored);
+        return nextId - 11111;
+      },
+      selectNewLine: () => {
+        line = {};
+        return rec;
+      },
+      setCurrentSublistValue: ({ value }: { value: unknown }) => {
+        assert.ok(line, "a value was set with no line selected");
+        if (value === 33333) {
+          throw nsError("INVALID_KEY", 'item 33333 for "Real Name"');
+        }
+        return rec;
+      },
+      setValue: ({ fieldId, value }: { fieldId: string; value: unknown }) => {
+        values[fieldId] = value;
+        if (fieldId === "entity") {
+          Object.assign(values, {
+            paymentoption: "66666",
+            subsidiary: "2",
+            tobeemailed: true,
+          });
+        }
+        return rec;
+      },
+    };
+    return rec;
+  };
+  const get = (id: number) => {
+    touched.add(id);
+    const order = orders.get(id);
+    if (!order) throw nsError("RCRD_DSNT_EXIST", "missing");
+    return order;
+  };
+  const rowsFor = (sql: string) => {
+    if (/FROM location/.test(sql)) {
+      return [
+        { id: 55555, subsidiary: "12" },
+        { id: 66666, subsidiary: "1, 2" },
+      ];
+    }
+    return [{ id: 55555 }, { id: 66666 }];
+  };
+  const result = runProbe(
+    "submit-fields-orders",
+    {
+      "N/query": {
+        runSuiteQL: ({
+          params,
+          query,
+        }: {
+          params: unknown[];
+          query: string;
+        }) => {
+          if (/t\.memo = \?/.test(query)) {
+            return {
+              asMappedResults: () =>
+                [...orders]
+                  .filter(([, order]) => order.memo === params[1])
+                  .map(([id]) => ({ id })),
+            };
+          }
+          if (/externalid/.test(query)) throw nsError("NO_QUERY", "externalid");
+          return { asMappedResults: () => rowsFor(query) };
+        },
+      },
+      "N/record": {
+        create: ({ type: asked }: { type: string }) => {
+          assert.equal(asked, type);
+          return makeRecord({});
+        },
+        delete: ({ id }: { id: number }) => {
+          log.push("delete");
+          get(id);
+          hooks.remove?.();
+          orders.delete(id);
+        },
+        load: ({ id }: { id: number }) => makeRecord({ ...get(id) }, id),
+        submitFields: ({
+          id,
+          options: given,
+          values,
+        }: {
+          id: number;
+          options: Result;
+          values: Result;
+        }) => {
+          log.push(`submit ${Object.keys(values).join()}`);
+          const stored = get(id);
+          const { ssv_no_such_field: _made, total: _total, ...real } = values;
+          (hooks.submit ?? ((v, s) => Object.assign(s, v)))(
+            real,
+            stored,
+            given,
+          );
+        },
+      },
+      "N/search": {
+        create: ({ type: asked }: { type: string }) => ({
+          run: () => ({
+            getRange: () => {
+              if (asked === "item") return [{ id: 33333 }, { id: 66666 }];
+              hooks.find?.();
+              return own().map(([id]) => ({ id }));
+            },
+          }),
+        }),
+        lookupFields: ({ columns, id }: { columns: string[]; id: number }) =>
+          columns[0] === "memo"
+            ? { memo: orders.get(id)?.memo }
+            : { [columns[0] ?? ""]: "1/1/2026" },
+      },
+    },
+    scratchContext,
+    {
+      Date: hooks.clock
+        ? class extends Date {
+            static override now = hooks.clock ?? Date.now;
+          }
+        : Date,
+    },
+    { type },
+  ) as Record<string, Result>;
+  assert.doesNotMatch(
+    JSON.stringify(result),
+    /([3-8])\1{4}|ssv-run-|Real Name/,
+  );
+  assert.ok(!touched.has(FOREIGN) && !touched.has(77777));
+  assert.deepEqual(orders.get(FOREIGN), {
+    externalid: "theirs",
+    memo: "theirs",
+  });
+  return { left: own().length, log, result };
+}
+
+const TOGETHER = "submitFields, the fields together";
+const count = (log: string[], step: string) =>
+  log.filter((done) => done === step).length;
+
+for (const type of ["salesorder", "purchaseorder"]) {
+  test(`submit-fields-orders creates one ${type}, tells saved from unsaved fields and deletes it`, () => {
+    const { left, log, result } = runOrders(type);
+    assert.equal(count(log, "create"), 1);
+    assert.equal(count(log, "delete"), 1);
+    assert.equal(left, 0);
+    assert.equal(result["order deleted"], true);
+    assert.equal(result["found by its external id"], true);
+    assert.equal(
+      result["submitFields memo (control)"]?.memo,
+      "saved: <memo> to <memo> 1",
+    );
+    assert.match(String(result[TOGETHER]?.trandate), /^saved: 20/);
+    assert.equal(result[TOGETHER]?.location, "saved: one option to another");
+    assert.deepEqual(result["no other option to choose, so not asked"], [
+      "class",
+    ]);
+    assert.equal(
+      result["submitFields, a made-up field (control)"]?.ssv_no_such_field,
+      "not saved: still absent",
+    );
+    assert.match(
+      String(result["submitFields total, a calculated field (control)"]?.total),
+      /^not saved: still 1/,
+    );
+    assert.deepEqual(result["not asked alone, out of time"], []);
+    assert.deepEqual(result["borrowed records after"], {
+      entity: "unchanged",
+      item: "unchanged",
+    });
+    // Never asked: these release the order, send mail or touch other records.
+    assert.doesNotMatch(
+      log.join("\n"),
+      /orderstatus|approval|tobe|entity|subsidiary|currency|externalid/,
+    );
+
+    const ignored = runOrders(type, {
+      submit: (values, stored) => {
+        const { message: _ignored, ...rest } = values;
+        Object.assign(stored, rest);
+      },
+    }).result;
+    assert.match(String(ignored[TOGETHER]?.message), /^not saved: /);
+    assert.match(
+      String(ignored["load, setValue and save (control)"]?.message),
+      /^saved: /,
+    );
+
+    const refused = runOrders(type, {
+      submit: () => {
+        throw nsError("USER_ERROR", 'custbody_private 44444 "Real Name"');
+      },
+    });
+    assert.equal(
+      refused.result[TOGETHER]?.call,
+      "THROWS: USER_ERROR: <custom> <N> <text>",
+    );
+    assert.equal(refused.left, 0);
+  });
+}
+
+test("submit-fields-orders leaves no order behind when a save, a load or a case fails", () => {
+  const halfSaved = runOrders("salesorder", {
+    afterCreate: () => {
+      throw nsError("UNEXPECTED_ERROR", "an afterSubmit script failed");
+    },
+  });
+  assert.equal(count(halfSaved.log, "create"), 1);
+  assert.equal(halfSaved.left, 0);
+  assert.equal(
+    halfSaved.result["order created"],
+    "yes, after the refusals listed",
+  );
+
+  const noExternalId = runOrders("salesorder", {
+    afterCreate: (order) => {
+      delete order.externalid;
+      throw nsError("UNEXPECTED_ERROR", "failed");
+    },
+  });
+  assert.equal(count(noExternalId.log, "create"), 1);
+  assert.equal(count(noExternalId.log, "delete"), 1);
+  assert.equal(noExternalId.result["found by its external id"], false);
+
+  const second = runOrders("salesorder", {
+    beforeCreate: (attempt) => {
+      if (attempt === 1) throw nsError("USER_ERROR", "on hold");
+    },
+  });
+  assert.equal(count(second.log, "create"), 1);
+  assert.equal(second.left, 0);
+
+  const emptied = runOrders("salesorder", {
+    submit: (_values, stored) => {
+      for (const key of Object.keys(stored)) {
+        if (key !== "externalid") delete stored[key];
+      }
+      throw nsError("ODD", "a script emptied the order");
+    },
+  });
+  assert.equal(emptied.left, 0);
+
+  // The search that would find the order fails once, right after the failed save.
+  let looks = 0;
+  const unseen = runOrders("salesorder", {
+    afterCreate: () => {
+      throw nsError("UNEXPECTED_ERROR", "failed");
+    },
+    find: () => {
+      looks += 1;
+      if (looks === 2) throw nsError("TIMEOUT", "slow");
+    },
+  });
+  assert.equal(count(unseen.log, "create"), 1);
+  assert.equal(unseen.left, 0);
+});
+
+test("submit-fields-orders saves nothing it should not, and touches no order it did not create", () => {
+  for (const hooks of [
+    { stuck: "tobeemailed" },
+    { stuck: "getauth" },
+    { stuck: "paymentoption" },
+    { createpo: "DropShip" },
+    { leftover: true },
+    {
+      find: () => {
+        throw nsError("NO_SEARCH", "no");
+      },
+    },
+  ] satisfies OrderHooks[]) {
+    const { log } = runOrders("salesorder", hooks);
+    assert.deepEqual(log, [], JSON.stringify(hooks));
+  }
+  assert.match(
+    String(runOrders("purchaseorder", { leftover: true }).result["not run"]),
+    /still there. Delete it by hand .*suitescript-verify probe, delete me/,
+  );
+
+  // An order with the external id but another memo is not this run's.
+  const other = runOrders("salesorder", {
+    afterCreate: (order) => {
+      order.memo = "somebody else's";
+      throw nsError("UNEXPECTED_ERROR", "failed");
+    },
+  });
+  assert.equal(count(other.log, "delete"), 0);
+  assert.match(String(other.result["order deleted"]), /^UNKNOWN, .*by hand/);
+});
+
+test("submit-fields-orders says how to find the order when the delete fails, and keeps time for the delete", () => {
+  const stuck = runOrders("salesorder", {
+    remove: () => {
+      throw nsError("CANT_DELETE", "order 44444");
+    },
+  });
+  assert.equal(count(stuck.log, "delete"), 2);
+  assert.match(
+    String(stuck.result["order deleted"]),
+    /^NO, delete it by hand: search transactions for a memo containing "suitescript-verify probe, delete me"/,
+  );
+  assert.equal(stuck.result["leftover orders after"], 1);
+
+  const unfindable = runOrders("salesorder", {
+    afterCreate: (order) => {
+      delete order.externalid;
+    },
+    remove: () => {
+      throw nsError("CANT_DELETE", "no");
+    },
+  });
+  assert.match(String(unfindable.result["order deleted"]), /^NO, delete it/);
+
+  // Every look at the clock takes a second.
+  let now = 0;
+  const slow = runOrders("salesorder", {
+    clock: () => {
+      now += 1000;
+      return now + Date.UTC(2026, 0, 1);
+    },
+  });
+  assert.equal(slow.left, 0);
+  // So slow that the cases get no time at all.
+  now = 0;
+  const slower = runOrders("purchaseorder", {
+    clock: () => {
+      now += 11000;
+      return now + Date.UTC(2026, 0, 1);
+    },
+  });
+  assert.equal(slower.result[TOGETHER], "SKIPPED: out of time");
+  assert.equal(slower.result["order deleted"], true);
+  assert.equal(slower.left, 0);
 });
