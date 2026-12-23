@@ -21,29 +21,59 @@ export function mayExportEntryPoints(
 }
 
 /**
+ * Kinds that never hold a `return` of the function around them: a nested function's
+ * body, and two statements that hold only expressions, left out to save the walk.
+ */
+const HOLDS_NO_RETURN: ReadonlySet<string> = new Set([
+  "JS_EXPRESSION_STATEMENT",
+  "JS_FUNCTION_BODY",
+  "JS_VARIABLE_STATEMENT",
+]);
+
+/** The `return` statements in `node`, itself included, but not a nested function's. */
+function returnsIn(node: AnyJsAstNode): AnyJsAstNode[] {
+  if (node.kind === "JS_RETURN_STATEMENT") return [node];
+  if (HOLDS_NO_RETURN.has(node.kind)) return [];
+  return node.children().flatMap(returnsIn);
+}
+
+/**
  * Names returned by a define() callback, or undefined when they cannot be
  * determined statically (spreads, computed keys, calls, conditionals, or a returned
- * variable that any other statement could change).
+ * variable that any other statement could change). A callback with several returns, such
+ * as one inside an `if`, returns the names of them all, and one return that cannot be
+ * read hides the rest. A return after the first top-level one never runs.
  */
 export function amdReturnedNames(
   def: Pick<ParsedDefine, "body">,
 ): string[] | undefined {
   if (!def.body) return undefined;
-  let statements: readonly AnyJsAstNode[] = [];
-  let returned: AnyJsAstNode | undefined;
-  if (def.body.kind === "JS_FUNCTION_BODY") {
-    statements =
-      def.body
-        .children()
-        .find((c) => c.kind === "JS_STATEMENT_LIST")
-        ?.children() ?? [];
-    returned = unwrap(
-      statements.find((s) => s.kind === "JS_RETURN_STATEMENT")?.children()[0],
-    );
-  } else {
-    returned = unwrap(def.body);
+  if (def.body.kind !== "JS_FUNCTION_BODY") return namesOf(def.body, []);
+  const statements =
+    def.body
+      .children()
+      .find((c) => c.kind === "JS_STATEMENT_LIST")
+      ?.children() ?? [];
+  const last = statements.findIndex((s) => s.kind === "JS_RETURN_STATEMENT");
+  const reached = last < 0 ? statements : statements.slice(0, last + 1);
+  const names: string[] = [];
+  for (const statement of reached.flatMap(returnsIn)) {
+    const found = namesOf(statement.children()[0], statements);
+    if (!found) return undefined;
+    names.push(...found);
   }
+  return names;
+}
 
+/**
+ * The names of the object that a callback with these top-level `statements` returns as
+ * `value`: none for a `return` with no value, undefined when they cannot be read.
+ */
+function namesOf(
+  value: AnyJsAstNode | undefined,
+  statements: readonly AnyJsAstNode[],
+): string[] | undefined {
+  const returned = unwrap(value);
   if (returned?.kind === "JS_OBJECT_EXPRESSION") {
     const { names, opaque } = objectNames(returned);
     return opaque ? undefined : names;
@@ -54,7 +84,8 @@ export function amdReturnedNames(
   // `const o = {...}; o.pageInit = ...; return o;`. Any other statement that names
   // `o` (`o[name] = ...`, `Object.assign(o, ...)`, a function that sets it) may add
   // entry points the rule cannot see, and so may `o` itself when it is not declared
-  // here as an object (a parameter: a library returned whole), so it gives up.
+  // here as an object (a parameter: a library returned whole), so it gives up. A
+  // `return o` inside a nested statement is such a statement too.
   const variable = returned.text;
   const mentions = new RegExp(
     `(^|[^\\w$.])${variable.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![\\w$])`,
