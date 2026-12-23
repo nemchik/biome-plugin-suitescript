@@ -8,6 +8,8 @@ export default {
   ],
   description:
     "`log.debug`, `audit`, `error` and `emergency` need a title that is not empty, `null` or `undefined`",
+  details:
+    "What NetSuite stores for a missing or blank title is verified in a Suitelet and, for `log.audit`, in a RESTlet. That other script types do the same is unverified.",
   example: "bad.js",
   preset: "recommended",
   sources: [

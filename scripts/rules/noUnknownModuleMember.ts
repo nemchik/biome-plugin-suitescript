@@ -13,6 +13,8 @@ export default {
   ],
   description:
     "Only members the type definitions export are read or imported from an `N/` module (`record.loadRecord` is not one)",
+  details:
+    "A misspelled member is `undefined` when the script runs, so this is an error. The type definitions can lag a NetSuite release: a member Oracle added recently can be reported although it exists. Ignore that report with `// biome-ignore lint/plugin: your reason`.",
   preset: "recommended",
   sources: [typingsDirectory()],
 } satisfies RuleData;

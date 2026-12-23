@@ -22,6 +22,10 @@ record.loadRecord({});
 
 Reported as error: N/record has no export 'loadRecord'. (`r-typings.js`, line 8).
 
+## Details
+
+A misspelled member is `undefined` when the script runs, so this is an error. The type definitions can lag a NetSuite release: a member Oracle added recently can be reported although it exists. Ignore that report with `// biome-ignore lint/plugin: your reason`.
+
 ## Rule source
 
 - Tier 2: [headintheclouddev `N/*`](https://github.com/headintheclouddev/typings-suitescript-2.1/tree/47f906986ddf44e251ca91c10fdddeb88bb54a57/N)

@@ -25,6 +25,9 @@ function isUsedAsValue(binding: AnyJsAstNode, model: SemanticModel): boolean {
 // resolved from the define() or import binding of the receiver. Modules that
 // re-export everything are skipped because their exports cannot be listed, and the
 // definitions can lag a release, so a member Oracle added recently may be reported.
+// ADR 0013: `error`, because a misspelled member is `undefined` when the code runs. For
+// the same reason it is in `recommended`, unlike noUnknownOptions and noInvalidEnumMember,
+// which wait in `strict` for the definitions to catch up (#305).
 // In TypeScript an imported name may be a type (`import { Record } from "N/record"`),
 // which the compiler drops, so there only a name the code reads as a value is reported.
 export const noUnknownModuleMember = defineRule({

@@ -26,6 +26,8 @@ Reported as warning: Module name should not include file extension. (`bad.js`, l
 
 Change every name of a module together, in the whole project. `define` and `require([...])` load the same file with or without `.js`, but `require("./helper.js")` with a single name loads nothing: it finds the module only if it was loaded as `./helper.js`, and throws "has not been loaded yet" if it was loaded as `./helper` (verified). So the fix is an unsafe one, which Biome applies only with `--write --unsafe`: run it on the whole project, not on one file.
 
+A `require("./helper.js")` with a single name is checked only in SuiteScript code. Elsewhere it is Node's own `require`, which may need the extension.
+
 ## Rule source
 
 - Tier 3: [Oracle help: Custom Module Dependency Paths](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430268304.html)

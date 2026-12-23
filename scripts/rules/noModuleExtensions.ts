@@ -15,7 +15,7 @@ export default {
   description:
     "No `.js` in the module names of `define` and `require` (fixable)",
   details:
-    'Change every name of a module together, in the whole project. `define` and `require([...])` load the same file with or without `.js`, but `require("./helper.js")` with a single name loads nothing: it finds the module only if it was loaded as `./helper.js`, and throws "has not been loaded yet" if it was loaded as `./helper` (verified). So the fix is an unsafe one, which Biome applies only with `--write --unsafe`: run it on the whole project, not on one file.',
+    'Change every name of a module together, in the whole project. `define` and `require([...])` load the same file with or without `.js`, but `require("./helper.js")` with a single name loads nothing: it finds the module only if it was loaded as `./helper.js`, and throws "has not been loaded yet" if it was loaded as `./helper` (verified). So the fix is an unsafe one, which Biome applies only with `--write --unsafe`: run it on the whole project, not on one file.\n\nA `require("./helper.js")` with a single name is checked only in SuiteScript code. Elsewhere it is Node\'s own `require`, which may need the extension.',
   example: "bad.js",
   preset: "recommended",
   sources: [

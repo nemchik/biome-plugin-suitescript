@@ -24,7 +24,9 @@ Reported as error: 'crypto' is used but N/crypto is not loaded. (`noMissingModul
 
 ## Details
 
-`log` and `util` work without their modules (verified), so those two are a `warn`. [ADR 0019](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0019-preference-rules-say-why-they-exist.md) says why the rule asks for `N/log` and `N/util` anyway. Biome's `noUndeclaredVariables` reports every other module name that nothing declares.
+Each module is reported once per file, at its first use. A missing `N/crypto` is an `error`, a missing `N/log` or `N/util` a `warn`.
+
+`log` and `util` work without their modules (verified). [ADR 0019](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0019-preference-rules-say-why-they-exist.md) says why the rule asks for `N/log` and `N/util` anyway. Biome's `noUndeclaredVariables` reports every other module name that nothing declares.
 
 That a server script has no `crypto` global is verified in a RESTlet and a Suitelet. That a client script cannot load `N/crypto` is Oracle's (its "Supported Script Types" table) and unverified.
 

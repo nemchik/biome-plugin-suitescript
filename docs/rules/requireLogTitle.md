@@ -22,6 +22,10 @@ log.error({ details: 'x' });
 
 Reported as warning: A log title is required with 'log.error': without one, the options object becomes the title and the details end up empty. (`bad.js`, line 3).
 
+## Details
+
+What NetSuite stores for a missing or blank title is verified in a Suitelet and, for `log.audit`, in a RESTlet. That other script types do the same is unverified.
+
 ## Rule source
 
 - Tier 0: [ADR 0002](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0002-options-are-separate-rules.md)

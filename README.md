@@ -67,11 +67,11 @@ npx biome lint
 
 There are three configs. Each one includes the rules of the one before it:
 
-| Config                                         | What it reports                                                                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `biome-plugin-suitescript/configs/minimal`     | Only files NetSuite can't run. Biome's own rules are off, so an older project that works can use it from day one         |
-| `biome-plugin-suitescript/configs/recommended` | Also code that breaks, that Oracle says not to write, or that wastes governance units. Biome's recommended rules are on  |
-| `biome-plugin-suitescript/configs/strict`      | Also our style preferences, and two checks that can be wrong until the type definitions catch up with a NetSuite release |
+| Config                                         | What it reports                                                                                                                                      |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `biome-plugin-suitescript/configs/minimal`     | Only files NetSuite can't run. Biome's own rules are off, so an older project that works can use it from day one                                     |
+| `biome-plugin-suitescript/configs/recommended` | Also code that breaks, that Oracle says not to write, or that wastes governance units. Biome's recommended rules are on                              |
+| `biome-plugin-suitescript/configs/strict`      | Also our style preferences, and warnings about options and enum members the type definitions don't list, which can be wrong after a NetSuite release |
 
 `strict` isn't every rule. The opt-in rules are in no config, and for Biome's own rules it uses Biome's recommended ones. To turn on all of Biome's rules too, set that in your own config:
 

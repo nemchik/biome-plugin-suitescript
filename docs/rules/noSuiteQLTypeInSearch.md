@@ -25,5 +25,6 @@ Reported as error: 'PurchOrd' is a SuiteQL abbreviation, not a search type; use 
 ## Rule source
 
 - Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
+- Verified: [suiteql-type-in-search](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suiteql-type-in-search.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteQLTypeInSearch"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

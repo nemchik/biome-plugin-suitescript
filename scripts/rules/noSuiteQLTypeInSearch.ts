@@ -6,4 +6,5 @@ export default {
     "No SuiteQL abbreviation (`PurchOrd`) as the `type` of `search.create`",
   preset: "recommended",
   sources: [safe()],
+  verifications: ["suiteql-type-in-search"],
 } satisfies RuleData;
