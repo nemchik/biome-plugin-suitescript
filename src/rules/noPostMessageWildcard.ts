@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
 
 // Oracle's OWASP skill: "`postMessage` uses specific origin (never `'*'`)".
@@ -10,7 +11,7 @@ import { callArguments, stringValue } from "../lib/options.ts";
 export const noPostMessageWildcard = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!/\.postMessage$/.test(node.callee?.text ?? "")) return;
+    if (!/\.postMessage$/.test(calleeText(node))) return;
     const origin = callArguments(node)[1];
     if (stringValue(origin) === "*") {
       registerDiagnostic(

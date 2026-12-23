@@ -45,7 +45,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 
 - `amd-name.ts`: the module id a `define('id', ...)` call names, and whether it makes the file unrunnable (a split pair's shared module).
 - `api-version-tag.ts`: what is wrong with a file's `@NApiVersion` tag (empty, invalid, missing or repeated), and which is unrunnable (a split pair's shared module).
-- `ast.ts`: the file root, every node below one, the functions around a node and their names, and an expression on one line for a message (`oneLine`), a callee without `.promise`, and whether a name is read as a value.
+- `ast.ts`: the file root, every node below one, the functions around a node and their names, and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, and whether a name is read as a value.
 - `bindings.ts`: follow an identifier to its declaration, initializer or constant value.
 - `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST, including whether a file is an ES module source (`hasModuleSyntax`), which imports a build keeps as `define` dependencies (`moduleSource`, `isCompiledDependency`) and the names an ES module exports at run time (`esRuntimeExports`).
 - `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports or re-exports `N/`, whether it is an ES module NetSuite reads through the `define` its build makes (`esScript`), whether a node is its first `define`, inside a SuiteScript module or SuiteScript code at all (`isSuiteScript`), and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
@@ -79,7 +79,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `suiteql.ts`: recognise `runSuiteQL` calls and read their query.
 - `suitescript-21-only.ts`: the `define` dependencies, imports and re-exports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
-- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file.
+- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file, and the line of the first node that matches (`firstLine`).
 - `typescript-source.ts`: whether the linted file is a TypeScript source.
 - `typings.ts`, `typings-data.ts`: the shape of the type-definition data, and the data itself (generated; `npm run sync-typings`).
 - `unknown-modules.ts`: the `N/` modules a `define`, `require`, `import` or `export ... from` names that NetSuite cannot load (type-only or unknown), and which are unrunnable (a split pair's shared module).

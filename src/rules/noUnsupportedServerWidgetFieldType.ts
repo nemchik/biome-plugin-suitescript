@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import { optionsObject, propertyValue } from "../lib/options.ts";
 
 const COLUMN_UNSUPPORTED = new Set([
@@ -31,7 +32,7 @@ const COLUMN_UNSUPPORTED = new Set([
 export const noUnsupportedServerWidgetFieldType = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    const method = /\.(addField|addColumn)$/.exec(node.callee?.text ?? "")?.[1];
+    const method = /\.(addField|addColumn)$/.exec(calleeText(node))?.[1];
     if (!method) return;
     const options = optionsObject(node);
     const type = options && propertyValue(options, "type");

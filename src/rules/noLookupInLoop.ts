@@ -108,7 +108,7 @@ function inLoop(node: AnyJsAstNode): boolean {
     if (repeats(ancestor, part)) return true;
     if (inFunction && ancestor.kind === "JS_CALL_ARGUMENT_LIST") {
       const callee = ancestor.parent?.parent?.children()[0];
-      if (ITERATORS.test(callee?.text ?? "")) return true;
+      if (callee && ITERATORS.test(oneLine(callee))) return true;
     }
     inFunction ||= isFunction(ancestor);
     part = ancestor;

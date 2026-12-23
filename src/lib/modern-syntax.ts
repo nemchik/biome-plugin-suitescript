@@ -2,7 +2,7 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { hasModuleSyntax } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import type { SplitFinding } from "./split.ts";
-import { fileComments, suiteScript20Tag, type Tag } from "./tags.ts";
+import { fileComments, firstLine, suiteScript20Tag, type Tag } from "./tags.ts";
 import { isTypeScriptSource } from "./typescript-source.ts";
 
 /** ECMAScript 2015+ syntax in a file tagged 2.0 or 2.x. */
@@ -87,7 +87,7 @@ const OPERATORS: Record<string, string> = {
  * or noSuiteScript20SyntaxError's when unrunnable.
  */
 export interface ModernSyntaxFinding extends SplitFinding {
-  node: AnyJsAstNode;
+  /** What was found, for the message: one construct, or for a library all of them. */
   label: string;
 }
 
@@ -100,6 +100,8 @@ export interface ModernSyntaxFinding extends SplitFinding {
  * client, since NetSuite cannot parse it to create the script record (2.x included: the
  * same Rhino parser reads both, ADR 0016). Not: libraries, scripts whose type is only
  * implied, and the kinds not refused.
+ * A library gets one finding for the whole file, on the tag's comment (#294): the fix is
+ * one tag, however much syntax there is.
  */
 export function modernSyntaxFindings(
   root: AnyJsAstNode,
@@ -108,7 +110,8 @@ export function modernSyntaxFindings(
   if (isTypeScriptSource(filePath) || hasModuleSyntax(root)) return undefined;
   const tag = suiteScript20Tag(fileComments(root));
   if (!tag) return undefined;
-  const declared = !!classify(root).declaredType;
+  const { declaredType, library } = classify(root);
+  const declared = !!declaredType;
   const findings: ModernSyntaxFinding[] = [];
   const visit = (node: AnyJsAstNode) => {
     const found = modernSyntax(node);
@@ -122,7 +125,32 @@ export function modernSyntaxFindings(
     for (const child of node.children()) visit(child);
   };
   visit(root);
+  if (library && findings.length > 0) {
+    const label = summary(
+      findings,
+      firstLine(root, (node) => !!modernSyntax(node)),
+    );
+    return {
+      findings: [{ label, node: tag.comment, unrunnable: false }],
+      tag,
+    };
+  }
   return { findings, tag };
+}
+
+/** `3 places, the first on line 7: a let declaration (2), an arrow function (1)`. */
+function summary(findings: ModernSyntaxFinding[], line: number): string {
+  const counts = new Map<string, number>();
+  for (const { label } of findings) {
+    const kind = label.replace(/^(?:An?|The|Optional|Spread)\b/, (word) =>
+      word.toLowerCase(),
+    );
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  }
+  if (findings.length === 1)
+    return `1 place, on line ${line}: ${[...counts.keys()]}`;
+  const kinds = [...counts].map(([kind, count]) => `${kind} (${count})`);
+  return `${findings.length} places, the first on line ${line}: ${kinds.join(", ")}`;
 }
 
 /** What ECMAScript 2015+ syntax a node is, or undefined when it is ECMAScript 5.1. */

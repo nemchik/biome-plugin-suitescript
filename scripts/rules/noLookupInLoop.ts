@@ -21,6 +21,7 @@ export default {
     ["matrix-mixed-import.ts", 1],
     ["matrix-split-calls.js", 1],
     ["matrix-this-parameter.ts", 2],
+    ["matrix-split-after-dot.js", 1],
   ],
   description:
     "No `record.load`, `query.runSuiteQL`, `search.create`, `search.load` or `search.lookupFields` inside loops or `forEach`/`each`/`map` callbacks",

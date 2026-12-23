@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { enclosingFunctionNames } from "../lib/ast.ts";
+import { calleeText, enclosingFunctionNames } from "../lib/ast.ts";
 
 const RECORD_CALLS = ["record.load", "record.submitFields", "record.delete"];
 
@@ -11,7 +11,8 @@ const RECORD_CALLS = ["record.load", "record.submitFields", "record.delete"];
 export const noBeforeSubmitRecordReload = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!RECORD_CALLS.includes(node.callee?.text ?? "")) return;
+    const callee = calleeText(node);
+    if (!RECORD_CALLS.includes(callee)) return;
     const options = node.arguments?.children()[0]?.children()[0];
     if (!options || !/\bid\s*:\s*[\w.]*newRecord\.id\b/.test(options.text))
       return;
@@ -19,7 +20,7 @@ export const noBeforeSubmitRecordReload = defineRule({
     registerDiagnostic(
       node,
       "error",
-      `${node.callee?.text}() on the record being saved is not allowed in beforeSubmit.`,
+      `${callee}() on the record being saved is not allowed in beforeSubmit.`,
     );
   },
 });

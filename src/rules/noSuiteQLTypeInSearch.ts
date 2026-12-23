@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import { optionsObject, propertyValue, stringValue } from "../lib/options.ts";
 
 // SuiteQL abbreviations that are not search types. `Estimate` and `CashSale` are
@@ -31,7 +32,7 @@ const ABBREVIATIONS = new Set([
 export const noSuiteQLTypeInSearch = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!/^search\.create(\.promise)?$/.test(node.callee?.text ?? "")) return;
+    if (!/^search\.create(\.promise)?$/.test(calleeText(node))) return;
     const options = optionsObject(node);
     const type = options && propertyValue(options, "type");
     const value = stringValue(type);

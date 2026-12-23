@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 
 // Tier 1, OWASP skill (06-cryptography-data-protection.md, "Data in Transit"): "All external
 // communications must use HTTPS", with an https.post to an http:// URL as its bad sample; the
@@ -8,7 +9,7 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 export const noPlainHttpUrl = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!/^https\.[a-zA-Z]+(\.promise)?$/.test(node.callee?.text ?? "")) return;
+    if (!/^https\.[a-zA-Z]+(\.promise)?$/.test(calleeText(node))) return;
     const options = node.arguments?.children()[0]?.children()[0];
     if (options?.kind !== "JS_OBJECT_EXPRESSION") return;
     for (const member of options.children()[0]?.children() ?? []) {
