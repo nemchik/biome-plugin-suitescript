@@ -97,6 +97,7 @@ These 11 were only in `all` in 1.x. Each one is a warning:
 - `noDynamicModulePath` reports a path worked out at run time that is passed to the `require` `define` gives you, whatever you named it (error).
 - `requireClientValidateReturn` reports a `saveRecord` or `validate...` function that returns a value on some paths only (error).
 - `noToSource` reports `toSource()` in client scripts too (error).
+- `noExtraParams` reports a destructured extra parameter the module uses, such as `load` in `define(["N/record"], (record, { load }) => load)` (error).
 - `noModuleExtensions` also reads `require()`, `noLookupInLoop` also reports `search.lookupFields`, and `requireLogTitle` also reports an empty title.
 
 ## Rules that report less
@@ -106,14 +107,15 @@ Most of these are false reports or second reports that are gone:
 - `noMissingModules` covers only `N/crypto`, `N/log` and `N/util`. Biome's `noUndeclaredVariables` reports any other name nothing declares.
 - `noSuiteScript1Api` leaves bare `nlapi...` and `nlobj...` names to `noUndeclaredVariables`, and untagged 1.0 files to `noUntaggedSuiteScript1`.
 - `noCommentOnlyEntryPoints` leaves an entry point with nothing in it to Biome's `noEmptyBlockStatements`, and one without a return value to `requireClientValidateReturn`.
-- `noUnavailableServerGlobals` accepts code that first checks that the global exists, and leaves `alert` to Biome's `noAlert`.
+- `noUnavailableServerGlobals` skips code a server never reaches because it first checks for a global the server lacks. Behind `if (typeof window !== "undefined")`, for example, it reports no name at all, not only `window`. It also leaves `alert` to Biome's `noAlert`.
+- `noExtraParams` reports only an extra parameter the module uses. Biome's `noUnusedFunctionParameters` reports the unused ones.
 - `noExtraDeps` reports only `N/` modules, because a project file may be loaded for what it does when it loads.
 - `noDynamicModulePath` accepts a `const` that holds a fixed path, or a list of them.
 - `preferLibraryApiVersion` reports only a library with no `@NApiVersion`. `requireApiVersion`, `requireValidApiVersion` and `noOldApiVersion` cover the rest.
 - `noUnsanitizedHtml` accepts HTML joined from variables that only ever hold fixed text.
 - `noModuleScopeInit` accepts `search.createColumn()` and `error.create()`, `noHardcodedSecrets` accepts `custsecret_` script IDs, and `preferMatchingModuleNames` accepts a leading underscore.
 
-**If you list rules one by one** instead of using `configs/recommended` or `configs/strict`, turn on the rules named above that take over a check: `noUndeclaredVariables`, `noEmptyBlockStatements`, `noAlert` and `noShadow` under `linter.rules`, and `noUntaggedSuiteScript1` under `plugins`.
+**If you list rules one by one** instead of using `configs/recommended` or `configs/strict`, turn on the rules named above that take over a check: `noUndeclaredVariables`, `noEmptyBlockStatements`, `noAlert`, `noShadow` and `noUnusedFunctionParameters` under `linter.rules`, and `noUntaggedSuiteScript1` under `plugins`.
 
 ## Checks nothing replaces
 
