@@ -9,6 +9,8 @@ export default {
     ["noWeakOriginCheck-this-parameter.ts", 3],
     ["matrix-split-calls-client.js", 1],
     ["matrix-split-after-dot-client.js", 1],
+    // Read by destructuring, a quoted key or a copy.
+    ["parameter-read-message.js", 4],
   ],
   description:
     "No `message` listener that reads the event without a strict check of its `origin`",

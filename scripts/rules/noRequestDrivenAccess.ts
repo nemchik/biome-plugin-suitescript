@@ -13,6 +13,8 @@ export default {
     ["entry-point-other-name-restlet.js", 2],
     ["matrix-renamed-restlet.js", 1],
     ["matrix-renamed-suitelet.js", 1],
+    // Read by destructuring, a quoted key or a copy.
+    ["parameter-read-suitelet.js", 2],
   ],
   description:
     "No record, search, query or file picked straight from a Suitelet or RESTlet request, and no `file.create` folder or name taken from it",

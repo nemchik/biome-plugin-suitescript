@@ -1,14 +1,13 @@
 import {
   type AnyJsAstNode,
   ast,
-  type Binding,
   defineRule,
   type JsCallExpression,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { calleeText, descendants, isFunction } from "../lib/ast.ts";
-import { sameKindAndText } from "../lib/bindings.ts";
+import { calleeText, descendants } from "../lib/ast.ts";
+import { sameKindAndText, unwrap } from "../lib/bindings.ts";
 import { entryPointsOf } from "../lib/entry-point-lookup.ts";
 import { moduleCall } from "../lib/module-calls.ts";
 import {
@@ -16,9 +15,8 @@ import {
   objectMembers,
   optionsObject,
   propertyKeyName,
-  unquote,
 } from "../lib/options.ts";
-import { parametersOf } from "../lib/parameters.ts";
+import { type KeyPath, pathRead } from "../lib/parameter-read.ts";
 import { carriesValue, isPlus, isUntaggedTemplate } from "../lib/strings.ts";
 
 // The options that pick which record, saved search, query or file a call acts on.
@@ -52,7 +50,10 @@ const ENTRY_POINTS: Record<string, { type: string; level: Level }> = {
 /** How far into the request an expression reaches; `value` is something the caller sent. */
 type Level = "context" | "request" | "params" | "value";
 
-function step(level: Level | undefined, key: string): Level | undefined {
+function step(
+  level: Level | undefined,
+  key: string | undefined,
+): Level | undefined {
   if (level === "context") return key === "request" ? "request" : undefined;
   if (level === "request") return key === "parameters" ? "params" : undefined;
   return level && "value";
@@ -149,103 +150,67 @@ function isTargetOption(
   return !!call && !!targetOptions(call, model);
 }
 
-/** The level a parameter or variable holds, following destructuring. */
-function bindingLevel(
-  binding: Binding,
-  model: SemanticModel,
-): Level | undefined {
-  const keys: string[] = [];
-  let node: AnyJsAstNode = binding.syntax();
+/** The value inside parentheses and casts. */
+function withoutCasts(
+  node: AnyJsAstNode | undefined,
+): AnyJsAstNode | undefined {
+  let current = unwrap(node);
   for (;;) {
-    const parent: AnyJsAstNode | undefined = node.parent;
-    if (parent?.kind === "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY") {
-      keys.unshift(node.text);
-    } else if (parent?.kind === "JS_OBJECT_BINDING_PATTERN_PROPERTY") {
-      keys.unshift(unquote(parent.member?.text ?? ""));
-    } else {
-      break;
-    }
-    const pattern: AnyJsAstNode | undefined = parent.parent?.parent;
-    if (pattern?.kind !== "JS_OBJECT_BINDING_PATTERN") return undefined;
-    node = pattern;
+    const inner = castValue(current);
+    if (!inner) return current;
+    current = unwrap(inner);
   }
-  const holder = node.parent;
-  let level: Level | undefined;
-  if (holder?.kind === "JS_VARIABLE_DECLARATOR") {
-    const init = holder.initializer?.children()[0];
-    level = init && expressionLevel(init, model);
-  } else {
-    const fn: AnyJsAstNode | undefined = !holder
-      ? undefined
-      : isFunction(holder)
-        ? holder
-        : holder?.kind === "JS_FORMAL_PARAMETER"
-          ? holder.ancestors().find(isFunction)
-          : undefined;
-    const first =
-      holder?.kind !== "JS_FORMAL_PARAMETER" ||
-      (!!fn && sameKindAndText(parametersOf(fn)[0], holder));
-    if (fn && first) level = parameterLevel(fn, model);
-  }
-  for (const key of keys) level = step(level, key);
-  return level;
 }
 
+/** The parts of a string built with `+` or a template literal; none for anything else. */
+function stringParts(node: AnyJsAstNode): readonly AnyJsAstNode[] {
+  if (isPlus(node)) return node.children();
+  if (!isUntaggedTemplate(node)) return [];
+  return [...descendants(node)].filter(
+    (d) =>
+      d.parent?.kind === "JS_TEMPLATE_ELEMENT" &&
+      d.kind !== "JS_TEMPLATE_CHUNK_ELEMENT",
+  );
+}
+
+/** How many variables that hold a built string are followed, one inside the other. */
+const MAX_STRINGS = 10;
+
 /**
- * How far into the request an expression reaches. A variable holding a value is
+ * Whether an expression is a value the caller sent. A variable holding one is
  * assumed checked when it is read anywhere but in the options of a call this rule
  * checks (an `if`, a `parseInt`, a validator), since the order of reads can't be seen.
  */
-function expressionLevel(
+function isRequestValue(
   expression: AnyJsAstNode,
   model: SemanticModel,
-): Level | undefined {
-  let node = expression;
-  for (;;) {
-    const inner =
-      node.kind === "JS_PARENTHESIZED_EXPRESSION"
-        ? node.children()[0]
-        : castValue(node);
-    if (!inner) break;
-    node = inner;
-  }
-  if (node.kind === "JS_STATIC_MEMBER_EXPRESSION") {
-    const [object, member] = node.children();
-    return object && member
-      ? step(expressionLevel(object, model), member.text)
-      : undefined;
-  }
-  if (isPlus(node) || isUntaggedTemplate(node)) {
+  depth = 0,
+): boolean {
+  const read = pathRead(expression, model, {
+    isFollowed: () => true,
+    strip: withoutCasts,
+  });
+  if (!read || depth > MAX_STRINGS) return false;
+  const { fn, path, source, through } = read;
+  let start: Level | undefined;
+  if (fn) start = parameterLevel(fn, model);
+  else if (source) {
     // A string built around a request value still carries it (OSCP-029's path).
-    const parts =
-      node.kind === "JS_TEMPLATE_EXPRESSION"
-        ? [...descendants(node)].filter(
-            (d) =>
-              d.parent?.kind === "JS_TEMPLATE_ELEMENT" &&
-              d.kind !== "JS_TEMPLATE_CHUNK_ELEMENT",
-          )
-        : node.children();
-    return parts.some((part) => expressionLevel(part, model) === "value")
-      ? "value"
-      : undefined;
+    const inside = through.length > 0 ? depth + 1 : depth;
+    if (stringParts(source).some((part) => isRequestValue(part, model, inside)))
+      start = "value";
   }
-  if (node.kind === "JS_COMPUTED_MEMBER_EXPRESSION") {
-    const object = node.children()[0];
-    return object ? step(expressionLevel(object, model), "*") : undefined;
-  }
-  const reference =
-    node.kind === "JS_IDENTIFIER_EXPRESSION" ? node.children()[0] : node;
-  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
-  const binding = model.binding(reference);
-  if (!binding) return undefined;
-  const level = bindingLevel(binding, model);
-  if (
-    level === "value" &&
-    binding.allReads().some((r) => !isTargetOption(r.syntax(), model))
-  ) {
-    return undefined;
-  }
-  return level;
+  const isValue = (keys: KeyPath) => keys.reduce(step, start) === "value";
+  return (
+    isValue(path) &&
+    through.every(
+      (variable) =>
+        !isValue(variable.path) ||
+        variable.binding
+          .allReads()
+          .every((r) => isTargetOption(r.syntax(), model)),
+    )
+  );
 }
 
 // Tier 1: Oracle's OWASP skill. OSCP-016 (SKILL.md, Critical): "When a RESTlet or
@@ -317,12 +282,7 @@ export const noRequestDrivenAccess = defineRule({
         key = member.text;
         value = member.children()[0];
       }
-      if (
-        key &&
-        value &&
-        keys.includes(key) &&
-        expressionLevel(value, model) === "value"
-      ) {
+      if (key && value && keys.includes(key) && isRequestValue(value, model)) {
         registerDiagnostic(
           value,
           "error",

@@ -8,6 +8,8 @@ export default {
     // An entry point returned, exported or set on `exports` under another name.
     ["matrix-renamed-suitelet.js", 1],
     ["matrix-split-calls.js", 1],
+    // Read by destructuring, a quoted key or a copy.
+    ["parameter-read-suitelet.js", 5],
   ],
   description:
     "No entry point request headers, whole `https` response or whole response headers in a `log.*` call",
