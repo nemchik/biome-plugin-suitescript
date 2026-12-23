@@ -1,11 +1,11 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { descendants, fileRoot } from "./ast.ts";
+import { hasModuleSyntax } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import { isDefineCall, parseDefine } from "./define.ts";
 import { entryPointFindings } from "./entry-point-findings.ts";
 import { mayExit } from "./module-scope.ts";
 import type { SplitFinding } from "./split.ts";
-import { rootItems } from "./tags.ts";
 
 /** A `define()` call after the file's first: noMultipleDefine's, or noNestedDefineInScript's when unrunnable. */
 export interface ExtraDefine extends SplitFinding {
@@ -32,16 +32,6 @@ const NESTED_PATH = [
 
 /** Where the outer `define()` call sits in NESTED_PATH. */
 const OUTER_CALL = NESTED_PATH.indexOf("JS_CALL_EXPRESSION");
-
-/**
- * The top-level items whose build wraps the file in a `define` of its own: ES `import`
- * and `export` (`export =` too), and TypeScript's `import x = require(...)`.
- */
-const MODULE_SYNTAX = [
-  "JS_IMPORT",
-  "JS_EXPORT",
-  "TS_IMPORT_EQUALS_DECLARATION",
-];
 
 /**
  * The outer `define()` when `call` is a statement directly in the function body of a
@@ -112,7 +102,7 @@ function unrunnable(call: JsCallExpression, esModule: boolean): boolean {
 export function extraDefines(root: AnyJsAstNode): ExtraDefine[] {
   const defines = [...descendants(root)].filter(isDefineCall);
   if (defines.length < 2) return [];
-  const esModule = rootItems(root).some((i) => MODULE_SYNTAX.includes(i.kind));
+  const esModule = hasModuleSyntax(root);
   return defines
     .slice(1)
     .map((node) => ({ node, unrunnable: unrunnable(node, esModule) }));

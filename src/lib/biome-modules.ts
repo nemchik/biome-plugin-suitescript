@@ -2,7 +2,7 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { type Dependency, pairs, parseDefine } from "./define.ts";
 import { unquote } from "./options.ts";
-import { isToken } from "./tags.ts";
+import { isToken, rootItems } from "./tags.ts";
 
 /** The top-level items of an ES module (or of an AMD file parsed as one). */
 export function moduleItems(moduleNode: AnyJsAstNode): readonly AnyJsAstNode[] {
@@ -214,46 +214,20 @@ export function objectNames(object: AnyJsAstNode): {
 /**
  * Whether the file has a top-level `import` or `export`: an ES module source,
  * with or without a `define` of its own. Its build wraps the file in a `define` and
- * decides the syntax of what NetSuite reads (ADR 0017). An `import()` or
- * `import.meta` alone does not count: an AMD file can have either.
+ * decides the syntax of what NetSuite reads (ADR 0017). TypeScript's
+ * `import x = require("y")` counts: it makes the file a module too, and an `import x = A.b`,
+ * which only names a namespace's member, does not (tsc 7.1.2; NetSuite was not tried with
+ * the first, so what it does with it is unverified). Neither does an `import()` or
+ * `import.meta` alone: an AMD file can have either.
  */
 export function hasModuleSyntax(root: AnyJsAstNode): boolean {
-  return moduleItems(root).some(
-    (item) => item.kind === "JS_IMPORT" || item.kind === "JS_EXPORT",
+  return rootItems(root).some(
+    (item) =>
+      item.kind === "JS_IMPORT" ||
+      item.kind === "JS_EXPORT" ||
+      (item.kind === "TS_IMPORT_EQUALS_DECLARATION" &&
+        item.children().some((c) => c.kind === "TS_EXTERNAL_MODULE_REFERENCE")),
   );
-}
-
-/** Names exported by an ES module: `export const x`, `export function x`, `export { a as b }`. */
-export function esExportNames(moduleNode: AnyJsAstNode): string[] {
-  const names: string[] = [];
-  for (const item of moduleItems(moduleNode)) {
-    if (item.kind !== "JS_EXPORT") continue;
-    const clause = item.children().find((c) => c.kind !== "JS_DECORATOR_LIST");
-    if (!clause) continue;
-    if (clause.kind === "JS_FUNCTION_DECLARATION") {
-      const id = clause
-        .children()
-        .find((c) => c.kind === "JS_IDENTIFIER_BINDING");
-      if (id) names.push(id.text);
-    } else if (clause.kind === "JS_VARIABLE_DECLARATION_CLAUSE") {
-      const declarators = clause.children()[0]?.children()[0]?.children() ?? [];
-      for (const d of declarators) {
-        const id = d.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING");
-        if (id) names.push(id.text);
-      }
-    } else if (clause.kind === "JS_EXPORT_NAMED_CLAUSE") {
-      for (const specifier of clause.children()[0]?.children() ?? []) {
-        const exported = specifier
-          .children()
-          .find((c) => c.kind === "JS_LITERAL_EXPORT_NAME");
-        const name = exported
-          ? unquote(exported.text)
-          : specifier.children()[0]?.text;
-        if (name) names.push(name);
-      }
-    }
-  }
-  return names;
 }
 
 // Exported declarations that exist only as types: nothing at run time.
@@ -366,3 +340,11 @@ export function esRuntimeExports(
   }
   return names;
 }
+
+/**
+ * The names an ES module exports that can be entry points: its runtime exports without
+ * `default`, which NetSuite does not unwrap. Undefined when a name cannot be read, as in
+ * `esRuntimeExports`.
+ */
+export const esExportNames = (moduleNode: AnyJsAstNode): string[] | undefined =>
+  esRuntimeExports(moduleNode)?.filter((name) => name !== "default");

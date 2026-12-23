@@ -311,7 +311,10 @@ function fileFacts(root: AnyJsAstNode) {
       }),
     impliedTypes: () =>
       fact("impliedTypes", (r) => {
-        if (readByExports()) return inferScriptType(esExportNames(r))?.types;
+        if (readByExports()) {
+          const exported = esExportNames(r);
+          return (exported && inferScriptType(exported))?.types;
+        }
         // The first `define` only, as NetSuite uses it: a later one is not read even
         // when the first's names cannot be read or imply nothing.
         const first = findFirstDefine(r);

@@ -154,14 +154,14 @@ export function entryPointFindings(root: AnyJsAstNode): EntryPointFinding[] {
     if (missing) {
       return [{ ...missing, node: esReportNode(root), unrunnable: true }];
     }
-    // An export whose name cannot be read (a destructuring declaration, `export *`
-    // from another module, `export =`) may hold an entry point.
-    if (!esRuntimeExports(root)) return [];
-    // An ES module with only a default export can't be read statically.
     names = esExportNames(root);
+    // An export whose name cannot be read (a destructuring declaration, `export *`
+    // from another module, `export =`) may hold an entry point, and with no name but
+    // `default` there is none to check.
+    if (!names?.length) return [];
     const file = classify(root);
-    declared = names.length ? file.declaredType : undefined;
-    if (!names.length || (!declared && !file.netSuiteEsModule)) return [];
+    declared = file.declaredType;
+    if (!declared && !file.netSuiteEsModule) return [];
     reportOn = esReportNode(root);
   }
   if (!names) return [];

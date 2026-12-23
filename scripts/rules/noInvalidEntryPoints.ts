@@ -2,6 +2,7 @@ import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
+    ["es-exports-reexport-wrong.js", 1],
     ["esm-2x-reexport.ts", 0],
     ["esm-export-assign.ts", 0],
     ["esm-export-default-function.ts", 0],

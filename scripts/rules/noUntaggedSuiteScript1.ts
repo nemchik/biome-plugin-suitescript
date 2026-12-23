@@ -5,6 +5,7 @@ export default {
     ["noUntaggedSuiteScript1.js", 1],
     ["noUntaggedSuiteScript1-nlobj.js", 1],
     ["noUntaggedSuiteScript1-define.js", 0],
+    ["noUntaggedSuiteScript1-import-equals.ts", 0],
     ["noUntaggedSuiteScript1-own-define.js", 1],
     ["noUntaggedSuiteScript1-require.js", 0],
     ["noUntaggedSuiteScript1-import.js", 0],

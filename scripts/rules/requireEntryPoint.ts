@@ -63,11 +63,13 @@ export default {
     // Not verified for a factory given by name: noInvalidEntryPoints reports it (#286).
     ["named-factory-const-arrow.js", 0],
     ["named-factory-wrong-entry.js", 0],
-    // A define of the file's own is not NetSuite's (#345).
+    // Which define is the file's own, not NetSuite's (#345).
     ["own-define-ambient.ts", 1],
     ["own-define-const.js", 0],
     ["own-define-guarded.js", 1],
     ["own-define-import.js", 0],
+    // An import-equals makes the file a module (#352).
+    ["module-syntax-import-equals.ts", 1],
     // Two identical defines: only the first is reported (#287).
     ["identical-defines-wrong-entry.js", 1],
   ],

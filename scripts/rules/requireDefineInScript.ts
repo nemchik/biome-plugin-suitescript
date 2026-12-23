@@ -2,7 +2,6 @@ import { help, type RuleData } from "../sources.ts";
 
 export default {
   cases: [
-    ["own-define-require.js", 0],
     ["esm-2x-new-module.js", 0],
     ["esm-2x-new-module.ts", 0],
     ["esm-2x-reexport.ts", 0],
@@ -47,6 +46,11 @@ export default {
     ["require-nested-only.js", 0],
     ["require-only.js", 0],
     ["good.js", 0],
+    // Which import-equals makes the file a module (#352).
+    ["module-syntax-import-equals.ts", 0],
+    ["module-syntax-namespace-alias.ts", 1],
+    // A define given NetSuite's is NetSuite's (#345).
+    ["own-define-require.js", 0],
   ],
   description:
     "A script with `@NScriptType` (server or client) uses `define()`, not a top-level `require([...], cb)` (NetSuite refuses its script record, verified)",
