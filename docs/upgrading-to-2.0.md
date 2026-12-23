@@ -118,6 +118,12 @@ Most of these are false reports or second reports that are gone:
 - `noModuleScopeInit` accepts `search.createColumn()` and `error.create()`, `noHardcodedSecrets` accepts `custsecret_` script IDs, and `preferMatchingModuleNames` accepts a leading underscore.
 - `noRecordLoadForLookup` leaves a load that reads `subtotal` or `taxamountoverride`, which `search.lookupFields()` refuses.
 
+## A fix that needs `--unsafe`
+
+`biome check --write` no longer applies `noModuleExtensions`' fix. A `require("./helper.js")` with a single name works only if the module was loaded under that same name, so removing `.js` in one file can break another. Run `biome lint --write --unsafe --only=plugin` on the whole project to remove it everywhere (`--only=plugin` leaves out the unsafe fixes of Biome's own rules), and review the change: a name built from a variable is not changed.
+
+**If you list rules one by one** instead of using `configs/recommended` or `configs/strict`, turn on the rules named above that take over a check: `noUndeclaredVariables`, `noEmptyBlockStatements`, `noAlert`, `noShadow` and `noUnusedFunctionParameters` under `linter.rules`, and `noUntaggedSuiteScript1` under `plugins`.
+
 ## Checks nothing replaces
 
 - A variable named `log` or `util` in a file that didn't load the module.

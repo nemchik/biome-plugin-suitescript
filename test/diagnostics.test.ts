@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { type TestContext, test } from "node:test";
 import {
-  applySafeFixes,
+  applyFixes,
   type Diagnostic,
   lint,
   sortDiagnostics,
@@ -160,11 +160,12 @@ test("a spawn that fails twice throws instead of reading as nothing reported", a
   assert.equal(calls(), 2);
 });
 
-test("noModuleExtensions' safe fix changes the dependency list and no other string", async () => {
+test("noModuleExtensions' fix changes the dependency list and no other string", async () => {
   assert.equal(
-    await applySafeFixes(
+    await applyFixes(
       rule("noModuleExtensions"),
       "noModuleExtensions-factory.js",
+      { unsafe: true },
     ),
     readFileSync(
       new URL("fixtures/noModuleExtensions-factory.js", import.meta.url),
@@ -175,15 +176,16 @@ test("noModuleExtensions' safe fix changes the dependency list and no other stri
   );
 });
 
-test("noModuleExtensions' safe fix changes require()'s own names, not web addresses", async () => {
+test("noModuleExtensions' fix changes require()'s own names, not web addresses", async () => {
   const fixture = readFileSync(
     new URL("fixtures/noModuleExtensions-require.js", import.meta.url),
     "utf8",
   );
   assert.equal(
-    await applySafeFixes(
+    await applyFixes(
       rule("noModuleExtensions"),
       "noModuleExtensions-require.js",
+      { unsafe: true },
     ),
     fixture
       .replace('"./lib.js"', '"./lib"')
@@ -194,10 +196,18 @@ test("noModuleExtensions' safe fix changes require()'s own names, not web addres
   );
 });
 
-test("noModuleExtensions' safe fix leaves import and a project's own require alone", async () => {
+test("noModuleExtensions' fix leaves import and a project's own require alone", async () => {
   const name = "noModuleExtensions-own.js";
   assert.equal(
-    await applySafeFixes(rule("noModuleExtensions"), name),
+    await applyFixes(rule("noModuleExtensions"), name, { unsafe: true }),
+    readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8"),
+  );
+});
+
+test("noModuleExtensions' fix is not a safe one: a require() elsewhere may use the name", async () => {
+  const name = "noModuleExtensions-require.js";
+  assert.equal(
+    await applyFixes(rule("noModuleExtensions"), name),
     readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8"),
   );
 });

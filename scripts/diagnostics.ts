@@ -1,5 +1,5 @@
 // Runs Biome on test fixtures the way a consumer would and returns what it reports as
-// data, or the text its safe fixes leave. The only module that knows Biome's output
+// data, or the text its fixes leave. The only module that knows Biome's output
 // format: tests, `npm run docs` and `npm run compare` read diagnostics from here, never from
 // Biome's text.
 import { execFile } from "node:child_process";
@@ -104,17 +104,19 @@ export async function lintProject(
 
 /**
  * Applies the plugins' safe fixes to a copy of a fixture, as `biome lint --write` does
- * for a consumer, and returns the text it leaves. Throws when Biome does not run or
- * lints nothing.
+ * for a consumer, or with `unsafe` every fix, as `--write --unsafe` does, and returns
+ * the text it leaves. Throws when Biome does not run or lints nothing.
  */
-export async function applySafeFixes(
+export async function applyFixes(
   plugins: string[],
   fixture: string,
+  { unsafe = false } = {},
 ): Promise<string> {
+  const flags = unsafe ? ["--write", "--unsafe"] : ["--write"];
   return inTurn(async () => {
     const dir = consumerProject(root, [fixture]);
     const config = writeConfig(dir, plugins);
-    parse(await run(dir, config, true, [fixture], ["--write"]), [fixture]);
+    parse(await run(dir, config, true, [fixture], flags), [fixture]);
     return readFileSync(join(dir, fixture), "utf8");
   });
 }

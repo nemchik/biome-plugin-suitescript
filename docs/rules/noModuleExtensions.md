@@ -22,11 +22,16 @@ define('named', ['N/log', 'N/bogus', './lib.js', 'N/record', 'N/search'], (log, 
 
 Reported as warning: Module name should not include file extension. (`bad.js`, line 1).
 
+## Details
+
+Change every name of a module together, in the whole project. `define` and `require([...])` load the same file with or without `.js`, but `require("./helper.js")` with a single name loads nothing: it finds the module only if it was loaded as `./helper.js`, and throws "has not been loaded yet" if it was loaded as `./helper` (verified). So the fix is an unsafe one, which Biome applies only with `--write --unsafe`: run it on the whole project, not on one file.
+
 ## Rule source
 
 - Tier 3: [Oracle help: Custom Module Dependency Paths](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430268304.html)
 - Tier 4: [btonasse `no-module-extensions`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/no-module-extensions.js)
 - Tier 4: [amd `no-module-extensions`](https://github.com/acdvs/eslint-plugin-amd/blob/main/lib/rules/no-module-extensions.ts)
 - Verified: [amd-module-loading](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/amd-module-loading.md)
+- Verified: [require-single-name](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/require-single-name.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noModuleExtensions"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
