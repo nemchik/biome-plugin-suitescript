@@ -30,7 +30,7 @@ Every `return` the factory can reach counts, also one inside an `if` or another 
 
 EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified.
 
-A `define` given its factory by name (`define([], factory)`) is `noInvalidEntryPoints`': that NetSuite refuses its script record too is unverified.
+A `define` given its factory by name (`define([], factory)`) is `noInvalidEntryPoints`' when it returns no entry point. NetSuite refuses that script record too, verified for a 2.1 Suitelet whose factory is a function declaration or a `const` arrow function ([named-factory-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/named-factory-entry-scripts.md)).
 
 An ES module source with no `define` is read by its runtime exports, which its build sets on `exports`. One that exports none of its type's entry points by name is reported, including a misnamed export and `export default { onRequest }`, which NetSuite does not unwrap (verified with swc and tsc output). TypeScript's `import x = require(...)` makes a file an ES module too: that NetSuite refuses such a file is inferred from [compiled-entry-point-shapes](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/compiled-entry-point-shapes.md) (ADR 0016's one-mechanism amendment), since tsc emits the same `define` call, dependencies and exports for it as for `import * as x`. A file that names `exports` itself is not reported: it may set an entry point there. One that sets `module.exports` is: the compiled `define` does not list `module`.
 
@@ -46,6 +46,7 @@ A file that declares or imports a `define` of its own (`import define from ...`,
 - Tier 4: [btonasse `entry-points`](https://github.com/btonasse/eslint-plugin-suitescript/blob/master/lib/rules/entry-points.js)
 - Verified: [client-recalc-entry-point](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/client-recalc-entry-point.md)
 - Verified: [compiled-entry-point-shapes](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/compiled-entry-point-shapes.md)
+- Verified: [named-factory-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/named-factory-entry-scripts.md)
 - Verified: [nscripttype-value-case](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/nscripttype-value-case.md)
 - Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 

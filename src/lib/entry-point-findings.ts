@@ -54,12 +54,10 @@ const VERIFIED_TYPES = new Set([
  * none of its entry points: NetSuite refuses such a script record ("SuiteScript 2.1 entry
  * point scripts must implement one script type function."), for the types in
  * VERIFIED_TYPES only.
- * Undefined when the names cannot be read statically. Every script NetSuite was seen to
- * refuse had an inline factory. That it refuses one with a named factory
- * (parseNamedDefine) too is unverified, so `minimal` leaves that to noInvalidEntryPoints
- * (ADR 0016). A hand check would settle it: an SDF deploy of a 2.1 Suitelet with
- * `define([], factory)`, where the `factory` declaration returns only `handleRequest`, and
- * a control where it returns `onRequest`.
+ * Undefined when the names cannot be read statically. A named factory (parseNamedDefine)
+ * is left to noInvalidEntryPoints, although NetSuite refuses a 2.1 Suitelet's record for one
+ * too, when it is a function declaration or a `const` arrow
+ * (docs/verification/results/named-factory-entry-scripts.md).
  */
 function typeWithNoEntryPoint(def: ParsedDefine): ScriptType | undefined {
   const declared = classify(def.call).declaredType;
@@ -119,7 +117,10 @@ interface NoEntryPoint extends SplitFinding {
   exportsDefault?: boolean;
 }
 
-/** Any other entry point problem: not unrunnable, or not verified to be. */
+/**
+ * Any other entry point problem: not unrunnable, not verified to be, or a named factory's
+ * (typeWithNoEntryPoint).
+ */
 interface EntryPointProblem extends SplitFinding {
   node: AnyJsAstNode;
   unrunnable: false;

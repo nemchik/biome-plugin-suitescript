@@ -64,7 +64,7 @@ export default {
     ["factory-callback.js", 0],
     ["lib.ts", 0],
     ["entry-points-exports.js", 0],
-    // Not verified for a factory given by name: noInvalidEntryPoints reports it (#286).
+    // A factory given by name: noInvalidEntryPoints reports it (#286, named-factory-entry-scripts).
     ["named-factory-const-arrow.js", 0],
     ["named-factory-wrong-entry.js", 0],
     // No finding in a file with its own define; an ambient one is NetSuite's (#345).
@@ -89,7 +89,7 @@ export default {
     "NetSuite refuses the script record otherwise: verified for a client script and a Suitelet, and by ADR 0016 for every server script type.",
     "Every `return` the factory can reach counts, also one inside an `if` or another statement. When one of them cannot be read (a call, a spread), the script is not reported.",
     "EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified.",
-    "A `define` given its factory by name (`define([], factory)`) is `noInvalidEntryPoints`': that NetSuite refuses its script record too is unverified.",
+    "A `define` given its factory by name (`define([], factory)`) is `noInvalidEntryPoints`' when it returns no entry point. NetSuite refuses that script record too, verified for a 2.1 Suitelet whose factory is a function declaration or a `const` arrow function ([named-factory-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/named-factory-entry-scripts.md)).",
     "An ES module source with no `define` is read by its runtime exports, which its build sets on `exports`. One that exports none of its type's entry points by name is reported, including a misnamed export and `export default { onRequest }`, which NetSuite does not unwrap (verified with swc and tsc output). TypeScript's `import x = require(...)` makes a file an ES module too: that NetSuite refuses such a file is inferred from [compiled-entry-point-shapes](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/compiled-entry-point-shapes.md) (ADR 0016's one-mechanism amendment), since tsc emits the same `define` call, dependencies and exports for it as for `import * as x`. A file that names `exports` itself is not reported: it may set an entry point there. One that sets `module.exports` is: the compiled `define` does not list `module`.",
     "A file that declares or imports a `define` of its own (`import define from ...`, a parameter named `define`) is not reported: nothing says whose `define` it calls.",
   ].join("\n\n"),
@@ -106,6 +106,7 @@ export default {
   verifications: [
     "client-recalc-entry-point",
     "compiled-entry-point-shapes",
+    "named-factory-entry-scripts",
     "nscripttype-value-case",
     "unrunnable-entry-scripts",
   ],
