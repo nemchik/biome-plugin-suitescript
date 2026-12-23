@@ -11,6 +11,8 @@ export default {
   cases: [
     ["exports-untagged-script.js", 1],
     ["esm-2x-reexport-client.js", 1],
+    // The entry points a factory given by name returns imply a type too (#286).
+    ["named-factory-const.js", 1],
     ["requireScriptType.js", 1],
     ["requireScriptType-empty.js", 0],
     ["requireScriptType-invalid.js", 0],

@@ -5,8 +5,8 @@ import { report } from "./report.ts";
 
 // The query is noInvalidEntryPoints' and requireEntryPoint's. Keep it in step with theirs.
 export const requireEntryPoint = defineRule({
-  query: ast("JS_CALL_EXPRESSION", "JS_MODULE"),
-  run(node) {
-    report(entryPointFindings(node));
+  query: ast("JS_MODULE", "JS_SCRIPT"),
+  run(root) {
+    report(entryPointFindings(root));
   },
 });

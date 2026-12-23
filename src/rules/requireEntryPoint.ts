@@ -33,10 +33,13 @@ import { entryPointFindings } from "../lib/entry-point-findings.ts";
 // (verified 2026.2, docs/verification/results/compiled-entry-point-shapes.md). So an
 // ES module that exports none of its type's entry points by name is reported; one whose
 // exports cannot all be read (`export *` from another module, `export =`) is not.
+//
+// A `define` given its factory by name (`define([], factory)`) is noInvalidEntryPoints'
+// instead (#286): that NetSuite refuses its script record too is unverified.
 export const requireEntryPoint = defineRule({
-  query: ast("JS_CALL_EXPRESSION", "JS_MODULE"),
-  run(node) {
-    for (const found of entryPointFindings(node)) {
+  query: ast("JS_MODULE", "JS_SCRIPT"),
+  run(root) {
+    for (const found of entryPointFindings(root)) {
       if (!found.unrunnable) continue;
       const { type } = found;
       const unread = found.exportsDefault

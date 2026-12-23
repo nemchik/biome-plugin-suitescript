@@ -47,6 +47,15 @@ describe("concurrent", { concurrency: true }, () => {
     assertNotReports(out, /lists this library as a dependency/);
   });
 
+  test("a factory given by name makes the file a script, and its code has the script's side", async () => {
+    const out = await lint(CLASSIFIED, "named-factory-untagged.js");
+    assertReports(out, /Missing @NScriptType tag; .* imply Suitelet/, "error");
+    assertReports(out, /Missing @NApiVersion 2\.1 tag/, "error");
+    assertReports(out, /'window' does not exist in server scripts/);
+    // Outside the factory, so on no known side.
+    assertNotReports(out, /'document' does not exist/);
+  });
+
   test("only the first define is read, even when its returned names cannot be read", async () => {
     const out = await lint(
       CLASSIFIED,

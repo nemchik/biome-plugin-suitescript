@@ -7,14 +7,14 @@ import type {
   JsAstToken,
   JsCallExpression,
 } from "@biomejs/runtime/plugin";
-import { descendants, fileRoot } from "./ast.ts";
+import { descendants, fileRoot, functionName, isFunction } from "./ast.ts";
 import {
   esExportNames,
   hasModuleSyntax,
   moduleItems,
   moduleSource,
 } from "./biome-modules.ts";
-import { isDefineCall, parseDefine } from "./define.ts";
+import { isDefineCall, parseDefine, parseNamedDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
 import { type ScriptSide, sideOf } from "./module-script-types.ts";
@@ -79,13 +79,21 @@ export interface Classification {
    * Whether the node is the file's first `define()` call, the one NetSuite runs
    * (verified 2026.2: docs/verification/results/unrunnable-entry-scripts.md,
    * library-load-define-shapes.md). Nothing was verified about a later one, so the
-   * `minimal` rules look only at the first. Nodes have no stable identity, so the
-   * first is matched by its text and depth: a later `define` identical to the first
-   * also matches, and has the same problems, so the file is unrunnable either way.
+   * `minimal` rules look only at the first. Nodes have no stable identity or position,
+   * so the first is matched by its text and depth: a later `define` identical to the
+   * first also matches, and has the same problems, so the file is unrunnable either way.
+   * A rule that must not report it twice takes `functionsOutsideDefineCopies`.
    * The pages cover top-level `define` calls; a first one nested in a statement counts
    * as first too, unverified.
    */
   readonly firstDefine: boolean;
+  /**
+   * Whether the node is the function the file's first `define()` is given by its name
+   * (`define([...], factory)`, parseNamedDefine). What that function returns is what the
+   * module returns, so its code has the module's `returnedNames`, `inferredTypes` and
+   * `side`. It is not `inSuiteScriptModule`.
+   */
+  readonly namedFactory: boolean;
   /** Whether the file calls `define()` anywhere, so it is read by its first `define`. */
   readonly callsDefine: boolean;
   /**
@@ -120,8 +128,8 @@ export interface Classification {
    */
   readonly isSuiteScript: boolean;
   /**
-   * The names the module around the node returns: its `define()` callback when that is
-   * the file's first `define`, or the file's exports when it is an ES module with no
+   * The names the module around the node returns: its `define()` callback, inline or a
+   * `namedFactory`, when that is the file's first `define`, or the file's exports when it is an ES module with no
    * `define` that declares its `@NScriptType` or is a `netSuiteEsModule`.
    * Undefined in a later `define` (NetSuite uses only the first), outside any such
    * module, and when the names cannot be read statically.
@@ -206,7 +214,9 @@ function namesNetSuiteModule(root: AnyJsAstNode): boolean {
 }
 
 /** The file's first `define()` call, in source order, at any depth. */
-function findFirstDefine(root: AnyJsAstNode): JsCallExpression | undefined {
+export function findFirstDefine(
+  root: AnyJsAstNode,
+): JsCallExpression | undefined {
   for (const n of descendants(root)) if (isDefineCall(n)) return n;
   return undefined;
 }
@@ -226,6 +236,8 @@ interface FileFacts {
   esScript?: boolean;
   /** The first `define()`'s text and depth (ancestor count); null when there is none. */
   firstDefine?: { text: string; depth: number } | null;
+  /** The name of the first `define()`'s named factory, and the names it returns. */
+  namedFactory?: { name: string; returned: string[] | undefined } | undefined;
   impliedTypes?: ScriptType[] | undefined;
 }
 
@@ -279,6 +291,13 @@ function fileFacts(root: AnyJsAstNode) {
     ) ?? false;
   const esScript = () =>
     fact("esScript", (r) => readByExports() && hasModuleSyntax(r)) ?? false;
+  const namedFactory = () =>
+    fact("namedFactory", (r) => {
+      const first = findFirstDefine(r);
+      const def = first && parseNamedDefine(first);
+      const name = def && functionName(def.callback);
+      return name ? { name, returned: amdReturnedNames(def) } : undefined;
+    });
   return {
     declaredType,
     esScript,
@@ -296,13 +315,27 @@ function fileFacts(root: AnyJsAstNode) {
         // when the first's names cannot be read or imply nothing.
         const first = findFirstDefine(r);
         const def = first && parseDefine(first);
-        const names = def && amdReturnedNames(def);
+        const names = def ? amdReturnedNames(def) : namedFactory()?.returned;
         return (names && inferScriptType(names))?.types;
       }),
+    namedFactory,
     netSuiteEsModule,
     readByExports,
     tagged: () => fact("tagged", (r) => !!scriptTypeTag(r)) ?? false,
   };
+}
+
+/**
+ * Whether `node` is the function that a declaration or a variable named `name` holds. No
+ * other declaration in the file has a named factory's name, so the name identifies it.
+ */
+function isDeclaredAs(node: AnyJsAstNode, name: string): boolean {
+  return (
+    isFunction(node) &&
+    (node.kind === "JS_FUNCTION_DECLARATION" ||
+      node.parent?.parent?.kind === "JS_VARIABLE_DECLARATOR") &&
+    functionName(node) === name
+  );
 }
 
 /** Code outside the module NetSuite uses: no entry point of the file can be there. */
@@ -310,13 +343,14 @@ const OUTSIDE = Symbol("outside");
 
 /**
  * The names the module NetSuite uses returns, when `node` is in it: the file's first
- * `define()` callback, or the exports of an ES module NetSuite reads by them. Undefined when they cannot be
- * read statically; OUTSIDE when `node` is in a later `define` or in no such module.
+ * `define()` callback, inline or named, or the exports of an ES module NetSuite reads by
+ * them. Undefined when they cannot be read statically; OUTSIDE when `node` is in a later
+ * `define` or in no such module.
  */
 function moduleReturnedNames(
   node: AnyJsAstNode,
   isFirstDefine: (call: AnyJsAstNode) => boolean,
-  readByExports: () => boolean,
+  file: ReturnType<typeof fileFacts>,
 ): string[] | undefined | typeof OUTSIDE {
   for (const candidate of [node, ...node.ancestors()]) {
     if (candidate.kind === "JS_CALL_EXPRESSION") {
@@ -324,8 +358,11 @@ function moduleReturnedNames(
       if (!def) continue;
       return isFirstDefine(candidate) ? amdReturnedNames(def) : OUTSIDE;
     }
+    if (!isFunction(candidate)) continue;
+    const named = file.namedFactory();
+    if (named && isDeclaredAs(candidate, named.name)) return named.returned;
   }
-  return readByExports() ? esExportNames(fileRoot(node)) : OUTSIDE;
+  return file.readByExports() ? esExportNames(fileRoot(node)) : OUTSIDE;
 }
 
 /** What the file around `node` is, and what the module around `node` returns. */
@@ -342,7 +379,7 @@ export function classify(node: AnyJsAstNode): Classification {
     );
   };
   const moduleNames = lazy(() =>
-    moduleReturnedNames(node, isFirstDefine, () => file().readByExports()),
+    moduleReturnedNames(node, isFirstDefine, file()),
   );
   const returnedNames = () => {
     const names = moduleNames();
@@ -400,6 +437,10 @@ export function classify(node: AnyJsAstNode): Classification {
       const names = moduleNames();
       if (names === OUTSIDE) return false;
       return !names || names.includes(name);
+    },
+    get namedFactory() {
+      const named = file().namedFactory();
+      return !!named && isDeclaredAs(node, named.name);
     },
     get netSuiteEsModule() {
       return file().netSuiteEsModule();

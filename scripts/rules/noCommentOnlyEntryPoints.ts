@@ -30,6 +30,9 @@ export default {
     ["matrix-renamed-client.js", 0],
     ["matrix-renamed-map-reduce.js", 0],
     ["matrix-renamed-user-event.js", 0],
+    // A factory given by name (#286), and two identical defines (#287).
+    ["named-factory-client.js", 1],
+    ["identical-defines.js", 1],
   ],
   description: "No returned entry point whose body holds only comments",
   details:
