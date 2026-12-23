@@ -1,13 +1,14 @@
-// Which side of NetSuite a script type runs on, and the N/ modules that only
-// work on one side. From the "Supported Script Types" column of Oracle's SuiteScript
-// module reference; loading a module on the wrong side fails at runtime.
+// Which side of NetSuite a script type runs on, and the N/ modules Oracle supports
+// on one side only. From the "Supported Script Types" column of Oracle's SuiteScript
+// module reference. What happens on the wrong side is only partly verified: see
+// noWrongScriptTypeModules.ts.
 // N/ui/message is not listed although the table marks it client-only. No agent
 // skill requires it to be client-only: the SAFE guide's complete Suitelet sample
 // (references/appendices/appendix-ncache-sample.md) loads it and passes
 // message.Type to Form.addPageInitMessage. The type definitions accept a message
 // there too (N/ui/serverWidget.d.ts). And Oracle's Form.addPageInitMessage page
 // (Suitelets and user event beforeLoad) and FAQ sample build the message on the
-// server. Only show() and hide() need a browser.
+// server. That only show() and hide() need a browser is unverified.
 // Pure logic shared by the Biome rules.
 
 export type ScriptSide = "client" | "server";
@@ -58,13 +59,13 @@ export function sideOf(
   return clients === 0 ? "server" : undefined;
 }
 
-/** A message when `module` cannot be loaded by a script on `side`. */
+/** A message when `module` is not supported in a script on `side`. */
 export function misplacedModule(
   side: ScriptSide,
   module: string,
 ): string | undefined {
   if (side === "server" && CLIENT_ONLY_MODULES.has(module))
-    return `${module} is only available in client scripts.`;
+    return `${module} is only supported in client scripts.`;
   if (side === "client" && SERVER_ONLY_MODULES.has(module))
     return `${module} is only available in server scripts.`;
   return undefined;
@@ -77,7 +78,7 @@ const CUSTOM_TOOL_UNSUPPORTED = new Set([
   "N/sftp",
 ]);
 
-/** A message when a single script type cannot load `module` at all. */
+/** A message when a single script type does not support `module` at all. */
 export function unsupportedModule(
   scriptType: string,
   module: string,

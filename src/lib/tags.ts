@@ -44,6 +44,34 @@ export function fileComments(root: AnyJsAstNode): TriviaPiece[] {
   return comments;
 }
 
+/**
+ * The 1-based line of the first node below `root` that `matches`, in source order. The
+ * plugin API gives a node no position, so the line breaks in the source before it are
+ * counted.
+ */
+export function firstLine(
+  root: AnyJsAstNode,
+  matches: (node: AnyJsAstNode) => boolean,
+): number {
+  let line = 1;
+  const count = (pieces: readonly { text: string }[]) => {
+    for (const { text } of pieces) line += text.split(/\r\n?|\n/).length - 1;
+  };
+  const visit = (element: JsAstElement): boolean => {
+    if (isToken(element)) {
+      count([...element.leadingTrivia(), element, ...element.trailingTrivia()]);
+      return false;
+    }
+    if (matches(element)) {
+      count(element.leadingTrivia());
+      return true;
+    }
+    return element.childrenWithTokens().some(visit);
+  };
+  visit(root);
+  return line;
+}
+
 const escapeRegExp = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

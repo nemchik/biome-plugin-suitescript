@@ -1,7 +1,10 @@
 import { help, type RuleData, typings } from "../sources.ts";
 
 export default {
-  cases: [["r-server.js", 1]],
+  cases: [
+    ["r-server.js", 1],
+    ["matrix-split-calls.js", 1],
+  ],
   description:
     "No `Authorization` header in `https.requestRestlet`/`requestSuitelet`/`requestSuiteTalkRest`",
   preset: "recommended",

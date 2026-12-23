@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import { SUITEQL, staticSuiteql } from "../lib/suiteql.ts";
 
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.
@@ -10,7 +11,7 @@ import { SUITEQL, staticSuiteql } from "../lib/suiteql.ts";
 export const noSuiteQLSystemNoteJoin = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
-    if (!SUITEQL.test(node.callee?.text ?? "")) return;
+    if (!SUITEQL.test(calleeText(node))) return;
     const sql = staticSuiteql(node, model);
     if (sql && /\b(JOIN\s+|,\s*)SystemNote\b/i.test(sql)) {
       registerDiagnostic(

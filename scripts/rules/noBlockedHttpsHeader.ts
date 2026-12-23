@@ -4,6 +4,7 @@ export default {
   cases: [
     ["r-server.js", 1],
     ["noBlockedHttpsHeader.js", 2],
+    ["matrix-split-calls.js", 1],
   ],
   description:
     "No header that NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...)",

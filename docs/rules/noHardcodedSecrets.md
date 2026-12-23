@@ -29,4 +29,4 @@ Reported as error: Do not hard-code 'password'; use an API Secret (https.createS
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
 - Tier 3: [Oracle help: security considerations](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_159804448843.html)
 
-Enable it with `"plugins": ["biome-plugin-suitescript/noHardcodedSecrets"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
+Enable it with `"plugins": ["biome-plugin-suitescript/noHardcodedSecrets"]`. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

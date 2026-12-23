@@ -28,7 +28,9 @@ import { FILE_ROOTS } from "../lib/tags.ts";
 // every stage (verified on the same page, C-026), as a function-scoped binding whose
 // reassignment is silently ignored. That is non-standard but does not fail, and the 2.0
 // tag itself is already reported by noOldApiVersion. `let` is reported: it fails.
-// A library module (no `@NScriptType`, no implied script type) gets its own message:
+// A library module (no `@NScriptType`, no implied script type) gets one report, on its
+// tag (#294): the fix is one tag, however much syntax there is, and nobody rewrites a
+// vendored library line by line. It has its own message:
 // its tag does not choose its engine, the entry script that loads it does, and
 // ES2015+ syntax in it fails with a syntax error under any 2.0 entry script, whatever
 // the library's tag says (verified 2026.2:
@@ -44,9 +46,10 @@ import { FILE_ROOTS } from "../lib/tags.ts";
 // seen refusing (`refused` in src/lib/modern-syntax.ts) are noSuiteScript20SyntaxError's.
 // This rule keeps libraries, scripts with an implied type, the kinds not tested (rest
 // and default values in other patterns, unverified) and `import()` and `import.meta`,
-// which fail only when their line runs. A TypeScript source is skipped: NetSuite runs
-// the compiled file, whose syntax the build target decides (#257 review). The split is
-// decided once, in src/lib/modern-syntax.ts.
+// which fail only when their line runs. A TypeScript or ES module source (a top-level
+// `import` or `export`, #289) is skipped: NetSuite runs the compiled file, whose syntax
+// the build target decides (#257 review, ADR 0017). The split is decided once, in
+// src/lib/modern-syntax.ts.
 export const noModernSyntaxInSuiteScript20 = defineRule({
   query: ast(...FILE_ROOTS),
   run(root, context) {
@@ -60,7 +63,7 @@ export const noModernSyntaxInSuiteScript20 = defineRule({
         node,
         "error",
         library
-          ? `${label} is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion ${tag.value}: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.`
+          ? `This library is tagged @NApiVersion ${tag.value} but has SuiteScript 2.1 syntax in ${label}. A library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.`
           : `${label} is SuiteScript 2.1 syntax, but this file is tagged @NApiVersion ${tag.value}, so it fails under SuiteScript 2.0. Change the tag to 2.1.`,
       );
     }

@@ -24,6 +24,7 @@ export default {
     ["noMissingModules-outside-define.js", 2],
     ["noMissingModules-imports.ts", 0],
     ["noMissingModules-type-imports.ts", 2],
+    ["noMissingModules-default-and-type.ts", 0],
     ["noMissingModules-no-module.js", 0],
     // Native noUndeclaredVariables reports every other module's name.
     ["noMissingModules-forgotten.js", 0],
@@ -35,6 +36,8 @@ export default {
     ["matrix-tagged-es-module-scope.js", 2],
     // Top-level code next to the define NetSuite uses is in no SuiteScript module.
     ["matrix-es-define-top-level.js", 0],
+    ["matrix-split-calls-client.js", 1],
+    ["matrix-split-after-dot.js", 1],
   ],
   description:
     "Load `N/crypto`, `N/log` and `N/util` where they are used: `crypto` fails without its module (error), `log` and `util` are globals (warn)",

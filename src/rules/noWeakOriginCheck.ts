@@ -6,7 +6,12 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { descendants, functionName, isFunction } from "../lib/ast.ts";
+import {
+  calleeText,
+  descendants,
+  functionName,
+  isFunction,
+} from "../lib/ast.ts";
 import {
   constInitializer,
   declarationOf,
@@ -115,7 +120,7 @@ const WINDOW =
 function listensOnWindow(node: AnyJsAstNode): boolean {
   const target =
     node.kind === "JS_CALL_EXPRESSION"
-      ? node.callee?.text
+      ? calleeText(node)
       : node.children()[0]?.text;
   const path = (target ?? "").replace(/\s/g, "").replace(/\?\./g, ".");
   const dot = path.lastIndexOf(".");
@@ -170,8 +175,7 @@ function isHandlerParameter(binding: AnyJsAstNode | undefined): boolean {
 /** Whether `addEventListener('message', <arg>)` or `onmessage = <arg>`. */
 function handlerOf(node: AnyJsAstNode): AnyJsAstNode | undefined {
   if (node.kind === "JS_CALL_EXPRESSION") {
-    if (!/(^|\.)addEventListener$/.test(node.callee?.text ?? ""))
-      return undefined;
+    if (!/(^|\.)addEventListener$/.test(calleeText(node))) return undefined;
     const [type, handler] = callArguments(node);
     return stringValue(type) === "message" ? unwrap(handler) : undefined;
   }

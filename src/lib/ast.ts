@@ -4,6 +4,7 @@
 import type {
   AnyJsAstNode,
   JsArrowFunctionExpression,
+  JsCallExpression,
   JsFunctionDeclaration,
   JsFunctionExpression,
   JsMethodObjectMember,
@@ -92,15 +93,37 @@ export function* descendants(node: AnyJsAstNode): Generator<AnyJsAstNode> {
 }
 
 /**
- * An expression as a message names it, on one line. A member chain (`record.load`) is
+ * An expression on one line, for a message or to match. A member chain (`record.load`) is
  * built from its parts, because its own text has the line breaks and the comments between
- * them in it (#317); in anything else each line break becomes a space.
+ * them in it (#317), also through the calls in it (`search.create({}).run().each`), as many
+ * as `calls` says. In anything else each line break becomes a space.
  */
-export function oneLine(node: AnyJsAstNode): string {
+export function oneLine(
+  node: AnyJsAstNode,
+  calls = Number.POSITIVE_INFINITY,
+): string {
+  const { text } = node;
+  // Nothing stands between the parts, as in most calls. Rules ask this of every call.
+  if (!/[\s/]/.test(text)) return text;
   if (node.kind === "JS_STATIC_MEMBER_EXPRESSION") {
     const [object, member] = node.children();
     if (object && member)
-      return `${oneLine(object)}${node.operatorToken ?? "."}${member.text}`;
+      return `${oneLine(object, calls)}${node.operatorToken ?? "."}${member.text}`;
   }
-  return node.text.replace(/\s*\n\s*/g, " ");
+  if (node.kind === "JS_CALL_EXPRESSION" && node.callee && calls > 0) {
+    const { callee } = node;
+    return `${oneLine(callee, calls - 1)}${flat(text.slice(callee.text.length))}`;
+  }
+  return flat(text);
 }
+
+const flat = (text: string): string => text.replace(/\s*\n\s*/g, " ");
+
+/**
+ * What a call calls, to match by its text (`https.get`, `JSON.parse`). Read it here and not
+ * from `callee.text`, which holds the line breaks and comments of a call split over lines
+ * (#323). Only the last call before it is read by its parts, enough for `.run().each`: rules
+ * ask this of every call, and going down a long `.then()` chain from each of its calls is slow.
+ */
+export const calleeText = (call: JsCallExpression): string =>
+  call.callee ? oneLine(call.callee, 1) : "";

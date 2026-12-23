@@ -8,7 +8,12 @@ import type {
   JsCallExpression,
 } from "@biomejs/runtime/plugin";
 import { descendants, fileRoot, functionName, isFunction } from "./ast.ts";
-import { dependencies, esExportNames, moduleItems } from "./biome-modules.ts";
+import {
+  esExportNames,
+  hasModuleSyntax,
+  moduleItems,
+  moduleSource,
+} from "./biome-modules.ts";
 import { isDefineCall, parseDefine, parseNamedDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
@@ -62,8 +67,8 @@ export interface Classification {
    */
   readonly library: boolean;
   /**
-   * Whether the file is an ES module that imports an `N/` module and calls no
-   * `define()`: the only untagged ES module that is SuiteScript, for `impliedTypes`,
+   * Whether the file is an ES module that imports or re-exports an `N/` module and
+   * calls no `define()`: the only untagged ES module that is SuiteScript, for `impliedTypes`,
    * `returnedNames` (so `inferredTypes` and `side`), `inSuiteScriptModule` and the
    * noInvalidEntryPoints rule (src/lib/entry-point-findings.ts). An ES module that declares
    * its `@NScriptType` is a script either way, and its exports are read the same. A file
@@ -195,12 +200,17 @@ function fileSource(root: AnyJsAstNode): string {
   return `${text(first?.leadingComments())}${root.text}${text(last?.leadingComments())}${text(last?.trailingComments())}`;
 }
 
-/** Whether an ES module imports at least one `N/` module (so it is SuiteScript). */
-function importsNetSuite(root: AnyJsAstNode): boolean {
+/**
+ * Whether an ES module imports or re-exports at least one `N/` module (so it is
+ * SuiteScript). An `import type` or `export type` counts: it loads nothing, but names
+ * NetSuite's types all the same.
+ */
+function namesNetSuiteModule(root: AnyJsAstNode): boolean {
   if (root.kind !== "JS_MODULE") return false;
-  return moduleItems(root).some((item) =>
-    dependencies(item).some((d) => d.name === "N" || d.name?.startsWith("N/")),
-  );
+  return moduleItems(root).some((item) => {
+    const name = moduleSource(item)?.name;
+    return name === "N" || !!name?.startsWith("N/");
+  });
 }
 
 /** The file's first `define()` call, in source order, at any depth. */
@@ -262,7 +272,7 @@ function fileFacts(root: AnyJsAstNode) {
   const netSuiteEsModule = () =>
     fact(
       "netSuiteEsModule",
-      (r) => importsNetSuite(r) && !findFirstDefine(r),
+      (r) => namesNetSuiteModule(r) && !findFirstDefine(r),
     ) ?? false;
   const declaredType = () =>
     fact("declaredType", (r) => {
@@ -270,7 +280,7 @@ function fileFacts(root: AnyJsAstNode) {
       return value ? typeByName(value) : undefined;
     });
   // A file read by its exports: no `define`, and a declared `@NScriptType` or an `N/`
-  // import. `esScript` also needs a top-level `import` or `export`.
+  // import or re-export. `esScript` also needs a top-level `import` or `export`.
   const readByExports = () =>
     fact(
       "readByExports",
@@ -280,14 +290,7 @@ function fileFacts(root: AnyJsAstNode) {
         (!!declaredType() || netSuiteEsModule()),
     ) ?? false;
   const esScript = () =>
-    fact(
-      "esScript",
-      (r) =>
-        readByExports() &&
-        moduleItems(r).some(
-          (i) => i.kind === "JS_IMPORT" || i.kind === "JS_EXPORT",
-        ),
-    ) ?? false;
+    fact("esScript", (r) => readByExports() && hasModuleSyntax(r)) ?? false;
   const namedFactory = () =>
     fact("namedFactory", (r) => {
       const first = findFirstDefine(r);

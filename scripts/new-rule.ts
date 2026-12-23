@@ -27,18 +27,18 @@ const NAME = /^[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+$/;
 /** Where the severity and preset policy is stated. The scaffold points there instead of repeating it. */
 const POLICY = 'docs/rule-priority.md, "Severity and presets"';
 
-function guidance(tier: number): string[] {
+function guidance(name: string): string[] {
   return [
-    `${MARKER}: Tier ${tier}. Quote the source verbatim and say which file or page it came from (docs/rule-priority.md, "Recording the source").`,
+    `${MARKER}: quote the source verbatim and say which file or page it came from. Its tier is already in scripts/rules/${name}.ts: confirm it there. This comment need not repeat it (docs/rule-priority.md, "Recording the source").`,
     `${MARKER}: severity and preset. Choose both from ${POLICY}, and say here why.`,
     `${MARKER}: verification. For each claim about what the platform does, cite its results page (docs/verification/results/<slug>.md) or mark it unverified, and cite the contradiction (C-001 style id in docs/verification/contradictions.md) when sources disagree. Ask the maintainer to run the test if you cannot (docs/rule-priority.md, "Verified facts").`,
   ];
 }
 
-function typescriptRule(name: string, tier: number): string {
+function typescriptRule(name: string): string {
   return `import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 
-${guidance(tier)
+${guidance(name)
   .map((line) => `// ${line}`)
   .join("\n")}
 export const ${name} = defineRule({
@@ -53,11 +53,11 @@ export const ${name} = defineRule({
 `;
 }
 
-function gritRule(tier: number): string {
+function gritRule(name: string): string {
   return `engine biome(1.0)
 language js(typescript, jsx)
 
-${guidance(tier)
+${guidance(name)
   .map((line) => `// ${line}`)
   .join("\n")}
 \`TODO_new_rule_pattern($args)\` where {
@@ -124,10 +124,7 @@ export function scaffold(options: Options): Result {
     if (existsSync(at(path))) throw new Error(`${shown(path)} already exists.`);
   }
 
-  writeFileSync(
-    at(rulePath),
-    grit ? gritRule(tier) : typescriptRule(name, tier),
-  );
+  writeFileSync(at(rulePath), grit ? gritRule(name) : typescriptRule(name));
   writeFileSync(at(fixturePath), fixture(name));
   writeFileSync(at(dataPath), data(name, tier));
 
@@ -161,8 +158,8 @@ function main(): void {
     ...result.created.map((file) => `created ${shown(file)}`),
     "",
     `Every ${MARKER} is a decision for you, and npm test fails until none is left:`,
-    `1. Confirm the tier, severity and preset against docs/rule-priority.md, and set the preset in scripts/rules/${name}.ts (or keep \`optIn\` with a reason).`,
-    `2. Quote the source in the rule's comment, and fill in its description and sources in scripts/rules/${name}.ts. Verify any claim about what the platform does, or mark it unverified (docs/verification/README.md).`,
+    `1. Choose the severity and preset from docs/rule-priority.md, and confirm the tier, which is already in scripts/rules/${name}.ts. Set the preset there (or keep \`optIn\` with a reason).`,
+    `2. Quote the source and give the reason for the severity in the rule's comment, and fill in its description and sources in scripts/rules/${name}.ts. Verify any claim about what the platform does, or mark it unverified (docs/verification/README.md).`,
     `3. Write the rule, make its fixture report it, and set the expected count in scripts/rules/${name}.ts.`,
     "4. Run: npm run build, npm run docs, npm run format, npm test.",
   ];

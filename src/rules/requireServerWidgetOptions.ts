@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import { definedOptions } from "../lib/required-options.ts";
 
 const LABELLED = ["id", "label"];
@@ -28,7 +29,7 @@ const REQUIRED: Record<string, string[]> = {
 export const requireServerWidgetOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    const method = /\.(\w+)$/.exec(node.callee?.text ?? "")?.[1];
+    const method = /\.(\w+)$/.exec(calleeText(node))?.[1];
     const required = method && REQUIRED[method];
     const defined = required && definedOptions(node);
     if (!required || !defined) return;

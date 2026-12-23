@@ -31,12 +31,12 @@ The plugin does not read `deploy.xml` to find your scripts. Point Biome at your 
 Most rules read both AMD `define()` and ES `import`/`export`, in `.js` and `.ts`. The exceptions:
 
 - **Only `define()` and `require()` calls:** `noAmdName`, `noAmdNameInScript`, `noDynamicModulePath`, `noExtraDeps`, `noExtraParams`, `noInvalidDefine`, `noModuleExtensions`, `noMultipleDefine`, `noNestedDefineInScript`, `noModuleScopeInit`, `requireDefine` and `requireDefineInScript`. An ES module has no such call: its build writes the `define`.
-- **Not in TypeScript:** `noSuiteScript20SyntaxError` and `noModernSyntaxInSuiteScript20`, because NetSuite parses the compiled file.
+- **Not in TypeScript, nor in a `.js` file with a top-level `import` or `export`:** `noSuiteScript20SyntaxError` and `noModernSyntaxInSuiteScript20`, because NetSuite parses the compiled file. A file with both a `define()` and an `import` or `export` is skipped too.
 
-An ES module with no `define` that declares `@NScriptType` or imports an `N/` module is read as the `define` its build makes:
+An ES module with no `define` that declares `@NScriptType` or imports or re-exports an `N/` module is read as the `define` its build makes:
 
 - `noRefusedModuleScopeCalls` and `noModuleScopeApiCalls` read its top-level statements as the `define` callback.
-- `noUnknownModuleDependency` and `noSuiteScript21OnlyDependency` read the imports its build keeps as the dependencies. `noUnknownModuleDependency` reads the re-exports too.
+- `noUnknownModuleDependency` and `noSuiteScript21OnlyDependency` read the imports and re-exports its build keeps as the dependencies.
 - `noInvalidEntryPoints` and `requireEntryPoint` read its runtime exports as the entry points.
 
 ## Type definitions

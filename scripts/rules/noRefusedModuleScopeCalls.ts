@@ -64,6 +64,9 @@ export default {
     ["noRefusedModuleScopeCalls-getter-before-call.js", 1],
     ["noRefusedModuleScopeCalls-destructuring-default.js", 0],
     ["define-this-parameter.ts", 2],
+    // `Type`. Not `record.load()` through the default import, on purpose (src/lib/module-scope.ts).
+    ["matrix-mixed-import.ts", 1],
+    ["matrix-split-calls.js", 1],
   ],
   description:
     "No call that NetSuite refuses while `define` runs (`record.load`, `search.create`, `log.debug`, ...) in a script with `@NScriptType` or a library",
@@ -72,7 +75,7 @@ export default {
     "Only calls that always run are reported. A call inside `try`, a condition, a loop or a default in destructuring, or after an early return, is not. Neither is one inside a function, constructor, getter, setter or class field without `static`.",
     "Verified for the calls named and for one governed call from each of seven modules (`record.create`, `search.lookupFields`, `query.runSuiteQL`, `https.get`, `file.load`, `config.load`, `currency.exchangeRate`). All seven were refused with the same error whichever the module, so every other governed call is reported too (ADR 0016, amendment 2026-12-20).",
     "A library loaded only lazily, with `require` inside an entry point, runs these calls fine (ADR 0016). Suppress the report with `// biome-ignore lint/plugin: loaded lazily`.",
-    "An ES module source with no `define` (TypeScript, or JavaScript with `import` and `export`) that declares `@NScriptType` or imports an `N/` module is read as the `define` its build makes. Its top-level statements are the callback, and calls through namespace and named imports count. Calls through a default import do not, because its value depends on the build's interop setting.",
+    "An ES module source with no `define` (TypeScript, or JavaScript with `import` and `export`) that declares `@NScriptType` or imports or re-exports an `N/` module is read as the `define` its build makes. Its top-level statements are the callback, and calls through namespace and named imports count. Calls through a default import do not, because its value depends on the build's interop setting.",
   ].join("\n\n"),
   preset: "minimal",
   sources: [

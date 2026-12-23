@@ -21,7 +21,7 @@ export default {
   description:
     "A library (a module that is not a script) has an `@NApiVersion` tag, which Oracle makes optional there",
   details:
-    "It reports a library only when `define()` is a statement at the top level of the file, or when an ES module imports an `N/` module. A UMD library, whose `define()` is behind a check, is not reported: that code also runs outside NetSuite, and most often someone else wrote it.",
+    "It reports a library only when `define()` is a statement at the top level of the file, or when an ES module imports or re-exports an `N/` module. A UMD library, whose `define()` is behind a check, is not reported: that code also runs outside NetSuite, and most often someone else wrote it.",
   preset: "strict",
   sources: [help("JSDoc tags", "bridgehead_4387808822")],
   verifications: [

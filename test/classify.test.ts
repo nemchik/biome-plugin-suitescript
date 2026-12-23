@@ -21,7 +21,11 @@ describe("concurrent", { concurrency: true }, () => {
     const out = await lint(CLASSIFIED, "classification-later-define-script.js");
     assertReports(out, /lists this library as a dependency/, "error");
     assertReports(out, /@NApiVersion 2\.0 on a library/, "warning");
-    assertReports(out, /but this library is tagged @NApiVersion 2\.0/, "error");
+    assertReports(
+      out,
+      /This library is tagged @NApiVersion 2\.0 but has/,
+      "error",
+    );
     assertNotReports(out, /Missing @NScriptType/);
     // Code in the later define has no script side: the file is a library.
     assertNotReports(out, /in server scripts/);

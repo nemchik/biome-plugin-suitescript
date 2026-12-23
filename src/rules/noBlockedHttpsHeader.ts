@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import {
   objectMembers,
   optionsObject,
@@ -34,7 +35,7 @@ const BLOCKED = new Set([
 export const noBlockedHttpsHeader = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!/^https\.\w+(\.promise)?$/.test(node.callee?.text ?? "")) return;
+    if (!/^https\.\w+(\.promise)?$/.test(calleeText(node))) return;
     const options = optionsObject(node);
     const headers = options && propertyValue(options, "headers");
     if (headers?.kind !== "JS_OBJECT_EXPRESSION") return;

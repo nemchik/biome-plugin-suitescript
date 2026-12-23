@@ -5,6 +5,7 @@ export default {
     ["noFindLineGreaterThanZero.js", 6],
     // A tagged ES module with no N/ import is SuiteScript.
     ["matrix-tagged-es-module-scope.js", 1],
+    ["matrix-split-after-dot.js", 1],
   ],
   description:
     "No `findSublistLineWithValue()` result compared with `> 0` (it returns 0 for the first line and -1 when not found)",

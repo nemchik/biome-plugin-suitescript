@@ -33,6 +33,7 @@ npm run docs           # writes the rule pages, their index and the ESLint migra
 npm run sync-modules   # refreshes the N/ module list from @hitc/netsuite-types
 npm run sync-typings   # refreshes the type-definition data from @hitc/netsuite-types
 npm test               # builds first, then tests the built package
+npm run breaking-notes # checks that a pull request's squash merge keeps its breaking notes (docs/maintaining.md)
 npm run compare        # shows what a change makes the rules report (see "Evidence")
 ```
 
@@ -44,10 +45,10 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 
 - `amd-name.ts`: the module id a `define('id', ...)` call names, and whether it makes the file unrunnable (a split pair's shared module).
 - `api-version-tag.ts`: what is wrong with a file's `@NApiVersion` tag (empty, invalid, missing or repeated), and which is unrunnable (a split pair's shared module).
-- `ast.ts`: the file root, every node below one, the functions around a node and their names, and an expression on one line for a message (`oneLine`), a callee without `.promise`, and whether a name is read as a value.
+- `ast.ts`: the file root, every node below one, the functions around a node and their names, and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, and whether a name is read as a value.
 - `bindings.ts`: follow an identifier to its declaration, initializer or constant value.
-- `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST, including which imports a build keeps as `define` dependencies (`moduleSource`, `isCompiledDependency`) and the names an ES module exports at run time (`esRuntimeExports`).
-- `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports `N/`, whether it is an ES module NetSuite reads through the `define` its build makes (`esScript`), whether a node is its first `define`, the function that `define` is given by name (`namedFactory`), inside a SuiteScript module or SuiteScript code at all (`isSuiteScript`), and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
+- `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST, including whether a file is an ES module source (`hasModuleSyntax`), which imports a build keeps as `define` dependencies (`moduleSource`, `isCompiledDependency`) and the names an ES module exports at run time (`esRuntimeExports`).
+- `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports or re-exports `N/`, whether it is an ES module NetSuite reads through the `define` its build makes (`esScript`), whether a node is its first `define`, the function that `define` is given by name (`namedFactory`), inside a SuiteScript module or SuiteScript code at all (`isSuiteScript`), and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
 - `completion.ts`: how a function's body can end (its end, a `return` with or without a value), read from its control flow.
 - `define.ts`: parse a `define([...], fn)` or `require([...], fn)` call into its dependencies and function, or a `define([...], factory)` whose factory is a function given by its name (`parseNamedDefine`).
 - `entry-point-findings.ts`: the entry points a module returns checked against its declared or inferred script type, and whether a first `define` returning, or an ES module exporting, none of its declared type's entry points makes the file unrunnable (a split pair's shared module).
@@ -77,9 +78,9 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `split.ts`: `SplitFinding`, the finding with an `unrunnable` verdict that each split pair's shared module returns ([docs/rule-priority.md](docs/rule-priority.md#splitting-a-rule)).
 - `strings.ts`: what makes a string at run time (literals, templates, `+`).
 - `suiteql.ts`: recognise `runSuiteQL` calls and read their query.
-- `suitescript-21-only.ts`: the `define` dependencies and imports (an ES module's, when its build keeps them) a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
+- `suitescript-21-only.ts`: the `define` dependencies, imports and re-exports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
-- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file.
+- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file, and the line of the first node that matches (`firstLine`).
 - `typescript-source.ts`: whether the linted file is a TypeScript source.
 - `typings.ts`, `typings-data.ts`: the shape of the type-definition data, and the data itself (generated; `npm run sync-typings`).
 - `unknown-modules.ts`: the `N/` modules a `define`, `require`, `import` or `export ... from` names that NetSuite cannot load (type-only or unknown), and which are unrunnable (a split pair's shared module).
@@ -94,10 +95,10 @@ npm run new-rule -- noFooBar --tier 3 --grit   # a GritQL rule
 
 In PowerShell, quote the separator (`npm run new-rule '--' noFooBar --tier 3`), because PowerShell otherwise swallows the bare `--`. The scaffold creates the rule file in `src/rules/`, a fixture in `test/fixtures/` and the rule's data file in `scripts/rules/` (its description, sources, preset and test cases), edits no other file, and prints what is left. Each placeholder is marked `TODO(new-rule)`, and `npm test` fails until none is left, because the tier, severity and preset are decisions for you:
 
-1. Write the rule, and name its tier and source in its comment, quoting the source.
+1. Write the rule. In its comment, quote the source and say which file or page it came from (or, for a Tier 4 opinion with no outside source, state the opinion and the reason), and give the reason for the severity. The tier is already in the data file, `scripts/rules/<name>.ts`, from `--tier`: confirm it there. The comment need not repeat it.
 2. Make the fixture report the rule, and set the expected count in `scripts/rules/<name>.ts`. CodeQL scans the fixtures too, so in a deliberately bad example avoid a value it recognises, such as a host name in `includes()`, when the rule doesn't need it.
 3. Fill in the description and sources in `scripts/rules/<name>.ts` (a description has 150 characters at most, and the rest goes in `details`, which only the rule's page shows), and set `preset` to the smallest preset the rule is in ([docs/rule-priority.md](docs/rule-priority.md), "Severity and presets"), or keep `optIn` with the reason it is in no preset. A `prefer...` rule also needs a section in [ADR 0019](docs/adr/0019-preference-rules-say-why-they-exist.md#preference-rules).
-4. Verify any claim about what the platform does, or mark it unverified, as [docs/verification/README.md](docs/verification/README.md) describes, and cite the results page or the contradiction id in the rule's comment.
+4. Verify each claim about what the platform does, as [docs/verification/README.md](docs/verification/README.md) describes. In the rule's comment, cite the results page for each claim or mark it "unverified", and cite the contradiction id when sources disagree. List the results page in `verifications` in the data file too, which puts it on the rule's page.
 5. Run `npm run build` and `npm run docs`, and commit the results.
 
 While you work, run a subset of the tests with `node --test --test-name-pattern=<text> test/rules-extra.test.ts`. The pattern matches test titles. The case-table tests in `rules-extra.test.ts` start with the rule name, so `<text>` can be the rule. The tests in `test/rules.test.ts` have descriptive titles, so pick a word from the title. The full `npm test` takes a few minutes, so run it once at the end. It runs every test file in one process, so the files share one limit on how many Biome processes run at once, and a test must undo any global state it changes.
@@ -106,7 +107,7 @@ Generated files (`biome-manifest.json`, `configs/`, `src/lib/modules.ts`, `src/l
 
 ## Pull requests
 
-- Use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `ci:`...); release-please builds the changelog and versions from them. Versions follow the policy in [ADR 0012](docs/adr/0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md), so pick the type that matches it (removing or renaming a rule, config or preset is breaking). The pull request title must follow them too: the squash commit takes it, and the `PR title` check enforces it ([#48](https://github.com/nemchik/biome-plugin-suitescript/issues/48)).
+- Use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `ci:`...); release-please builds the changelog and versions from them. Versions follow the policy in [ADR 0012](docs/adr/0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md), so pick the type that matches it (removing or renaming a rule, config or preset is breaking). The pull request title must follow them too, and the `PR title` check enforces it ([#48](https://github.com/nemchik/biome-plugin-suitescript/issues/48)). The squash commit takes the title when the branch has several commits, and the commit's own subject when it has one, so give both the same type and `!`. A branch with several breaking commits may also need an override block in the pull request's text, which the `Breaking notes` check tells you ([docs/maintaining.md](docs/maintaining.md#breaking-notes)).
 - Run `npm run format` and `npm test` before pushing. CI runs `biome ci --error-on-warnings`, `tsc` and the tests against the pinned and the latest Biome.
 - Keep a pull request to one concern, and link the issue it closes.
 - Map every acceptance criterion to its evidence, as the next section describes.
@@ -118,6 +119,7 @@ A pull request maps every acceptance criterion of every issue it closes to evide
 - Evidence is a test (its file and name), the output of a run (the command and the line that shows the result), or a diff line (`file:line`). A docs-only change can cite the diff line that meets the criterion.
 - A deviation names the criterion, says what was done instead or left out, and says why.
 - A change under `src/lib/` can change any rule. Run `npm run compare` and list every difference it prints, each as a behaviour change or a fixed bug. No differences is evidence too: quote that line.
+- Every row of a behaviour table (what a rule reports before and after) matches the output of `npm run compare`, whichever files the pull request changes.
 
 ```sh
 npm run compare                                       # against origin/main

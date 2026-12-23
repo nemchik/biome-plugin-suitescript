@@ -28,4 +28,4 @@ Reported as warning: Name the columns instead of SELECT *. (`r-server.js`, line 
 - Tier 0: [ADR 0005](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0005-guessing-rules-are-in-no-preset.md)
 - Tier 1: [SAFE guide: performance](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/references/03-performance-optimization.md)
 
-Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteQLSelectStar"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
+Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteQLSelectStar"]`. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

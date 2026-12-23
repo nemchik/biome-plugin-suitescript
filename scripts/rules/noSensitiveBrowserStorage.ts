@@ -1,7 +1,10 @@
 import { owasp, type RuleData } from "../sources.ts";
 
 export default {
-  cases: [["r-client.js", 2]],
+  cases: [
+    ["r-client.js", 2],
+    ["matrix-split-calls-client.js", 1],
+  ],
   description:
     "No token- or password-named key in `localStorage`/`sessionStorage.setItem`",
   preset: { optIn: "it guesses from the key name" },

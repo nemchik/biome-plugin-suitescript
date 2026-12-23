@@ -1,7 +1,10 @@
 import { owasp, type RuleData, typings } from "../sources.ts";
 
 export default {
-  cases: [["noHardcodedInternalIds.js", 7]],
+  cases: [
+    ["noHardcodedInternalIds.js", 7],
+    ["matrix-mixed-import.ts", 2],
+  ],
   description:
     "No numeric internal id passed to `search.load`, `record.load`, `file.load` and others; use a script parameter or a script id",
   details: "The other calls are `render.mergeEmail` and `setTemplateById`.",

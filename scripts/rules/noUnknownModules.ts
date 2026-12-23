@@ -4,6 +4,8 @@ export default {
   cases: [
     ["esm-type-only-imports.ts", 0],
     ["esm-types-loads.js", 0],
+    ["esm-ambient-module.ts", 1],
+    ["esm-empty-specifiers.js", 2],
     ["esm-types-loads.ts", 2],
     ["esm-unknown-module.js", 0],
     ["esm-unknown-module.ts", 1],
@@ -16,6 +18,7 @@ export default {
     ["plugins-module-suitelet.js", 0],
     ["plugins-module-customgl.js", 0],
     ["plugins-module-require.js", 1],
+    ["noUnknownModules-import-type.ts", 1],
   ],
   description:
     "No `N/` module that NetSuite doesn't have in an `import`, a `require` or a later `define`, `N/types` and `N/plugins/*` included",

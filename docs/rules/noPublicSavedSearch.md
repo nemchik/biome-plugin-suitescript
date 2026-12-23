@@ -27,4 +27,4 @@ Reported as warning: Do not make a saved search public from a script; set its au
 
 - Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
 
-Enable it with `"plugins": ["biome-plugin-suitescript/noPublicSavedSearch"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
+Enable it with `"plugins": ["biome-plugin-suitescript/noPublicSavedSearch"]`. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

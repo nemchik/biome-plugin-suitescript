@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import { isConstString } from "../lib/bindings.ts";
 import { optionsObject, propertyValue } from "../lib/options.ts";
 import { SUITEQL } from "../lib/suiteql.ts";
@@ -17,7 +18,7 @@ import { isStaticString } from "../lib/suitescript.ts";
 export const noDynamicSuiteQL = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
-    if (!SUITEQL.test(node.callee?.text ?? "")) return;
+    if (!SUITEQL.test(calleeText(node))) return;
     const options = optionsObject(node);
     if (options && propertyValue(options, "params")) return;
     const sql = options

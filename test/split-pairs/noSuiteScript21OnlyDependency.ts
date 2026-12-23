@@ -7,7 +7,7 @@ import { report } from "./report.ts";
 // The query is noSuiteScript21OnlyModule's and noSuiteScript21OnlyDependency's. Keep it
 // in step with theirs.
 export const noSuiteScript21OnlyDependency = defineRule({
-  query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
+  query: ast("JS_CALL_EXPRESSION", "JS_IMPORT", "JS_EXPORT"),
   run(node, context) {
     report(suiteScript21OnlyDependencies(node, context.filePath));
   },

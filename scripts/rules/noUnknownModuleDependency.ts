@@ -51,6 +51,9 @@ export default {
     ["plugins-module-library.js", 1],
     ["plugins-module-bogus.js", 1],
     ["plugins-module-require.js", 0],
+    ["esm-ambient-module.ts", 0],
+    ["esm-empty-specifiers.js", 0],
+    ["esm-untagged-reexport.js", 1],
   ],
   description:
     "No `N/` module that NetSuite doesn't have as a dependency of a file's first `define`, `N/types` and `N/plugins/*` included",
@@ -58,7 +61,7 @@ export default {
     "NetSuite refuses the script record, for client scripts too, and a library throws MODULE_DOES_NOT_EXIST as it loads (verified).",
     "The `N/plugins/*` modules the type definitions declare are reported in plug-ins too: a running Custom GL Lines plug-in that lists `N/plugins/glPlugin` fails to load (verified; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled).",
     'A module counts as existing when the type definitions declare it or Oracle\'s "SuiteScript 2.1 Modules" list documents it. That the list is complete is an assumption (ADR 0016), so if the rule reports a real module that NetSuite loads, open an issue so it can be added.',
-    "In an ES module source with no `define` that declares `@NScriptType` or imports an `N/` module, the imports and re-exports its build keeps as dependencies count: every one in JavaScript, and in TypeScript a side-effect import or an `export *` (a compiler drops an import used only as a type).",
+    "In an ES module source with no `define` that declares `@NScriptType` or imports or re-exports an `N/` module, the imports and re-exports its build keeps as dependencies count: every one in JavaScript except with empty braces (`export {} from`), and in TypeScript a side-effect import or an `export *` (a compiler drops an import used only as a type). One in a `declare module` block does not count.",
   ].join("\n\n"),
   preset: "minimal",
   sources: [

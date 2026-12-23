@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { lint } from "../scripts/diagnostics.ts";
-import { CASES } from "../scripts/rule-sources.ts";
+import { FIXTURES, lint, lintProject } from "../scripts/diagnostics.ts";
+import { CASES, RULES } from "../scripts/rule-sources.ts";
 import { SERVER_PROMISE_MEMBERS } from "../src/lib/server-promise-members.ts";
 import {
   assertAll,
@@ -21,6 +21,23 @@ describe("concurrent", { concurrency: true }, () => {
       assert.equal((await lint(rule(name), fixture)).length, expected);
     });
   }
+
+  // A message that names code must name it on one line, without the comments in it (#317).
+  test("no rule's message holds a line break or a comment, on any fixture", async () => {
+    const found = await lint(rule(...Object.keys(RULES)), FIXTURES);
+    // Anything else is Biome's own, such as a fixture it cannot parse, which no rule reads.
+    assert.deepEqual(
+      found.filter((d) => d.category !== "plugin"),
+      [],
+    );
+    assert.deepEqual(
+      found
+        // `//` that is not in a URL is a comment.
+        .filter((d) => /[\r\n]|(?<!:)\/\/|\/\*/.test(d.message))
+        .map((d) => `${d.file}:${d.line} ${JSON.stringify(d.message)}`),
+      [],
+    );
+  });
 
   const NATIVE = "native.js";
   /** The categories Biome reports on native.js with a preset and no plugin. */
@@ -118,17 +135,6 @@ describe("concurrent", { concurrency: true }, () => {
         [44, false],
         [46, false],
       ],
-    );
-  });
-
-  test("noEntryPointPositionalParams names a parameter split over lines on one line", async () => {
-    const out = await lint(
-      rule("noEntryPointPositionalParams"),
-      "noEntryPointPositionalParams-split.js",
-    );
-    assertReports(
-      out,
-      /so '\{ response, status = 200, \}' is always undefined/,
     );
   });
 
@@ -252,19 +258,6 @@ describe("concurrent", { concurrency: true }, () => {
     assertNotReports(found, /getCurrentScript|createColumn/);
   });
 
-  test("noLookupInLoop names a call split over lines on one line", async () => {
-    const found = await lint(
-      rule("noLookupInLoop"),
-      "noLookupInLoop-split-call.js",
-    );
-    const rest =
-      " inside a loop; fetch what you need with one search or query instead.";
-    assert.deepEqual(messages(found), [
-      `search.lookupFields()${rest}`,
-      `record.load.promise()${rest}`,
-    ]);
-  });
-
   test("noHardcodedAccountUrls names the ns-at= value, and the h= hash, that a URL carries", async () => {
     const lines = async (fixture: string, pattern: RegExp) =>
       matching(
@@ -288,17 +281,26 @@ describe("concurrent", { concurrency: true }, () => {
   test("messages name a call or member split over lines on one line", async () => {
     const found = await lint(
       rule(
+        "noBeforeSubmitRecordReload",
         "noConflictingClientScriptProps",
         "noDeprecatedMember",
+        "noEntryPointPositionalParams",
+        "noLookupInLoop",
         "noModuleScopeInit",
         "noRefusedModuleScopeCalls",
         "noUnsupportedServerPromise",
         "requireOptions",
       ),
-      "messages-split-calls.js",
+      [
+        "matrix-split-calls-user-event.js",
+        "messages-split-calls.js",
+        "noEntryPointPositionalParams-split.js",
+        "noLookupInLoop-split-call.js",
+      ],
     );
     for (const named of [
       /^record\.load\(\) /,
+      /^record\.load\(\) on the record being saved/,
       /^search\.lookupFields\.promise\(\) /,
       /^runtime\.getCurrentScript\(\) runs at module scope/,
       /^file\.load\.promise\(\) throws .* Call file\.load\(\) instead\.$/,
@@ -308,10 +310,27 @@ describe("concurrent", { concurrency: true }, () => {
       /^record\?\.load\(\) needs the 'type' option/,
       / on context\.form, not both\.$/,
       / on getForm\( "main", \)\.page, not both\.$/,
+      /^search\.lookupFields\(\) inside a loop/,
+      /^record\.load\.promise\(\) inside a loop/,
+      /so '\{ response, status = 200, \}' is always undefined/,
     ])
       assertReports(found, named);
-    assert.equal(found.length, 10, messages(found).join("\n"));
-    assertNotReports(found, /\n|\/\//);
+    assert.equal(found.length, 14, messages(found).join("\n"));
+  });
+
+  // Split here and not in a fixture, so that no new file holds a hard-coded password.
+  test("noHardcodedAuthPasswords reports a call split over lines", async () => {
+    const source = readFileSync(
+      new URL("fixtures/r-server.js", import.meta.url),
+      "utf8",
+    );
+    const split = source.replace(/\bauth\.(?=change)/g, "auth\n// split\n.");
+    assert.notEqual(split, source);
+    const found = await lintProject(
+      JSON.stringify({ plugins: rule("noHardcodedAuthPasswords") }),
+      { "split.js": split },
+    );
+    assert.equal(found.filter((d) => d.category === "plugin").length, 2);
   });
 
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
@@ -678,8 +697,90 @@ describe("concurrent", { concurrency: true }, () => {
     );
     assertAll(modern, "error");
     assert.deepEqual(messages(modern), [
-      "An arrow function is SuiteScript 2.1 syntax, but this library is tagged @NApiVersion 2.x: a library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.",
+      "This library is tagged @NApiVersion 2.x but has SuiteScript 2.1 syntax in 1 place, on line 7: an arrow function. A library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.",
     ]);
+  });
+
+  test("a 2.0 or 2.x library gets one report for its 2.1 syntax, on the tag, naming each kind and the first line (#294)", async () => {
+    const out = await lint(
+      rule("noModernSyntaxInSuiteScript20"),
+      "noModernSyntaxInSuiteScript20-library.js",
+    );
+    assert.deepEqual(
+      out.map((d) => [d.line, d.column, d.severity, d.message]),
+      [
+        [
+          4,
+          2,
+          "error",
+          "This library is tagged @NApiVersion 2.x but has SuiteScript 2.1 syntax in 7 places, the first on line 7: a let declaration (2), an arrow function (2), a template literal (1), the ?? operator (1), a shorthand property (1). A library's tag does not choose its engine, the entry script that loads it does, and this code fails under any 2.0 entry script. Tag it 2.1.",
+        ],
+      ],
+    );
+  });
+
+  test("a script with an implied type keeps one report for each 2.1 construct", async () => {
+    const out = await lint(
+      rule("noModernSyntaxInSuiteScript20"),
+      "noModernSyntaxInSuiteScript20-implied.js",
+    );
+    assert.deepEqual(
+      out.map((d) => d.line),
+      [7, 8],
+    );
+    assertReports(out, /^A let declaration is .* but this file is tagged/);
+  });
+
+  test("one ignore comment above the tag's block accepts a library's 2.1 syntax", async () => {
+    const config = JSON.stringify({
+      linter: { rules: { preset: "none" } },
+      plugins: rule("noModernSyntaxInSuiteScript20", "noOldApiVersion"),
+    });
+    const ignore = "// biome-ignore lint/plugin: vendored";
+    // Line endings too: the count of lines must not depend on them.
+    const body = (comment: string, eol = "\n") =>
+      [
+        "define([], () => {",
+        ...(comment ? [`  ${comment}`] : []),
+        "  /**",
+        "   * @NApiVersion 2.x",
+        "   */",
+        "  const f = () => 1;",
+        "  return { f };",
+        "});",
+        "",
+      ].join(eol);
+    const header = [
+      ignore,
+      "/**",
+      " * @NApiVersion 2.0",
+      " */",
+      "define([], () => {",
+      "  let a = 1;",
+      "  return { a };",
+      "});",
+      "",
+    ].join("\n");
+    const out = await lintProject(config, {
+      "body.js": body(ignore),
+      "crlf.js": body("", "\r\n").replace("() => {", "function () {"),
+      "end-of-file.js": `define([], () => 1);\n${ignore}\n/** @NApiVersion 2.x */\n`,
+      "header.js": header,
+      "reported.js": body(""),
+      "trailing.js": `${ignore}\nvar a = 1; /** @NApiVersion 2.x */\nlet b = a;\n`,
+    });
+    // Nothing in the ignored files, an unused ignore comment included.
+    assert.deepEqual(
+      out.map((d) => [d.file, d.line, d.category]),
+      [
+        ["crlf.js", 2, "plugin"],
+        ["crlf.js", 2, "plugin"],
+        ["reported.js", 2, "plugin"],
+        ["reported.js", 2, "plugin"],
+      ],
+    );
+    assertReports(out, /in 3 places, the first on line 1: an arrow function/);
+    assertReports(out, /in 2 places, the first on line 5: an arrow function/);
   });
 
   test("a 2.0 entry script keeps the messages about its own tag", async () => {

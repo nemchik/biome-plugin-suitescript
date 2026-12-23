@@ -1,6 +1,6 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { functionName, isFunction } from "../lib/ast.ts";
+import { calleeText, functionName, isFunction } from "../lib/ast.ts";
 import {
   bareValue,
   isCaughtValue,
@@ -18,10 +18,7 @@ const WRITE = /response\.(write|writeLine)$/i;
 const isWritten = (node: AnyJsAstNode) =>
   node
     .ancestors()
-    .some(
-      (a) =>
-        a.kind === "JS_CALL_EXPRESSION" && WRITE.test(a.callee?.text ?? ""),
-    );
+    .some((a) => a.kind === "JS_CALL_EXPRESSION" && WRITE.test(calleeText(a)));
 
 /**
  * Whether `node` is returned from a RESTlet entry point: inside a `return` (or a
@@ -45,7 +42,7 @@ function isReturnedFrom(node: AnyJsAstNode, entryPoints: string[]): boolean {
 /** Whether `node` is `JSON.stringify(e)` of a caught value `e`. */
 function isSerialisedError(node: AnyJsAstNode): boolean {
   if (node.kind !== "JS_CALL_EXPRESSION") return false;
-  if (node.callee?.text !== "JSON.stringify") return false;
+  if (calleeText(node) !== "JSON.stringify") return false;
   const first = callArguments(node)[0];
   return (
     first?.kind === "JS_IDENTIFIER_EXPRESSION" &&

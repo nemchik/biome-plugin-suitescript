@@ -1,5 +1,6 @@
-// ES matrix (#271): type-only imports load nothing, and type-only exports are not
-// entry points. Nothing is reported.
+// ES matrix (#271): `import type` loads nothing, `import { type X }` loads its module
+// only under verbatimModuleSyntax, and type-only exports are not entry points. Nothing
+// is reported.
 /**
  * @NApiVersion 2.1
  * @NScriptType Suitelet

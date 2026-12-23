@@ -10,6 +10,7 @@ import {
 export default {
   cases: [
     ["exports-untagged-script.js", 1],
+    ["esm-2x-reexport-client.js", 1],
     // The entry points a factory given by name returns imply a type too (#286).
     ["named-factory-const.js", 1],
     ["requireScriptType.js", 1],
@@ -62,6 +63,7 @@ export default {
     ["matrix-untagged-client-es.js", 0],
     ["matrix-untagged-client-es-netsuite.js", 1],
     ["matrix-untagged.cjs", 1],
+    ["requireScriptType-import-type.ts", 1],
   ],
   description:
     "`@NScriptType` has a valid value, appears once in its block, and is declared by a script whose entry points imply a type",

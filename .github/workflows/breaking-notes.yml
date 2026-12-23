@@ -1,0 +1,45 @@
+name: Breaking notes
+
+# release-please reads the squash commit, or the override block in the pull
+# request's text, and can drop breaking notes from either
+# (scripts/breaking-notes.ts). `edited` because the title and the text decide
+# the result. `pull_request` (not `_target`), so a fork gets no write token.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+  # Dispatched by renovate-typings.yml after it pushes regenerated data.
+  workflow_dispatch:
+    inputs:
+      pull-request:
+        description: The number of the pull request to check
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  # A ruleset can require this check by its name; rename it there too.
+  breaking-notes:
+    name: Breaking notes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      # The version the Release workflow runs: the one its action's commit locks.
+      # package.json has release-please for the tests, and Renovate updates the two apart.
+      - name: Use the Release workflow's release-please
+        shell: bash
+        run: |
+          commit=$(grep -oP 'release-please-action@\K[0-9a-f]{40}' .github/workflows/release.yml)
+          version=$(curl -fsSL --retry 3 "https://raw.githubusercontent.com/googleapis/release-please-action/$commit/package-lock.json" |
+            jq -er '.packages["node_modules/release-please"].version')
+          echo "release-please $version"
+          npm install --no-save --ignore-scripts "release-please@$version"
+      # The script asks GitHub for the title, the text and the commits, so none of them is in a shell command.
+      # It refuses a number that is not all digits.
+      - run: node scripts/breaking-notes.ts "$PR_NUMBER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pull-request || github.event.pull_request.number }}
