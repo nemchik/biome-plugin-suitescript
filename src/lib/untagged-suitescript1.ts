@@ -2,14 +2,15 @@
 // the file once, and noSuiteScript1Api reports nothing in it.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { descendants } from "./ast.ts";
+import { hasModuleSyntax } from "./biome-modules.ts";
 import { V1_NAME } from "./suitescript.ts";
 import { fileComments, findTag, rootItems } from "./tags.ts";
 
+// Also a `define` of the file's own, which may be NetSuite's (hasOwnDefine).
 const WRAPPERS = new Set(["define", "require"]);
 
-function hasWrapperOrModuleSyntax(root: AnyJsAstNode): boolean {
+function hasWrapper(root: AnyJsAstNode): boolean {
   return rootItems(root).some((item) => {
-    if (item.kind === "JS_IMPORT" || item.kind === "JS_EXPORT") return true;
     if (item.kind !== "JS_EXPRESSION_STATEMENT") return false;
     const call = item.children()[0];
     return (
@@ -36,7 +37,7 @@ function firstV1Reference(root: AnyJsAstNode): AnyJsAstNode | undefined {
 export function untaggedV1Reference(
   root: AnyJsAstNode,
 ): AnyJsAstNode | undefined {
-  if (hasWrapperOrModuleSyntax(root)) return undefined;
+  if (hasModuleSyntax(root) || hasWrapper(root)) return undefined;
   const reference = firstV1Reference(root);
   if (!reference || findTag(fileComments(root), "NApiVersion"))
     return undefined;

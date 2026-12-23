@@ -13,7 +13,8 @@ import { entryPointFindings } from "../lib/entry-point-findings.ts";
 // and include its required ones; modules that return no distinctive entry point
 // (libraries) are ignored. Entry points that can't be read statically are skipped,
 // and so is a module that lists `exports` or `module` (compiled ES modules set entry
-// points there, and NetSuite reads them: unrunnable-entry-scripts.md).
+// points there, and NetSuite reads them: unrunnable-entry-scripts.md), or an ES module that
+// uses `exports` and declares none of its own.
 // Split for `minimal` (#257): a `define` script that returns none of its declared
 // type's entry points is requireEntryPoint's (the first `define` only) for the types
 // where NetSuite is verified to refuse its record; this rule keeps the other types. The

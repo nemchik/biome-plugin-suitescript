@@ -9,6 +9,8 @@ export default {
     ["noStackInResponse-tested.js", 7],
     ["noStackInResponse-methods.js", 23],
     ["noStackInResponse-untagged.js", 0],
+    // A name that may hold N/log, in a file with its own define (#345).
+    ["own-define-log-in-response.js", 1],
     ["r-server.js", 0],
     ["matrix-split-calls-response.js", 1],
     // An entry point returned, exported or set on `exports` under another name.
