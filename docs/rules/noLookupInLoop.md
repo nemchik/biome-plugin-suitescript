@@ -26,6 +26,8 @@ Reported as warning: record.load() inside a loop; fetch what you need with one s
 
 One search or query can replace a loop that only reads. It cannot replace one that loads, changes and saves each record. There, find the records with one search before the loop, change body fields with `record.submitFields()` where it fits (see `noRecordLoadForFieldUpdate`), and consider a Map/Reduce script: the SAFE guide suggests one for large sets of records (1000 or more). NetSuite calls its `map` and `reduce` once per key, so a load directly in one is not reported.
 
+The rule reads which module a name holds from `define`, `require` or `import`, or, in a factory that a UMD wrapper passes to `define`, from the usual name (`record` for `N/record`). A name the file gives to anything else is not reported, nor is a call without its module: `load()` after `const { load } = record` or `import { load } from "N/record"`.
+
 ## Rule source
 
 - Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
