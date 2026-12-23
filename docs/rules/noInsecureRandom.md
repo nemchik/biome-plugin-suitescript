@@ -33,4 +33,4 @@ Reported as error: Math.random() is predictable; generate tokens, ids and secret
 - Tier 1: [OWASP skill: cryptography](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/06-cryptography-data-protection.md)
 - Tier 1: [SAFE guide: security](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/references/05-security-privacy.md)
 
-Enable it with `"plugins": ["biome-plugin-suitescript/noInsecureRandom"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
+Enable it with `"plugins": ["biome-plugin-suitescript/noInsecureRandom"]`. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
