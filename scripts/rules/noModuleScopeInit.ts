@@ -8,6 +8,13 @@ export default {
     ["noRefusedModuleScopeCalls.js", 1],
     ["noModuleScopeInit-create-column.js", 2],
     ["noModuleScopeInit-error-create.js", 1],
+    ["matrix-reused-names.js", 1],
+    ["matrix-reused-names-esm.ts", 0],
+    ["matrix-shadowed-names.js", 0],
+    ["matrix-shadowed-log.js", 0],
+    ["matrix-shadowed-namespace.ts", 0],
+    ["matrix-reassigned-names.js", 0],
+    ["matrix-namespace-names.ts", 0],
   ],
   description:
     "No ungoverned `N/` API call while `define` runs: initialize lazily from an entry point",
