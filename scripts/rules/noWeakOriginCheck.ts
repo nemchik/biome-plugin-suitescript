@@ -6,6 +6,7 @@ export default {
     ["noWeakOriginCheck-missing.js", 5],
     ["noWeakOriginCheck-loose.js", 6],
     ["noWeakOriginCheck-receivers.js", 6],
+    ["noWeakOriginCheck-this-parameter.ts", 3],
   ],
   description:
     "No `message` listener that reads the event without a strict check of its `origin`",

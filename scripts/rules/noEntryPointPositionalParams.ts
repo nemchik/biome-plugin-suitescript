@@ -5,6 +5,7 @@ export default {
     ["noEntryPointPositionalParams.js", 1],
     ["noEntryPointPositionalParams-ue.js", 1],
     ["noEntryPointPositionalParams-untagged.js", 0],
+    ["entry-point-this-parameter.ts", 1],
   ],
   description:
     "No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object",

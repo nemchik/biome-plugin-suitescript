@@ -3,6 +3,7 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { functionName, isFunction } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
 import { isDefineCall } from "../lib/define.ts";
+import { parametersOf } from "../lib/parameters.ts";
 
 /** Whether `fn` is the callback passed to `define(...)`. */
 const isDefineCallback = (fn: AnyJsAstNode) =>
@@ -44,12 +45,7 @@ export const noEntryPointPositionalParams = defineRule({
     const name = functionName(node);
     const type = classify(node).declaredType;
     if (!name || !type?.entryPoints.includes(name)) return;
-    const list = node
-      .children()
-      .find((c) => c.kind === "JS_PARAMETERS")
-      ?.children()[0]
-      ?.children();
-    const second = list?.[1];
+    const second = parametersOf(node)[1];
     if (!second || !atModuleLevel(node)) return;
     registerDiagnostic(
       second,

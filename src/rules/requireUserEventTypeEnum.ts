@@ -1,9 +1,10 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { functionName, isFunction } from "../lib/ast.ts";
-import { unwrap } from "../lib/bindings.ts";
+import { sameKindAndText, unwrap } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { stringValue, unquote } from "../lib/options.ts";
+import { parametersOf } from "../lib/parameters.ts";
 import { EQUALITY } from "../lib/suitescript.ts";
 
 const ENTRY_POINTS = new Set(["afterSubmit", "beforeLoad", "beforeSubmit"]);
@@ -124,8 +125,9 @@ function eventTypeEntryPoint(
   } else if (parameter?.kind === "JS_FORMAL_PARAMETER") {
     const list = parameter.parent;
     if (list?.kind !== "JS_PARAMETER_LIST") return undefined;
-    if (list.children()[0]?.text !== parameter.text) return undefined;
     fn = list.parent?.parent;
+    if (!fn || !sameKindAndText(parametersOf(fn)[0], parameter))
+      return undefined;
   }
   if (!fn || !isFunction(fn)) return undefined;
   const name = functionName(fn);
