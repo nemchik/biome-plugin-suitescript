@@ -62,8 +62,8 @@ export interface Classification {
    */
   readonly library: boolean;
   /**
-   * Whether the file is an ES module that imports an `N/` module and calls no
-   * `define()`: the only untagged ES module that is SuiteScript, for `impliedTypes`,
+   * Whether the file is an ES module that imports or re-exports an `N/` module and
+   * calls no `define()`: the only untagged ES module that is SuiteScript, for `impliedTypes`,
    * `returnedNames` (so `inferredTypes` and `side`), `inSuiteScriptModule` and the
    * noInvalidEntryPoints rule (src/lib/entry-point-findings.ts). An ES module that declares
    * its `@NScriptType` is a script either way, and its exports are read the same. A file
@@ -188,14 +188,14 @@ function fileSource(root: AnyJsAstNode): string {
 }
 
 /**
- * Whether an ES module imports at least one `N/` module (so it is SuiteScript). An
- * `import type` counts: it loads nothing, but names NetSuite's types all the same.
+ * Whether an ES module imports or re-exports at least one `N/` module (so it is
+ * SuiteScript). An `import type` or `export type` counts: it loads nothing, but names
+ * NetSuite's types all the same.
  */
 function importsNetSuite(root: AnyJsAstNode): boolean {
   if (root.kind !== "JS_MODULE") return false;
   return moduleItems(root).some((item) => {
-    const name =
-      item.kind === "JS_IMPORT" ? moduleSource(item)?.name : undefined;
+    const name = moduleSource(item)?.name;
     return name === "N" || !!name?.startsWith("N/");
   });
 }

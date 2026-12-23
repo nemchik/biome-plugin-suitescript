@@ -1,6 +1,7 @@
 // #290: a compiler drops `export { x } from` when x is only a type, so it is left to
 // noSuiteScript21OnlyModule. So is `export * as ns from`, conservatively: swc 1.16.31 and
-// tsc 5.9.3 keep it. A type-only one is dropped by default: not reported.
+// tsc 5.9.3 keep it, and `export { type X } from`, which `verbatimModuleSyntax` keeps, as
+// for an import. An `export type` is always dropped: not reported.
 /**
  * @NApiVersion 2.x
  * @NScriptType Suitelet
