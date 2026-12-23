@@ -10,6 +10,10 @@ export default {
     ["noStackInResponse-methods.js", 23],
     ["noStackInResponse-untagged.js", 0],
     ["r-server.js", 0],
+    // Missed: a call split over lines (#323).
+    ["matrix-split-calls-response.js", 0],
+    // Missed: an entry point returned under another name (#323).
+    ["matrix-renamed-restlet.js", 0],
   ],
   description:
     "No stack trace sent to the client: a caught error's `.stack`, or the error as JSON or a string, in a Suitelet or RESTlet response",

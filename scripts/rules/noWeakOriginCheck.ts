@@ -7,6 +7,7 @@ export default {
     ["noWeakOriginCheck-loose.js", 6],
     ["noWeakOriginCheck-receivers.js", 6],
     ["noWeakOriginCheck-this-parameter.ts", 3],
+    ["matrix-split-calls-client.js", 1],
   ],
   description:
     "No `message` listener that reads the event without a strict check of its `origin`",

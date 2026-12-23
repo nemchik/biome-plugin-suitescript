@@ -1,6 +1,11 @@
 import { help, owasp, type RuleData, safe } from "../sources.ts";
 
 export default {
+  cases: [
+    ["pages-bad.js", 1],
+    // Missed: a call split over lines (#323).
+    ["matrix-split-calls.js", 0],
+  ],
   description:
     "No `http://` URL passed to `https.*` (Oracle: N/https does not allow HTTP)",
   details:

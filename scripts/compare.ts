@@ -9,7 +9,6 @@
 import { exec, execFileSync } from "node:child_process";
 import {
   mkdtempSync,
-  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -20,7 +19,7 @@ import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { type Diagnostic, lint } from "./diagnostics.ts";
+import { type Diagnostic, FIXTURES, lint } from "./diagnostics.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
@@ -405,10 +404,6 @@ async function build(checkout: string, name: string): Promise<void> {
 async function main(): Promise<void> {
   const { base, renames } = parseArguments(process.argv.slice(2));
   const commit = git(root, "rev-parse", "--verify", `${base}^{commit}`);
-  const fixtures = readdirSync(join(root, "test/fixtures"))
-    // The one fixture Biome must not lint (test/diagnostics.test.ts).
-    .filter((name) => name !== "not-linted.txt")
-    .sort();
 
   console.error(`Building ${base} and the working tree...`);
   const found = await withWorktree(root, commit, async (worktree) => {
@@ -418,12 +413,12 @@ async function main(): Promise<void> {
       build(root, "the working tree"),
     ]);
     for (const b of builds) if (b.status === "rejected") throw b.reason;
-    console.error(`Linting ${fixtures.length} fixtures with both builds...`);
-    return compare({ base: worktree, fixtures, head: root, renames });
+    console.error(`Linting ${FIXTURES.length} fixtures with both builds...`);
+    return compare({ base: worktree, fixtures: FIXTURES, head: root, renames });
   });
 
   console.log(
-    `\nThe working tree compared with ${base} (${commit.slice(0, 7)}) on ${fixtures.length} fixtures.`,
+    `\nThe working tree compared with ${base} (${commit.slice(0, 7)}) on ${FIXTURES.length} fixtures.`,
   );
   const missing = Number(git(root, "rev-list", "--count", `HEAD..${commit}`));
   if (missing) {

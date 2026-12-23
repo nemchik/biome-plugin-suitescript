@@ -1,7 +1,11 @@
 import { learning, type RuleData, typingsResult, upgrade } from "../sources.ts";
 
 export default {
-  cases: [["r-server.js", 3]],
+  cases: [
+    ["r-server.js", 3],
+    // Missed: a call split over lines (#323).
+    ["matrix-split-calls.js", 0],
+  ],
   description:
     "A `.run().each` or `.iterator().each` callback, or its `.each.promise` form, returns a value (`true` to continue)",
   details:

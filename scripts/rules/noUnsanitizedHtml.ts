@@ -7,6 +7,8 @@ export default {
     ["noUnsanitizedHtml-static-variable.js", 0],
     ["noUnsanitizedHtml-written-variable.js", 20],
     ["noUnsanitizedHtml-for-in-initializer.cjs", 1],
+    // One is missed: `document.write` split over lines (#323).
+    ["matrix-split-calls-client.js", 1],
   ],
   description:
     "No non-static value assigned to `innerHTML`/`outerHTML` or passed to `insertAdjacentHTML`/`document.write` (client scripts)",

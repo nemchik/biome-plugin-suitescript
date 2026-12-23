@@ -1,7 +1,10 @@
 import { help, type RuleData } from "../sources.ts";
 
 export default {
-  cases: [["declared-client.js", 1]],
+  cases: [
+    ["declared-client.js", 1],
+    ["matrix-split-calls-client.js", 1],
+  ],
   description:
     "`log.*` is ignored in client scripts attached to a form (verified); use `console`",
   example: "client-validate.js",

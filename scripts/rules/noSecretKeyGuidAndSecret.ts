@@ -4,6 +4,8 @@ export default {
   cases: [
     ["r-server.js", 1],
     ["noSecretKeyGuidAndSecret.js", 2],
+    // Missed: a call split over lines (#323).
+    ["matrix-split-calls.js", 0],
   ],
   description:
     "`https.createSecretKey` and `crypto.createSecretKey` take `guid` or `secret`, not both",

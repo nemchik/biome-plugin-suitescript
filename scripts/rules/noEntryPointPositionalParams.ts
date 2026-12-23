@@ -7,6 +7,13 @@ export default {
     ["noEntryPointPositionalParams-untagged.js", 0],
     ["noEntryPointPositionalParams-split.js", 1],
     ["entry-point-this-parameter.ts", 1],
+    ["matrix-this-parameter-es.ts", 1],
+    ["matrix-this-parameter.ts", 1],
+    // Missed: an entry point returned under another name.
+    ["matrix-renamed-map-reduce.js", 0],
+    ["matrix-renamed-restlet.js", 0],
+    ["matrix-renamed-suitelet.js", 0],
+    ["matrix-renamed-user-event.js", 0],
   ],
   description:
     "No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object",
