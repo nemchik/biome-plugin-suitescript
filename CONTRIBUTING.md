@@ -81,6 +81,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `suitescript-21-only.ts`: the `define` dependencies, imports and re-exports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
 - `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file, its top-level items (`rootItems`), and the line of the first node that matches (`firstLine`); escape text for a regular expression (`escapeRegExp`).
+- `transaction-types.ts`: which record types are transactions.
 - `typescript-source.ts`: whether the linted file is a TypeScript source.
 - `typings.ts`, `typings-data.ts`: the shape of the type-definition data, and the data itself (generated; `npm run sync-typings`).
 - `unknown-modules.ts`: the `N/` modules a `define`, `require`, `import` or `export ... from` names that NetSuite cannot load (type-only or unknown), and which are unrunnable (a split pair's shared module).

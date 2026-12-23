@@ -1496,4 +1496,4 @@ It ran in a RESTlet. There is no `lookup-fields-transaction-types.expect.json`: 
 ## Decision
 
 - [`noRecordLoadForLookup`](../../rules/noRecordLoadForLookup.md): staying quiet on `subtotal` and `taxamountoverride`, and naming `datecreated` for `createddate`, was an extrapolation from invoices and assembly builds. It is now verified for the eleven types, except that the value of `datecreated` was not compared on an item fulfillment. Its comment and page say so, and name the values that differ.
-- The rule still suggests a lookup for a load that reads one of the other refused fields. It does not change in this pull request; whether to leave them out as well is the maintainer's decision.
+- Decided in #363: the rule no longer suggests a lookup for a load that reads one of the other refused fields, or `taxitem`. `promocode`, `taxrate`, `istaxable`, `balance`, `employee` and `taxitem` are search columns of other records in Oracle's records reference, so there the rule still does.
