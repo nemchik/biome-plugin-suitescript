@@ -22,7 +22,7 @@ export interface PullRequest {
   /** The pull request's text. */
   body: string;
   title: string;
-  /** The title of the squash commit: the commit's own subject when the branch has one commit. */
+  /** The title of the squash commit: the pull request's title, by the repository's setting (docs/maintaining.md, "Merge settings"). */
   squashTitle: string;
   /** The rest of the squash commit's message. */
   squashBody: string;
