@@ -24,7 +24,7 @@ Reported as warning: This record is loaded only to read body fields; search.look
 
 ## Details
 
-`search.lookupFields()` takes search columns, which are not always the record's field names, and one refused column loses the whole call. On a transaction it refuses `subtotal`, `taxamountoverride` and `createddate` (verified on assembly builds and eleven other types, such as invoices, sales orders and purchase orders). A load that reads one of the first two is not reported. For `createddate`, look up `datecreated`, which has the same value: the message says so. A lookup also refuses `discounttotal`, `orderstatus`, `taxrate`, `fob` and more, gives `total` with the opposite sign on a credit memo and a return authorization, and leaves `taxitem` empty (verified). So for any other field, check that a lookup gives its value before you change the code, and keep `record.load` when it does not.
+`search.lookupFields()` takes search columns, which are not always the record's field names, and one refused column loses the whole call. On a transaction it refuses `subtotal`, `taxamountoverride` and `createddate` (verified on assembly builds and eleven other types, such as invoices, sales orders and purchase orders). A load that reads one of the first two is not reported. For `createddate`, look up `datecreated`, which has the same value: the message says so. A lookup also refuses `discounttotal`, `orderstatus`, `taxrate`, `fob` and more, gives `total` with the opposite sign on a credit memo and a return authorization, and leaves `taxitem` empty on sales types such as an invoice (verified). So for any other field, check that a lookup gives its value before you change the code, and keep `record.load` when it does not.
 
 ## Rule source
 

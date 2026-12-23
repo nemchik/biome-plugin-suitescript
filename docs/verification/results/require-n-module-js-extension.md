@@ -414,5 +414,5 @@ The probe saved six files and deleted all six. There is no `require-n-module-js-
 
 ## Decision
 
-- The advice of [`noModuleExtensions`](../../rules/noModuleExtensions.md), to leave `.js` out, matters more for a built-in module than for a file: the `.js` name can fail without an error, or make the plain name fail. Its comment and page say so. "A convention" describes custom modules only.
+- The advice of [`noModuleExtensions`](../../rules/noModuleExtensions.md), to leave `.js` out, matters more for a built-in module than for a file: the `.js` name can give no callback and no error, and when it does load, the plain name may then not load (inferred). Its comment and page say so. "A convention" describes custom modules only.
 - [`noUnknownModules`](../../rules/noUnknownModules.md) and [`noUnknownModuleDependency`](../../rules/noUnknownModuleDependency.md) also report `N/file.js`, as a module that does not exist. That is not what happens: it exists, does not throw `MODULE_DOES_NOT_EXIST`, and `N/compress.js` loaded as a dependency. Which rule should keep the finding is the maintainer's decision (#323); no rule changes in this pull request.

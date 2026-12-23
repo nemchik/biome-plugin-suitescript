@@ -9,9 +9,9 @@ import { definedOptions } from "../lib/required-options.ts";
 // (crypto-hmac-algorithms.md), and, with an empty options object, action.execute (the error
 // names recordType), documentCapture.documentToText and documentToStructure (file) and
 // machineTranslation.translate (targetLanguage) (server-promises-other-modules.md), https.get
-// and http.get without url (https-plain-http-url.md), and record.load, search.create,
-// search.lookupFields and every function of N/format, N/render and N/url with a required option
-// (require-options-missing.md). The error is SSS_MISSING_REQD_ARGUMENT, but another one for
+// and http.get without url (https-plain-http-url.md), and, with one option left out at a time,
+// record.load, search.create, search.lookupFields and every function of N/format, N/render and
+// N/url with a required option (require-options-missing.md). The error is SSS_MISSING_REQD_ARGUMENT, but another one for
 // render.xmlToPdf and the functions of N/url. One exception: url.format works without `params`,
 // which the type definitions require, so the rule reports it in error. For every other function
 // and option it is unverified, inferred from those pages; the source is Oracle's method pages,

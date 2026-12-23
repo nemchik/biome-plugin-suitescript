@@ -27,8 +27,9 @@ const inSuiteScript = (call: AnyJsAstNode): boolean =>
 // ADR 0013: `warn`, a convention: a `.js` name loads the same module as the path without
 // it, in `define` (at upload, script record creation and runtime) and in `require([...])`
 // (docs/verification/results/amd-module-loading.md). That is a file: of `N/x.js` and `N/x`, a
-// built-in module, only one loaded in the RESTlet tested, and the other gave no callback and no
-// error (docs/verification/results/require-n-module-js-extension.md). A single name loads nothing:
+// built-in module, only one had loaded when `require` returned, for ten modules in a RESTlet, and
+// the other had given no callback and no error by then; N/error through the global `require` loaded
+// by both (docs/verification/results/require-n-module-js-extension.md). A single name loads nothing:
 // `require("x.js")` finds a module only when it was loaded as "x.js", and throws "has not been
 // loaded yet" when it was loaded as "x", and the other way round
 // (docs/verification/results/require-single-name.md).
