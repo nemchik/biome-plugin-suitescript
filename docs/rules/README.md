@@ -122,14 +122,14 @@ Every rule in this plugin, by name. A rule's page has an example, the details an
 
 ## Native Biome rules
 
-Biome's own rules that our configs turn on because an Oracle source asks for them or because they replace a rule of ours. `configs/recommended` and `configs/strict` also turn on every other rule Biome recommends. See [how the rules work](../how-rules-work.md#native-biome-rules).
+Biome's own rules that our configs turn on because an Oracle source asks for them or because they replace a rule of ours. `configs/recommended` and `configs/strict` also turn on every other rule Biome recommends. The severity `on` means Biome's own default for the rule. See [how the rules work](../how-rules-work.md#native-biome-rules).
 
 | Rule | Severity | Preset | Description |
 | --- | --- | --- | --- |
 | [`noAlert`](https://biomejs.dev/linter/rules/no-alert/) | warn | recommended | No `alert`, `confirm` or `prompt`; use `N/ui/dialog` or `N/ui/message` (SAFE guide: `dialog.alert()`, "NOT alert()") |
 | [`noEmptyBlockStatements`](https://biomejs.dev/linter/rules/no-empty-block-statements/) | warn | recommended | No empty block, such as a `catch` that hides an error; a comment inside says it is on purpose (OWASP skill's checklist: "no empty catch blocks") |
 | [`noGlobalEval`](https://biomejs.dev/linter/rules/no-global-eval/) | error | recommended | No `eval()` (Oracle's OWASP skill: "Never use `eval`") |
-| [`noSecrets`](https://biomejs.dev/linter/rules/no-secrets/) | error | recommended | No AWS key, Slack token, JWT, password in a URL or other credential format Biome knows |
+| [`noSecrets`](https://biomejs.dev/linter/rules/no-secrets/) | on | recommended | No hard-coded credential: a format Biome knows (AWS key, Slack token, JWT, password in a URL) or a string that looks random |
 | [`noShadow`](https://biomejs.dev/linter/rules/no-shadow/) | warn | recommended | No variable with the name of one in an outer scope, such as a `record` that hides the loaded module |
 | [`noUndeclaredVariables`](https://biomejs.dev/linter/rules/no-undeclared-variables/) | error | recommended | No undeclared variable: reading one throws `ReferenceError`, and so does assigning to one under `'use strict'` in 2.1 |
 | [`noUnusedFunctionParameters`](https://biomejs.dev/linter/rules/no-unused-function-parameters/) | warn | recommended | No unused parameter, such as a dependency the module never uses; start its name with `_` to keep one on purpose |

@@ -67,10 +67,7 @@ Lint your **script sources**: the files you deploy to the File Cabinet, or the T
                     },
                     "security": {
                         "noGlobalEval": "error",
-                        "noSecrets": {
-                            "level": "error",
-                            "options": { "entropyThreshold": 100 }
-                        }
+                        "noSecrets": "on"
                     },
                     "suspicious": {
                         "noAlert": "warn",
@@ -320,23 +317,41 @@ Keep it in the project root under a name other than `biome.json`: a `biome.json`
 
 ### Biome's `noSecrets`
 
-`configs/recommended` and `configs/strict` run it with `entropyThreshold` 100, and [how the rules work](how-rules-work.md#native-biome-rules) says why. We measured both thresholds with generated fake credentials on Biome 2.6.11:
+`configs/recommended` and `configs/strict` turn it on, because Oracle says not to hard-code credentials, and leave its severity and threshold at Biome's defaults (`info` and 41 on Biome 2.6.11). It reports credentials in a format Biome knows, such as an AWS key id, a Slack token, a JWT or a password in a URL, and any other string that looks random. An `info` finding is shown but never fails a run, not even with `--error-on-warnings`.
 
-- **At 100** it reports the formats Biome knows: AWS key ids, Slack tokens, JWTs and passwords in URLs. It misses GitHub, Stripe and Google keys, and random and hex tokens.
-- **At 41**, Biome's default, it reports nearly all of those too, but also some ordinary strings, such as NetSuite URLs.
+If you find a real credential, revoke it as well as removing it: it is still in your Git history.
 
-So review the project once at 41, before you rely on 100. Put this in a review config and run it as above:
+**To accept a string,** add a comment that says what it is. Some ordinary strings look random to the rule. In SuiteScript these include long variable names in log messages, saved search ids such as `customsearch1023`, search formulas, NetSuite URLs and HTML fragments:
+
+```js
+// biome-ignore lint/security/noSecrets: a saved search id, not a credential
+const OPEN_ORDERS = "customsearch1023";
+```
+
+**To let it fail your CI,** raise its severity in your own config: `error` always fails the run, `warn` only with `--error-on-warnings`.
 
 ```jsonc
-// biome.secrets.jsonc
 {
-    "extends": ["./biome.json"],
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "linter": {
+        "rules": {
+            "security": { "noSecrets": "error" }
+        }
+    }
+}
+```
+
+**To quiet it,** raise `entropyThreshold`. At 100 only the formats Biome knows are left, so a random token in any other format is no longer reported. `"on"` keeps Biome's default severity:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
     "linter": {
         "rules": {
             "security": {
                 "noSecrets": {
-                    "level": "error",
-                    "options": { "entropyThreshold": 41 }
+                    "level": "on",
+                    "options": { "entropyThreshold": 100 }
                 }
             }
         }
@@ -344,9 +359,14 @@ So review the project once at 41, before you rely on 100. Put this in a review c
 }
 ```
 
-If you find a real credential, revoke it as well as removing it: it is still in your Git history.
+**To check names too,** add our opt-in [`noHardcodedSecrets`](rules/noHardcodedSecrets.md). It reads the name a string is assigned to, such as `password` or `apiKey`, so it finds a password that doesn't look random. Its findings are errors:
 
-To accept a string the main config reports wrongly, use a `biome-ignore` comment with a reason.
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "plugins": ["biome-plugin-suitescript/noHardcodedSecrets"]
+}
+```
 
 ### Biome rules our configs leave off
 

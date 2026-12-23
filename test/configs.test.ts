@@ -100,7 +100,7 @@ describe("concurrent", { concurrency: true }, () => {
       found.filter((d) => d.category.endsWith("/noUselessCatchBinding"));
     assert.equal(optional(strict).length, 0);
     assert.equal(optional(withAll).length, 1);
-    // What strict sets itself still holds: the plugin rules, and noSecrets' threshold.
+    // What strict sets itself still holds: the plugin rules, which `all` does not switch off.
     assert.ok(strict.some((d) => d.category === "plugin"));
     const own = new Set(strict.map((d) => d.category));
     assert.deepEqual(
@@ -202,14 +202,17 @@ describe("concurrent", { concurrency: true }, () => {
       assert.deepEqual(await byLine("noExtraParams-skipped.js"), []);
     });
 
-    test(`configs/${config} reports known credential formats, not log messages, URLs or script ids`, async () => {
+    test(`configs/${config} reports credentials, and some ordinary strings, at Biome's own severity and threshold`, async () => {
       const found = await reported(config, "native-secrets.js");
       // A plugin rule reports the NetSuite addresses for its own reason.
       assert.deepEqual(
         found.filter(([, , category]) => category !== "plugin"),
         [
-          [7, "error", "lint/security/noSecrets"],
-          [8, "error", "lint/security/noSecrets"],
+          [7, "info", "lint/security/noSecrets"],
+          [8, "info", "lint/security/noSecrets"],
+          [10, "info", "lint/security/noSecrets"],
+          [11, "info", "lint/security/noSecrets"],
+          [12, "info", "lint/security/noSecrets"],
         ],
       );
     });

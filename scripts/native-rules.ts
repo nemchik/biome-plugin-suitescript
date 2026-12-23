@@ -5,13 +5,15 @@
 // docs/rules/README.md. Never a nursery rule, and never "off" for a rule Biome recommends (ADR 0018,
 // test/configs.test.ts).
 
-/** A native rule, the presets whose config sets it, and its level and options there. */
+/**
+ * A native rule, the presets whose config sets it, and its level there. `on` takes Biome's
+ * own default severity.
+ */
 export interface NativeRule {
   group: string;
   name: string;
-  options?: Record<string, unknown>;
   presets: readonly ("recommended" | "strict")[];
-  severity: "error" | "warn";
+  severity: "error" | "on" | "warn";
 }
 
 export const NATIVE_RULES: readonly NativeRule[] = [
@@ -21,15 +23,13 @@ export const NATIVE_RULES: readonly NativeRule[] = [
     presets: ["recommended", "strict"],
     severity: "error",
   },
-  // At Biome's default threshold (41) this also reports NetSuite URLs, page paths and
-  // long names. At 100 it reports only the token formats Biome knows (an AWS key id, a
-  // Slack token, a JWT, a password in a URL), not a random string.
+  // On because Oracle says not to hard-code credentials. Its severity and threshold are the
+  // consumer's preference, so both stay at Biome's defaults (info and 41 on 2.6.11).
   {
     group: "security",
     name: "noSecrets",
-    options: { entropyThreshold: 100 },
     presets: ["recommended", "strict"],
-    severity: "error",
+    severity: "on",
   },
   // Oracle's "Strict Mode" page (D-04): an undeclared assignment throws in 2.1 strict
   // code. Verified: docs/verification/results/strict-mode.md (C-030; 2.1 is strict only
