@@ -8,6 +8,7 @@ export default {
     ["r-export-gaps.js", 0],
     ["noUnknownModuleMember-import.js", 3],
     ["noUnknownModuleMember-import.ts", 2],
+    ["define-this-parameter.ts", 0],
   ],
   description:
     "Only members the type definitions export are read or imported from an `N/` module (`record.loadRecord` is not one)",
