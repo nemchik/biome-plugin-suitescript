@@ -17,10 +17,10 @@ export interface RequireInsteadOfDefine extends SplitFinding {
  * The top-level `require([...], callback)` statements of a file that calls `define()`
  * nowhere and has none of its own (callsDefine): a file whose module is a `require` call
  * instead of a `define`. A `require` anywhere else (inside a function, or inside a
- * `define()` callback) is not a `require` in place of `define`. Neither is one in an ES module source (an `import` or `export`
- * at the top level): its compiler wraps the whole file in a `define`, so its `require`
- * calls run inside that `define` too. Unrunnable in a script with a valid
- * `@NScriptType`, server or client: NetSuite refuses its script record
+ * `define()` callback) is not a `require` in place of `define`. Neither is one in an ES
+ * module source (an `import` or `export` at the top level): its compiler wraps the whole
+ * file in a `define`, so its `require` calls run inside that `define` too. Unrunnable in a
+ * script with a valid `@NScriptType`, server or client: NetSuite refuses its script record
  * (docs/verification/results/unrunnable-entry-scripts.md, client-recalc-entry-point.md).
  * Not in a library, which loads as `undefined`, or a script with an implied type.
  */

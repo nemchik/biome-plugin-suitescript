@@ -2,6 +2,8 @@ import { acdvs, btonasse, help, type RuleData, upgrade } from "../sources.ts";
 
 export default {
   cases: [
+    ["es-exports-assigned-named.js", 0],
+    ["es-exports-own.js", 1],
     ["es-exports-reexport-wrong.js", 1],
     ["esm-2x-reexport.ts", 0],
     ["esm-export-assign.ts", 0],
@@ -65,6 +67,7 @@ export default {
   details: [
     "The script type is the declared `@NScriptType` or, without one, the single type the entry points imply.",
     "A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s, for the types where NetSuite is verified to refuse it.",
+    "A module that may set its entry points on `exports` is not checked: a `define` that lists `exports` or `module`, or an ES module that uses `exports` and declares none of its own.",
     "A factory given by name (`define([], factory)`) is followed to its function declaration, if nothing assigns it again, or its `const` function, unless the file declares the name anywhere else (a UMD wrapper's parameter). When it returns no entry point of the declared type, this rule reports it, not `requireEntryPoint`: that NetSuite refuses that script record too is unverified.",
   ].join("\n\n"),
   example: "mr-missing.js",

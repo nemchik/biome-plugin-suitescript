@@ -33,10 +33,12 @@ import { entryPointFindings } from "../lib/entry-point-findings.ts";
 // (verified 2026.2, docs/verification/results/compiled-entry-point-shapes.md). So an
 // ES module that exports none of its type's entry points by name is reported; one whose
 // exports cannot all be read (`export *` from another module, `export =`) is not, nor is one
-// that names `exports` itself. A file whose only module syntax is TypeScript's
+// that names `exports` itself. One that only sets `module.exports` is: the build's `define`
+// lists no `module`. A file whose only module syntax is TypeScript's
 // `import x = require("y")` is reported too: that its record is refused is inferred from
 // compiled-entry-point-shapes.md (ADR 0016, "one mechanism covers every case it reaches"),
-// since tsc 5.9.3 emits the same AMD file for it as for `import * as x from "y"`.
+// since tsc 5.9.3 emits the same `define` call, dependencies and exports for it as for
+// `import * as x from "y"`.
 //
 // A `define` given its factory by name (`define([], factory)`) is noInvalidEntryPoints'
 // instead (#286): that NetSuite refuses its script record too is unverified.

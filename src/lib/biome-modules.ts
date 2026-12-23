@@ -204,8 +204,8 @@ export function objectNames(object: AnyJsAstNode): {
  * which only names a namespace's member, does not. An `import()` or `import.meta` alone does
  * not count either: an AMD file can have either. That NetSuite reads the first as any other
  * ES module is inferred from compiled-entry-point-shapes.md (ADR 0016, "one mechanism covers
- * every case it reaches"): tsc 5.9.3 emits the same AMD file for it as for
- * `import * as x from "y"`.
+ * every case it reaches"): tsc 5.9.3 emits the same `define` call,
+ * dependencies and exports for it as for `import * as x from "y"`.
  */
 export function hasModuleSyntax(root: AnyJsAstNode): boolean {
   return rootItems(root).some(

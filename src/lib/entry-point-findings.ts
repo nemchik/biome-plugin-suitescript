@@ -2,7 +2,12 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { descendants } from "./ast.ts";
 import { esExportNames, esRuntimeExports } from "./biome-modules.ts";
 import { classify, findFirstDefine } from "./classify.ts";
-import { type ParsedDefine, parseDefine, parseNamedDefine } from "./define.ts";
+import {
+  declaresOwn,
+  type ParsedDefine,
+  parseDefine,
+  parseNamedDefine,
+} from "./define.ts";
 import { amdReturnedNames, mayExportEntryPoints } from "./entry-points.ts";
 import { declaredProblems, inferredProblems } from "./inference.ts";
 import type { ScriptType } from "./script-types.ts";
@@ -74,25 +79,31 @@ function typeWithNoEntryPoint(def: ParsedDefine): ScriptType | undefined {
  * output: NetSuite does not unwrap it), the same way as a `define` that returns none
  * (verified 2026.2, docs/verification/results/compiled-entry-point-shapes.md). For the
  * types in VERIFIED_TYPES only; undefined when an export's name cannot be read
- * (`export *` from another module, `export =`), and when the file names `exports` itself:
- * tsc keeps `exports.onRequest = ...` as it is, on the object NetSuite reads.
+ * (`export *` from another module, `export =`), and when the file names `exports`
+ * (namesExports), even one of its own: a wrapper may be given the build's.
  */
 function esTypeWithNoEntryPoint(
   root: AnyJsAstNode,
 ): { type: ScriptType; exportsDefault: boolean } | undefined {
-  const file = classify(root);
-  if (!file.esScript) return undefined;
-  const declared = file.declaredType;
+  const declared = classify(root).declaredType;
   if (!declared || !VERIFIED_TYPES.has(declared.name)) return undefined;
   const names = esRuntimeExports(root);
   if (!names) return undefined;
   if (names.some((n) => declared.entryPoints.includes(n))) return undefined;
-  return [...descendants(root)].some(
-    (n) => n.kind === "JS_REFERENCE_IDENTIFIER" && n.text === "exports",
-  )
+  return namesExports(root)
     ? undefined
     : { exportsDefault: names.includes("default"), type: declared };
 }
+
+/**
+ * Whether the file uses the name `exports`: tsc keeps `exports.onRequest = ...` as it is,
+ * on the object NetSuite reads. Not `module`: the build's `define` does not list it and NetSuite
+ * has none (server-globals-browser-node.md), so `module.exports = ...` sets no entry point.
+ */
+const namesExports = (root: AnyJsAstNode): boolean =>
+  [...descendants(root)].some(
+    (n) => n.kind === "JS_REFERENCE_IDENTIFIER" && n.text === "exports",
+  );
 
 /** The node an ES module's entry point finding is reported on: its items. */
 function esReportNode(root: AnyJsAstNode): AnyJsAstNode {
@@ -129,7 +140,8 @@ export type EntryPointFinding = NoEntryPoint | EntryPointProblem;
  * required ones; a module that returns no distinctive entry point (a library) has no
  * finding. Entry points that cannot be read statically are skipped, and so is a module
  * that lists `exports` or `module` (compiled ES modules set entry points there, and
- * NetSuite reads them: unrunnable-entry-scripts.md). Only the file's first `define`, with
+ * NetSuite reads them: unrunnable-entry-scripts.md), or an ES module that uses `exports`
+ * and declares none of its own. Only the file's first `define`, with
  * its factory inline or given by name (parseNamedDefine), is checked, with or without a
  * declared type: NetSuite uses it alone, and a file that calls `define` is never read as
  * an ES module. A file with a `define` of its own (hasOwnDefine) is read neither way and has
@@ -156,6 +168,9 @@ export function entryPointFindings(root: AnyJsAstNode): EntryPointFinding[] {
     declared = classify(root).declaredType;
     reportOn = first;
   } else if (root.kind === "JS_MODULE") {
+    const file = classify(root);
+    if (!file.esScript) return [];
+    if (namesExports(root) && !declaresOwn(root, "exports")) return [];
     const missing = esTypeWithNoEntryPoint(root);
     if (missing) {
       return [{ ...missing, node: esReportNode(root), unrunnable: true }];
@@ -165,9 +180,7 @@ export function entryPointFindings(root: AnyJsAstNode): EntryPointFinding[] {
     // from another module, `export =`) may hold an entry point, and with no name but
     // `default` there is none to check.
     if (!names?.length) return [];
-    const file = classify(root);
     declared = file.declaredType;
-    if (!file.esScript) return [];
     reportOn = esReportNode(root);
   }
   if (!names) return [];

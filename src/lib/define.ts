@@ -2,9 +2,10 @@ import {
   type AnyJsAstNode,
   type JsCallExpression,
   nodeKinds,
+  type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { descendants, fileRoot } from "./ast.ts";
-import { constInitializer, declaresGlobal } from "./bindings.ts";
+import { constInitializer, declarationOf, declaresGlobal } from "./bindings.ts";
 import { callArguments, stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
 
@@ -23,6 +24,15 @@ const BINDING_KINDS: string[] = [
 // Every declared or imported name: a variable, parameter, function, class or import.
 const DECLARED_NAMES = nodeKinds("JS_IDENTIFIER_BINDING");
 
+/**
+ * Whether the file declares or imports `name` itself, anywhere, and not only NetSuite's
+ * global of that name (declaresGlobal).
+ */
+export const declaresOwn = (root: AnyJsAstNode, name: string): boolean =>
+  root
+    .descendants(DECLARED_NAMES)
+    .some((n) => n.text === name && !declaresGlobal(n));
+
 // The last file asked about, by its source: nodes have no stable identity, and rules ask
 // for each `define` call.
 let lastAsked: { source: string; ownDefine: boolean } | undefined;
@@ -37,13 +47,23 @@ let lastAsked: { source: string; ownDefine: boolean } | undefined;
 export function hasOwnDefine(root: AnyJsAstNode): boolean {
   const source = root.text;
   if (lastAsked?.source !== source) {
-    const ownDefine = root
-      .descendants(DECLARED_NAMES)
-      .some((name) => name.text === "define" && !declaresGlobal(name));
-    lastAsked = { ownDefine, source };
+    lastAsked = { ownDefine: declaresOwn(root, "define"), source };
   }
   return lastAsked.ownDefine;
 }
+
+/**
+ * Whether `receiver` may hold any module: the file has a `define` of its own, so nothing
+ * reads which module a name it declares is bound to. A rule that leaves a module's calls
+ * out leaves this one out too.
+ */
+export const mayBeAnyModule = (
+  receiver: AnyJsAstNode | undefined,
+  model: SemanticModel,
+): boolean =>
+  !!receiver &&
+  !!declarationOf(receiver, model) &&
+  hasOwnDefine(fileRoot(receiver));
 
 /** Whether `node` calls NetSuite's `define`: never in a file with one of its own (hasOwnDefine). */
 export function isDefineCall(
