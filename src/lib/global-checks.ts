@@ -6,7 +6,7 @@ import type {
   JsReferenceIdentifier,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { descendants } from "./ast.ts";
+import { descendants, functionName } from "./ast.ts";
 import {
   declarationOf,
   resolveConst,
@@ -176,17 +176,26 @@ function alwaysExits(statement: AnyJsAstNode | undefined): boolean {
 }
 
 /**
- * Whether `node` is a function declaration that `exit` names. It is hoisted, so
- * `if (typeof window === "undefined") return onServer();` runs one that stands after it.
+ * Whether `node`, which stands after `statements`, is a function declaration that they
+ * refer to, directly or through another one after them (`rest`). It is hoisted, so
+ * `if (typeof window === "undefined") return onServer();` runs `onServer`, and so does a
+ * call before the exit.
  */
-function isCalledBy(
+function isReferredTo(
   node: AnyJsAstNode,
-  exit: AnyJsAstNode | undefined,
+  statements: readonly AnyJsAstNode[],
+  rest: readonly AnyJsAstNode[],
 ): boolean {
-  if (node.kind !== "JS_FUNCTION_DECLARATION" || !exit) return false;
-  const name = node.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING");
-  return [...descendants(exit)].some(
-    (d) => d.kind === "JS_REFERENCE_IDENTIFIER" && d.text === name?.text,
+  if (node.kind !== "JS_FUNCTION_DECLARATION") return false;
+  const name = functionName(node);
+  const refers = (statement: AnyJsAstNode) =>
+    [...descendants(statement)].some(
+      (d) => d.kind === "JS_REFERENCE_IDENTIFIER" && d.text === name,
+    );
+  if (statements.some(refers)) return true;
+  const others = rest.filter((other) => !sameKindAndText(other, node));
+  return others.some(
+    (other) => refers(other) && isReferredTo(other, statements, others),
   );
 }
 
@@ -241,13 +250,17 @@ export function isCheckedGlobal(
         break;
       case "JS_STATEMENT_LIST":
       case "JS_MODULE_ITEM_LIST":
-        for (const statement of parent.children()) {
+        for (const [index, statement] of parent.children().entries()) {
           if (sameKindAndText(statement, child)) break;
           if (
             statement.kind === "JS_IF_STATEMENT" &&
             alwaysExits(statement.consequent) &&
             impossible(statement.test, false) &&
-            !isCalledBy(child, statement.consequent)
+            !isReferredTo(
+              child,
+              parent.children().slice(0, index + 1),
+              parent.children().slice(index + 1),
+            )
           )
             return true;
         }

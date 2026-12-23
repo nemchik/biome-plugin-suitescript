@@ -12,6 +12,7 @@ export default {
     ["noUnavailableServerGlobals-unchecked.js", 17],
     ["noUnavailableServerGlobals-unreached.js", 0],
     ["noUnavailableServerGlobals-reached.js", 18],
+    ["noUnavailableServerGlobals-hoisted.js", 3],
     ["noUnavailableServerGlobals-assigned.js", 1],
     ["noUnavailableServerGlobals-crypto-unreached.js", 0],
     ["noUnavailableServerGlobals-names.js", 0],
