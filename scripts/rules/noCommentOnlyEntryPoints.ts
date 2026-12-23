@@ -25,6 +25,9 @@ export default {
     ["matrix-untagged.cjs", 1],
     // Only a valid @NScriptType makes an ES module with no N/ import a script.
     ["matrix-invalid-tag-es.js", 0],
+    // A factory given by name (#286), and two identical defines (#287).
+    ["named-factory-client.js", 1],
+    ["identical-defines.js", 1],
   ],
   description: "No returned entry point whose body holds only comments",
   details:

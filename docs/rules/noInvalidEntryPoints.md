@@ -28,6 +28,8 @@ The script type is the declared `@NScriptType` or, without one, the single type 
 
 A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s, for the types where NetSuite is verified to refuse it.
 
+A factory given by name (`define([], factory)`) is followed to its function declaration, if nothing assigns it again, or its `const` function. When it returns no entry point of the declared type, this rule reports it, not `requireEntryPoint`: that NetSuite refuses that script record too is unverified.
+
 ## Rule source
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/script-type-changes.md)

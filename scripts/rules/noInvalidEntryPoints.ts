@@ -43,12 +43,26 @@ export default {
     ["matrix-untagged-client-es.js", 0],
     ["matrix-untagged-client-es-netsuite.js", 0],
     ["matrix-untagged.cjs", 0],
+    // A factory given by name (#286): followed only when its name can hold nothing else.
+    ["named-factory-client.js", 0],
+    ["named-factory-const.js", 1],
+    ["named-factory-const-arrow.js", 1],
+    ["named-factory-wrong-entry.js", 1],
+    ["named-factory-reassigned.js", 0],
+    ["named-factory-let.js", 0],
+    ["named-factory-umd.js", 0],
+    ["named-factory-out-of-scope.js", 0],
+    ["named-factory-exports.js", 0],
+    // Two identical defines: only the first is checked (#287).
+    ["identical-defines.js", 1],
+    ["identical-defines-wrong-entry.js", 0],
   ],
   description:
     "Returned entry points belong to the script type, include its required ones and use no 1.0 name (`recalc`, never called: verified)",
   details: [
     "The script type is the declared `@NScriptType` or, without one, the single type the entry points imply.",
     "A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s, for the types where NetSuite is verified to refuse it.",
+    "A factory given by name (`define([], factory)`) is followed to its function declaration, if nothing assigns it again, or its `const` function. When it returns no entry point of the declared type, this rule reports it, not `requireEntryPoint`: that NetSuite refuses that script record too is unverified.",
   ].join("\n\n"),
   example: "mr-missing.js",
   preset: "recommended",

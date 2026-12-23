@@ -1,7 +1,13 @@
 // Helpers over Biome's JS plugin AST: the file root, every node below one, and the
 // functions around a node and their names. What a file is (script or library, its
 // script type and side) is src/lib/classify.ts's.
-import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import type {
+  AnyJsAstNode,
+  JsArrowFunctionExpression,
+  JsFunctionDeclaration,
+  JsFunctionExpression,
+  JsMethodObjectMember,
+} from "@biomejs/runtime/plugin";
 import { unquote } from "./options.ts";
 
 /** The file root above `node`, or `node` itself when it is the root. */
@@ -50,8 +56,15 @@ export function enclosingFunctionNames(node: AnyJsAstNode): string[] {
     .filter((n): n is string => !!n);
 }
 
+/** A declaration, expression, arrow function or method. */
+export type FunctionNode =
+  | JsArrowFunctionExpression
+  | JsFunctionDeclaration
+  | JsFunctionExpression
+  | JsMethodObjectMember;
+
 /** Whether `node` is a function: a declaration, expression, arrow function or method. */
-export function isFunction(node: AnyJsAstNode): boolean {
+export function isFunction(node: AnyJsAstNode): node is FunctionNode {
   return FUNCTION_KINDS.includes(node.kind);
 }
 

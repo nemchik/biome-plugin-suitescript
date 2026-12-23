@@ -5,12 +5,13 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { functionName, isFunction } from "../lib/ast.ts";
+import { type FunctionNode, functionName, isFunction } from "../lib/ast.ts";
 import { declarationOf } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { bodyCompletion } from "../lib/completion.ts";
 import { isDefineCall, parseDefine } from "../lib/define.ts";
 import { mayExportEntryPoints } from "../lib/entry-points.ts";
+import { functionsOutsideDefineCopies } from "../lib/module-functions.ts";
 import { unquote } from "../lib/options.ts";
 import { CLIENT_VALIDATORS } from "../lib/script-types.ts";
 
@@ -40,6 +41,10 @@ function readsOf(
 const isModule = (call: AnyJsAstNode | undefined): boolean =>
   isDefineCall(call) && classify(call).firstDefine;
 
+/** Whether `fn` is the factory, inline or named, of the `define` NetSuite runs. */
+const isFactory = (fn: AnyJsAstNode | undefined): boolean =>
+  !!fn && (isModule(fn.parent?.parent?.parent) || classify(fn).namedFactory);
+
 /** Whether `node` is the `exports` or `module.exports` that `define` provides. */
 function isExports(node: AnyJsAstNode | undefined): boolean {
   if (node?.text !== "exports" && node?.text !== "module.exports") return false;
@@ -55,11 +60,9 @@ function isGiven(value: AnyJsAstNode): boolean {
     case "JS_PARENTHESIZED_EXPRESSION":
       return isGiven(parent);
     case "JS_ARROW_FUNCTION_EXPRESSION":
-      return isModule(parent.parent?.parent?.parent);
+      return isFactory(parent);
     case "JS_RETURN_STATEMENT":
-      return isModule(
-        parent.ancestors().find(isFunction)?.parent?.parent?.parent,
-      );
+      return isFactory(parent.ancestors().find(isFunction));
     case "JS_ASSIGNMENT_EXPRESSION":
       return isExports(parent.left);
     default:
@@ -136,6 +139,33 @@ function validatorName(
   return undefined;
 }
 
+/** Reports `node` when it is a validator that is async or can end without a value. */
+function check(node: FunctionNode, model: SemanticModel): void {
+  const name = validatorName(node, model);
+  if (!name) return;
+  if (node.asyncToken) {
+    registerDiagnostic(
+      node,
+      "error",
+      name === "saveRecord"
+        ? "'saveRecord' cannot be async: NetSuite does not wait for the promise and treats it as true, so the record saves whatever it resolves to."
+        : `'${name}' cannot be async: NetSuite does not wait for the promise and treats it as true, so the change goes through whatever it resolves to.`,
+    );
+    return;
+  }
+  if ("starToken" in node && node.starToken) return;
+  if (node.body?.kind !== "JS_FUNCTION_BODY") return;
+  const { bareReturn, end, valueReturn } = bodyCompletion(node.body, model);
+  if (!end && !bareReturn) return;
+  registerDiagnostic(
+    node,
+    "error",
+    valueReturn
+      ? `'${name}' can end without a value: return true or false on every path.`
+      : `'${name}' must return true or false.`,
+  );
+}
+
 // Oracle: saveRecord and validateField return "true ... false otherwise". A validator
 // is flagged, once, when a path reaches its end or a `return;` with no value
 // (src/lib/completion.ts says how paths are read). Not flagged, because the rule cannot
@@ -170,36 +200,8 @@ function validatorName(
 // goes through (docs/verification/results/client-validate-async.md). So an async
 // one is reported too, as `error`.
 export const requireClientValidateReturn = defineRule({
-  query: ast(
-    "JS_FUNCTION_DECLARATION",
-    "JS_FUNCTION_EXPRESSION",
-    "JS_ARROW_FUNCTION_EXPRESSION",
-    "JS_METHOD_OBJECT_MEMBER",
-    { semantic: true },
-  ),
-  run(node, { model }) {
-    const name = validatorName(node, model);
-    if (!name) return;
-    if (node.asyncToken) {
-      registerDiagnostic(
-        node,
-        "error",
-        name === "saveRecord"
-          ? "'saveRecord' cannot be async: NetSuite does not wait for the promise and treats it as true, so the record saves whatever it resolves to."
-          : `'${name}' cannot be async: NetSuite does not wait for the promise and treats it as true, so the change goes through whatever it resolves to.`,
-      );
-      return;
-    }
-    if ("starToken" in node && node.starToken) return;
-    if (node.body?.kind !== "JS_FUNCTION_BODY") return;
-    const { bareReturn, end, valueReturn } = bodyCompletion(node.body, model);
-    if (!end && !bareReturn) return;
-    registerDiagnostic(
-      node,
-      "error",
-      valueReturn
-        ? `'${name}' can end without a value: return true or false on every path.`
-        : `'${name}' must return true or false.`,
-    );
+  query: ast("JS_MODULE", "JS_SCRIPT", { semantic: true }),
+  run(root, { model }) {
+    for (const node of functionsOutsideDefineCopies(root)) check(node, model);
   },
 });

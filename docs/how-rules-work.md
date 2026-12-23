@@ -7,7 +7,7 @@ What the rules look at to decide what a file is and what to report. For each rul
 Many rules depend on the script type. It is the declared `@NScriptType` when that value is valid. Otherwise it is inferred from what the module returns: `beforeLoad` means a User Event, `onRequest` a Suitelet.
 
 - A module that returns no distinctive entry point is a library, and rules about scripts leave it alone. Generic names such as `get`, `post`, `map` and `run` never make a module a script on their own.
-- `noInvalidEntryPoints` reports mixed entry points (`pageInit` with `execute`) and missing required ones (a Map/Reduce needs `getInputData` and `map` or `reduce`). A `define` script that returns none of its declared type's entry points is `requireEntryPoint`'s.
+- `noInvalidEntryPoints` reports mixed entry points (`pageInit` with `execute`) and missing required ones (a Map/Reduce needs `getInputData` and `map` or `reduce`). A `define` script whose inline factory returns none of its declared type's entry points is `requireEntryPoint`'s.
 - `noWrongScriptTypeModules` follows Oracle's "Supported Script Types" table, except for `N/ui/message`. The table lists it as client-only, but Suitelets and user event `beforeLoad` scripts load it to build the message that `Form.addPageInitMessage` shows, as Oracle's own FAQ sample does.
 
 ## Tags

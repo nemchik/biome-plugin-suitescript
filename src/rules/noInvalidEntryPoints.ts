@@ -20,11 +20,13 @@ import { entryPointFindings } from "../lib/entry-point-findings.ts";
 // checks and the split live in src/lib/entry-point-findings.ts. An ES module that
 // exports none of its declared type's entry points by name is requireEntryPoint's too
 // (#271), and one whose export names cannot all be read (a destructuring declaration,
-// `export *` from another module, `export =`) is skipped.
+// `export *` from another module, `export =`) is skipped. A `define` given its factory by
+// name is all this rule's (#286): that NetSuite refuses the record of one that returns no
+// entry point is unverified, so it is not requireEntryPoint's.
 export const noInvalidEntryPoints = defineRule({
-  query: ast("JS_CALL_EXPRESSION", "JS_MODULE"),
-  run(node) {
-    for (const found of entryPointFindings(node)) {
+  query: ast("JS_MODULE", "JS_SCRIPT"),
+  run(root) {
+    for (const found of entryPointFindings(root)) {
       if (found.unrunnable) continue;
       registerDiagnostic(found.node, "error", found.message);
     }
