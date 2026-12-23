@@ -32,7 +32,7 @@ Verified for the calls named and for one governed call from each of seven module
 
 A library loaded only lazily, with `require` inside an entry point, runs these calls fine (ADR 0016). Suppress the report with `// biome-ignore lint/plugin: loaded lazily`.
 
-An ES module source with no `define` (TypeScript, or JavaScript with `import` and `export`) that declares `@NScriptType` or imports an `N/` module is read as the `define` its build makes. Its top-level statements are the callback, and calls through namespace and named imports count. Calls through a default import do not, because its value depends on the build's interop setting.
+An ES module source with no `define` (TypeScript, or JavaScript with `import` and `export`) that declares `@NScriptType` or imports or re-exports an `N/` module is read as the `define` its build makes. Its top-level statements are the callback, and calls through namespace and named imports count. Calls through a default import do not, because its value depends on the build's interop setting.
 
 ## Rule source
 

@@ -24,7 +24,7 @@ Reported as error: N/llm is SuiteScript 2.1 only, but this file is tagged @NApiV
 
 ## Details
 
-`N/crypto/random` is reported only in server scripts. A `define` dependency of a server script with `@NScriptType` is `noSuiteScript21OnlyDependency`'s.
+`N/crypto/random` is reported only in server scripts. A `define` dependency of a server script with `@NScriptType` is `noSuiteScript21OnlyDependency`'s, and so is an import or re-export that the build of such a script's ES module keeps as a dependency.
 
 ## Rule source
 

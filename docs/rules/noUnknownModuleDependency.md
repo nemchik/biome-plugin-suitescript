@@ -30,7 +30,7 @@ The `N/plugins/*` modules the type definitions declare are reported in plug-ins 
 
 A module counts as existing when the type definitions declare it or Oracle's "SuiteScript 2.1 Modules" list documents it. That the list is complete is an assumption (ADR 0016), so if the rule reports a real module that NetSuite loads, open an issue so it can be added.
 
-In an ES module source with no `define` that declares `@NScriptType` or imports an `N/` module, the imports and re-exports its build keeps as dependencies count: every one in JavaScript, and in TypeScript a side-effect import or an `export *` (a compiler drops an import used only as a type).
+In an ES module source with no `define` that declares `@NScriptType` or imports or re-exports an `N/` module, the imports and re-exports its build keeps as dependencies count: every one in JavaScript except with empty braces (`export {} from`), and in TypeScript a side-effect import or an `export *` (a compiler drops an import used only as a type). One in a `declare module` block does not count.
 
 ## Rule source
 

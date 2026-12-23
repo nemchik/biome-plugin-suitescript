@@ -7,6 +7,7 @@ export default {
     ["matrix-mixed-import.ts", 1],
     ["matrix-split-calls.js", 1],
     ["matrix-this-parameter.ts", 1],
+    ["requireLogTitle-import-type.ts", 1],
   ],
   description:
     "`log.debug`, `audit`, `error` and `emergency` get `details`, not only a title (Oracle marks `details` optional)",

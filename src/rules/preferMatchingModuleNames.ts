@@ -5,6 +5,8 @@ import { MODULES } from "../lib/modules.ts";
 // Conventional identifiers: N/record -> record, N/ui/serverWidget -> serverWidget.
 // One leading underscore is accepted: Biome's fix for an unused parameter adds it
 // (noUnusedFunctionParameters), and `N/record -> _record` still names the module.
+// An `import type` is left alone: it does not name the loaded module, and beside a
+// `define` its name can need to differ: `(record: typeof record)` refers to itself (TS2502).
 // A preference (Tier 4): `warn`, in `strict`, with its reason in
 // docs/adr/0019-preference-rules-say-why-they-exist.md.
 export const preferMatchingModuleNames = defineRule({

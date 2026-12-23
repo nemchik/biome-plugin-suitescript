@@ -126,7 +126,7 @@ export type EntryPointFinding = NoEntryPoint | EntryPointProblem;
  * NetSuite reads them: unrunnable-entry-scripts.md). Only the file's first `define` is
  * checked, with or without a declared type: NetSuite uses it alone, and a file that
  * calls `define` is never read as an ES module. Without a declared type, only an ES
- * module that imports `N/` modules is a script. Unrunnable: the first `define` of a
+ * module that imports or re-exports an `N/` module is a script. Unrunnable: the first `define` of a
  * script whose declared type is in VERIFIED_TYPES and that returns none of its entry
  * points (typeWithNoEntryPoint), or an ES module with that type that exports none at
  * run time (esTypeWithNoEntryPoint); that is the module's only finding.

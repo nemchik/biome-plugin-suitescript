@@ -48,7 +48,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `ast.ts`: the file root, every node below one, the functions around a node and their names, and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, and whether a name is read as a value.
 - `bindings.ts`: follow an identifier to its declaration, initializer or constant value.
 - `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST, including whether a file is an ES module source (`hasModuleSyntax`), which imports a build keeps as `define` dependencies (`moduleSource`, `isCompiledDependency`) and the names an ES module exports at run time (`esRuntimeExports`).
-- `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports `N/`, whether it is an ES module NetSuite reads through the `define` its build makes (`esScript`), whether a node is its first `define`, inside a SuiteScript module or SuiteScript code at all (`isSuiteScript`), and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
+- `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports or re-exports `N/`, whether it is an ES module NetSuite reads through the `define` its build makes (`esScript`), whether a node is its first `define`, inside a SuiteScript module or SuiteScript code at all (`isSuiteScript`), and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
 - `completion.ts`: how a function's body can end (its end, a `return` with or without a value), read from its control flow.
 - `define.ts`: parse a `define([...], fn)` or `require([...], fn)` call into its dependencies and function.
 - `entry-point-findings.ts`: the entry points a module returns checked against its declared or inferred script type, and whether a first `define` returning, or an ES module exporting, none of its declared type's entry points makes the file unrunnable (a split pair's shared module).
@@ -77,7 +77,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `split.ts`: `SplitFinding`, the finding with an `unrunnable` verdict that each split pair's shared module returns ([docs/rule-priority.md](docs/rule-priority.md#splitting-a-rule)).
 - `strings.ts`: what makes a string at run time (literals, templates, `+`).
 - `suiteql.ts`: recognise `runSuiteQL` calls and read their query.
-- `suitescript-21-only.ts`: the `define` dependencies and imports (an ES module's, when its build keeps them) a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
+- `suitescript-21-only.ts`: the `define` dependencies, imports and re-exports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
 - `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file, and the line of the first node that matches (`firstLine`).
 - `typescript-source.ts`: whether the linted file is a TypeScript source.

@@ -10,8 +10,8 @@ import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 
 /**
  * Whether the file is SuiteScript: a `define()` statement at its top level, or an ES
- * module that imports an `N/` module. A `define` behind a check (UMD) marks code that
- * also runs elsewhere, most often a third-party file.
+ * module that imports or re-exports an `N/` module. A `define` behind a check (UMD)
+ * marks code that also runs elsewhere, most often a third-party file.
  */
 function isSuiteScript(root: AnyJsAstNode): boolean {
   return (

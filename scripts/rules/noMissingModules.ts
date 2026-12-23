@@ -24,6 +24,7 @@ export default {
     ["noMissingModules-outside-define.js", 2],
     ["noMissingModules-imports.ts", 0],
     ["noMissingModules-type-imports.ts", 2],
+    ["noMissingModules-default-and-type.ts", 0],
     ["noMissingModules-no-module.js", 0],
     // Native noUndeclaredVariables reports every other module's name.
     ["noMissingModules-forgotten.js", 0],

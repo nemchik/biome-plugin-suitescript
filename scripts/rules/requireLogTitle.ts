@@ -5,6 +5,7 @@ export default {
     ["bad.js", 1],
     ["requireLogTitle.js", 12],
     ["requireLogTitle.ts", 1],
+    ["requireLogTitle-import-type.ts", 1],
   ],
   description:
     "`log.debug`, `audit`, `error` and `emergency` need a title that is not empty, `null` or `undefined`",

@@ -15,8 +15,10 @@ export function moduleItems(moduleNode: AnyJsAstNode): readonly AnyJsAstNode[] {
 }
 
 /**
- * Dependencies declared by a node: a define() call or an `import` statement. An import's
- * binding is its namespace (`* as record`), or else its default import.
+ * The modules a node loads: a define() call's dependencies, or an `import` statement's
+ * module. An import's binding is its namespace (`* as record`), or else its default
+ * import. A top-level `import type` loads nothing (`erased`), so it has none; a caller
+ * that wants the name it gives reads `moduleSource` (#272).
  */
 export function dependencies(node: AnyJsAstNode): Dependency[] {
   if (node.kind === "JS_CALL_EXPRESSION") {
@@ -24,7 +26,7 @@ export function dependencies(node: AnyJsAstNode): Dependency[] {
     return def ? pairs(def) : [];
   }
   const source = node.kind === "JS_IMPORT" ? moduleSource(node) : undefined;
-  if (!source) return [];
+  if (!source || source.erased) return [];
   const { defaultImport, name, nameNode, namespace } = source;
   return [{ name, nameNode, param: namespace[0] ?? defaultImport[0] }];
 }
@@ -44,14 +46,20 @@ export interface NamedImport {
 
 /**
  * A module an ES `import` or `export ... from` names, as a compiler sees it. The
- * compiled `define` lists the module only when `typeOnly` is false, and even then a
- * TypeScript compiler drops an import whose bindings are used only as types; it keeps
- * one that is `alwaysKept`.
+ * compiled `define` never lists the module when it is `erased`, and by default not when
+ * it is `typeOnly`. Even when it is neither, a TypeScript compiler drops an import whose
+ * bindings are used only as types; it keeps one that is `alwaysKept`.
  */
 export interface ModuleSource {
   name: string;
   nameNode: AnyJsAstNode;
-  /** `import type`, `export type`, or named specifiers that are each `type`: never loaded. */
+  /** `import type` or `export type`: every compiler setting drops it, so it never loads. */
+  erased: boolean;
+  /**
+   * `erased`, or named specifiers that are each `type` with no default import beside
+   * them, which is a value import. TypeScript's `verbatimModuleSyntax` keeps the second
+   * as `import {} from "x"`, so it can still load.
+   */
   typeOnly: boolean;
   /**
    * A side-effect `import "x"` or an `export * from "x"`: loaded whatever the file uses,
@@ -68,6 +76,13 @@ export interface ModuleSource {
   defaultImport: AnyJsAstNode[];
   /** The named value imports. */
   named: NamedImport[];
+  /**
+   * Empty braces, `import {} from "x"` or `export {} from "x"`: swc 1.16.31 keeps the
+   * module and tsc 5.9.3 drops it (#290).
+   */
+  noSpecifiers: boolean;
+  /** In a `declare module` or `declare global` block, which emits no code: never loaded. */
+  ambient: boolean;
 }
 
 /** The module an `import` or an `export ... from` item names; undefined for any other item. */
@@ -124,8 +139,12 @@ export function moduleSource(item: AnyJsAstNode): ModuleSource | undefined {
       }
     }
   }
+  const erased = hasTypeKeyword(clause);
   const typeOnly =
-    hasTypeKeyword(clause) || (specifiers > 0 && typeSpecifiers === specifiers);
+    erased ||
+    (defaultImport.length === 0 &&
+      specifiers > 0 &&
+      typeSpecifiers === specifiers);
   const alwaysKept =
     !typeOnly &&
     (clause.kind === "JS_IMPORT_BARE_CLAUSE" ||
@@ -133,26 +152,36 @@ export function moduleSource(item: AnyJsAstNode): ModuleSource | undefined {
         !clause.children().some((c) => c.kind === "JS_EXPORT_AS_CLAUSE")));
   return {
     alwaysKept,
+    ambient: item.ancestors().some((a) => a.kind === "TS_MODULE_BLOCK"),
     defaultImport,
+    erased,
     name: source.text.slice(1, -1),
     named,
     nameNode: source,
     namespace,
+    noSpecifiers:
+      specifiers === 0 &&
+      (clause.kind === "JS_IMPORT_NAMED_CLAUSE" ||
+        clause.kind === "JS_EXPORT_NAMED_FROM_CLAUSE"),
     typeOnly,
   };
 }
 
 /**
  * Whether the compiled `define` of an ES module lists `source` as a dependency, read
- * without guessing: a value import or re-export in JavaScript, where nothing is
- * dropped; in a TypeScript source only one that is `alwaysKept`, since a compiler
+ * without guessing: a value import or re-export in JavaScript, except one with
+ * `noSpecifiers`; in a TypeScript source only one that is `alwaysKept`, since a compiler
  * drops an import whose bindings are used only as types, which the plugin cannot see.
+ * One JavaScript case is not seen either: tsc 5.9.3, compiling a whole program, drops an
+ * `export { X } from` whose every name is only a type (#290). An `ambient` one never
+ * counts.
  */
 export function isCompiledDependency(
   source: ModuleSource,
   typescript: boolean,
 ): boolean {
-  return !source.typeOnly && (!typescript || source.alwaysKept);
+  if (source.typeOnly || source.ambient) return false;
+  return typescript ? source.alwaysKept : !source.noSpecifiers;
 }
 
 function memberName(member: AnyJsAstNode): string | undefined {
