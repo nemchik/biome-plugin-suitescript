@@ -33,6 +33,21 @@ function isTypeOnlyModule(name: string | undefined): boolean {
 }
 
 /**
+ * The name without `.js` of a built-in module named with it (`N/file` for `N/file.js`);
+ * undefined for any other name. NetSuite knows both names, so the `.js` one is
+ * noModuleExtensions' and not an unknown module: no `.js` name of a real module threw
+ * MODULE_DOES_NOT_EXIST, and `N/doesnotexist.js` did (verified 2026.2,
+ * docs/verification/results/require-n-module-js-extension.md).
+ */
+export function builtInNamedWithJs(name: string): string | undefined {
+  if (!name.endsWith(".js")) return undefined;
+  const plain = name.slice(0, -".js".length);
+  return Object.hasOwn(MODULES, plain) && !isTypeOnlyModule(plain)
+    ? plain
+    : undefined;
+}
+
+/**
  * An `N/` module NetSuite cannot load, a type-only module or one that does not exist:
  * noUnknownModules', or noUnknownModuleDependency's when unrunnable.
  */
@@ -53,7 +68,7 @@ function unknownModules(
     if (!nameNode || !name?.startsWith("N/")) continue;
     if (isTypeOnlyModule(name)) {
       found.push({ name, node: nameNode, types: true, unrunnable });
-    } else if (!Object.hasOwn(MODULES, name)) {
+    } else if (!Object.hasOwn(MODULES, name) && !builtInNamedWithJs(name)) {
       found.push({ name, node: nameNode, types: false, unrunnable });
     }
   }

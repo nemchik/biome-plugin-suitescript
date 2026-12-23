@@ -31,6 +31,8 @@ Every rule has one fixed level, and a consumer cannot change it: Biome does not 
 - `noDeprecatedMember`: `error` for an option a verification shows NetSuite rejects, and `warn` for every other deprecation.
 - `requireApiVersion` and `requireScriptType`: `error` for a second tag in a block whose value differs from the first, and `warn` for one that repeats it.
 
+Since #361 a fifth does: `noModuleExtensions` is `error` for a built-in module's `.js` name, which can silently not load, and `warn` for a file of your own, which loads by either name.
+
 The list of rules shows such a rule as `error`.
 
 ## Amendment (2026-12-22, #317)

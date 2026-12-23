@@ -49,7 +49,7 @@ Every rule in this plugin, by name. A rule's page has an example, the details an
 | [`noMissingModules`](noMissingModules.md) | error | recommended | Load `N/crypto`, `N/log` and `N/util` where they are used: `crypto` fails without its module (error), `log` and `util` are globals (warn) |
 | [`noMixedRecordMode`](noMixedRecordMode.md) | error | recommended | No dynamic-mode line call (`selectNewLine`, `commitLine`, ...) on a standard-mode record, nor `setSublistValue` on a dynamic-mode one |
 | [`noModernSyntaxInSuiteScript20`](noModernSyntaxInSuiteScript20.md) | error | recommended | No ECMAScript 2015+ syntax (arrow functions, `let`, template literals, shorthand properties, ...) in a file tagged `@NApiVersion` 2.0 or 2.x |
-| [`noModuleExtensions`](noModuleExtensions.md) | warn | recommended | No `.js` in the module names of `define` and `require` (fixable) |
+| [`noModuleExtensions`](noModuleExtensions.md) | error | recommended | No `.js` in the module names of `define` and `require`, nor of a built-in module in an `import` (fixable) |
 | [`noModuleScopeApiCalls`](noModuleScopeApiCalls.md) | error | recommended | No `N/` API call that costs governance units while `define` runs: it fails there, so call it from an entry point |
 | [`noModuleScopeInit`](noModuleScopeInit.md) | warn | recommended | No ungoverned `N/` API call while `define` runs: initialize lazily from an entry point |
 | [`noMultipleDefine`](noMultipleDefine.md) | error | recommended | A module calls `define()` only once: NetSuite uses what the first returns and ignores the rest |

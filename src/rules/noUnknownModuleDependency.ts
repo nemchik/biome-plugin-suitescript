@@ -14,7 +14,10 @@ import { invalidModules } from "../lib/unknown-modules.ts";
 // definitions declare plus those Oracle's "SuiteScript 2.1 Modules" list documents
 // (scripts/sync-modules.ts, checked 2026-12-20: Oracle lists none the typings lack). A
 // real module missing from both is reported in error; the rule's page says to open an
-// issue (ADR 0016, amendment "the known module list is assumed complete"). `require`
+// issue (ADR 0016, amendment "the known module list is assumed complete"). The `.js`
+// name of a known module, such as `N/compress.js`, is not reported: NetSuite knows it, and
+// a library that listed it loaded (verified,
+// docs/verification/results/require-n-module-js-extension.md). It is noModuleExtensions'. `require`
 // calls and a second `define` were not tested this way and stay with noUnknownModules.
 // An ES module source with no `define` that declares its `@NScriptType` or imports or
 // re-exports an `N/` module is reported for the modules its build lists as `define` dependencies:

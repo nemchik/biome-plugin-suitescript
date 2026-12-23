@@ -1,7 +1,9 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { invalidModules } from "../lib/unknown-modules.ts";
 
-// Unknown `N/...` modules are almost always typos; custom modules are fine.
+// Unknown `N/...` modules are almost always typos; custom modules are fine. So is the
+// `.js` name of a known module, which is noModuleExtensions': it does not throw
+// MODULE_DOES_NOT_EXIST (docs/verification/results/require-n-module-js-extension.md).
 //
 // N/types is a module only the type definitions declare (Tier 2): it holds the
 // `EntryPoints` namespace of entry point context types. A runtime load of it, as a

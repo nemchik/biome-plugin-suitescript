@@ -7,9 +7,9 @@
 
 # `noModuleExtensions`
 
-No `.js` in the module names of `define` and `require` (fixable).
+No `.js` in the module names of `define` and `require`, nor of a built-in module in an `import` (fixable).
 
-- **Severity:** warn
+- **Severity:** error
 - **Presets:** recommended, strict
 
 ## Example
@@ -26,7 +26,7 @@ Reported as warning: Module name should not include file extension. (`bad.js`, l
 
 Change every name of a module together, in the whole project. `define` and `require([...])` load the same file of yours with or without `.js`, but `require("./helper.js")` with a single name loads nothing: it finds the module only if it was loaded as `./helper.js`, and throws "has not been loaded yet" if it was loaded as `./helper` (verified). So the fix is an unsafe one, which Biome applies only with `--write --unsafe`: run it on the whole project, not on one file.
 
-Never name a built-in module with `.js`. In a RESTlet, for ten modules in the `require` or `define` list of a module, only one of `N/x` and `N/x.js` had loaded when `require` returned, sometimes the `.js` one, and the other had given no callback and no error by then (verified).
+Never name a built-in module with `.js`: that is an error, and in an `import` or `export ... from` too, whose build lists the name in a `define`. In a RESTlet, for ten modules in the `require` or `define` list of a module, only one of `N/x` and `N/x.js` had loaded when `require` returned, sometimes the `.js` one, and the other had given no callback and no error by then (verified). A file of your own is a warning.
 
 A `require("./helper.js")` with a single name is checked only in SuiteScript code. Elsewhere it is Node's own `require`, which may need the extension.
 
