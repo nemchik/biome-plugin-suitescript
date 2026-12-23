@@ -1,0 +1,85 @@
+// Which returns of a define() factory amdReturnedNames reads (src/lib/entry-points.ts),
+// seen through the rule in `minimal` that reports a script returning no entry point.
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { lintProject } from "../scripts/diagnostics.ts";
+import { matching, rule } from "./helpers.ts";
+
+/** Whether requireEntryPoint reports a Suitelet whose factory has this body. */
+async function reported(body: string): Promise<boolean> {
+  const config = JSON.stringify({
+    linter: { rules: { preset: "none" } },
+    plugins: rule("requireEntryPoint"),
+  });
+  const source = `/**
+ * @NApiVersion 2.1
+ * @NScriptType Suitelet
+ */
+define(["N/runtime"], (runtime) => {
+  const onRequest = () => {};
+  ${body}
+});
+`;
+  const out = await lintProject(config, { "suitelet.js": source });
+  return matching(out, /returns no Suitelet entry point/).length > 0;
+}
+
+/** Each statement that can hold a `return`, around one. */
+const NESTED: Record<string, (statement: string) => string> = {
+  block: (s) => `{ ${s} }`,
+  catch: (s) => `try { runtime.x(); } catch (e) { ${s} }`,
+  "do...while": (s) => `do { ${s} } while (runtime.x);`,
+  else: (s) => `if (runtime.x) { runtime.y(); } else { ${s} }`,
+  "else if": (s) =>
+    `if (runtime.x) { runtime.y(); } else if (runtime.y) { ${s} }`,
+  finally: (s) => `try { runtime.x(); } finally { ${s} }`,
+  for: (s) => `for (let i = 0; i < 1; i++) { ${s} }`,
+  "for...in": (s) => `for (const k in runtime) { ${s} }`,
+  "for...of": (s) => `for (const k of runtime.x) { ${s} }`,
+  "if without braces": (s) => `if (runtime.x) ${s}`,
+  "labelled statement": (s) => `outer: { ${s} }`,
+  "switch case": (s) => `switch (runtime.x) { case 1: ${s} }`,
+  "switch default": (s) => `switch (runtime.x) { default: ${s} }`,
+  try: (s) => `try { ${s} } catch (e) { runtime.x(); }`,
+  while: (s) => `while (runtime.x) { ${s} }`,
+};
+
+// Every test at once: lintProject() bounds how many Biome processes run.
+describe("concurrent", { concurrency: true }, () => {
+  for (const [name, around] of Object.entries(NESTED)) {
+    test(`a return in a nested statement is read: ${name}`, async () => {
+      assert.equal(await reported(around("return { onRequest };")), false);
+      // Every return can be read, and none has an entry point.
+      assert.equal(await reported(around("return { other: 1 };")), true);
+    });
+  }
+
+  for (const [name, body] of Object.entries({
+    "a nested return of a call": "if (runtime.x) return make(); return {};",
+    "a nested return of a changed variable":
+      "const o = {}; if (runtime.x) { o.onRequest = onRequest; return o; } return {};",
+    "a nested return of a variable declared beside it":
+      "if (runtime.x) { const o = { onRequest }; return o; } return {};",
+    "a nested return of a variable that shadows another":
+      "const o = {}; if (runtime.x) { const o = { onRequest }; return o; } return o;",
+    "a top-level return of a call after a nested one":
+      "if (runtime.x) return {}; return make();",
+  })) {
+    test(`one return that cannot be read hides them all: ${name}`, async () => {
+      assert.equal(await reported(body), false);
+    });
+  }
+
+  for (const [name, body] of Object.entries({
+    "a nested return with no value": "if (runtime.x) return; return {};",
+    "a return after the first top-level one":
+      "return {}; if (runtime.x) return { onRequest };",
+    "no return": "runtime.x();",
+    "returns only in nested functions":
+      "function a() { return { onRequest }; } const b = { get c() { if (runtime.x) return { onRequest }; } }; class D { e() { return { onRequest }; } } if (runtime.x) { runtime.y(() => { return { onRequest }; }); }",
+  })) {
+    test(`a factory that returns no entry point is reported: ${name}`, async () => {
+      assert.equal(await reported(body), true);
+    });
+  }
+});

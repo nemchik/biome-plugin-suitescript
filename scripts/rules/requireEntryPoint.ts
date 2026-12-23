@@ -52,6 +52,10 @@ export default {
     ["requireEntryPoint-returned-library.js", 0],
     ["requireEntryPoint-mutated.js", 0],
     ["requireEntryPoint-mutated-wrong.js", 1],
+    // A return inside a nested statement (#344).
+    ["requireEntryPoint-return-in-if.js", 0],
+    ["requireEntryPoint-return-in-if-else.js", 0],
+    ["requireEntryPoint-return-in-if-wrong.js", 1],
     ["declared-mr-missing.js", 0],
     ["entry-recalc.js", 0],
     ["declared-es.ts", 1],
@@ -70,6 +74,7 @@ export default {
     "A client or server script with `@NScriptType` returns at least one entry point of that type from its first `define`",
   details: [
     "NetSuite refuses the script record otherwise: verified for a client script and a Suitelet, and by ADR 0016 for every server script type.",
+    "Every `return` the factory can reach counts, also one inside an `if` or another statement. When one of them cannot be read (a call, a spread), the script is not reported.",
     "EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified.",
     "A `define` given its factory by name (`define([], factory)`) is `noInvalidEntryPoints`': that NetSuite refuses its script record too is unverified.",
     "An ES module source with no `define` is read by its runtime exports, which its build sets on `exports`. One that exports none of its type's entry points by name is reported, including a misnamed export and `export default { onRequest }`, which NetSuite does not unwrap (verified with swc and tsc output).",
