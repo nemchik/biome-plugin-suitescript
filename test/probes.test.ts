@@ -1938,3 +1938,400 @@ test("submit-fields-transaction-body saves nothing it cannot keep quiet or creat
   );
   assert.equal(stuck.result["leftover estimates after"], 1);
 });
+
+const LOCALE_METHODS = [
+  "toLocaleDateString",
+  "toLocaleTimeString",
+  "toLocaleString",
+] as const;
+
+/** Runs format-parse-locale-methods with a `format.parse` of the caller's choice. */
+function runParseLocale(parse: (text: string) => unknown) {
+  const calls: Record<string, Result[]> = { format: [], parse: [] };
+  const result = runProbe("format-parse-locale-methods", {
+    "N/format": {
+      format: (options: Result) => {
+        calls.format?.push(options);
+        return (options.value as Date).toISOString();
+      },
+      parse: (options: Result) => {
+        calls.parse?.push(options);
+        return parse(String(options.value));
+      },
+      Timezone: {
+        AMERICA_NEW_YORK: "America/New_York",
+        ASIA_TOKYO: "Asia/Tokyo",
+      },
+      Type: { DATE: "date", DATETIME: "datetime", DATETIMETZ: "datetimetz" },
+    },
+    "N/runtime": {
+      getCurrentUser: () => ({
+        getPreference: ({ name }: { name: string }) => {
+          if (name === "LANGUAGE") throw nsError("NO_PREFERENCE", name);
+          return "America/New_York";
+        },
+        id: 4242,
+      }),
+    },
+  }) as Record<string, Record<string, unknown>>;
+  assert.doesNotMatch(JSON.stringify(result), /4242/);
+  return { calls, result };
+}
+
+test("format-parse-locale-methods sets each method of a parsed Date beside a plain Date, the server's zone and the parsed zone", () => {
+  const { calls, result } = runParseLocale((text) => new Date(text));
+  const instant = new Date(Date.UTC(2012, 11, 21, 6, 30));
+  const cases = Object.keys(result).filter((key) => /^DATE/.test(key));
+  assert.equal(cases.length, 9);
+  for (const key of cases) {
+    const zone = /, timezone (\S+)/.exec(key)?.[1] ?? "UTC";
+    assert.equal(result[key]?.["the instant that was formatted"], true, key);
+    assert.deepEqual(result[key]?.["own locale methods"], [], key);
+    for (const method of LOCALE_METHODS) {
+      const said = result[key]?.[method] as Result;
+      assert.equal(said["no arguments"], instant[method](), key);
+      assert.equal(said["same as a plain Date"], true, key);
+      assert.equal(
+        said["same with the server's locale and zone named"],
+        true,
+        key,
+      );
+      assert.equal(
+        said[`timeZone ${zone}`],
+        instant[method](String(result["server locale"]), { timeZone: zone }),
+        key,
+      );
+    }
+  }
+  assert.ok(result["plain Date (control)"]?.toLocaleDateString);
+  // A left-out time zone is left out, not passed as undefined.
+  for (const list of [calls.format, calls.parse]) {
+    assert.equal(list?.length, 9);
+    assert.equal(list?.filter((o) => Object.hasOwn(o, "timezone")).length, 6);
+    assert.ok(!list?.some((o) => "timezone" in o && !o.timezone));
+  }
+  assert.equal(
+    result["runtime user preference LANGUAGE"],
+    "THROWS: NO_PREFERENCE: LANGUAGE",
+  );
+});
+
+test("format-parse-locale-methods tells a Date that renders by its own zone, a shifted instant, text and a refusal apart", () => {
+  const key = "DATETIME, timezone Asia/Tokyo";
+  const own = runParseLocale((text) =>
+    Object.assign(new Date(text), {
+      toLocaleDateString: () => "the parsed zone's day",
+    }),
+  ).result[key];
+  assert.deepEqual(own?.["own locale methods"], ["toLocaleDateString"]);
+  const day = own?.toLocaleDateString as Result;
+  assert.equal(day["no arguments"], "the parsed zone's day");
+  assert.equal(day["same as a plain Date"], false);
+  assert.equal(
+    (own?.toLocaleTimeString as Result | undefined)?.["same as a plain Date"],
+    true,
+  );
+
+  const shifted = runParseLocale(
+    (text) => new Date(new Date(text).getTime() + 3600000),
+  ).result[key];
+  assert.equal(shifted?.["the instant that was formatted"], false);
+  assert.equal(shifted?.["parsed instant"], "2012-12-21T07:30:00.000Z");
+
+  assert.equal(
+    runParseLocale((text) => text).result[key]?.["not a Date"],
+    "string",
+  );
+  const refused = runParseLocale(() => {
+    throw nsError("SSS_INVALID", "no");
+  }).result;
+  assert.equal(refused[key], "THROWS: SSS_INVALID: no");
+  assert.ok(refused["plain Date (control)"]?.toLocaleDateString);
+});
+
+const TRANSACTION_TYPES = [
+  "salesorder",
+  "purchaseorder",
+  "invoice",
+  "estimate",
+  "cashsale",
+  "creditmemo",
+  "returnauthorization",
+  "itemfulfillment",
+  "itemreceipt",
+  "vendorbill",
+  "customerpayment",
+  "journalentry",
+];
+const REFUSED_COLUMNS = ["ssv_no_such_column", "subtotal", "createddate"];
+
+/** Runs lookup-fields-transaction-types against made-up records 87651 to 87653. */
+function runLookupTypes(
+  options: {
+    from?: string;
+    ids?: number[];
+    load?: (id: number) => void;
+    /** What a lookup gives for a column; undefined leaves it out of the answer. */
+    looked?: Result;
+    /** Throws to refuse a lookup. */
+    refuse?: (columns: string[]) => void;
+    /** Milliseconds that pass at each look at the clock. */
+    tick?: number;
+    type?: string;
+    values?: Result;
+  } = {},
+) {
+  let now = 0;
+  class Clock extends Date {
+    static override now() {
+      now += options.tick ?? 0;
+      return now;
+    }
+  }
+  const asked: string[][] = [];
+  const codes: string[] = [];
+  const refuse =
+    options.refuse ??
+    ((columns: string[]) => {
+      const bad = columns.find((column) => REFUSED_COLUMNS.includes(column));
+      if (bad) {
+        throw nsError(
+          "SSS_INVALID_SRCH_COL",
+          `An nlobjSearchColumn contains an invalid column, or is not in proper syntax: ${bad}.`,
+        );
+      }
+    });
+  const values = options.values ?? {};
+  const result = runProbe(
+    "lookup-fields-transaction-types",
+    {
+      "N/format": stubFormat,
+      "N/query": {
+        runSuiteQL: ({ params }: { params: string[] }) => {
+          codes.push(String(params[0]));
+          return {
+            asMappedResults: () =>
+              (options.ids ?? [87651, 87652, 87653]).map((id) => ({ id })),
+          };
+        },
+      },
+      "N/record": {
+        load: ({ id }: { id: number }) => {
+          options.load?.(id);
+          return {
+            getFields: () => Object.keys(values),
+            getValue: ({ fieldId }: { fieldId: string }) => values[fieldId],
+          };
+        },
+      },
+      "N/search": {
+        lookupFields: ({ columns }: { columns: string[] }) => {
+          asked.push([...columns]);
+          refuse(columns);
+          const looked = options.looked ?? {};
+          return Object.fromEntries(
+            columns
+              .filter((c) => !(c in looked) || looked[c] !== undefined)
+              .map((c) => [c, looked[c] ?? ""]),
+          );
+        },
+      },
+    },
+    {},
+    { Date: Clock },
+    { from: options.from ?? "0", type: options.type ?? "salesorder" },
+  ) as Record<string, unknown> & {
+    accepted: string[];
+    compared: Record<string, string[]>;
+    loaded: Record<string, string>;
+    refused: Record<string, string[]>;
+  };
+  assert.doesNotMatch(JSON.stringify(result), /8765|SECRET/);
+  const verdict = (column: string) =>
+    Object.entries(result.compared).find(([, names]) =>
+      names.includes(column),
+    )?.[0];
+  return { asked, codes, result, verdict };
+}
+
+test("lookup-fields-transaction-types drops each refused column by name, compares the rest and prints no value or id", () => {
+  const made = new Date("2026-01-02T03:04:05Z");
+  const { asked, result, verdict } = runLookupTypes({
+    looked: {
+      amount: "-20.50",
+      class: undefined,
+      currency: [{ text: "SECRET dollar", value: "1" }],
+      datecreated: made.toISOString(),
+      department: [{ text: "SECRET", value: "7" }],
+      discountrate: "-5.0%",
+      email: "SECRET@example",
+      memo: "SECRET line one line two",
+      status: [{ text: "SECRET status", value: "secretStatus" }],
+      statusref: [{ text: "SECRET status", value: "secretStatus" }],
+      taxrate: "9",
+      tobeemailed: false,
+      tobeprinted: "T",
+      total: "1,020.50",
+      trandate: made.toISOString(),
+    },
+    values: {
+      amountremaining: 0,
+      createddate: made,
+      currency: "1",
+      department: "8",
+      discountrate: -5,
+      location: "3",
+      memo: "SECRET line one\r\nline two",
+      status: "SECRET status",
+      taxrate: 8,
+      tobeemailed: false,
+      tobeprinted: true,
+      total: 1020.5,
+      trandate: new Date(made.getTime() + 60 * 60000),
+    },
+  });
+  assert.equal(result.records, 3);
+  assert.equal(result["next from"], "none, all were asked");
+  assert.deepEqual(Object.values(result.refused), [REFUSED_COLUMNS]);
+  assert.match(
+    Object.keys(result.refused)[0] ?? "",
+    /^THROWS: SSS_INVALID_SRCH_COL: .*: <column>\.$/,
+  );
+  // Every column is settled one way, none twice.
+  const settled = [...result.accepted, ...REFUSED_COLUMNS];
+  assert.equal(settled.length, result["columns in all"]);
+  assert.equal(new Set(settled).size, settled.length);
+  assert.deepEqual(result["accepted, but not in the answer"], ["class"]);
+  assert.deepEqual(result["refused columns, asked again on their own"], {
+    "accepted on its own": [],
+    "not asked": [],
+    refused: 3,
+  });
+  assert.deepEqual(asked.slice(-3), [
+    ["ssv_no_such_column"],
+    ["subtotal"],
+    ["createddate"],
+  ]);
+  for (const [column, expected] of Object.entries({
+    amount: "different, lookup string, record number (record field total) x3",
+    amountremaining: "the record has 0, the lookup is empty x3",
+    balance: "no such record field, the lookup is empty x3",
+    currency: "equal x3",
+    datecreated: "equal (record field createddate) x3",
+    department: "different, lookup array of 1, record string x3",
+    discountrate: "equal x3",
+    email: "no such record field, the lookup has a value x3",
+    location: "only the record has a value x3",
+    memo: "equal but for line breaks and spaces x3",
+    status: "equal to the lookup's text x3",
+    statusref: "equal to the lookup's text (record field status) x3",
+    taxrate: "different, lookup string, record number x3",
+    tobeemailed: "equal x3",
+    tobeprinted: "equal x3",
+    total: "equal x3",
+    trandate: "different, -60 minutes apart x3",
+  })) {
+    assert.equal(verdict(column), expected, column);
+  }
+});
+
+test("lookup-fields-transaction-types prints a refusal it cannot match and asks that set one column at a time", () => {
+  const { result } = runLookupTypes({
+    refuse: (columns) => {
+      if (!columns.includes("subtotal")) return;
+      throw nsError("ODD", "record 87651 of custbody_SECRET refused");
+    },
+  });
+  const unmatched = result["refusals that name no column asked for"] as Result;
+  assert.equal(Object.keys(unmatched).length, 1);
+  assert.match(Object.keys(unmatched)[0] ?? "", /subtotal/);
+  assert.equal(
+    Object.values(unmatched)[0],
+    "THROWS: ODD: record <N> of <custom> refused",
+  );
+  assert.deepEqual(Object.values(result.refused), [["subtotal"]]);
+  assert.equal(result.accepted.length, Number(result["columns in all"]) - 1);
+});
+
+test("lookup-fields-transaction-types names a column refused only beside others", () => {
+  const { result } = runLookupTypes({
+    refuse: (columns) => {
+      if (columns.length > 1 && columns.includes("memo")) {
+        throw nsError("SSS_INVALID_SRCH_COL", "not in proper syntax: memo.");
+      }
+    },
+  });
+  assert.deepEqual(result["refused columns, asked again on their own"], {
+    "accepted on its own": ["memo"],
+    "not asked": [],
+    refused: 0,
+  });
+});
+
+test("lookup-fields-transaction-types stops on time and the next run goes on from there", () => {
+  const seen: string[] = [];
+  let from = "0";
+  let runs = 0;
+  let columns = 0;
+  while (/^[0-9]{1,2}$/.test(from)) {
+    assert.ok(++runs < 20, "the runs do not get further");
+    const { result } = runLookupTypes({ from, tick: 1500 });
+    seen.push(...result.accepted, ...Object.values(result.refused).flat());
+    // A run out of time for its sets still compares what it accepted.
+    assert.equal(result.loaded["record 1"], "compared");
+    assert.ok(!("not compared" in result.compared));
+    from = String(result["next from"]);
+    columns = Number(result["columns in all"]);
+  }
+  assert.ok(runs > 1, "the first run did not stop early");
+  assert.equal(seen.length, columns);
+  assert.equal(new Set(seen).size, columns);
+});
+
+test("lookup-fields-transaction-types says which records and columns it had no time for", () => {
+  const { result } = runLookupTypes({ from: "60", tick: 6000 });
+  assert.equal(result.loaded["record 3"], "SKIPPED: over the 22 s budget");
+  const late = runLookupTypes({ tick: 2000 }).result;
+  const alone = late["refused columns, asked again on their own"] as {
+    "not asked": string[];
+    refused: number;
+  };
+  assert.ok(alone["not asked"].length > 0);
+  assert.equal(
+    alone["not asked"].length + alone.refused,
+    Object.values(late.refused).flat().length,
+  );
+});
+
+test("lookup-fields-transaction-types reports no records and a refused load, and knows every type it takes", () => {
+  const none = runLookupTypes({ ids: [] });
+  assert.match(String(none.result.records), /^0: nothing was tested/);
+  assert.equal(none.asked.length, 0);
+
+  const refused = runLookupTypes({
+    load: (id) => {
+      if (id === 87652) throw nsError("NO_PERMISSION", `record ${id}`);
+    },
+  });
+  assert.deepEqual(refused.result.loaded, {
+    "record 1": "compared",
+    "record 2": "THROWS: NO_PERMISSION: record <N>",
+    "record 3": "compared",
+  });
+  assert.equal(
+    refused.verdict("memo"),
+    "no such record field, the lookup is empty x2",
+  );
+
+  const source = readFileSync(
+    join(probesDir, "lookup-fields-transaction-types.js"),
+    "utf8",
+  );
+  const pattern = /@param type \^\((.*)\)\$/.exec(source)?.[1];
+  assert.deepEqual(pattern?.split("|"), TRANSACTION_TYPES);
+  const codes = TRANSACTION_TYPES.flatMap(
+    (type) => runLookupTypes({ type }).codes,
+  );
+  assert.equal(new Set(codes).size, TRANSACTION_TYPES.length);
+  assert.ok(!codes.includes("undefined"));
+});
