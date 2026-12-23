@@ -37,11 +37,14 @@ export function propertyValue(
 ): AnyJsAstNode | undefined {
   for (const member of objectMembers(object)) {
     if (member.kind !== "JS_PROPERTY_OBJECT_MEMBER") continue;
-    const [name, value] = member.children();
-    if (name && unquote(name.text) === key) return value;
+    if (propertyKeyName(member) === key) return member.children()[1];
   }
   return undefined;
 }
+
+/** Whether an object literal defines `key`. */
+export const hasProperty = (object: AnyJsAstNode, key: string): boolean =>
+  objectMembers(object).some((member) => propertyKeyName(member) === key);
 
 /** Whether an object literal contains a spread, so its keys are not all known. */
 export function hasSpread(object: AnyJsAstNode): boolean {

@@ -45,7 +45,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 
 - `amd-name.ts`: the module id a `define('id', ...)` call names, and whether it makes the file unrunnable (a split pair's shared module).
 - `api-version-tag.ts`: what is wrong with a file's `@NApiVersion` tag (empty, invalid, missing or repeated), and which is unrunnable (a split pair's shared module).
-- `ast.ts`: the file root, every node below one, the functions around a node and their names, and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, and whether a name is read as a value.
+- `ast.ts`: the file root, every node below one, the functions around a node and their names, the name a value is stored under (`storedName`, `assignedProperty`), and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, and whether a name is read as a value.
 - `bindings.ts`: follow an identifier to its declaration, initializer or constant value.
 - `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST, including whether a file is an ES module source (`hasModuleSyntax`), which imports a build keeps as `define` dependencies (`moduleSource`, `isCompiledDependency`) and the names an ES module exports at run time (`esRuntimeExports`).
 - `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports or re-exports `N/`, whether it is an ES module NetSuite reads through the `define` its build makes (`esScript`), whether a node is its first `define`, the function that `define` is given by name (`namedFactory`), inside a SuiteScript module or SuiteScript code at all (`isSuiteScript`), and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
@@ -55,18 +55,18 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `entry-points.ts`: the names a module returns from its `define()`.
 - `extra-defines.ts`: the `define()` calls after a file's first, and whether one nested in a server script's factory makes the file unrunnable (a split pair's shared module).
 - `global-checks.ts`: whether code runs only after a check that a global exists (`typeof X`, `X && ...`, an early return, a UMD wrapper).
-- `headers.ts`: recognise a header-setting call on a request or response.
+- `headers.ts`: recognise a header-setting call on a request or response, and read the headers of an `N/https` request (`requestHeaders`).
 - `inference.ts`: infer a script type from returned entry-point names, and report mismatches.
 - `loaded-record.ts`: what a script calls on a record it loaded.
 - `log.ts`: recognise `log.*` calls and read their arguments.
 - `modern-syntax.ts`: recognise ECMAScript 2015+ syntax, and whether NetSuite was seen refusing it under 2.0 (a split pair's shared module).
 - `module-calls.ts`: resolve `module.method(...)` and `module.Enum.X` to an `N/` module and its typings.
-- `module-functions.ts`: a file's functions, without those in a later `define` that is a copy of the first.
+- `module-functions.ts`: a file's functions, without those in a later `define` that is a copy of the first, and whether a function is the factory of the `define` NetSuite runs (`isFactory`).
 - `module-globals.ts`: which module a member read from an unbound `crypto`, `log` or `util` is meant to come from (never the browser's own `crypto` members).
 - `module-scope.ts`: find API calls made at module scope, whether they are governed, whether a `define`'s module scope is checked (a script with `@NScriptType`, or a library), and the uses NetSuite refuses while a `define` callback runs; an ES module's top level counts as that callback (a split pair's shared module).
 - `module-script-types.ts`: which script sides each `N/` module works on.
 - `modules.ts`: valid module names and identifiers (generated; `npm run sync-modules`).
-- `options.ts`: read a call's arguments and options object, unquote keys, and the node kinds a literal argument can have.
+- `options.ts`: read a call's arguments and options object, unquote keys, ask whether an object has a key (`hasProperty`), and the node kinds a literal argument can have.
 - `parameters.ts`: a function's parameters by position (`parametersOf`), its first one, and the function whose first parameter a binding is.
 - `record-mode.ts`: the standard or dynamic mode of a record a call returns.
 - `require-calls.ts`: whether a call calls RequireJS's `require` (the global, or the one `define` provides under any name) rather than a project's own function, and the module it binds a name to.
@@ -80,7 +80,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `suiteql.ts`: recognise `runSuiteQL` calls and read their query.
 - `suitescript-21-only.ts`: the `define` dependencies, imports and re-exports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
-- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file, and the line of the first node that matches (`firstLine`).
+- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file, its top-level items (`rootItems`), and the line of the first node that matches (`firstLine`); escape text for a regular expression (`escapeRegExp`).
 - `typescript-source.ts`: whether the linted file is a TypeScript source.
 - `typings.ts`, `typings-data.ts`: the shape of the type-definition data, and the data itself (generated; `npm run sync-typings`).
 - `unknown-modules.ts`: the `N/` modules a `define`, `require`, `import` or `export ... from` names that NetSuite cannot load (type-only or unknown), and which are unrunnable (a split pair's shared module).

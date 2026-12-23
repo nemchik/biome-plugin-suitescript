@@ -3,6 +3,7 @@ import { unwrap } from "./bindings.ts";
 import { objectNames } from "./biome-modules.ts";
 import type { ParsedDefine } from "./define.ts";
 import { stringValue } from "./options.ts";
+import { escapeRegExp } from "./tags.ts";
 
 /**
  * True when a define() module lists the `exports` or `module` dependency, so it can set
@@ -91,7 +92,7 @@ function namesOf(
   // `return o` inside a nested statement is such a statement too.
   const variable = returned.text;
   const mentions = new RegExp(
-    `(^|[^\\w$.])${variable.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![\\w$])`,
+    `(^|[^\\w$.])${escapeRegExp(variable)}(?![\\w$])`,
   );
   const names: string[] = [];
   let declared = false;

@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
+import { assignedProperty, calleeText } from "../lib/ast.ts";
 import {
   constInitializer,
   declarationOf,
@@ -34,12 +34,8 @@ export const noUnsanitizedHtml = defineRule({
   run(node, { model }) {
     let value: ReturnType<typeof callArguments>[number] | undefined;
     if (node.kind === "JS_ASSIGNMENT_EXPRESSION") {
-      const [target, assigned] = node.children();
-      if (
-        target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT" &&
-        SINKS.includes(target.children()[1]?.text ?? "")
-      )
-        value = assigned;
+      if (SINKS.includes(assignedProperty(node) ?? ""))
+        value = node.children()[1];
     } else {
       const callee = calleeText(node);
       if (!CALL_SINKS.test(callee)) return;

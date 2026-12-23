@@ -16,6 +16,7 @@ export default {
     ["noUntaggedSuiteScript1.js", 0],
     ["noSuiteScript1Api-untagged-client.js", 0],
     ["noSuiteScript1Api-untagged-window.js", 2],
+    ["noSuiteScript1Api-caught.js", 2],
   ],
   description:
     "No SuiteScript 1.0 methods (`getFieldValue`, `e.getCode()`) or `window.nlapi*`",

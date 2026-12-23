@@ -3,7 +3,7 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { descendants } from "../lib/ast.ts";
 import { isCallOrBoundCall, unwrap } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
-import { unquote } from "../lib/options.ts";
+import { propertyKeyName } from "../lib/options.ts";
 
 const LINE_COUNT = /\.getLineCount$/;
 
@@ -87,8 +87,11 @@ const isIdentifier = (node: AnyJsAstNode | undefined, name: string) =>
 function passesAsLine(body: AnyJsAstNode, counter: string): boolean {
   for (const member of descendants(body)) {
     if (member.kind !== "JS_PROPERTY_OBJECT_MEMBER") continue;
-    const name = member.name && unquote(member.name.text);
-    if (name === "line" && isIdentifier(member.value, counter)) return true;
+    if (
+      propertyKeyName(member) === "line" &&
+      isIdentifier(member.value, counter)
+    )
+      return true;
   }
   return false;
 }

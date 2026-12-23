@@ -4,6 +4,7 @@ export default {
   cases: [
     ["r-server.js", 1],
     ["matrix-split-calls.js", 1],
+    ["https-unknown-header-names.js", 1],
   ],
   description:
     "No `Authorization` header in `https.requestRestlet`/`requestSuitelet`/`requestSuiteTalkRest`",

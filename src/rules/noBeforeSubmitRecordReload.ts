@@ -1,5 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calleeText, enclosingFunctionNames } from "../lib/ast.ts";
+import { callArguments } from "../lib/options.ts";
 
 const RECORD_CALLS = ["record.load", "record.submitFields", "record.delete"];
 
@@ -13,7 +14,7 @@ export const noBeforeSubmitRecordReload = defineRule({
   run(node) {
     const callee = calleeText(node);
     if (!RECORD_CALLS.includes(callee)) return;
-    const options = node.arguments?.children()[0]?.children()[0];
+    const options = callArguments(node)[0];
     if (!options || !/\bid\s*:\s*[\w.]*newRecord\.id\b/.test(options.text))
       return;
     if (!enclosingFunctionNames(node).includes("beforeSubmit")) return;

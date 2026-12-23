@@ -1,7 +1,7 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { descendants, fileRoot } from "./ast.ts";
 import { constInitializer } from "./bindings.ts";
-import { stringValue } from "./options.ts";
+import { callArguments, stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
 
 const FUNCTION_KINDS = [
@@ -80,7 +80,7 @@ function defineArguments(
   call: JsCallExpression,
 ): readonly AnyJsAstNode[] | undefined {
   if (!isDefineCall(call)) return undefined;
-  const args = call.arguments?.children()[0]?.children() ?? [];
+  const args = callArguments(call);
   return args.length === 2 || args.length === 3 ? args : undefined;
 }
 
