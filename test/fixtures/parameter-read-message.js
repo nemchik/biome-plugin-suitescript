@@ -1,20 +1,20 @@
 // Reported: the origin of a message event, however it is read.
 window.addEventListener("message", (event) => {
 	const { origin } = event;
-	if (origin.includes("company.com")) use(event.data);
+	if (origin.includes("company")) use(event.data);
 });
 window.addEventListener("message", (event) => {
 	const { "origin": from } = event;
-	if (from.indexOf("company.com") > -1) use(event.data);
+	if (from.indexOf("company") > -1) use(event.data);
 });
 window.addEventListener("message", ({ "origin": from, data }) => {
-	if (/company\.com/.test(from)) use(data);
+	if (/company/.test(from)) use(data);
 });
 window.addEventListener("message", (event) => {
-	if (event["origin"].includes("company.com")) use(event.data);
+	if (event["origin"].includes("company")) use(event.data);
 });
 window.addEventListener("message", ({ data, ...rest }) => {
-	if (rest.origin.includes("company.com")) use(data);
+	if (rest.origin.includes("company")) use(data);
 });
 // Not reported: an exact check on a quoted key, and an origin the message carries.
 window.addEventListener("message", ({ "origin": from, data }) => {
