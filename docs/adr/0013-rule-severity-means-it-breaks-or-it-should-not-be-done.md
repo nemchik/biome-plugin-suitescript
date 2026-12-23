@@ -22,3 +22,13 @@ Every rule has one fixed level, and a consumer cannot change it: Biome does not 
 ## Amendment (2026-12-22, #306)
 
 "Style rules are in `all`" (the preset is named `strict` from 2.0) now covers only **preference rules** ([ADR 0019](0019-preference-rules-say-why-they-exist.md)). A naming or logging convention that Oracle states as a requirement is not a preference. Where each `warn` goes is stated in [rule-priority.md](../rule-priority.md#severity-and-presets).
+
+## Amendment (2026-12-22, #309): a rule may report at two levels
+
+"Every rule has one fixed level" means a level a consumer cannot change. Four rules report some findings as `error` and others as `warn`, each at the level this ADR gives that finding:
+
+- `noMissingModules`: `error` for `N/crypto`, whose use throws, and `warn` for `N/log` and `N/util`, which work as globals (spec #305).
+- `noDeprecatedMember`: `error` for an option a verification shows NetSuite rejects, and `warn` for every other deprecation.
+- `requireApiVersion` and `requireScriptType`: `error` for a second tag in a block whose value differs from the first, and `warn` for one that repeats it.
+
+The list of rules shows such a rule as `error`.
