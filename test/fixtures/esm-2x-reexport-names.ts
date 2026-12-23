@@ -1,4 +1,4 @@
-// ES matrix (#290): a TypeScript re-export by name may be dropped by the compiler, so it
+// #290: a TypeScript re-export by name may be dropped by the compiler, so it
 // is left to noSuiteScript21OnlyModule. A type-only one is dropped by default: not reported.
 /**
  * @NApiVersion 2.x

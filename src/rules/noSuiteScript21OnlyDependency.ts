@@ -23,7 +23,9 @@ import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 // read by the dependencies its build lists: every value import and re-export in
 // JavaScript, a side-effect import or an `export *` in TypeScript (a compiler drops an
 // import whose bindings are used only as types); other TypeScript imports and re-exports
-// stay with noSuiteScript21OnlyModule (#271, #290).
+// stay with noSuiteScript21OnlyModule (#271, #290). No compiled re-export was deployed:
+// that one is refused is inferred from the two pages above (ADR 0016, the same
+// amendment), since swc 1.16.31 and tsc 5.9.3 list its module in the `define`'s array.
 // Tier 0, ADR 0004 names it among the rules that flag what a 2.0 or 2.x tag breaks.
 export const noSuiteScript21OnlyDependency = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT", "JS_EXPORT"),

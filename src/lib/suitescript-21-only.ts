@@ -32,17 +32,17 @@ export interface TooNewDependency extends SplitFinding {
 }
 
 /**
- * The 2.1-only modules a `define()` call, an `import` or an `export ... from` loads in a
- * file tagged `@NApiVersion 2.0` or `2.x`, with the message to report.
- * `N/crypto/random` is left alone in a client script. Unrunnable as a dependency of the first `define` of a
- * server script with `@NScriptType`: NetSuite refuses its script record
- * (docs/verification/results/suitescript-2-1-only-modules.md,
+ * The 2.1-only modules a `define()` call, an `import` or an `export ... from` loads in
+ * a file tagged `@NApiVersion 2.0` or `2.x`, with the message to report.
+ * `N/crypto/random` is left alone in a client script. Unrunnable as a dependency of the
+ * first `define` of a server script with `@NScriptType`: NetSuite refuses its script
+ * record (docs/verification/results/suitescript-2-1-only-modules.md,
  * unrunnable-entry-scripts.md, eighth round), and as an import or re-export of an ES
  * module source of such a script that its build lists as a `define` dependency
- * (isCompiledDependency: in TypeScript only a side-effect import or an `export *`, since
- * a compiler drops an import whose bindings are used only as types). Other imports and
- * re-exports, libraries, client scripts, scripts with an implied type and a second
- * `define` are not. A type-only re-export is not reported: by default it loads
+ * (isCompiledDependency: in TypeScript only a side-effect import or an `export *`,
+ * since a compiler drops an import whose bindings are used only as types). Other
+ * imports and re-exports, libraries, client scripts, scripts with an implied type and a
+ * second `define` are not. A type-only re-export is not reported: by default it loads
  * nothing.
  */
 export function suiteScript21OnlyDependencies(

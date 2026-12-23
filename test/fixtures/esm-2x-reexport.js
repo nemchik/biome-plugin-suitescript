@@ -1,4 +1,4 @@
-// ES matrix (#290): in JavaScript every re-export of a 2.1-only module is a `define`
+// #290: in JavaScript every re-export of a 2.1-only module is a `define`
 // dependency of the build.
 /**
  * @NApiVersion 2.x
