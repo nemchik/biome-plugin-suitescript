@@ -89,7 +89,11 @@ test("a TypeScript rule gets a rule file, a fixture and a data file, all marked,
 
   const rule = readFileSync(join(dir, "src/rules/noScaffoldSample.ts"), "utf8");
   assert.match(rule, /export const noScaffoldSample = defineRule\(/);
-  assert.match(rule, /Tier 3\. Quote the source/);
+  assert.match(rule, /quote the source verbatim/);
+  assert.match(rule, /severity and preset\. .* say here why/);
+  assert.match(rule, /cite its results page/);
+  assert.match(rule, /tier goes in scripts\/rules\/noScaffoldSample\.ts/);
+  assert.doesNotMatch(rule, /Tier \d/, "only the data file holds the tier");
   assert.match(rule, POLICY);
   assert.ok(rule.includes(MARKER));
   assert.ok(
@@ -138,7 +142,12 @@ test("--grit starts a GritQL rule and points to the preset policy too", () => {
     rule,
     /^engine biome\(1\.0\)\r?\nlanguage js\(typescript, jsx\)/,
   );
-  assert.match(rule, /Tier 5\. Quote the source/);
+  assert.match(rule, /quote the source verbatim/);
+  assert.doesNotMatch(rule, /Tier \d/, "only the data file holds the tier");
+  assert.match(
+    readFileSync(join(dir, "scripts/rules/noScaffoldGritSample.ts"), "utf8"),
+    /tier: 5,/,
+  );
   assert.match(rule, POLICY);
   assert.ok(rule.includes("register_diagnostic("));
   assert.ok(!existsSync(join(dir, "src/rules/noScaffoldGritSample.ts")));
