@@ -43,6 +43,10 @@ export function propertyValue(
   return undefined;
 }
 
+/** Whether an object literal defines `key`. */
+export const hasProperty = (object: AnyJsAstNode, key: string): boolean =>
+  objectMembers(object).some((member) => propertyKeyName(member) === key);
+
 /** Whether an object literal contains a spread, so its keys are not all known. */
 export function hasSpread(object: AnyJsAstNode): boolean {
   return objectMembers(object).some((m) => m.kind === "JS_SPREAD");

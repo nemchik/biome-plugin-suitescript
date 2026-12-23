@@ -4,6 +4,7 @@ export default {
   cases: [
     ["pages-bad.js", 1],
     ["matrix-split-calls.js", 1],
+    ["https-quoted-keys.js", 2],
   ],
   description:
     "No `http://` URL passed to `https.*` (Oracle: N/https does not allow HTTP)",

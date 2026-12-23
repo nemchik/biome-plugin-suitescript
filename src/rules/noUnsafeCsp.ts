@@ -6,6 +6,7 @@ import {
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { descendants } from "../lib/ast.ts";
+import { declarationOf, initializerOf } from "../lib/bindings.ts";
 import { headerCall } from "../lib/headers.ts";
 
 // A source that lets any script run: inline or eval'd code, any host (`*`) or any
@@ -18,21 +19,8 @@ const UNSAFE = /^('unsafe-inline'|'unsafe-eval'|\*|https?:)$/i;
  * `${}` read as one placeholder word, so a nonce does not split its directive.
  */
 function staticText(value: AnyJsAstNode, model: SemanticModel): string {
-  let node = value;
   // `value: csp`, where `const csp = "..."` or `[...].join("; ")`.
-  if (node.kind === "JS_IDENTIFIER_EXPRESSION") {
-    const reference = node.children()[0];
-    const binding =
-      reference?.kind === "JS_REFERENCE_IDENTIFIER"
-        ? model.binding(reference)?.syntax()
-        : undefined;
-    const initializer = binding?.parent
-      ?.children()
-      .find((c) => c.kind === "JS_INITIALIZER_CLAUSE")
-      ?.children()[0];
-    if (!initializer) return "";
-    node = initializer;
-  }
+  const node = initializerOf(declarationOf(value, model)) ?? value;
   const parts: string[] = [];
   for (const child of [node, ...descendants(node)]) {
     if (child.ancestors().some((a) => a.kind === "JS_TEMPLATE_EXPRESSION"))
@@ -98,7 +86,9 @@ function unsafeScriptSources(policy: string): string[] {
 // 'strict-dynamic' and a nonce or hash, a browser ignores host and scheme sources and
 // 'unsafe-inline', so those are not reported there; 'unsafe-eval' still is.
 // A browser rule, not a platform claim, so nothing to verify.
-// Only static text is read; a policy built at runtime is not seen.
+// Only static text is read, in the call or in a variable it reads; a policy built at
+// runtime is not seen, nor is the default of a parameter or a destructured property,
+// which another value can replace.
 export const noUnsafeCsp = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {

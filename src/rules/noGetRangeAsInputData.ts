@@ -1,10 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import {
-  descendants,
-  enclosingFunctionNames,
-  isFunction,
-  oneLine,
-} from "../lib/ast.ts";
+import { enclosingFunctionNames, oneLine } from "../lib/ast.ts";
+import { declarationOf, initializerOf } from "../lib/bindings.ts";
 
 const RESULTS = /\.getRange\(/;
 
@@ -14,28 +10,15 @@ const RESULTS = /\.getRange\(/;
 // approaches": return a search object, or a reference to a saved search. The code works
 // until the search is too slow, so `warn`, and Oracle states what to do instead, so
 // `recommended` (docs/rule-priority.md). The time-out is unverified. Detects
-// `.getRange()` results returned directly or through a local variable.
+// `.getRange()` results returned directly or through a variable.
 export const noGetRangeAsInputData = defineRule({
-  query: ast("JS_RETURN_STATEMENT"),
-  run(node) {
+  query: ast("JS_RETURN_STATEMENT", { semantic: true }),
+  run(node, { model }) {
     if (!enclosingFunctionNames(node).includes("getInputData")) return;
     const argument = node.children()[0];
     if (!argument) return;
-    let flagged = RESULTS.test(oneLine(argument));
-    if (!flagged && argument.kind === "JS_IDENTIFIER_EXPRESSION") {
-      const fn = node.ancestors().find(isFunction);
-      for (const d of fn ? descendants(fn) : []) {
-        if (d.kind !== "JS_VARIABLE_DECLARATOR") continue;
-        const id = d.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING");
-        const init = d
-          .children()
-          .find((c) => c.kind === "JS_INITIALIZER_CLAUSE")
-          ?.children()[0];
-        if (id?.text === argument.text && init && RESULTS.test(oneLine(init)))
-          flagged = true;
-      }
-    }
-    if (flagged) {
+    const value = initializerOf(declarationOf(argument, model)) ?? argument;
+    if (RESULTS.test(oneLine(value))) {
       registerDiagnostic(
         argument,
         "warning",

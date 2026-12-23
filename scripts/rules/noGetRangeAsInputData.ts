@@ -6,6 +6,8 @@ export default {
     ["noGetRangeAsInputData-split.js", 1],
     // Missed: an entry point returned under another name.
     ["matrix-renamed-map-reduce.js", 0],
+    ["noGetRangeAsInputData-shadowed.js", 0],
+    ["noGetRangeAsInputData-variable.js", 2],
   ],
   description:
     "`getInputData` returns the search object, not `getRange()` results",

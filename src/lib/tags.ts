@@ -72,7 +72,8 @@ export function firstLine(
   return line;
 }
 
-const escapeRegExp = (text: string) =>
+/** `text` with what a regular expression reads specially escaped. */
+export const escapeRegExp = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Whether a comment is a JSDoc block: it opens with slash and two stars, and is not empty. */

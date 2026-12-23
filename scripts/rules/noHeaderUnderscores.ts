@@ -4,6 +4,7 @@ export default {
   cases: [
     ["pages-bad.js", 1],
     ["matrix-split-calls.js", 1],
+    ["https-quoted-keys.js", 2],
   ],
   description: "No underscore in a custom `https.*` header name",
   example: "pages-bad.js",

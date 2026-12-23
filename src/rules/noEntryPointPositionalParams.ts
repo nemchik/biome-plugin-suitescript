@@ -2,20 +2,13 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { functionName, isFunction, oneLine } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
-import { isDefineCall } from "../lib/define.ts";
+import { isFactory } from "../lib/module-functions.ts";
 import { parametersOf } from "../lib/parameters.ts";
 
-/** Whether `fn` is the callback passed to `define(...)`. */
-const isDefineCallback = (fn: AnyJsAstNode) =>
-  isDefineCall(fn.parent?.parent?.parent);
-
-/** Whether `fn` sits at module level: in no function, or only in the define() callback. */
+/** Whether `fn` sits at module level: in no function, or only in the factory of the `define` NetSuite runs. */
 function atModuleLevel(fn: AnyJsAstNode): boolean {
   const outer = fn.ancestors().filter(isFunction);
-  return (
-    outer.length === 0 ||
-    (outer.length === 1 && !!outer[0] && isDefineCallback(outer[0]))
-  );
+  return outer.length === 0 || (outer.length === 1 && isFactory(outer[0]));
 }
 
 // Tier 1, Oracle's upgrade skill. references/conversion-guide.md, "Step 6: Entry
@@ -31,7 +24,8 @@ function atModuleLevel(fn: AnyJsAstNode): boolean {
 // `recommended` (ADR 0013).
 // Reported: an entry point of the file's declared `@NScriptType` (matched by name,
 // at module level: a property of the returned object, or a function declared beside
-// it) with two or more parameters. An untagged file gets nothing: its type would be
+// it) with two or more parameters. Not one in a later `define`: NetSuite runs the first
+// (docs/verification/results/unrunnable-entry-scripts.md). An untagged file gets nothing: its type would be
 // inferred from the same names, a guess (ADR 0005). Every 2.x entry point takes one
 // argument, so the second parameter is reported whatever the script type.
 export const noEntryPointPositionalParams = defineRule({
