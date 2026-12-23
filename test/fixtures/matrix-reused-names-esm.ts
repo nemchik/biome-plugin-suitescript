@@ -10,6 +10,11 @@ import { load } from 'N/record';
 const run: (search: string) => string = (search) => search;
 const read = (load: string): string => load;
 const byName: { [search: string]: number } = {};
+type Target = { set log(search: string) };
+class Sized {
+	constructor(log: string);
+	constructor(size: unknown) {}
+}
 const s = search.create({ type: 'customer' }); // reported
 const r = load({ type: 'customer', id: 1 }); // reported
 const write = (log: Console): void => log.debug('a');
@@ -24,4 +29,4 @@ log.debug('loading', 'now'); // reported
 	search.create({});
 }
 
-export const onRequest = () => [run, read, byName, s, r, write];
+export const onRequest = (): Target[] => [Sized, run, read, byName, s, r, write];

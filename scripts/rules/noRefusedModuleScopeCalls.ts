@@ -71,6 +71,7 @@ export default {
     ["matrix-reused-names-esm.ts", 3],
     ["matrix-shadowed-names.js", 0],
     ["matrix-shadowed-log.js", 0],
+    ["matrix-shadowed-namespace.ts", 0],
   ],
   description:
     "No call that NetSuite refuses while `define` runs (`record.load`, `search.create`, `log.debug`, ...) in a script with `@NScriptType` or a library",

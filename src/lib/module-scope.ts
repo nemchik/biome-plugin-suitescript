@@ -83,27 +83,27 @@ const SCOPES = [
   "TS_MODULE_BLOCK",
 ];
 
-// Where a type names a parameter, which no code sees.
-const SIGNATURES = ["JS_PARAMETERS", "TS_INDEX_SIGNATURE_PARAMETER"];
-
-// Scopes a `var` or a function declaration in them does not leave.
-const HOIST_LIMITS = [
-  "JS_STATIC_INITIALIZATION_BLOCK_CLASS_MEMBER",
-  "TS_MODULE_BLOCK",
+// A parameter outside a function's own: a type's or an overload's, which no code sees.
+const SIGNATURES = [
+  "JS_FORMAL_PARAMETER",
+  "JS_REST_PARAMETER",
+  "TS_INDEX_SIGNATURE_PARAMETER",
 ];
 
 /**
  * The names declared in `scope` itself, which hide an import or a `define` parameter
  * of that name in all of it: not those of a scope inside it, except a `var`, which is
- * hoisted, and a function declaration, which sloppy mode can hoist too. A function's
- * parameters and locals are never the scope's, nor are a type signature's parameters.
+ * hoisted, a function declaration, which sloppy mode can hoist too, and a namespace's
+ * names, which another block of the same namespace can read. A function's parameters and
+ * locals are never the scope's, nor are a type signature's parameters. It reads the syntax
+ * alone, since the rules that use it query without the semantic model.
  */
 function declaredNames(scope: AnyJsAstNode): Set<string> {
   const names = new Set<string>();
-  const visit = (node: AnyJsAstNode, counts: boolean): void => {
+  const visit = (node: AnyJsAstNode, inScope: boolean): void => {
     for (const child of node.children()) {
       if (child.kind === "JS_IDENTIFIER_BINDING") {
-        if (counts) names.add(child.text);
+        if (inScope) names.add(child.text);
       } else if (FUNCTIONS.includes(child.kind)) {
         if (child.kind.endsWith("_DECLARATION")) {
           for (const c of child.children()) {
@@ -112,13 +112,16 @@ function declaredNames(scope: AnyJsAstNode): Set<string> {
         }
       } else if (
         !SIGNATURES.includes(child.kind) &&
-        !HOIST_LIMITS.includes(child.kind)
+        // A static block keeps even its `var`s to itself.
+        child.kind !== "JS_STATIC_INITIALIZATION_BLOCK_CLASS_MEMBER"
       ) {
         const isVar =
           (child.kind === "JS_VARIABLE_DECLARATION" ||
             child.kind === "JS_FOR_VARIABLE_DECLARATION") &&
           child.kindToken === "var";
-        visit(child, isVar || (counts && !SCOPES.includes(child.kind)));
+        const isInner =
+          SCOPES.includes(child.kind) && child.kind !== "TS_MODULE_BLOCK";
+        visit(child, isVar || (inScope && !isInner));
       }
     }
   };
@@ -221,8 +224,9 @@ export function mayExit(node: AnyJsAstNode): boolean {
  * Visits every node of a factory's body outside the functions it declares, with
  * `always` true when nothing can keep the node from running: it is not inside `try`, a
  * condition, a loop or a default in destructuring, and no earlier statement may
- * `return` or `throw`. `hidden` holds the names that a scope around the node, the
- * factory's own included, declares, so they are not the import or parameter there.
+ * `return` or `throw`. `hidden` holds the names that a scope around the node declares,
+ * a `define` callback's own included but not an ES module's, so they are not the import
+ * or parameter there.
  */
 function walkFactory(
   factory: Factory,
@@ -510,6 +514,7 @@ export function refusedUsesInDefine(node: AnyJsAstNode): RefusedUse[] {
   const factory = factoryOf(node);
   if (!factory) return [];
   const params = factory.moduleNames;
+  // For an ES module, whose own names `hidden` leaves out.
   const ownLog = declaredNames(factory.body).has("log");
   const isModule = (
     hidden: ReadonlySet<string>,

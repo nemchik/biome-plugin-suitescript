@@ -12,6 +12,7 @@ export default {
     ["matrix-reused-names-esm.ts", 0],
     ["matrix-shadowed-names.js", 0],
     ["matrix-shadowed-log.js", 0],
+    ["matrix-shadowed-namespace.ts", 0],
   ],
   description:
     "No ungoverned `N/` API call while `define` runs: initialize lazily from an entry point",
