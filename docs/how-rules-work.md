@@ -30,7 +30,7 @@ The plugin does not read `deploy.xml` to find your scripts. Point Biome at your 
 
 Most rules read both AMD `define()` and ES `import`/`export`, in `.js` and `.ts`. The exceptions:
 
-- **Only `define()` and `require()` calls:** `noAmdName`, `noAmdNameInScript`, `noDynamicModulePath`, `noExtraDeps`, `noExtraParams`, `noInvalidDefine`, `noModuleExtensions`, `noMultipleDefine`, `noNestedDefineInScript`, `noModuleScopeInit`, `requireDefine` and `requireDefineInScript`. An ES module has no such call: its build writes the `define`.
+- **Only `define()` and `require()` calls:** `noAmdName`, `noAmdNameInScript`, `noDynamicModulePath`, `noExtraDeps`, `noExtraParams`, `noInvalidDefine`, `noMultipleDefine`, `noNestedDefineInScript`, `noModuleScopeInit`, `requireDefine` and `requireDefineInScript`. An ES module has no such call: its build writes the `define`. `noModuleExtensions` reads an `import` or `export ... from` only when it names a built-in module: the extension of any other module is the build's to read.
 - **Not in TypeScript, nor in a `.js` file with a top-level `import` or `export`:** `noSuiteScript20SyntaxError` and `noModernSyntaxInSuiteScript20`, because NetSuite parses the compiled file. A file with both a `define()` and an `import` or `export` is skipped too.
 
 An ES module with no `define` that declares `@NScriptType` or imports or re-exports an `N/` module is read as the `define` its build makes:

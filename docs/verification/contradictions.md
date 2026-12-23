@@ -421,8 +421,8 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Status:** not testable
 - **Contradiction:** Does a module path carry a file extension? Oracle's "Custom Module Dependency Paths" page says "Don't use file extensions in the path." under absolute, relative and bundle virtual paths, but its own table shows `/.bundle/<bundle id>/SS2_CustomModuleTest.js/` as a bundle virtual path.
 - **Sources:** [Oracle, Custom Module Dependency Paths](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430268304.html) vs its own path type table
-- **Results or issue:** [amd-module-loading](results/amd-module-loading.md), #315
-- **Decision:** An example, not advice, so this is not a recommendation conflict: the advice stands, and `noModuleExtensions` follows it as `warn` in `recommended`. A path with `.js` loads the same module (verified for a relative path; a bundle path was not tested).
+- **Results or issue:** [amd-module-loading](results/amd-module-loading.md), [require-n-module-js-extension](results/require-n-module-js-extension.md), #315, #361
+- **Decision:** An example, not advice, so this is not a recommendation conflict: the advice stands, and `noModuleExtensions` follows it in `recommended`, as `warn` for a file of your own: a path with `.js` loads the same module (verified for a relative path; a bundle path was not tested). A built-in module, which the page does not cover, is an `error`: of `N/x` and `N/x.js` only one had loaded when `require` returned, for ten modules in a RESTlet.
 
 ### C-052
 
@@ -434,11 +434,11 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 
 ### C-053
 
-- **Status:** unverified
+- **Status:** verified
 - **Contradiction:** Can a custom tool script use `N/http` and `N/https`? The SAFE guide says they "are NOT supported" and that including them fails with "Couldn't load modules in the custom tool script because it uses unsupported modules."; Oracle's custom tool page says both "are supported, but requests are limited to permitted URLs", its error messages page gives "N/llm or N/sftp" as the examples for that same error, and its network access page describes "custom tools that send HTTP or HTTPS requests".
 - **Sources:** [SAFE guide, pitfall 83](../../.agents/skills/netsuite-sdf-safe-guide/SKILL.md#L1772), [custom tool runtime appendix](../../.agents/skills/netsuite-sdf-safe-guide/references/appendices/appendix-customtool-runtime.md#L130) vs [Oracle, SuiteScript 2.1 Custom Tool Script Type](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_1185045525.html), [Custom Tool Script Requirements](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_13192014863.html), [Custom Tool Script Error Messages](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_0804032431.html), [Configuring Network Access for Custom Tools](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_1201031126.html)
-- **Results or issue:** #323
-- **Decision:** None yet. `noWrongScriptTypeModules` follows the SAFE guide, the higher tier, and reports both as an `error`, which is wrong if Oracle's page describes the current platform. The two agree on `N/sftp`; only Oracle's page names `N/llm`. The rule shipped before this was recorded: the release gate in [Contradictions](../rule-priority.md#contradictions) needs a test, or the claim removed from the rule; an exception would need a change to the policy or an ADR.
+- **Results or issue:** [custom-tool-modules](results/custom-tool-modules.md), #323
+- **Decision:** Verified at 2026.2 for a module listed in `define()`: a custom tool that loads `N/http` or `N/https` runs, and one that loads `N/llm` or `N/sftp` deploys but fails with that error when it is called. Oracle's page is right that `N/http` and `N/https` load, and the SAFE guide is wrong; its advice to route HTTP calls through a Suitelet instead rests on that. `noWrongScriptTypeModules` reports `N/llm` and `N/sftp` in a custom tool and no longer reports the other two. Not tested: sending a request (that requests are limited to permitted URLs is Oracle's claim), any other module, and a module loaded with `require()` inside a tool.
 
 ### C-054
 

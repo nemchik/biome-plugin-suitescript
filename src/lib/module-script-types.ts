@@ -71,12 +71,9 @@ export function misplacedModule(
   return undefined;
 }
 
-const CUSTOM_TOOL_UNSUPPORTED = new Set([
-  "N/http",
-  "N/https",
-  "N/llm",
-  "N/sftp",
-]);
+// Not N/http or N/https, which the SAFE guide lists too: both load in a custom tool (C-053,
+// docs/verification/results/custom-tool-modules.md).
+const CUSTOM_TOOL_UNSUPPORTED = new Set(["N/llm", "N/sftp"]);
 
 /** A message when a single script type does not support `module` at all. */
 export function unsupportedModule(
