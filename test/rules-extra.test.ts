@@ -194,6 +194,19 @@ describe("concurrent", { concurrency: true }, () => {
     assertNotReports(found, /getCurrentScript|createColumn/);
   });
 
+  test("noLookupInLoop names a call split over lines on one line", async () => {
+    const found = await lint(
+      rule("noLookupInLoop"),
+      "noLookupInLoop-split-call.js",
+    );
+    const rest =
+      " inside a loop; fetch what you need with one search or query instead.";
+    assert.deepEqual(messages(found), [
+      `search.lookupFields()${rest}`,
+      `record.load.promise()${rest}`,
+    ]);
+  });
+
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
     const found = await lint(rule("noModuleScopeInit"), "r-module-scope.js");
     assertAll(found, "warning");

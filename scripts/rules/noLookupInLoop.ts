@@ -9,6 +9,7 @@ export default {
     ["noLookupInLoop-import.ts", 2],
     ["noLookupInLoop-require.js", 3],
     ["noLookupInLoop-umd.js", 2],
+    ["noLookupInLoop-split-call.js", 2],
   ],
   description:
     "No `record.load`, `query.runSuiteQL`, `search.create`, `search.load` or `search.lookupFields` inside loops or `forEach`/`each`/`map` callbacks",
