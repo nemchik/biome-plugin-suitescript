@@ -30,7 +30,9 @@ Reported in the same places: a caught error turned into a string (`String(e)`, `
 
 Only files that declare `@NScriptType Suitelet` or `Restlet` are checked, not untagged ones.
 
-Text that is only compared (`e.toString() === 'x'`), read (`String(e).includes('x')`), used as a key or passed to a `log` method is not reported. Text a string method returns, such as `String(e).trim()`, is.
+A caught error's string form is not reported when it is only tested (`e.toString() === 'x'`, `String(e).includes('x')`, `/x/.test(String(e))`, `.length`, a condition), used as a key or passed to a `log` method. What any other method returns is, such as `String(e).trim()` or `String(e).split('\n')[0]`. `e.stack` and `JSON.stringify(e)` inside the response or the returned value are reported even when they are only logged or tested.
+
+Text stored in a variable first (`const text = String(e); return { text };`) is not followed.
 
 A RESTlet's function is checked when its own name is an entry point's (`get`, `post`, `put`, `delete`). One returned under another name, such as `doGet` in `return { get: doGet }`, is not followed.
 

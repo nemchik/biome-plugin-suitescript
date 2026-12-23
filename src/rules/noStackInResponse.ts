@@ -1,7 +1,13 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { functionName, isFunction } from "../lib/ast.ts";
-import { bareValue, isCaughtValue, TYPE_ASSERTIONS } from "../lib/bindings.ts";
+import {
+  bareValue,
+  isCaughtValue,
+  resolveConst,
+  sameKindAndText,
+  TYPE_ASSERTIONS,
+} from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { logCall } from "../lib/log.ts";
 import { callArguments } from "../lib/options.ts";
@@ -80,24 +86,17 @@ function isStringifiedError(node: AnyJsAstNode): boolean {
   return false;
 }
 
-/** The string methods whose result still holds the string's text. */
-const TEXT_METHODS = [
-  "concat",
-  "normalize",
-  "padEnd",
-  "padStart",
-  "replace",
-  "replaceAll",
-  "slice",
-  "split",
-  "substr",
-  "substring",
-  "toLowerCase",
-  "toString",
-  "toUpperCase",
-  "trim",
-  "trimEnd",
-  "trimStart",
+/** The string methods that only test the text: their result holds none of it. */
+const TESTS = [
+  "charCodeAt",
+  "codePointAt",
+  "endsWith",
+  "includes",
+  "indexOf",
+  "lastIndexOf",
+  "localeCompare",
+  "search",
+  "startsWith",
 ];
 
 /** What stands around a string without changing that its text is there. */
@@ -111,25 +110,61 @@ const KEEPS_TEXT = [
 ];
 
 /**
- * Whether the string `node` makes is only compared (`=== "x"`), read (`.length`,
- * `.includes("x")`, `text[0]`) or used as a key (`MESSAGES[text]`), so its text is not in
- * the result. A method that returns the text (`.trim()`), a `+` and a template are
- * followed to what is done with their result.
+ * Whether `value` is `part` of the node around it and not one of its `others`. Two parts
+ * with the same text can't be told apart (sameKindAndText), so then it is not.
  */
-function isOnlyTested(node: AnyJsAstNode): boolean {
+const isOnly = (
+  value: AnyJsAstNode,
+  part: AnyJsAstNode | undefined,
+  ...others: (AnyJsAstNode | undefined)[]
+): boolean =>
+  sameKindAndText(value, part) &&
+  !others.some((other) => sameKindAndText(value, other));
+
+/** Whether `call` only tests its argument: `Boolean(text)`, or `/x/.test(text)` on a regex literal or a `const` one. */
+function isTestCall(
+  call: AnyJsAstNode | undefined,
+  model: SemanticModel,
+): boolean {
+  if (call?.kind !== "JS_CALL_EXPRESSION") return false;
+  const { callee } = call;
+  if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION")
+    return callee?.text === "Boolean";
+  return (
+    callee.member?.text === "test" &&
+    resolveConst(callee.object, model)?.kind === "JS_REGEX_LITERAL_EXPRESSION"
+  );
+}
+
+/**
+ * Whether the string `node` makes is only tested, so its text is not in the result: it is
+ * compared (`=== "x"`), measured (`.length`), given to a method in TESTS, a regex's
+ * `test`, `!` or `Boolean`, the condition of a `?:`, or a key (`MESSAGES[text]`). Any
+ * other method (`.trim()`), a `+` and a template are followed to what is done with their
+ * result, but not `split`: a method of its array can have a string method's name.
+ */
+function isOnlyTested(node: AnyJsAstNode, model: SemanticModel): boolean {
   let value = node;
   for (let user = node.parent; user; user = value.parent) {
-    value = user;
     if (user.kind === "JS_BINARY_EXPRESSION") {
       if (user.operatorToken !== "+") return true;
     } else if (user.kind === "JS_STATIC_MEMBER_EXPRESSION") {
+      const name = user.member?.text ?? "";
       const call = user.parent;
-      if (call?.kind !== "JS_CALL_EXPRESSION") return true;
-      if (!TEXT_METHODS.includes(user.member?.text ?? "")) return true;
-      value = call;
+      if (call?.kind !== "JS_CALL_EXPRESSION") return name === "length";
+      if (TESTS.includes(name)) return true;
+      if (name === "split") return false;
+      user = call;
     } else if (user.kind === "JS_COMPUTED_MEMBER_EXPRESSION") {
-      return true;
+      return isOnly(value, user.member, user.object);
+    } else if (user.kind === "JS_CONDITIONAL_EXPRESSION") {
+      return isOnly(value, user.test, user.consequent, user.alternate);
+    } else if (user.kind === "JS_UNARY_EXPRESSION") {
+      return user.operatorToken === "!";
+    } else if (user.kind === "JS_CALL_ARGUMENT_LIST") {
+      return isTestCall(user.parent?.parent, model);
     } else if (!KEEPS_TEXT.includes(user.kind)) return false;
+    value = user;
   }
   return false;
 }
@@ -159,8 +194,8 @@ const isLogged = (node: AnyJsAstNode, model: SemanticModel): boolean =>
 // is its name and message (docs/verification/results/suitelet-write-error.md,
 // error-string-forms.md). The rule can't tell which was caught, so the message says the
 // text "may" carry the stack. The maintainer decided to report the returned ones (#305).
-// Text that is only compared, read (`.length`, `.includes("x")`) or logged is not sent, so
-// it is not reported; `String(e).trim()` still is (#305).
+// Text that is only tested (isOnlyTested) or logged is not sent, so it is not reported.
+// Every other use is, known or not: `String(e).trim()`, `String(e).split("\n")[0]` (#305).
 // A bare error passed to `write` (as `options` or as `output`) is not reported: `write`
 // throws WRONG_PARAMETER_TYPE, so nothing reaches the client (suitelet-write-error.md).
 // Logging `e.stack` is allowed (C-024, not testable), so a logged stack is not reported.
@@ -187,7 +222,8 @@ export const noStackInResponse = defineRule({
     const restletReturn =
       type.name === "Restlet" && isReturnedFrom(node, type.entryPoints);
     if (!isWritten(node) && !restletReturn) return;
-    if (stringified && (isOnlyTested(node) || isLogged(node, model))) return;
+    if (stringified && (isOnlyTested(node, model) || isLogged(node, model)))
+      return;
     registerDiagnostic(
       node,
       "warning",

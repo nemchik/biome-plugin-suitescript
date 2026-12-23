@@ -88,6 +88,20 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
+  test("noStackInResponse reports what a string method returns, unless the text is only tested", async () => {
+    const out = await lint(
+      rule("noStackInResponse"),
+      "noStackInResponse-methods.js",
+    );
+    assert.deepEqual(
+      out.map((d) => d.line),
+      [
+        14, 15, 16, 17, 18, 19, 20, 20, 21, 23, 24, 25, 27, 28, 28, 37, 38, 39,
+        40, 41, 42, 43, 43,
+      ],
+    );
+  });
+
   test("noRecordLoadForLookup names the search column only for a load that reads createddate", async () => {
     const out = await lint(
       rule("noRecordLoadForLookup"),
