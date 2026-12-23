@@ -28,4 +28,4 @@ Reported as warning: Do not keep 'authToken' in browser storage; any script on t
 - Tier 0: [ADR 0005](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0005-guessing-rules-are-in-no-preset.md)
 - Tier 1: [OWASP skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/SKILL.md)
 
-Enable it with `"plugins": ["biome-plugin-suitescript/noSensitiveBrowserStorage"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
+Enable it with `"plugins": ["biome-plugin-suitescript/noSensitiveBrowserStorage"]`. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
