@@ -15,8 +15,10 @@ export function moduleItems(moduleNode: AnyJsAstNode): readonly AnyJsAstNode[] {
 }
 
 /**
- * Dependencies declared by a node: a define() call or an `import` statement. An import's
- * binding is its namespace (`* as record`), or else its default import.
+ * The modules a node loads: a define() call's dependencies, or an `import` statement's
+ * module. An import's binding is its namespace (`* as record`), or else its default
+ * import. A top-level `import type` loads nothing (`erased`), so it has none; a caller
+ * that wants the name it gives reads `moduleSource` (#272).
  */
 export function dependencies(node: AnyJsAstNode): Dependency[] {
   if (node.kind === "JS_CALL_EXPRESSION") {
@@ -24,7 +26,7 @@ export function dependencies(node: AnyJsAstNode): Dependency[] {
     return def ? pairs(def) : [];
   }
   const source = node.kind === "JS_IMPORT" ? moduleSource(node) : undefined;
-  if (!source) return [];
+  if (!source || source.erased) return [];
   const { defaultImport, name, nameNode, namespace } = source;
   return [{ name, nameNode, param: namespace[0] ?? defaultImport[0] }];
 }
@@ -51,7 +53,12 @@ export interface NamedImport {
 export interface ModuleSource {
   name: string;
   nameNode: AnyJsAstNode;
-  /** `import type`, `export type`, or named specifiers that are each `type`: never loaded. */
+  /** `import type` or `export type`: every compiler setting drops it, so it never loads. */
+  erased: boolean;
+  /**
+   * `erased`, or named specifiers that are each `type`. TypeScript's
+   * `verbatimModuleSyntax` keeps the second as `import {} from "x"`, so it can still load.
+   */
   typeOnly: boolean;
   /**
    * A side-effect `import "x"` or an `export * from "x"`: loaded whatever the file uses,
@@ -124,8 +131,8 @@ export function moduleSource(item: AnyJsAstNode): ModuleSource | undefined {
       }
     }
   }
-  const typeOnly =
-    hasTypeKeyword(clause) || (specifiers > 0 && typeSpecifiers === specifiers);
+  const erased = hasTypeKeyword(clause);
+  const typeOnly = erased || (specifiers > 0 && typeSpecifiers === specifiers);
   const alwaysKept =
     !typeOnly &&
     (clause.kind === "JS_IMPORT_BARE_CLAUSE" ||
@@ -134,6 +141,7 @@ export function moduleSource(item: AnyJsAstNode): ModuleSource | undefined {
   return {
     alwaysKept,
     defaultImport,
+    erased,
     name: source.text.slice(1, -1),
     named,
     nameNode: source,

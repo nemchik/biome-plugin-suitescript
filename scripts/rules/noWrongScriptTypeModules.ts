@@ -9,6 +9,8 @@ export default {
     ["declared-server.js", 1],
     ["declared-mismatch.js", 0],
     ["declared-invalid.js", 1],
+    ["noWrongScriptTypeModules-import-type.ts", 0],
+    ["noWrongScriptTypeModules-import-type-specifier.ts", 1],
   ],
   description:
     "No module the script type does not support, such as `N/currentRecord` in a server script or a server-only module in a client script",

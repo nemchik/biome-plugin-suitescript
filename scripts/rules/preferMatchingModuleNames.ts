@@ -7,6 +7,7 @@ export default {
     ["preferMatchingModuleNames-import-default.js", 2],
     ["define-rest-parameter.js", 1],
     ["define-this-parameter.ts", 1],
+    ["preferMatchingModuleNames-import-type.ts", 0],
   ],
   description:
     "Conventional identifier per `N/` module (`N/record` -> `record`, or `_record` when unused)",

@@ -8,7 +8,7 @@ import type {
   JsCallExpression,
 } from "@biomejs/runtime/plugin";
 import { descendants, fileRoot } from "./ast.ts";
-import { dependencies, esExportNames, moduleItems } from "./biome-modules.ts";
+import { esExportNames, moduleItems, moduleSource } from "./biome-modules.ts";
 import { isDefineCall, parseDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
@@ -187,12 +187,17 @@ function fileSource(root: AnyJsAstNode): string {
   return `${text(first?.leadingComments())}${root.text}${text(last?.leadingComments())}${text(last?.trailingComments())}`;
 }
 
-/** Whether an ES module imports at least one `N/` module (so it is SuiteScript). */
+/**
+ * Whether an ES module imports at least one `N/` module (so it is SuiteScript). An
+ * `import type` counts: it loads nothing, but names NetSuite's types all the same.
+ */
 function importsNetSuite(root: AnyJsAstNode): boolean {
   if (root.kind !== "JS_MODULE") return false;
-  return moduleItems(root).some((item) =>
-    dependencies(item).some((d) => d.name === "N" || d.name?.startsWith("N/")),
-  );
+  return moduleItems(root).some((item) => {
+    const name =
+      item.kind === "JS_IMPORT" ? moduleSource(item)?.name : undefined;
+    return name === "N" || !!name?.startsWith("N/");
+  });
 }
 
 /** The file's first `define()` call, in source order, at any depth. */

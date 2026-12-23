@@ -4,6 +4,7 @@ export default {
   cases: [
     ["log-local-binding.js", 1],
     ["preferLogDetails-import-default.js", 1],
+    ["requireLogTitle-import-type.ts", 1],
   ],
   description:
     "`log.debug`, `audit`, `error` and `emergency` get `details`, not only a title (Oracle marks `details` optional)",

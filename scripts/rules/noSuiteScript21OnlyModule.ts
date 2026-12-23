@@ -10,6 +10,8 @@ export default {
     ["noSuiteScript21OnlyModule-2x.js", 1],
     ["noSuiteScript21OnlyModule-client.js", 0],
     ["noSuiteScript21OnlyModule-21.js", 0],
+    ["noSuiteScript21OnlyModule-import-type.ts", 0],
+    ["noSuiteScript21OnlyModule-import-type-specifier.ts", 1],
   ],
   description:
     "No 2.1-only module (`N/llm`, `N/pgp`, `N/dataStore`, ...) in a file tagged `@NApiVersion` 2.0 or 2.x (verified for all six)",
