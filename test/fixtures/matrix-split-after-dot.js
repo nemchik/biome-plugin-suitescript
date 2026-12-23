@@ -13,6 +13,8 @@ define(['N/query', 'N/search', 'N/ui/serverWidget'], (query, search, serverWidge
 			.runSuiteQL
 			.promise({ query: 'SELECT id FROM customer LIMIT 5' });
 		query.
+			runSuiteQL({ query: 'SELECT t.id FROM transaction t JOIN SystemNote s ON s.recordid = t.id' });
+		query.
 			create({ type: 'customer' }).
 			createColumn({ alias: 'a' });
 		context.response.
@@ -22,7 +24,7 @@ define(['N/query', 'N/search', 'N/ui/serverWidget'], (query, search, serverWidge
 		context /* the answer */.response // on one line
 			.setHeader({ name: 'Access-Control-Allow-Origin', value: '*' });
 		serverWidget.createForm({ title: 'A' }).
-			addField({ id: 'total' });
+			addField({ id: 'total', type: serverWidget.FieldType.DATETIME });
 		const line = context.newRecord.
 			findSublistLineWithValue({ sublistId: 'item', fieldId: 'item', value: '1' });
 		if (line > 0) return;

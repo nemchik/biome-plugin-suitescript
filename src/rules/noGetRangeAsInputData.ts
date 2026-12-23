@@ -1,7 +1,12 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { descendants, enclosingFunctionNames, isFunction } from "../lib/ast.ts";
+import {
+  descendants,
+  enclosingFunctionNames,
+  isFunction,
+  oneLine,
+} from "../lib/ast.ts";
 
-const RESULTS = /\.\s*getRange\s*\(/;
+const RESULTS = /\.getRange\(/;
 
 // Tier 3, Oracle's map/reduce best practices page: "if you run a search within the
 // getInputData function and return the results (for example, as an array), there is a
@@ -16,7 +21,7 @@ export const noGetRangeAsInputData = defineRule({
     if (!enclosingFunctionNames(node).includes("getInputData")) return;
     const argument = node.children()[0];
     if (!argument) return;
-    let flagged = RESULTS.test(argument.text);
+    let flagged = RESULTS.test(oneLine(argument));
     if (!flagged && argument.kind === "JS_IDENTIFIER_EXPRESSION") {
       const fn = node.ancestors().find(isFunction);
       for (const d of fn ? descendants(fn) : []) {
@@ -24,8 +29,9 @@ export const noGetRangeAsInputData = defineRule({
         const id = d.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING");
         const init = d
           .children()
-          .find((c) => c.kind === "JS_INITIALIZER_CLAUSE");
-        if (id?.text === argument.text && init && RESULTS.test(init.text))
+          .find((c) => c.kind === "JS_INITIALIZER_CLAUSE")
+          ?.children()[0];
+        if (id?.text === argument.text && init && RESULTS.test(oneLine(init)))
           flagged = true;
       }
     }
