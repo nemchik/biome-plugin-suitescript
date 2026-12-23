@@ -24,7 +24,7 @@ Reported as warning: This record is loaded only to read body fields; search.look
 
 ## Details
 
-`search.lookupFields()` takes search columns, which are not always the record's field names, and one refused column loses the whole call. On a transaction it refuses `subtotal`, `taxamountoverride` and `createddate` (verified on invoices and assembly builds). A load that reads one of the first two is not reported. For `createddate`, look up `datecreated`, which has the same value: the message says so. For any other field, check that a lookup gives its value before you change the code, and keep `record.load` when it does not.
+`search.lookupFields()` takes search columns, which are not always the record's field names, and one refused column loses the whole call. On a transaction it refuses `subtotal`, `taxamountoverride` and `createddate` (verified on assembly builds and eleven other types, such as invoices, sales orders and purchase orders). A load that reads one of the first two is not reported. For `createddate`, look up `datecreated`, which has the same value: the message says so. A lookup also refuses `discounttotal`, `orderstatus`, `taxrate`, `fob` and more, gives `total` with the opposite sign on a credit memo and a return authorization, and leaves `taxitem` empty (verified). So for any other field, check that a lookup gives its value before you change the code, and keep `record.load` when it does not.
 
 ## Rule source
 
@@ -32,5 +32,6 @@ Reported as warning: This record is loaded only to read body fields; search.look
 - Tier 3: [Oracle help: search.lookupFields](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4345776651.html)
 - Verified: [governance-lookup-fields](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-lookup-fields.md)
 - Verified: [lookup-fields-transaction-columns](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/lookup-fields-transaction-columns.md)
+- Verified: [lookup-fields-transaction-types](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/lookup-fields-transaction-types.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noRecordLoadForLookup"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

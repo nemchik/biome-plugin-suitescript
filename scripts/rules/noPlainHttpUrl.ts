@@ -8,7 +8,7 @@ export default {
   description:
     "No `http://` URL passed to `https.*` (Oracle: N/https does not allow HTTP)",
   details:
-    "External calls must use HTTPS. That NetSuite refuses an `http://` URL is unverified, and Oracle's skills and pages disagree ([C-054](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-054)).",
+    "External calls must use HTTPS. `https.get`, `post` and `request` throw `SSS_INVALID_URL` for an `http://` URL (verified in a RESTlet, [C-054](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-054)). The other methods are unverified.",
   example: "pages-bad.js",
   preset: "recommended",
   sources: [
@@ -22,4 +22,5 @@ export default {
     ),
     help("N/https", "section_4418229131"),
   ],
+  verifications: ["https-plain-http-url"],
 } satisfies RuleData;

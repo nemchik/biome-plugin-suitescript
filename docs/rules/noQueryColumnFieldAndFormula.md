@@ -24,11 +24,12 @@ Reported as error: A query column cannot set both fieldId and formula. (`pages-b
 
 ## Details
 
-Oracle says the two cannot be set at the same time. What NetSuite does with a column that sets both is unverified.
+Oracle says the two cannot be set at the same time. A column that sets both throws `MUTUALLY_EXCLUSIVE_ARGUMENTS` when it is created (verified in a RESTlet).
 
 ## Rule source
 
 - Tier 3: [Oracle help: Column.fieldId](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510788976.html)
 - Tier 3: [Oracle help: Column.formula](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510789062.html)
+- Verified: [query-column-field-and-formula](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/query-column-field-and-formula.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noQueryColumnFieldAndFormula"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

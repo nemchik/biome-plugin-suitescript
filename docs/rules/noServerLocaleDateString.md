@@ -24,7 +24,7 @@ Reported as warning: toLocaleDateString() in a server script uses the server's t
 
 ## Details
 
-It renders in the server's time zone, not the user's preference. Use `N/format`.
+It renders in the server's time zone, not the user's preference, also for a `Date` from `format.parse` with a `timezone` (verified). Use `N/format`.
 
 ## Rule source
 
@@ -34,5 +34,6 @@ It renders in the server's time zone, not the user's preference. Use `N/format`.
 - Verified: [server-locale-date](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-locale-date.md)
 - Verified: [server-locale-timezone](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-locale-timezone.md)
 - Verified: [format-parse-timezone](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/format-parse-timezone.md)
+- Verified: [format-parse-locale-methods](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/format-parse-locale-methods.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noServerLocaleDateString"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

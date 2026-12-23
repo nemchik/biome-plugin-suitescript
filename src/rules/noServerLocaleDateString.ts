@@ -15,8 +15,9 @@ import { callArguments, hasSpread, propertyValue } from "../lib/options.ts";
 // in the run) nor the company's (a run with the company zone set to Central still
 // rendered in Pacific); `N/format`'s `format.format` follows the user's preference
 // (docs/verification/results/server-locale-timezone.md). A `Date` from `format.parse`
-// with a `timezone` holds the true instant, but its `toLocaleString()` still renders
-// in the server's zone (docs/verification/results/format-parse-timezone.md). The code
+// with a `timezone` holds the true instant, but all three methods still render it in
+// the server's locale and zone (docs/verification/results/format-parse-timezone.md,
+// format-parse-locale-methods.md). The code
 // runs and returns a plausible string in the wrong zone for most users, but whether
 // the server's zone is wrong depends on intent, so the rule is `warn` (ADR 0013). It
 // is in `recommended` by the maintainer's decision (2026-12-16), an override of the
