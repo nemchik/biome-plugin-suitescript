@@ -9,6 +9,15 @@ Scheduled workflows keep generated data and vendored files current. Each opens a
 
 Renovate keeps dependencies and action pins current and auto-merges safe updates (see `.github/renovate.json`): dev dependencies are pinned, the `@biomejs/biome` peer range stays a caret, and Biome and `@biomejs/runtime` update together. On a `@hitc/netsuite-types` update, `renovate-typings.yml` runs `npm run sync-modules` and `npm run sync-typings` on Renovate's branch, pushes the result as `github-actions[bot]` and dispatches `ci.yml`, `code-quality.yml` and `breaking-notes.yml`, because GitHub may hold `pull_request` runs from a `GITHUB_TOKEN` push for approval; those held runs can be ignored. If the required checks still show "Expected" on such a pull request, close and reopen it to start them. New modules and options appear in `src/lib/modules.ts` and `src/lib/typings-data.ts`; if the typings gap test fails, a gap in `scripts/typings-gaps.ts` was fixed upstream and can be removed. Releases come from release-please: merging its release PR publishes to npm through trusted publishing (`release.yml`, no token).
 
+GitHub holds the release PR's runs the same way: approve them on the pull request to start the required checks before merging, and close and reopen it only if that does not start them.
+
+After the publish, the `try-release` job waits up to 20 minutes until npm serves the new version as `latest`, then installs it in an empty folder and lints a bad script (`scripts/try-release.ts`). When it fails after `publish` passed, the version is on npm or on its way, and npm never takes the same version twice, so do not publish again:
+
+- **npm does not serve the version as `latest`:** wait, then choose "Re-run failed jobs", which repeats only the check. If it still fails, look at the package's page on npmjs.com and at [npm's status](https://status.npmjs.org). A run of an older release always fails here, because `latest` has moved on.
+- **The install fails, or the finding is missing:** if the install failed, choose "Re-run failed jobs" once first, because npm can list a version before its files are ready. If it fails again, or the finding is missing, consumers have the same problem. Run `node scripts/try-release.ts` in a checkout of the release to see it, then release a fix as a new version. If the release is unusable, point `latest` back until then: `npm dist-tag add biome-plugin-suitescript@<last good version> latest`.
+
+"Re-run all jobs" on a release does not publish again either: it skips `publish` and repeats the check. If `publish` itself failed, use "Re-run failed jobs", unless npm took the version anyway: then `publish` keeps failing, and "Re-run all jobs" runs the check instead. When the GitHub release exists but `publish` was skipped (after "Re-run all jobs", or because the `release-please` job failed after it made the release), no re-run publishes that version and `try-release` fails: release a new version.
+
 The code-owner rule in `.github/CODEOWNERS` makes review of `.agents/` and `skills-lock.json` mandatory.
 
 ## Breaking notes
