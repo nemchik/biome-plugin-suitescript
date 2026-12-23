@@ -1,0 +1,121 @@
+# Upgrading from 1.x to 2.0
+
+2.0 renames 21 rules, deletes 9 and renames the `all` preset to `strict`. Biome stops with an error when your config names a rule or preset that no longer exists, so change the names first. If your config only extends `configs/minimal` or `configs/recommended`, no name in it changes.
+
+1. In your Biome config, replace each name in [Old and new names](#old-and-new-names). For a deleted rule, remove the entry.
+2. Check your [ignore comments](#ignore-comments). Most need no change.
+3. Run Biome and read the new findings. The rest of this page says where they come from.
+
+To roll the new findings out one folder or file at a time, see [step 2 of the adoption guide](adopting-in-an-existing-project.md#2-roll-out-one-file-or-folder-at-a-time).
+
+## Old and new names
+
+| 1.x                          | 2.0                                                                              | Change                                                                                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `configs/all`                | `configs/strict`                                                                 | Renamed preset                                                                                                                                             |
+| `presets/all`                | `presets/strict`                                                                 | Renamed preset                                                                                                                                             |
+| `entryPoints`                | [`noInvalidEntryPoints`](rules/noInvalidEntryPoints.md)                          | Renamed                                                                                                                                                    |
+| `logRequireDetails`          | [`preferLogDetails`](rules/preferLogDetails.md)                                  | Renamed                                                                                                                                                    |
+| `logRequireTitle`            | [`requireLogTitle`](rules/requireLogTitle.md)                                    | Renamed                                                                                                                                                    |
+| `moduleVars`                 | [`preferMatchingModuleNames`](rules/preferMatchingModuleNames.md)                | Renamed                                                                                                                                                    |
+| `noApiCallInDefine`          | [`noRefusedModuleScopeCalls`](rules/noRefusedModuleScopeCalls.md)                | Renamed                                                                                                                                                    |
+| `noBrowserGlobals`           | [`noUnavailableServerGlobals`](rules/noUnavailableServerGlobals.md)              | Renamed                                                                                                                                                    |
+| `noDynamicRequire`           | [`noDynamicModulePath`](rules/noDynamicModulePath.md)                            | Renamed                                                                                                                                                    |
+| `noEmptyEntryPoints`         | [`noCommentOnlyEntryPoints`](rules/noCommentOnlyEntryPoints.md)                  | Renamed                                                                                                                                                    |
+| `noGlobalShadowing`          | Biome's [`noShadow`](https://biomejs.dev/linter/rules/no-shadow/)                | Deleted. `recommended` and `strict` turn `noShadow` on. It reports a `log` or `util` that hides the module you loaded, not one that hides only the global  |
+| `noInnerHtml`                | [`noUnsanitizedHtml`](rules/noUnsanitizedHtml.md)                                | Renamed                                                                                                                                                    |
+| `noInsecureHttpsUrl`         | [`noPlainHttpUrl`](rules/noPlainHttpUrl.md)                                      | Renamed                                                                                                                                                    |
+| `noInvalidModules`           | [`noUnknownModules`](rules/noUnknownModules.md)                                  | Renamed                                                                                                                                                    |
+| `noLogModule`                | None                                                                             | Deleted. 2.0 asks you to load `N/log` ([why](adr/0019-preference-rules-say-why-they-exist.md))                                                             |
+| `noMapReduceSearchResults`   | [`noGetRangeAsInputData`](rules/noGetRangeAsInputData.md)                        | Renamed                                                                                                                                                    |
+| `noRecordInLoop`             | [`noLookupInLoop`](rules/noLookupInLoop.md)                                      | Renamed                                                                                                                                                    |
+| `noRequireInsteadOfDefine`   | [`requireDefine`](rules/requireDefine.md)                                        | Renamed                                                                                                                                                    |
+| `noServerConsole`            | [`noUnavailableServerGlobals`](rules/noUnavailableServerGlobals.md)              | Deleted. For `console` in other files, see [Biome's `noConsole`](adopting-in-an-existing-project.md#console-and-noconsole)                                 |
+| `noServerPromiseUnsupported` | [`noUnsupportedServerPromise`](rules/noUnsupportedServerPromise.md)              | Renamed                                                                                                                                                    |
+| `noUtilModule`               | None                                                                             | Deleted. 2.0 asks you to load `N/util` ([why](adr/0019-preference-rules-say-why-they-exist.md))                                                            |
+| `preferCreateColumnOptions`  | [`noPositionalCreateColumn`](rules/noPositionalCreateColumn.md)                  | Renamed                                                                                                                                                    |
+| `preferEntryPointInit`       | [`noModuleScopeInit`](rules/noModuleScopeInit.md)                                | Renamed                                                                                                                                                    |
+| `preferLookupFields`         | [`noRecordLoadForLookup`](rules/noRecordLoadForLookup.md)                        | Renamed                                                                                                                                                    |
+| `preferSubmitFields`         | [`noRecordLoadForFieldUpdate`](rules/noRecordLoadForFieldUpdate.md)              | Renamed                                                                                                                                                    |
+| `preferUserEventTypeEnum`    | [`requireUserEventTypeEnum`](rules/requireUserEventTypeEnum.md)                  | Renamed                                                                                                                                                    |
+| `preferUtilEach`             | Biome's [`noForEach`](https://biomejs.dev/linter/rules/no-for-each/)             | Deleted. No config turns `noForEach` on: add it if you want it                                                                                             |
+| `preferUtilExtend`           | Biome's [`useObjectSpread`](https://biomejs.dev/linter/rules/use-object-spread/) | Deleted. No config turns `useObjectSpread` on: add it if you want it                                                                                       |
+| `preferUtilTypeChecks`       | Biome's [`useIsArray`](https://biomejs.dev/linter/rules/use-is-array/)           | Deleted. `recommended` and `strict` turn `useIsArray` on. It asks for `Array.isArray(x)`, not `util.isArray(x)`. The other type checks have no replacement |
+| `requireApiVersion21`        | [`preferLibraryApiVersion`](rules/preferLibraryApiVersion.md)                    | Renamed                                                                                                                                                    |
+| `requireLogModule`           | [`noMissingModules`](rules/noMissingModules.md)                                  | Deleted                                                                                                                                                    |
+| `requireUtilModule`          | [`noMissingModules`](rules/noMissingModules.md)                                  | Deleted                                                                                                                                                    |
+
+## Ignore comments
+
+An ignore comment can't name one of our rules. It is `// biome-ignore lint/plugin: your reason` for all of them, so a renamed rule needs no change.
+
+Change a comment only where one of Biome's own rules now makes the report:
+
+| The comment was for                                                      | Put this in the comment                  |
+| ------------------------------------------------------------------------ | ---------------------------------------- |
+| A variable that hides a loaded `N/log` or `N/util` (`noGlobalShadowing`) | `lint/suspicious/noShadow`               |
+| An entry point with an empty body (`noEmptyEntryPoints`)                 | `lint/suspicious/noEmptyBlockStatements` |
+
+A comment that names `lint/nursery/noImpliedEval` or `lint/nursery/useIncludes` now gets the warning "Suppression comment has no effect", because the configs no longer turn those rules on. Remove it, or [turn the rule on yourself](adopting-in-an-existing-project.md#biomes-nursery-rules).
+
+## Rules that join `recommended`
+
+These 11 were only in `all` in 1.x. Each one is a warning:
+
+- [`noGetRangeAsInputData`](rules/noGetRangeAsInputData.md)
+- [`noHardcodedAccountUrls`](rules/noHardcodedAccountUrls.md)
+- [`noHardcodedInternalIds`](rules/noHardcodedInternalIds.md)
+- [`noLookupInLoop`](rules/noLookupInLoop.md)
+- [`noModuleExtensions`](rules/noModuleExtensions.md)
+- [`noModuleScopeInit`](rules/noModuleScopeInit.md)
+- [`noPositionalCreateColumn`](rules/noPositionalCreateColumn.md)
+- [`noRecordLoadForFieldUpdate`](rules/noRecordLoadForFieldUpdate.md)
+- [`noRecordLoadForLookup`](rules/noRecordLoadForLookup.md)
+- [`requireLogTitle`](rules/requireLogTitle.md)
+- [`requireUserEventTypeEnum`](rules/requireUserEventTypeEnum.md)
+
+[`preferLibraryApiVersion`](rules/preferLibraryApiVersion.md), which was opt-in as `requireApiVersion21`, joins `strict` as a warning.
+
+## Biome's own rules in the configs
+
+| Rule                         | `configs/recommended`                                                        | `configs/strict`                  |
+| ---------------------------- | ---------------------------------------------------------------------------- | --------------------------------- |
+| `noEmptyBlockStatements`     | Now a warning                                                                | Now a warning                     |
+| `noSecrets`                  | Now an error, for [known formats only](how-rules-work.md#native-biome-rules) | The same                          |
+| `noShadow`                   | Now a warning                                                                | Now a warning                     |
+| `noUnusedFunctionParameters` | Now a warning (1.x turned it off)                                            | Now a warning (1.x turned it off) |
+| `noImpliedEval`              | No longer on                                                                 | No longer on                      |
+| `useIncludes`                | Was not on                                                                   | No longer on                      |
+
+`noShadow` can report a lot in minified files: see [bundled libraries](adopting-in-an-existing-project.md#bundled-libraries-and-noshadow).
+
+## Rules that report more
+
+- `noMissingModules` warns once per file that uses `log` or `util` without loading `N/log` or `N/util`. In 1.x only `all` did, through the two rules it replaces.
+- `noUnavailableServerGlobals` reports `console` and many more browser and Node globals (error).
+- `noUnknownModuleMember` reports a misspelled name in `import { ... } from "N/record"` (error).
+- `noDynamicModulePath` reports a path worked out at run time that is passed to the `require` `define` gives you, whatever you named it (error).
+- `requireClientValidateReturn` reports a `saveRecord` or `validate...` function that returns a value on some paths only (error).
+- `noToSource` reports `toSource()` in client scripts too (error).
+- `noModuleExtensions` also reads `require()`, `noLookupInLoop` also reports `search.lookupFields`, and `requireLogTitle` also reports an empty title.
+
+## Rules that report less
+
+Most of these are false reports or second reports that are gone:
+
+- `noMissingModules` covers only `N/crypto`, `N/log` and `N/util`. Biome's `noUndeclaredVariables` reports any other name nothing declares.
+- `noSuiteScript1Api` leaves bare `nlapi...` and `nlobj...` names to `noUndeclaredVariables`, and untagged 1.0 files to `noUntaggedSuiteScript1`.
+- `noCommentOnlyEntryPoints` leaves an entry point with nothing in it to Biome's `noEmptyBlockStatements`, and one without a return value to `requireClientValidateReturn`.
+- `noUnavailableServerGlobals` accepts code that first checks that the global exists, and leaves `alert` to Biome's `noAlert`.
+- `noExtraDeps` reports only `N/` modules, because a project file may be loaded for what it does when it loads.
+- `noDynamicModulePath` accepts a `const` that holds a fixed path, or a list of them.
+- `preferLibraryApiVersion` reports only a library with no `@NApiVersion`. `requireApiVersion`, `requireValidApiVersion` and `noOldApiVersion` cover the rest.
+- `noModuleScopeInit` accepts `search.createColumn()`, `noHardcodedSecrets` accepts `custsecret_` script IDs, and `preferMatchingModuleNames` accepts a leading underscore.
+
+**If you list rules one by one** instead of using `configs/recommended` or `configs/strict`, turn on the rules named above that take over a check: `noUndeclaredVariables`, `noEmptyBlockStatements`, `noAlert` and `noShadow` under `linter.rules`, and `noUntaggedSuiteScript1` under `plugins`.
+
+## Checks nothing replaces
+
+- A variable named `log` or `util` in a file that didn't load the module.
+- A 1.0 name that your project declares itself, such as `declare function nlapiLoadRecord` in TypeScript.
+- `new Function("...")`, and a string passed to `setTimeout` in a client script. `noImpliedEval` caught both. It is in Biome's nursery group, so [turn it on yourself](adopting-in-an-existing-project.md#biomes-nursery-rules) if you want it.

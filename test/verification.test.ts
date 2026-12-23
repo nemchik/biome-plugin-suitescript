@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { RULES } from "../scripts/rule-sources.ts";
+import { movedIn2 } from "./helpers.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const verification = join(root, "docs", "verification");
@@ -14,24 +16,11 @@ const read = (path: string) =>
 const ownTags = ["contradiction", "rule", "tooling"];
 
 /**
- * The rules that probes name by their 1.x name, with their name now, or null for a deleted
- * rule. A probe is a dated record: its results page holds the same script, and an edit
- * changes the deployed runner's build fingerprint, so the change is listed here instead.
+ * The 1.x rules that 2.0 renamed or deleted. Probes still name them: a probe is a dated
+ * record, its results page holds the same script, and an edit changes the deployed
+ * runner's build fingerprint.
  */
-const RENAMED_RULES: Record<string, string | null> = {
-  logRequireTitle: "requireLogTitle",
-  noApiCallInDefine: "noRefusedModuleScopeCalls",
-  noBrowserGlobals: "noUnavailableServerGlobals",
-  noGlobalShadowing: null,
-  noInvalidModules: "noUnknownModules",
-  noRequireInsteadOfDefine: "requireDefine",
-  // Not renamed: deleted in 2.0, and its check moved.
-  noServerConsole: "noUnavailableServerGlobals",
-  noServerPromiseUnsupported: "noUnsupportedServerPromise",
-  preferLookupFields: "noRecordLoadForLookup",
-  preferSubmitFields: "noRecordLoadForFieldUpdate",
-  requireApiVersion21: "preferLibraryApiVersion",
-};
+const moved = movedIn2();
 
 /** Reads the tags this repository owns from a probe's leading JSDoc block. */
 function parseProbe(slug: string, source: string) {
@@ -203,9 +192,11 @@ test("every probe declares its script type and what it verifies", () => {
       );
     }
     for (const tag of probe.rules) {
-      const now = RENAMED_RULES[tag];
-      if (now === null) continue;
-      const rule = now ?? tag;
+      // A rule that left for one of Biome's, or for nothing, has no file here.
+      const rule = moved.has(tag)
+        ? moved.get(tag)?.find((name) => Object.hasOwn(RULES, name))
+        : tag;
+      if (!rule) continue;
       assert.ok(
         existsSync(join(root, "src", "rules", `${rule}.ts`)) ||
           existsSync(join(root, "src", "rules", `${rule}.grit`)),
