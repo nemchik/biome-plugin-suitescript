@@ -55,6 +55,21 @@ export function isFunction(node: AnyJsAstNode): boolean {
   return FUNCTION_KINDS.includes(node.kind);
 }
 
+/** `search.lookupFields` in `search.lookupFields.promise`; any other callee unchanged. */
+export function withoutPromise(
+  callee: AnyJsAstNode | undefined,
+): AnyJsAstNode | undefined {
+  return callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
+    callee.member?.text === "promise"
+    ? callee.object
+    : callee;
+}
+
+/** Whether code reads the name `reference` as a value; if not, it is a TypeScript type. */
+export const isReadAsValue = (reference: AnyJsAstNode): boolean =>
+  reference.parent?.kind === "JS_IDENTIFIER_EXPRESSION" ||
+  reference.parent?.kind === "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER";
+
 /** Every node below `node`, depth first. */
 export function* descendants(node: AnyJsAstNode): Generator<AnyJsAstNode> {
   for (const child of node.children()) {

@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { isReadAsValue } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
 import { isCheckedGlobal } from "../lib/global-checks.ts";
 import { moduleOfGlobal } from "../lib/module-globals.ts";
@@ -141,12 +142,6 @@ const MISSING_GLOBALS = new Map([
   ["window", ""],
 ]);
 
-// The parents of a name that is read as a value; any other is a TypeScript type.
-const VALUE_PARENTS = new Set([
-  "JS_IDENTIFIER_EXPRESSION",
-  "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER",
-]);
-
 // Server scripts run outside a browser, but TypeScript's DOM library lets these names
 // compile. Only a module known to be a server script is checked: a library may be shared
 // with client scripts, where the names are correct. Left alone: a name the file declares
@@ -159,7 +154,7 @@ export const noUnavailableServerGlobals = defineRule({
     const name = node.text;
     const replacement = MISSING_GLOBALS.get(name);
     if (replacement === undefined || model.binding(node)) return;
-    if (!VALUE_PARENTS.has(node.parent?.kind ?? "")) return;
+    if (!isReadAsValue(node)) return;
     if (classify(node).side !== "server") return;
     if (moduleOfGlobal(node, model)) return;
     const assigned = new Set(

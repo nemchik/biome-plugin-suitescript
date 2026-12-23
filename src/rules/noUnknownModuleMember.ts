@@ -5,24 +5,18 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { isReadAsValue } from "../lib/ast.ts";
 import { moduleSource } from "../lib/biome-modules.ts";
 import { moduleOfReceiver, typingsOf } from "../lib/module-calls.ts";
 import { isTypeScriptSource } from "../lib/typescript-source.ts";
 
 const IGNORED = ["default", "prototype", "constructor", "__esModule"];
 
-const VALUE_USES = [
-  "JS_IDENTIFIER_EXPRESSION",
-  "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER",
-];
-
 /** Whether the code reads an import as a value, not only as a type. */
-function isReadAsValue(binding: AnyJsAstNode, model: SemanticModel): boolean {
+function isUsedAsValue(binding: AnyJsAstNode, model: SemanticModel): boolean {
   if (binding.kind !== "JS_IDENTIFIER_BINDING") return false;
   const reads = model.asBinding(binding)?.allReads() ?? [];
-  return reads.some((read) =>
-    VALUE_USES.includes(read.syntax().parent?.kind ?? ""),
-  );
+  return reads.some((read) => isReadAsValue(read.syntax()));
 }
 
 // Reading something the type definitions (Tier 2) do not export from an N/ module
@@ -50,7 +44,7 @@ export const noUnknownModuleMember = defineRule({
       const source = moduleSource(node);
       if (!source || source.typeOnly) return;
       for (const { binding, member } of source.named) {
-        if (isTypeScriptSource(filePath) && !isReadAsValue(binding, model))
+        if (isTypeScriptSource(filePath) && !isUsedAsValue(binding, model))
           continue;
         report(binding, source.name, member);
       }

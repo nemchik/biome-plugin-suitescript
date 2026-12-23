@@ -110,6 +110,11 @@ export interface Classification {
    */
   readonly inSuiteScriptModule: boolean;
   /**
+   * Whether the node is SuiteScript code: in a file that declares a script type, or
+   * `inSuiteScriptModule`.
+   */
+  readonly isSuiteScript: boolean;
+  /**
    * The names the module around the node returns: its `define()` callback when that is
    * the file's first `define`, or the file's exports when it is an ES module with no
    * `define` that declares its `@NScriptType` or is a `netSuiteEsModule`.
@@ -352,6 +357,11 @@ export function classify(node: AnyJsAstNode): Classification {
     const declared = file().declaredType();
     return declared && sideOf([declared]) === "server" ? declared : undefined;
   };
+  const inSuiteScriptModule = () =>
+    node.ancestors().some((a) => {
+      if (a.kind === "JS_CALL_EXPRESSION") return !!parseDefine(a);
+      return a.kind === "JS_MODULE" && file().readByExports();
+    });
   return {
     get callsDefine() {
       return !!file().firstDefine();
@@ -375,10 +385,10 @@ export function classify(node: AnyJsAstNode): Classification {
       return inferredTypes();
     },
     get inSuiteScriptModule() {
-      return node.ancestors().some((a) => {
-        if (a.kind === "JS_CALL_EXPRESSION") return !!parseDefine(a);
-        return a.kind === "JS_MODULE" && file().readByExports();
-      });
+      return inSuiteScriptModule();
+    },
+    get isSuiteScript() {
+      return !!file().declaredType() || inSuiteScriptModule();
     },
     get library() {
       return !file().tagged() && !file().impliedTypes();

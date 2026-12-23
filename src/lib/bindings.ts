@@ -1,6 +1,7 @@
 // Follows identifiers to what they are declared as, through Biome's semantic model.
 import type {
   AnyJsAstNode,
+  Binding,
   JsBinaryExpression,
   JsTemplateElement,
   JsTemplateExpression,
@@ -17,17 +18,31 @@ export function unwrap(
   return current;
 }
 
-/** The identifier binding an identifier expression (`x`) refers to, if it is local. */
-export function declarationOf(
+/** The type assertions that keep a value's own: `x as T`, `x satisfies T`, `<T>x`. */
+export const TYPE_ASSERTIONS = [
+  "TS_AS_EXPRESSION",
+  "TS_SATISFIES_EXPRESSION",
+  "TS_TYPE_ASSERTION_EXPRESSION",
+];
+
+/** The local binding an identifier expression (`x`) refers to. */
+function bindingOf(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
-): AnyJsAstNode | undefined {
+): Binding | undefined {
   const expression = unwrap(node);
   if (expression?.kind !== "JS_IDENTIFIER_EXPRESSION") return undefined;
   const reference = expression.children()[0];
-  if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
-  return model.binding(reference)?.syntax();
+  return reference?.kind === "JS_REFERENCE_IDENTIFIER"
+    ? model.binding(reference)
+    : undefined;
 }
+
+/** The identifier binding an identifier expression (`x`) refers to, if it is local. */
+export const declarationOf = (
+  node: AnyJsAstNode | undefined,
+  model: SemanticModel,
+): AnyJsAstNode | undefined => bindingOf(node, model)?.syntax();
 
 /** The initializer of a variable binding (`let x = <init>`), else undefined. */
 export function initializerOf(
@@ -80,17 +95,24 @@ export const sameKindAndText = (
 
 /**
  * What an expression is, following identifiers bound by `const` to their
- * initializer (a few steps deep). Anything else is returned unchanged.
+ * initializer (a few steps deep). Anything else is returned unchanged. `strip` takes off
+ * what stands around a value, parentheses by default, and `follow` says which bindings are
+ * followed, all by default.
  */
 export function resolveConst(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
+  {
+    follow = () => true,
+    strip = unwrap,
+  }: { follow?: (binding: Binding) => boolean; strip?: typeof unwrap } = {},
 ): AnyJsAstNode | undefined {
-  let current = unwrap(node);
+  let current = strip(node);
   for (let step = 0; step < 5; step++) {
-    const init = constInitializer(declarationOf(current, model));
-    if (!init) return current;
-    current = init;
+    const binding = bindingOf(current, model);
+    const init = constInitializer(binding?.syntax());
+    if (!binding || !init || !follow(binding)) return current;
+    current = strip(init);
   }
   return current;
 }

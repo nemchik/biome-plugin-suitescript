@@ -6,7 +6,7 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { isFunction, oneLine } from "./ast.ts";
+import { isFunction, oneLine, withoutPromise } from "./ast.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
 import { stringValue } from "./options.ts";
@@ -73,13 +73,8 @@ export function moduleCall(
   call: JsCallExpression,
   model: SemanticModel,
 ): ModuleCall | undefined {
-  let callee = call.callee;
+  const callee = withoutPromise(call.callee);
   if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return undefined;
-  if (callee.children()[1]?.text === "promise") {
-    const inner = callee.children()[0];
-    if (inner?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return undefined;
-    callee = inner;
-  }
   const [object, member] = callee.children();
   if (!object || !member) return undefined;
   const module = moduleOfReceiver(object, model);

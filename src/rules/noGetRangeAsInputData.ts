@@ -8,7 +8,7 @@ const RESULTS = /\.getRange\(/;
 // greater risk that the search will time out. Instead, you should use one of the following
 // approaches": return a search object, or a reference to a saved search. The code works
 // until the search is too slow, so `warn`, and Oracle states what to do instead, so
-// `recommended` (docs/rule-priority.md). The time-out is not verified. Detects
+// `recommended` (docs/rule-priority.md). The time-out is unverified. Detects
 // `.getRange()` results returned directly or through a local variable.
 export const noGetRangeAsInputData = defineRule({
   query: ast("JS_RETURN_STATEMENT"),

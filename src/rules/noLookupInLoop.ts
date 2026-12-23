@@ -11,6 +11,7 @@ import {
   functionName,
   isFunction,
   oneLine,
+  withoutPromise,
 } from "../lib/ast.ts";
 import { declarationOf, sameKindAndText, unwrap } from "../lib/bindings.ts";
 import { moduleSource } from "../lib/biome-modules.ts";
@@ -128,14 +129,7 @@ function inLoop(node: AnyJsAstNode): boolean {
 export const noLookupInLoop = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
-    let callee = node.callee;
-    // `search.lookupFields.promise()` is `search.lookupFields()`.
-    if (
-      callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
-      callee.children()[1]?.text === "promise"
-    ) {
-      callee = callee.object;
-    }
+    const callee = withoutPromise(node.callee);
     if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return;
     const [receiver, member] = callee.children();
     if (receiver?.kind !== "JS_IDENTIFIER_EXPRESSION" || !member) return;

@@ -51,25 +51,7 @@ const ACCOUNT = /[?&](?:amp;)?(?:compid=|c=(?:[a-z]*\d{3}|$))/i;
 
 const OTHER_SITE = /\bhttps?:\/\/(?![\w.-]*\bnetsuite\.com\b)\w/i;
 
-/** The fixed parts of the string an expression builds with `+` or a template. */
-function* fixedParts(node: AnyJsAstNode): Generator<string> {
-  switch (node.kind) {
-    case "JS_STRING_LITERAL_EXPRESSION":
-      yield node.text.slice(1, -1);
-      break;
-    case "JS_TEMPLATE_CHUNK_ELEMENT":
-      yield node.text;
-      break;
-    case "JS_BINARY_EXPRESSION":
-    case "JS_PARENTHESIZED_EXPRESSION":
-    case "JS_TEMPLATE_ELEMENT":
-    case "JS_TEMPLATE_ELEMENT_LIST":
-    case "JS_TEMPLATE_EXPRESSION":
-      for (const child of node.children()) yield* fixedParts(child);
-      break;
-  }
-}
-
+/** What joins the parts of one string. */
 const JOINS = new Set([
   "JS_BINARY_EXPRESSION",
   "JS_PARENTHESIZED_EXPRESSION",
@@ -77,6 +59,15 @@ const JOINS = new Set([
   "JS_TEMPLATE_ELEMENT_LIST",
   "JS_TEMPLATE_EXPRESSION",
 ]);
+
+/** The fixed parts of the string an expression builds with `+` or a template. */
+function* fixedParts(node: AnyJsAstNode): Generator<string> {
+  if (node.kind === "JS_STRING_LITERAL_EXPRESSION")
+    yield node.text.slice(1, -1);
+  else if (node.kind === "JS_TEMPLATE_CHUNK_ELEMENT") yield node.text;
+  else if (JOINS.has(node.kind))
+    for (const child of node.children()) yield* fixedParts(child);
+}
 
 /** The message for a string with the access value of a NetSuite URL, whole or built from parts around it. */
 function accessMessage(node: AnyJsAstNode): string | undefined {

@@ -1,5 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { fileRoot, oneLine } from "./ast.ts";
+import { fileRoot, oneLine, withoutPromise } from "./ast.ts";
 import { moduleItems, moduleSource } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import { pairs, parseDefine } from "./define.ts";
@@ -246,14 +246,7 @@ export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
   walkFactory(factory, (n, always) => {
     if (n.kind === "JS_CALL_EXPRESSION") {
       const called = n.children()[0];
-      let callee = called;
-      // `search.lookupFields.promise()` is `search.lookupFields()`.
-      if (
-        callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
-        callee.children()[1]?.text === "promise"
-      ) {
-        callee = callee.children()[0];
-      }
+      const callee = withoutPromise(called);
       const named =
         callee?.kind === "JS_IDENTIFIER_EXPRESSION" &&
         !shadowed(n, callee.text, factory.body)

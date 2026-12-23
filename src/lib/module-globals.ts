@@ -5,6 +5,7 @@ import type {
   JsReferenceIdentifier,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { TYPE_ASSERTIONS } from "./bindings.ts";
 import { classify } from "./classify.ts";
 import { typingsOf } from "./module-calls.ts";
 import { propertyKeyName, stringValue } from "./options.ts";
@@ -19,13 +20,11 @@ const GLOBAL_MODULES = {
 export type GlobalModule = (typeof GLOBAL_MODULES)[keyof typeof GLOBAL_MODULES];
 
 // What can stand between a name and the member read from it without changing the value.
-const VALUE_WRAPPERS = new Set([
+const VALUE_WRAPPERS = new Set<string>([
   "JS_IDENTIFIER_EXPRESSION",
   "JS_PARENTHESIZED_EXPRESSION",
-  "TS_AS_EXPRESSION",
   "TS_NON_NULL_ASSERTION_EXPRESSION",
-  "TS_SATISFIES_EXPRESSION",
-  "TS_TYPE_ASSERTION_EXPRESSION",
+  ...TYPE_ASSERTIONS,
 ]);
 
 /** The outermost wrapper around `node`, or `node` itself. */
@@ -106,6 +105,5 @@ export function moduleOfGlobal(
     if (!members.some((m) => m !== undefined && exported.includes(m)))
       return undefined;
   }
-  const { declaredType, inSuiteScriptModule } = classify(reference);
-  return declaredType || inSuiteScriptModule ? module : undefined;
+  return classify(reference).isSuiteScript ? module : undefined;
 }

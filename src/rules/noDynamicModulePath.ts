@@ -7,20 +7,14 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { constInitializer, unwrap } from "../lib/bindings.ts";
+import { resolveConst, TYPE_ASSERTIONS, unwrap } from "../lib/bindings.ts";
 import { callArguments } from "../lib/options.ts";
 import { isModuleRequire } from "../lib/require-calls.ts";
-
-const TYPE_ASSERTIONS = new Set([
-  "TS_AS_EXPRESSION",
-  "TS_SATISFIES_EXPRESSION",
-  "TS_TYPE_ASSERTION_EXPRESSION",
-]);
 
 /** The value inside parentheses and type assertions (`["N/record"] as const`). */
 function bareValue(node: AnyJsAstNode | undefined): AnyJsAstNode | undefined {
   let current = unwrap(node);
-  while (current && TYPE_ASSERTIONS.has(current.kind)) {
+  while (current && TYPE_ASSERTIONS.includes(current.kind)) {
     current = unwrap(
       current.children().find((c) => c.kind.endsWith("_EXPRESSION")),
     );
@@ -58,21 +52,14 @@ function isChangedList(binding: Binding): boolean {
 }
 
 /** What an expression is, following a `const` that nothing changes to its value. */
-function fixedValue(
+const fixedValue = (
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
-): AnyJsAstNode | undefined {
-  let current = bareValue(node);
-  for (let step = 0; step < 5; step++) {
-    if (current?.kind !== "JS_IDENTIFIER_EXPRESSION") return current;
-    const reference = current.children()[0];
-    if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
-    const binding = model.binding(reference);
-    if (!binding || isChangedList(binding)) return undefined;
-    current = bareValue(constInitializer(binding.syntax()));
-  }
-  return undefined;
-}
+): AnyJsAstNode | undefined =>
+  resolveConst(node, model, {
+    follow: (binding) => !isChangedList(binding),
+    strip: bareValue,
+  });
 
 /** A string literal or a template with nothing inserted, or a `const` that holds one. */
 function isFixedName(node: AnyJsAstNode, model: SemanticModel): boolean {
