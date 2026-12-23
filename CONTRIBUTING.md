@@ -118,6 +118,7 @@ A pull request maps every acceptance criterion of every issue it closes to evide
 - Evidence is a test (its file and name), the output of a run (the command and the line that shows the result), or a diff line (`file:line`). A docs-only change can cite the diff line that meets the criterion.
 - A deviation names the criterion, says what was done instead or left out, and says why.
 - A change under `src/lib/` can change any rule. Run `npm run compare` and list every difference it prints, each as a behaviour change or a fixed bug. No differences is evidence too: quote that line.
+- Every row of a behaviour table (what a rule reports before and after) matches the output of `npm run compare`, whichever files the pull request changes.
 
 ```sh
 npm run compare                                       # against origin/main
