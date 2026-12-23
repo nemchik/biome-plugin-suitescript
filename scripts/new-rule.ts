@@ -29,7 +29,7 @@ const POLICY = 'docs/rule-priority.md, "Severity and presets"';
 
 function guidance(name: string): string[] {
   return [
-    `${MARKER}: quote the source verbatim and say which file or page it came from. Its tier goes in scripts/rules/${name}.ts, not here (docs/rule-priority.md, "Recording the source").`,
+    `${MARKER}: quote the source verbatim and say which file or page it came from. Its tier is already in scripts/rules/${name}.ts: confirm it there. This comment need not repeat it (docs/rule-priority.md, "Recording the source").`,
     `${MARKER}: severity and preset. Choose both from ${POLICY}, and say here why.`,
     `${MARKER}: verification. For each claim about what the platform does, cite its results page (docs/verification/results/<slug>.md) or mark it unverified, and cite the contradiction (C-001 style id in docs/verification/contradictions.md) when sources disagree. Ask the maintainer to run the test if you cannot (docs/rule-priority.md, "Verified facts").`,
   ];
@@ -158,7 +158,7 @@ function main(): void {
     ...result.created.map((file) => `created ${shown(file)}`),
     "",
     `Every ${MARKER} is a decision for you, and npm test fails until none is left:`,
-    `1. Confirm the tier, severity and preset against docs/rule-priority.md, and set the tier and preset in scripts/rules/${name}.ts (or keep \`optIn\` with a reason).`,
+    `1. Choose the severity and preset from docs/rule-priority.md, and confirm the tier, which is already in scripts/rules/${name}.ts. Set the preset there (or keep \`optIn\` with a reason).`,
     `2. Quote the source and give the reason for the severity in the rule's comment, and fill in its description and sources in scripts/rules/${name}.ts. Verify any claim about what the platform does, or mark it unverified (docs/verification/README.md).`,
     `3. Write the rule, make its fixture report it, and set the expected count in scripts/rules/${name}.ts.`,
     "4. Run: npm run build, npm run docs, npm run format, npm test.",

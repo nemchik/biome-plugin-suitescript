@@ -92,7 +92,10 @@ test("a TypeScript rule gets a rule file, a fixture and a data file, all marked,
   assert.match(rule, /quote the source verbatim/);
   assert.match(rule, /severity and preset\. .* say here why/);
   assert.match(rule, /cite its results page/);
-  assert.match(rule, /tier goes in scripts\/rules\/noScaffoldSample\.ts/);
+  assert.match(
+    rule,
+    /tier is already in scripts\/rules\/noScaffoldSample\.ts: confirm it there/,
+  );
   assert.doesNotMatch(rule, /Tier \d/, "only the data file holds the tier");
   assert.match(rule, POLICY);
   assert.ok(rule.includes(MARKER));
