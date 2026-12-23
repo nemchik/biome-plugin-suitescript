@@ -1,4 +1,9 @@
 # Probes written for a deploy that has not run yet, one slug per line, sorted.
 # A results page comes with each probe's first run; delete its line then.
 format-parse-locale-methods
+https-plain-http-url
 lookup-fields-transaction-types
+query-column-field-and-formula
+require-options-missing
+server-dialog-calls
+serverwidget-client-script-conflict

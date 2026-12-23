@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
+import { TYPINGS } from "../src/lib/typings-data.ts";
 
 // Runs a probe's `run()` in Node against stub N/ modules, to catch probe bugs
 // before a deploy. Each stub copies a behavior a sandbox run recorded (#228's
@@ -2334,4 +2335,399 @@ test("lookup-fields-transaction-types reports no records and a refused load, and
   );
   assert.equal(new Set(codes).size, TRANSACTION_TYPES.length);
   assert.ok(!codes.includes("undefined"));
+});
+
+// The five probes below have not run yet, so what their stubs do is hypothetical,
+// not platform behavior: the tests check what each probe makes of an outcome.
+
+/** Runs https-plain-http-url with a `send` of the caller's choice behind N/http and N/https. */
+function runPlainHttp(
+  send: (module: string, options: { body?: string; url?: string }) => unknown,
+) {
+  const sent: string[] = [];
+  const client = (module: string) => {
+    const call = (options: { body?: string; url?: string }) => {
+      if (options.url === undefined) {
+        throw nsError("SSS_MISSING_REQD_ARGUMENT", "options.url");
+      }
+      assert.deepEqual(Object.keys(options).includes("headers"), false);
+      const answer = send(module, options);
+      sent.push(`${module} ${options.url}`);
+      return answer;
+    };
+    return { get: call, Method: { GET: "GET" }, post: call, request: call };
+  };
+  const result = runProbe("https-plain-http-url", {
+    "N/http": client("http"),
+    "N/https": client("https"),
+  });
+  return { result, sent };
+}
+
+test("https-plain-http-url tells a refused scheme from a request that was sent", () => {
+  const page = { body: "<h1>Example Domain</h1>", code: 200 };
+  const refused = runPlainHttp((module, { url }) => {
+    if (module === "https" && url?.startsWith("http:")) {
+      throw nsError("SSS_INVALID_URL", "no");
+    }
+    return page;
+  });
+  assert.deepEqual(refused.sent, [
+    "https https://example.com/",
+    "http http://example.com/",
+  ]);
+  for (const call of ["get", "post", "request"]) {
+    assert.equal(
+      refused.result[`https.${call}, http://`],
+      "THROWS: SSS_INVALID_URL: no",
+    );
+  }
+  assert.deepEqual(refused.result["https.get, https:// (control)"], {
+    code: 200,
+    "the host's page": true,
+  });
+  assert.equal(
+    refused.result["https.get without url"],
+    "THROWS: SSS_MISSING_REQD_ARGUMENT: options.url",
+  );
+
+  const accepted = runPlainHttp((_module, { body }) =>
+    body ? { body: "", code: 405 } : page,
+  );
+  assert.equal(accepted.sent.length, 5);
+  assert.deepEqual(accepted.result["https.post, http://"], {
+    code: 405,
+    "the host's page": false,
+  });
+});
+
+/** An `N/query` stub: `refuse` throws for a column, `cell` gives the first value of a run. */
+function runQueryColumns(options: {
+  cell?: (column: Result) => unknown;
+  count?: number;
+  refuse?: (column: Result) => void;
+}) {
+  const make = (column: Result) => {
+    options.refuse?.(column);
+    return column;
+  };
+  return runProbe("query-column-field-and-formula", {
+    "N/query": {
+      create: ({ columns = [] }: { columns?: Result[] }) => {
+        const q = {
+          columns: columns.map(make),
+          createColumn: make,
+          root: { createColumn: make },
+          runPaged: () => ({
+            count: options.count ?? 1,
+            fetch: () => ({
+              data: {
+                results: [{ values: [options.cell?.(q.columns[0] ?? {})] }],
+              },
+            }),
+          }),
+          toSuiteQL: () => ({ query: "SELECT 1" }),
+        };
+        return q;
+      },
+      ReturnType: { STRING: "STRING" },
+      Type: {},
+    },
+  }) as Record<string, Result>;
+}
+
+test("query-column-field-and-formula says which of the two a column used, and returns no field value", () => {
+  const result = runQueryColumns({
+    cell: (column) => (column.fieldId ? 87654 : "ssv formula"),
+  });
+  assert.doesNotMatch(JSON.stringify(result), /87654/);
+  const cases = Object.keys(result).filter((key) => key !== "engine");
+  assert.equal(cases.length, 15);
+  for (const key of cases) {
+    assert.equal(
+      (result[key]?.run as Result | undefined)?.["first value"],
+      key.includes("formula alone")
+        ? "the formula's constant"
+        : "another value, a number",
+      key,
+    );
+  }
+  assert.deepEqual(result["Query.createColumn: both, no type"], {
+    create: "accepted",
+    run: { "first value": "another value, a number", "values in a row": 1 },
+    SuiteQL: "SELECT 1",
+    "the column holds": {
+      fieldId: "id",
+      formula: "'ssv formula'",
+      type: "undefined",
+    },
+  });
+  assert.equal(
+    runQueryColumns({ count: 0 })["Query.createColumn: both, no type"]?.run,
+    "ran, no rows",
+  );
+});
+
+test("query-column-field-and-formula reports a refused column at the step that refused it", () => {
+  const result = runQueryColumns({
+    refuse: (column) => {
+      if (column.fieldId && column.formula) throw nsError("ODD", "both");
+    },
+  });
+  for (const [key, out] of Object.entries(result)) {
+    if (key === "engine") continue;
+    if (key.includes("both")) {
+      assert.deepEqual(out, { create: "THROWS: ODD: both" }, key);
+    } else {
+      assert.equal(out.create, "accepted", key);
+    }
+  }
+});
+
+/** Runs serverwidget-client-script-conflict on pages whose `set` decides what an assignment does. */
+function runClientScript(
+  set: (page: Result, property: string, value: unknown) => void,
+  query: Fn = (({ params }: { params: string[] }) => ({
+    asMappedResults: () => [
+      { scriptfile: params[0] === "CLIENT%" ? 87652 : 87651 },
+    ],
+  })) as Fn,
+) {
+  const page = () =>
+    new Proxy({} as Result, {
+      set(target, property, value) {
+        set(target, String(property), value);
+        return true;
+      },
+    });
+  const result = runProbe("serverwidget-client-script-conflict", {
+    "N/query": { runSuiteQL: query },
+    "N/runtime": { getCurrentScript: () => ({ id: "CUSTOMSCRIPT_X" }) },
+    "N/ui/serverWidget": {
+      createAssistant: page,
+      createForm: page,
+      createList: page,
+    },
+  }) as Record<string, Result>;
+  assert.doesNotMatch(JSON.stringify(result), /8765|999999999/);
+  return result;
+}
+
+test("serverwidget-client-script-conflict tells a conflict, in either order, from a pair that is kept", () => {
+  const other: Record<string, string> = {
+    clientScriptFileId: "clientScriptModulePath",
+    clientScriptModulePath: "clientScriptFileId",
+  };
+  const conflict = runClientScript((page, property, value) => {
+    if (page[other[property] ?? ""] !== undefined) {
+      throw nsError(
+        "PROPERTY_VALUE_CONFLICT",
+        "file 87652, /SuiteScripts/SECRET/a.js",
+      );
+    }
+    page[property] = value;
+  });
+  const kept = runClientScript((page, property, value) => {
+    page[property] = value;
+  });
+  const pairs = Object.keys(kept).filter((key) => key.includes(", then "));
+  assert.equal(pairs.length, 3 * 2 * 2 + 2 * 2);
+  for (const key of pairs) {
+    const [first, second] = Object.values(conflict[key] ?? {});
+    assert.equal(first, "accepted", key);
+    assert.equal(
+      second,
+      "THROWS: PROPERTY_VALUE_CONFLICT: file <N>, <file>",
+      key,
+    );
+    assert.equal(kept[key]?.["clientScriptFileId after"], "the value set");
+    assert.equal(kept[key]?.["clientScriptModulePath after"], "the value set");
+  }
+  // The controls set one property only, so none of them meets the conflict.
+  for (const [key, out] of Object.entries(conflict)) {
+    if (key.includes("(control)")) {
+      assert.doesNotMatch(JSON.stringify(out), /THROWS/, key);
+    }
+  }
+});
+
+test("serverwidget-client-script-conflict still runs with the made-up id when no file id can be read", () => {
+  const result = runClientScript(
+    (page, property, value) => {
+      page[property] = value;
+    },
+    () => {
+      throw nsError("INVALID", "no table");
+    },
+  );
+  assert.equal(
+    result["own Suitelet's file found"],
+    "THROWS: INVALID: no table",
+  );
+  assert.equal(result["file id in the cases that name none"], "made-up id");
+  assert.ok(result["Form: made-up id, then own path"]);
+});
+
+/** Runs require-options-missing, where every function of every module is `call`. */
+function runMissingOptions(call: (name: string, options: Result) => unknown) {
+  const calls: Array<[string, string[]]> = [];
+  const module = (name: string, members: Result = {}) =>
+    new Proxy(members, {
+      get: (target, key) =>
+        target[String(key)] ??
+        ((options: Result) => {
+          const fn = `${name}.${String(key)}`;
+          calls.push([fn, Object.keys(options).sort()]);
+          return call(fn, options);
+        }),
+    });
+  const result = runProbe("require-options-missing", {
+    "N/format": module("format", {
+      Type: { CURRENCY: "currency", FLOAT: "float" },
+    }),
+    "N/record": module("record"),
+    "N/render": module("render"),
+    "N/search": module("search"),
+    "N/url": module("url", { HostType: { APPLICATION: "APPLICATION" } }),
+  }) as Record<string, Record<string, string>>;
+  return { calls, result };
+}
+
+test("require-options-missing leaves out each option requireOptions asks for, one at a time", () => {
+  const { calls, result } = runMissingOptions(() => null);
+  const names = Object.keys(result).filter((key) => key !== "engine");
+  const needed = (name: string): string[] | undefined => {
+    const [module, fn] = name.split(".");
+    const alternatives = TYPINGS[`N/${module}`]?.functions[fn ?? ""];
+    return Array.isArray(alternatives) ? alternatives[0]?.[0] : undefined;
+  };
+  for (const name of names) {
+    const required = needed(name);
+    assert.ok(required?.length, `${name} has no required option`);
+    assert.deepEqual(
+      calls.filter(([fn]) => fn === name).map(([, options]) => options),
+      [
+        required,
+        ...Object.keys(result[name] ?? {})
+          .slice(1)
+          .map((key) => required.filter((o) => key !== `without ${o}`)),
+      ],
+      name,
+    );
+    assert.deepEqual(
+      Object.keys(result[name] ?? {}).sort(),
+      [
+        "all required options (control)",
+        ...required.map((option) => `without ${option}`),
+      ].sort(),
+      name,
+    );
+  }
+  // Every function of these three modules that has a required option is covered.
+  for (const module of ["format", "render", "url"]) {
+    for (const fn of Object.keys(TYPINGS[`N/${module}`]?.functions ?? {})) {
+      const name = `${module}.${fn}`;
+      if (needed(name)?.length) assert.ok(names.includes(name), name);
+    }
+  }
+  // Nothing that writes, sends or deletes is ever called.
+  assert.deepEqual(
+    names.filter((name) => /^(record|search)\./.test(name)).sort(),
+    ["record.load", "search.create", "search.lookupFields"],
+  );
+});
+
+test("require-options-missing prints no host, account or long id, and says what was accepted", () => {
+  const { result } = runMissingOptions((name) => {
+    if (name === "record.load") {
+      throw nsError(
+        "ODD",
+        "see https://1234567.app.example/x or 1234567.app.netsuite.com, id 87654",
+      );
+    }
+    return "SECRET 1,234.50";
+  });
+  assert.equal(
+    result["record.load"]?.["without id"],
+    "THROWS: ODD: see <host>/x or <host>, id <N>",
+  );
+  assert.equal(
+    result["url.resolveDomain"]?.["without hostType"],
+    "accepted, returned a value of type string",
+  );
+  assert.equal(
+    result["format.format"]?.["without type"],
+    "accepted, returned a value of type string: SECRET 1,234.50",
+  );
+});
+
+/** Runs server-dialog-calls, whose `run` is async, with a stub N/ui/dialog. */
+async function runDialog(method: string, dialog: Result | undefined) {
+  let factory: (() => { run: Fn }) | undefined;
+  runInNewContext(
+    readFileSync(join(probesDir, "server-dialog-calls.js"), "utf8"),
+    {
+      define: (_deps: string[], f: () => { run: Fn }) => {
+        factory = f;
+      },
+      require: (
+        _names: string[],
+        ok: (module: Result) => void,
+        fail: (e: Error) => void,
+      ) =>
+        dialog
+          ? ok(dialog)
+          : fail(nsError("MODULE_DOES_NOT_EXIST", "N/ui/dialog")),
+    },
+  );
+  assert.ok(factory);
+  const run = factory().run as (params: Result) => Promise<Result>;
+  return JSON.parse(JSON.stringify(await run({ method }))) as Result;
+}
+
+test("server-dialog-calls tells a throw, a value and a resolved, rejected or pending Promise apart", async () => {
+  const dialog = {
+    alert: (options?: object) =>
+      options ? new Promise(() => {}) : Promise.resolve(true),
+    confirm: (options?: object) =>
+      options ? undefined : Promise.reject(nsError("ODD", "no")),
+    create: () => {
+      throw nsError("ReferenceError", "window is not defined");
+    },
+  };
+  const all = await runDialog("all", dialog);
+  assert.equal(
+    all["alert, title and message"],
+    "returned a Promise, pending after 200 turns",
+  );
+  assert.equal(
+    all["alert, no argument"],
+    "returned a Promise that resolved: boolean: true",
+  );
+  assert.equal(
+    all["confirm, title and message"],
+    "returned undefined: undefined",
+  );
+  assert.equal(
+    all["confirm, no argument"],
+    "returned a Promise that REJECTS: ODD: no",
+  );
+  assert.equal(
+    all["create, one button"],
+    "THROWS: ReferenceError: window is not defined",
+  );
+  assert.match(
+    String(all["a method that does not exist (control)"]),
+    /^THROWS: TypeError/,
+  );
+
+  const one = await runDialog("confirm", dialog);
+  assert.deepEqual(
+    Object.keys(one).filter((key) => /^(alert|confirm|create),/.test(key)),
+    ["confirm, title and message", "confirm, no argument"],
+  );
+  assert.equal(
+    (await runDialog("all", undefined)).loaded,
+    "error: MODULE_DOES_NOT_EXIST: N/ui/dialog",
+  );
 });
