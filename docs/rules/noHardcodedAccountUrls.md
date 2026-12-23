@@ -22,10 +22,18 @@ const portal = "https://ACCOUNT_ID.app.netsuite.com/app/center/card.nl";
 
 Reported as warning: Hard-coded NetSuite account domain; it differs between accounts and sandboxes, so build the URL with N/url (resolveScript, resolveRecord or resolveDomain). (`noHardcodedAccountUrls.js`, line 9).
 
+## Details
+
+A `media.nl` or external `scriptlet.nl` URL can carry an access hash (`h=`). That is the more important problem, so the message names it, also when the URL is built from parts. Read the URL at run time: `file.load({ id }).url` for a file, `url.resolveScript({ scriptId, deploymentId, returnExternalUrl: true })` for a Suitelet. Oracle says a client script can only get the internal URL that way, so read an external one in a server script and pass it on.
+
+Oracle shows the hash in the URL of a file with "Available Without Login" checked, but does not say what it does. That a request without a login needs it is unverified.
+
 ## Rule source
 
 - Tier 1: [SAFE guide, pitfall 102](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
 - Tier 1: [OWASP skill, environment-specific values](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/05-security-misconfiguration.md)
+- Tier 3: [Oracle help: Including Images in Online Forms](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_162316202006.html)
+- Tier 3: [Oracle help: url.resolveScript](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4358672433.html)
 - Tier 1: [upgrade skill, `nlapiResolveURL`](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/breaking-changes.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noHardcodedAccountUrls"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

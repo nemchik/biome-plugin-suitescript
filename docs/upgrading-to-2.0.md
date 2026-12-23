@@ -98,6 +98,7 @@ These 11 were only in `all` in 1.x. Each one is a warning:
 - `requireClientValidateReturn` reports a `saveRecord` or `validate...` function that returns a value on some paths only (error).
 - `noToSource` reports `toSource()` in client scripts too (error).
 - `noExtraParams` reports a destructured extra parameter the module uses, such as `load` in `define(["N/record"], (record, { load }) => load)` (error).
+- `noHardcodedAccountUrls` names the access hash (`h=`) in a `media.nl` or `scriptlet.nl` URL, and reports the string that holds it when the URL is built from parts (warning).
 - `noModuleExtensions` also reads `require()`, `noLookupInLoop` also reports `search.lookupFields`, and `requireLogTitle` also reports an empty title.
 
 ## Rules that report less
