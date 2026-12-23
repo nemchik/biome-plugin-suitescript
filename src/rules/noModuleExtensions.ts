@@ -17,15 +17,11 @@ const EXTENSION = /\.js(?=['"]$)/;
 const WEB_ADDRESS = /^['"](?:[a-z][a-z\d+.-]*:)?\/\//i;
 
 /**
- * Whether `call` is in SuiteScript code: a file that declares a script type, a module
- * NetSuite reads, or any `define`, with or without a dependency list.
+ * Whether `call` is in SuiteScript code, or in a `define` with no dependency list, which
+ * `isSuiteScript` does not count.
  */
-function inSuiteScript(call: AnyJsAstNode): boolean {
-  const { declaredType, inSuiteScriptModule } = classify(call);
-  return (
-    !!declaredType || inSuiteScriptModule || call.ancestors().some(isDefineCall)
-  );
-}
+const inSuiteScript = (call: AnyJsAstNode): boolean =>
+  classify(call).isSuiteScript || call.ancestors().some(isDefineCall);
 
 // Module names in a define() or require() call must not carry a `.js` extension.
 // ADR 0013: `warn`, a convention: a `.js` name loads the same module as the path without
