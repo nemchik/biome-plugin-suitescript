@@ -43,6 +43,7 @@ export default {
     ["matrix-untagged.cjs", 0],
     // Only a valid @NScriptType makes an ES module with no N/ import a script.
     ["matrix-invalid-tag-es.js", 0],
+    ["matrix-renamed-client.js", 2],
   ],
   description:
     "`saveRecord` and `validate*` return a value on every path, or NetSuite blocks the save or the change, and none of them is `async`",

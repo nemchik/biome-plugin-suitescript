@@ -25,6 +25,11 @@ export default {
     ["matrix-untagged.cjs", 1],
     // Only a valid @NScriptType makes an ES module with no N/ import a script.
     ["matrix-invalid-tag-es.js", 0],
+    ["matrix-this-parameter-es.ts", 1],
+    // Missed: an entry point returned under another name.
+    ["matrix-renamed-client.js", 0],
+    ["matrix-renamed-map-reduce.js", 0],
+    ["matrix-renamed-user-event.js", 0],
   ],
   description: "No returned entry point whose body holds only comments",
   details:

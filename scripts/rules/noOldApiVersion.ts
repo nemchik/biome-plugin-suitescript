@@ -18,6 +18,7 @@ export default {
     ["requireApiVersion-invalid.js", 0],
     ["requireApiVersion-empty.js", 0],
     ["noOldApiVersion-library.js", 1],
+    ["matrix-renamed-restlet.js", 1],
   ],
   description:
     "No `@NApiVersion` 1.0, 2.0 or 2.x: NetSuite removes them in 2028.2; upgrade to 2.1 with Oracle's upgrade skill",

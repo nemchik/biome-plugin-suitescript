@@ -6,6 +6,8 @@ export default {
     ["suiteql-const-interpolation.js", 1],
     ["noDynamicSuiteQL-long.js", 0],
     ["noDynamicSuiteQL-long-dynamic.js", 3],
+    // Missed: a call split over lines (#323).
+    ["matrix-split-calls.js", 0],
   ],
   description:
     "`runSuiteQL` queries use `?` placeholders, not concatenation or template literals",

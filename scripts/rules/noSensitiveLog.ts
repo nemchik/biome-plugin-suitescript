@@ -4,6 +4,11 @@ export default {
   cases: [
     ["noSensitiveLog.js", 7],
     ["request-this-parameter.ts", 1],
+    ["matrix-this-parameter.ts", 1],
+    // Missed: an entry point returned under another name.
+    ["matrix-renamed-suitelet.js", 0],
+    // Missed: a call split over lines (#323).
+    ["matrix-split-calls.js", 0],
   ],
   description:
     "No entry point request headers, whole `https` response or whole response headers in a `log.*` call",

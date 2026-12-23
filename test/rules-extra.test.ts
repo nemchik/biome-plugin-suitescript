@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { lint } from "../scripts/diagnostics.ts";
-import { CASES } from "../scripts/rule-sources.ts";
+import { FIXTURES, lint } from "../scripts/diagnostics.ts";
+import { CASES, RULES } from "../scripts/rule-sources.ts";
 import { SERVER_PROMISE_MEMBERS } from "../src/lib/server-promise-members.ts";
 import {
   assertAll,
@@ -21,6 +21,18 @@ describe("concurrent", { concurrency: true }, () => {
       assert.equal((await lint(rule(name), fixture)).length, expected);
     });
   }
+
+  // A message that names code must name it on one line, without the comments in it (#317).
+  test("no rule's message holds a line break or a comment, on any fixture", async () => {
+    const found = await lint(rule(...Object.keys(RULES)), FIXTURES);
+    assert.deepEqual(
+      found
+        // `//` that is not in a URL is a comment.
+        .filter((d) => /[\r\n]|(?<!:)\/\/|\/\*/.test(d.message))
+        .map((d) => `${d.file}:${d.line} ${JSON.stringify(d.message)}`),
+      [],
+    );
+  });
 
   const NATIVE = "native.js";
   /** The categories Biome reports on native.js with a preset and no plugin. */
@@ -118,17 +130,6 @@ describe("concurrent", { concurrency: true }, () => {
         [44, false],
         [46, false],
       ],
-    );
-  });
-
-  test("noEntryPointPositionalParams names a parameter split over lines on one line", async () => {
-    const out = await lint(
-      rule("noEntryPointPositionalParams"),
-      "noEntryPointPositionalParams-split.js",
-    );
-    assertReports(
-      out,
-      /so '\{ response, status = 200, \}' is always undefined/,
     );
   });
 
@@ -252,19 +253,6 @@ describe("concurrent", { concurrency: true }, () => {
     assertNotReports(found, /getCurrentScript|createColumn/);
   });
 
-  test("noLookupInLoop names a call split over lines on one line", async () => {
-    const found = await lint(
-      rule("noLookupInLoop"),
-      "noLookupInLoop-split-call.js",
-    );
-    const rest =
-      " inside a loop; fetch what you need with one search or query instead.";
-    assert.deepEqual(messages(found), [
-      `search.lookupFields()${rest}`,
-      `record.load.promise()${rest}`,
-    ]);
-  });
-
   test("noHardcodedAccountUrls names the ns-at= value, and the h= hash, that a URL carries", async () => {
     const lines = async (fixture: string, pattern: RegExp) =>
       matching(
@@ -283,35 +271,6 @@ describe("concurrent", { concurrency: true }, () => {
       (await lines("noHardcodedAccountUrls-hash.js", hash)).length,
       9,
     );
-  });
-
-  test("messages name a call or member split over lines on one line", async () => {
-    const found = await lint(
-      rule(
-        "noConflictingClientScriptProps",
-        "noDeprecatedMember",
-        "noModuleScopeInit",
-        "noRefusedModuleScopeCalls",
-        "noUnsupportedServerPromise",
-        "requireOptions",
-      ),
-      "messages-split-calls.js",
-    );
-    for (const named of [
-      /^record\.load\(\) /,
-      /^search\.lookupFields\.promise\(\) /,
-      /^runtime\.getCurrentScript\(\) runs at module scope/,
-      /^file\.load\.promise\(\) throws .* Call file\.load\(\) instead\.$/,
-      /^llm\.getRemainingFreeUsage is deprecated/,
-      /^The 'ociConfig' option of llm\.generateText\(\) is deprecated/,
-      /^record\.load\(\) needs the 'type' option/,
-      /^record\?\.load\(\) needs the 'type' option/,
-      / on context\.form, not both\.$/,
-      / on getForm\( "main", \)\.page, not both\.$/,
-    ])
-      assertReports(found, named);
-    assert.equal(found.length, 10, messages(found).join("\n"));
-    assertNotReports(found, /\n|\/\//);
   });
 
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {

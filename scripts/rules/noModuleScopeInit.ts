@@ -8,6 +8,7 @@ export default {
     ["noRefusedModuleScopeCalls.js", 1],
     ["noModuleScopeInit-create-column.js", 2],
     ["noModuleScopeInit-error-create.js", 1],
+    ["messages-split-calls.js", 1],
   ],
   description:
     "No ungoverned `N/` API call while `define` runs: initialize lazily from an entry point",

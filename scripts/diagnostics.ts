@@ -7,6 +7,7 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   symlinkSync,
   writeFileSync,
@@ -18,6 +19,11 @@ import { pool } from "./pool.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const biomeBin = join(root, "node_modules/@biomejs/biome/bin/biome");
+
+/** Every fixture Biome lints: all but the one it must not (test/diagnostics.test.ts). */
+export const FIXTURES = readdirSync(join(root, "test/fixtures"))
+  .filter((name) => name !== "not-linted.txt")
+  .sort();
 
 export type Severity = "error" | "warning" | "info";
 
