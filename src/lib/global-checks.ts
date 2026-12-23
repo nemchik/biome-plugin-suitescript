@@ -1,11 +1,18 @@
-// Whether code runs only after a check that a global exists: `typeof X !== "undefined"`,
+// Whether a server never reaches code, because it runs only after a check that a global
+// the server lacks exists: `typeof X !== "undefined"`,
 // `X && ...`, `globalThis.X ? ... : ...`, an early return, a UMD wrapper.
 import type {
   AnyJsAstNode,
   JsReferenceIdentifier,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { resolveConst, sameKindAndText, unwrap } from "./bindings.ts";
+import { descendants } from "./ast.ts";
+import {
+  declarationOf,
+  resolveConst,
+  sameKindAndText,
+  unwrap,
+} from "./bindings.ts";
 import { stringValue } from "./options.ts";
 
 /** The global object's names. A name that exists as its property exists as a global. */
@@ -23,48 +30,70 @@ const COMMONJS = new Set(["exports", "module"]);
 const answersFor = (checked: string, name: string): boolean =>
   checked === name || (COMMONJS.has(checked) && COMMONJS.has(name));
 
+/** A name read as a global. */
+interface GlobalRead {
+  name: string;
+  /** Whether the file declares the name, or the object it is read from (`self.X`). */
+  declared: boolean;
+}
+
 /** The global an expression reads: `X`, or `X` in `globalThis.X`. */
-function globalRead(node: AnyJsAstNode | undefined): string | undefined {
+function globalRead(
+  node: AnyJsAstNode | undefined,
+  model: SemanticModel,
+): GlobalRead | undefined {
   const expression = unwrap(node);
-  if (expression?.kind === "JS_IDENTIFIER_EXPRESSION") return expression.text;
+  if (expression?.kind === "JS_IDENTIFIER_EXPRESSION")
+    return {
+      declared: !!declarationOf(expression, model),
+      name: expression.text,
+    };
   if (
     expression?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
     GLOBAL_OBJECT_NAMES.has(expression.object?.text ?? "")
-  )
-    return expression.member?.text;
+  ) {
+    const name = expression.member?.text;
+    return name
+      ? { declared: !!declarationOf(expression.object, model), name }
+      : undefined;
+  }
   return undefined;
 }
 
 /** The global whose type an expression asks for: `X` in `typeof X`. */
-function typeofRead(node: AnyJsAstNode | undefined): string | undefined {
+function typeofRead(
+  node: AnyJsAstNode | undefined,
+  model: SemanticModel,
+): GlobalRead | undefined {
   const expression = unwrap(node);
   return expression?.kind === "JS_UNARY_EXPRESSION" &&
     expression.operatorToken === "typeof"
-    ? globalRead(expression.argument)
+    ? globalRead(expression.argument, model)
     : undefined;
 }
 
 /** The global a single condition checks, and the outcome that means it exists. */
 function existenceCheck(
   test: AnyJsAstNode,
-): { name: string; existsWhen: boolean } | undefined {
+  model: SemanticModel,
+): (GlobalRead & { existsWhen: boolean }) | undefined {
   if (test.kind === "JS_BINARY_EXPRESSION") {
-    const onLeft = typeofRead(test.left);
-    const name = onLeft ?? typeofRead(test.right);
+    const onLeft = typeofRead(test.left, model);
+    const read = onLeft ?? typeofRead(test.right, model);
     const type = stringValue(unwrap(onLeft ? test.right : test.left));
-    if (!name || type === undefined) return undefined;
+    if (!read || type === undefined) return undefined;
     switch (test.operatorToken) {
       case "===":
       case "==":
-        return { existsWhen: type !== "undefined", name };
+        return { ...read, existsWhen: type !== "undefined" };
       case "!==":
       case "!=":
-        return { existsWhen: type === "undefined", name };
+        return { ...read, existsWhen: type === "undefined" };
       // Minifiers write `typeof X < "u"`: only "undefined" sorts after "u".
       case "<":
       case ">":
         return type === "u"
-          ? { existsWhen: (test.operatorToken === "<") === !!onLeft, name }
+          ? { ...read, existsWhen: (test.operatorToken === "<") === !!onLeft }
           : undefined;
       default:
         return undefined;
@@ -73,28 +102,43 @@ function existenceCheck(
   if (test.kind === "JS_IN_EXPRESSION") {
     const name = stringValue(test.property);
     return name && GLOBAL_OBJECT_NAMES.has(test.object?.text ?? "")
-      ? { existsWhen: true, name }
+      ? {
+          declared: !!declarationOf(test.object, model),
+          existsWhen: true,
+          name,
+        }
       : undefined;
   }
-  const name = test.text === "define.amd" ? "define" : globalRead(test);
-  return name ? { existsWhen: true, name } : undefined;
+  const read =
+    test.text === "define.amd"
+      ? { declared: false, name: "define" }
+      : globalRead(test, model);
+  return read && { ...read, existsWhen: true };
+}
+
+/** The global a use reads, and whether a server lacks a given global. */
+interface Missing {
+  name: string;
+  isMissing: (name: string) => boolean;
 }
 
 /**
- * Whether `test` cannot come out as `outcome` on a server, which lacks the global `name`
- * and has `globalThis` and `define`. A `const` that holds the check is followed.
+ * Whether `test` cannot come out as `outcome` on a server, which lacks the globals
+ * `missing` says and has `globalThis` and `define`. A `const` that holds the check is
+ * followed. A name the file declares is its own, so checking it says nothing about the
+ * server; the exception is a check for the very name used, `self.X` before `X`.
  */
 function isImpossible(
   test: AnyJsAstNode | undefined,
   outcome: boolean,
-  name: string,
+  missing: Missing,
   model: SemanticModel,
   depth = 0,
 ): boolean {
   const node = resolveConst(test, model);
   if (!node || depth > 10) return false; // `const a = !b, b = !a` has no end
   const impossible = (part: AnyJsAstNode | undefined, partOutcome: boolean) =>
-    isImpossible(part, partOutcome, name, model, depth + 1);
+    isImpossible(part, partOutcome, missing, model, depth + 1);
   if (node.kind === "JS_UNARY_EXPRESSION" && node.operatorToken === "!")
     return impossible(node.argument, !outcome);
   if (node.kind === "JS_LOGICAL_EXPRESSION") {
@@ -106,9 +150,13 @@ function isImpossible(
       ? left || impossible(node.right, outcome)
       : left && impossible(node.right, outcome);
   }
-  const check = existenceCheck(node);
+  const check = existenceCheck(node, model);
   if (!check) return false;
-  if (answersFor(check.name, name)) return check.existsWhen === outcome;
+  if (
+    answersFor(check.name, missing.name) ||
+    (!check.declared && missing.isMissing(check.name))
+  )
+    return check.existsWhen === outcome;
   return SERVER_HAS.has(check.name) && check.existsWhen !== outcome;
 }
 
@@ -128,21 +176,39 @@ function alwaysExits(statement: AnyJsAstNode | undefined): boolean {
 }
 
 /**
+ * Whether `node` is a function declaration that `exit` names. It is hoisted, so
+ * `if (typeof window === "undefined") return onServer();` runs one that stands after it.
+ */
+function isCalledBy(
+  node: AnyJsAstNode,
+  exit: AnyJsAstNode | undefined,
+): boolean {
+  if (node.kind !== "JS_FUNCTION_DECLARATION" || !exit) return false;
+  const name = node.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING");
+  return [...descendants(exit)].some(
+    (d) => d.kind === "JS_REFERENCE_IDENTIFIER" && d.text === name?.text,
+  );
+}
+
+/**
  * Whether a reference to a global a server lacks is only asked for its type
- * (`typeof X`), or stands where code gets only after a check that the global exists: a
- * branch of an `if` or `?:`, the right side of `&&` or `||`, or after an early exit. The
- * name in the check itself is a use unless it is behind `typeof`: `if (X)` throws.
+ * (`typeof X`), or stands where a server never gets: behind a check that this or any
+ * other global a server lacks (`isMissing`) exists. That is a branch of an `if` or `?:`,
+ * the right side of `&&` or `||`, or what follows an early exit. The name in the check
+ * itself is a use unless it is behind `typeof`: `if (X)` throws, so it is the one finding
+ * and the code behind it, which the throw also keeps a server from, has none.
  */
 export function isCheckedGlobal(
   reference: JsReferenceIdentifier,
+  isMissing: (name: string) => boolean,
   model: SemanticModel,
 ): boolean {
-  const name = reference.text;
+  const missing = { isMissing, name: reference.text };
   let child: AnyJsAstNode = reference;
   let onlyWrapped = true;
   for (const parent of reference.ancestors()) {
     const impossible = (test: AnyJsAstNode | undefined, outcome: boolean) =>
-      isImpossible(test, outcome, name, model);
+      isImpossible(test, outcome, missing, model);
     switch (parent.kind) {
       case "JS_IDENTIFIER_EXPRESSION":
       case "JS_PARENTHESIZED_EXPRESSION":
@@ -180,7 +246,8 @@ export function isCheckedGlobal(
           if (
             statement.kind === "JS_IF_STATEMENT" &&
             alwaysExits(statement.consequent) &&
-            impossible(statement.test, false)
+            impossible(statement.test, false) &&
+            !isCalledBy(child, statement.consequent)
           )
             return true;
         }

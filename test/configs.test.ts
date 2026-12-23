@@ -168,6 +168,40 @@ describe("concurrent", { concurrency: true }, () => {
       ]);
     });
 
+    test(`configs/${config} gives an extra define callback parameter one finding`, async () => {
+      // [plugin, native] findings by line, of the two rules that share the job.
+      const byLine = async (fixture: string) => {
+        const lines = new Map<number, [number, number]>();
+        const found = await lint([], fixture, {
+          extend: [config],
+          pluginsOnly: false,
+        });
+        for (const { category, line, message } of found) {
+          const plugin = message.startsWith("Excess module identifier");
+          if (!plugin && !category.endsWith("/noUnusedFunctionParameters"))
+            continue;
+          const [ours, native] = lines.get(line) ?? [0, 0];
+          lines.set(line, plugin ? [ours + 1, native] : [ours, native + 1]);
+        }
+        return [...lines];
+      };
+      const each = (from: number, to: number, counts: [number, number]) =>
+        Array.from({ length: to - from + 1 }, (_, i) => [from + i, counts]);
+      assert.deepEqual(
+        await byLine("noExtraParams-used.js"),
+        each(3, 18, [1, 0]),
+      );
+      assert.deepEqual(
+        await byLine("noExtraParams-unused.js"),
+        each(3, 12, [0, 1]),
+      );
+      assert.deepEqual(await byLine("noExtraParams-types.ts"), [
+        ...each(2, 4, [1, 0]),
+        ...each(5, 5, [0, 1]),
+      ]);
+      assert.deepEqual(await byLine("noExtraParams-skipped.js"), []);
+    });
+
     test(`configs/${config} reports known credential formats, not log messages, URLs or script ids`, async () => {
       const found = await reported(config, "native-secrets.js");
       // A plugin rule reports the NetSuite addresses for its own reason.

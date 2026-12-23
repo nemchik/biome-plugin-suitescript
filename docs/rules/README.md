@@ -30,7 +30,7 @@ Every rule in this plugin, by name. A rule's page has an example, the details an
 | [`noErrorInstanceof`](noErrorInstanceof.md) | warn | recommended | No `e instanceof Error` on a caught value: NetSuite errors are not instances of `Error` (verified), so check `e.type === 'error.SuiteScriptError'` |
 | [`noErrorStringify`](noErrorStringify.md) | error | recommended | No `JSON.stringify` of an `Error` created with a message (`new Error('x')`): SuiteScript 2.1 drops the non-enumerable `message` |
 | [`noExtraDeps`](noExtraDeps.md) | warn | recommended | An `N/` module listed after the last callback parameter (it loads but is unused) |
-| [`noExtraParams`](noExtraParams.md) | error | recommended | More callback parameters than dependencies (the extra parameters are always `undefined`) |
+| [`noExtraParams`](noExtraParams.md) | error | recommended | A callback parameter that the module uses but no dependency fills (it is always `undefined`) |
 | [`noFindLineGreaterThanZero`](noFindLineGreaterThanZero.md) | error | recommended | No `findSublistLineWithValue()` result compared with `> 0` (it returns 0 for the first line and -1 when not found) |
 | [`noGetRangeAsInputData`](noGetRangeAsInputData.md) | warn | recommended | `getInputData` returns the search object, not `getRange()` results |
 | [`noHardcodedAccountUrls`](noHardcodedAccountUrls.md) | warn | recommended | No hard-coded account URL (an account domain, `scriptlet.nl`, `restlet.nl`, `media.nl` or a record page): build it with `N/url` |

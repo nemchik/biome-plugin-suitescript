@@ -150,8 +150,9 @@ const VALUE_PARENTS = new Set([
 // Server scripts run outside a browser, but TypeScript's DOM library lets these names
 // compile. Only a module known to be a server script is checked: a library may be shared
 // with client scripts, where the names are correct. Left alone: a name the file declares
-// or assigns, code that first checks that the global exists (src/lib/global-checks.ts) and
-// N/crypto's members, which are noMissingModules' to report.
+// or assigns, code a server never reaches because it first checks that one of these globals
+// exists (src/lib/global-checks.ts) and N/crypto's members, which are noMissingModules' to
+// report.
 export const noUnavailableServerGlobals = defineRule({
   query: ast("JS_REFERENCE_IDENTIFIER", { semantic: true }),
   run(node, { model }) {
@@ -160,15 +161,17 @@ export const noUnavailableServerGlobals = defineRule({
     if (replacement === undefined || model.binding(node)) return;
     if (!VALUE_PARENTS.has(node.parent?.kind ?? "")) return;
     if (classify(node).side !== "server") return;
-    if (moduleOfGlobal(node, model) || isCheckedGlobal(node, model)) return;
-    const assigned = [
-      ...model.allGlobalReferences(),
-      ...model.allUnresolvedReferences(),
-    ].some((reference) => {
-      const target = reference.syntax();
-      return target.kind === "JS_IDENTIFIER_ASSIGNMENT" && target.text === name;
-    });
-    if (assigned) return;
+    if (moduleOfGlobal(node, model)) return;
+    const assigned = new Set(
+      [...model.allGlobalReferences(), ...model.allUnresolvedReferences()]
+        .map((reference) => reference.syntax())
+        .filter((target) => target.kind === "JS_IDENTIFIER_ASSIGNMENT")
+        .map((target) => target.text),
+    );
+    if (assigned.has(name)) return;
+    const isMissing = (global: string) =>
+      MISSING_GLOBALS.has(global) && !assigned.has(global);
+    if (isCheckedGlobal(node, isMissing, model)) return;
     const hint = replacement ? `; use ${replacement} instead` : "";
     registerDiagnostic(
       node,
