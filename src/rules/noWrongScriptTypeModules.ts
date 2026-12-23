@@ -18,10 +18,13 @@ import {
 // Promise, and confirm() returns true (server-dialog-calls.md). So `error`: the code silently
 // does the wrong thing (ADR 0013).
 // Unverified: a client-only module as a define() dependency or in the other server script
-// types, a server-only module in a client script, any
-// module in a custom tool (Oracle and the SAFE guide disagree on N/http and N/https, C-053),
-// and a custom module in a bundle installation script. For custom tools the rule follows the
-// SAFE guide (Tier 1, pitfall 83) and, for N/llm, Oracle's page (article_1185045525).
+// types, a server-only module in a client script, and a custom module in a bundle
+// installation script.
+// Custom tools (C-053, verified 2026.2, docs/verification/results/custom-tool-modules.md): a tool
+// whose define() lists N/llm or N/sftp deploys, and calling it fails with "Couldn't load modules in
+// the custom tool script because it uses unsupported modules." Oracle's page (article_1185045525)
+// names the same two. N/http and N/https load, so they are not reported, although the SAFE guide
+// (Tier 1, pitfall 83) lists them. Not tested: sending a request, and require() inside a tool.
 // The type is the declared @NScriptType, or, in a file without a valid one, the type the returned entry
 // points imply, so untagged libraries and uninferable modules are never flagged.
 // The lists follow Oracle's "Supported Script Types" table, except N/ui/message,
