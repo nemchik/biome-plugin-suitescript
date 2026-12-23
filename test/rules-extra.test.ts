@@ -77,6 +77,17 @@ describe("concurrent", { concurrency: true }, () => {
     assert.deepEqual(await linesOf("noStackInResponse-text.ts"), [12, 13]);
   });
 
+  test("noStackInResponse leaves a caught error's text that is only compared, read or logged", async () => {
+    const out = await lint(
+      rule("noStackInResponse"),
+      "noStackInResponse-tested.js",
+    );
+    assert.deepEqual(
+      out.map((d) => d.line),
+      [13, 14, 15, 16, 17, 18, 43],
+    );
+  });
+
   test("noRecordLoadForLookup names the search column only for a load that reads createddate", async () => {
     const out = await lint(
       rule("noRecordLoadForLookup"),

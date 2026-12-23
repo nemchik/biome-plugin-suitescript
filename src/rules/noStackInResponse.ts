@@ -1,8 +1,9 @@
-import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { functionName, isFunction } from "../lib/ast.ts";
-import { bareValue, isCaughtValue } from "../lib/bindings.ts";
+import { bareValue, isCaughtValue, TYPE_ASSERTIONS } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
+import { logCall } from "../lib/log.ts";
 import { callArguments } from "../lib/options.ts";
 
 const WRITE = /response\.(write|writeLine)$/i;
@@ -79,6 +80,66 @@ function isStringifiedError(node: AnyJsAstNode): boolean {
   return false;
 }
 
+/** The string methods whose result still holds the string's text. */
+const TEXT_METHODS = [
+  "concat",
+  "normalize",
+  "padEnd",
+  "padStart",
+  "replace",
+  "replaceAll",
+  "slice",
+  "split",
+  "substr",
+  "substring",
+  "toLowerCase",
+  "toString",
+  "toUpperCase",
+  "trim",
+  "trimEnd",
+  "trimStart",
+];
+
+/** What stands around a string without changing that its text is there. */
+const KEEPS_TEXT = [
+  "JS_PARENTHESIZED_EXPRESSION",
+  "JS_TEMPLATE_ELEMENT",
+  "JS_TEMPLATE_ELEMENT_LIST",
+  "JS_TEMPLATE_EXPRESSION",
+  "TS_NON_NULL_ASSERTION_EXPRESSION",
+  ...TYPE_ASSERTIONS,
+];
+
+/**
+ * Whether the string `node` makes is only compared (`=== "x"`), read (`.length`,
+ * `.includes("x")`, `text[0]`) or used as a key (`MESSAGES[text]`), so its text is not in
+ * the result. A method that returns the text (`.trim()`), a `+` and a template are
+ * followed to what is done with their result.
+ */
+function isOnlyTested(node: AnyJsAstNode): boolean {
+  let value = node;
+  for (let user = node.parent; user; user = value.parent) {
+    value = user;
+    if (user.kind === "JS_BINARY_EXPRESSION") {
+      if (user.operatorToken !== "+") return true;
+    } else if (user.kind === "JS_STATIC_MEMBER_EXPRESSION") {
+      const call = user.parent;
+      if (call?.kind !== "JS_CALL_EXPRESSION") return true;
+      if (!TEXT_METHODS.includes(user.member?.text ?? "")) return true;
+      value = call;
+    } else if (user.kind === "JS_COMPUTED_MEMBER_EXPRESSION") {
+      return true;
+    } else if (!KEEPS_TEXT.includes(user.kind)) return false;
+  }
+  return false;
+}
+
+/** Whether `node` is inside the arguments of a `log` call. */
+const isLogged = (node: AnyJsAstNode, model: SemanticModel): boolean =>
+  node
+    .ancestors()
+    .some((a) => a.kind === "JS_CALL_EXPRESSION" && !!logCall(a, model));
+
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.
 // Oracle's OWASP skill: "Returning stack traces, internal IDs, script file paths,
 // or record structure details in error responses gives attackers a map of the
@@ -98,6 +159,8 @@ function isStringifiedError(node: AnyJsAstNode): boolean {
 // is its name and message (docs/verification/results/suitelet-write-error.md,
 // error-string-forms.md). The rule can't tell which was caught, so the message says the
 // text "may" carry the stack. The maintainer decided to report the returned ones (#305).
+// Text that is only compared, read (`.length`, `.includes("x")`) or logged is not sent, so
+// it is not reported; `String(e).trim()` still is (#305).
 // A bare error passed to `write` (as `options` or as `output`) is not reported: `write`
 // throws WRONG_PARAMETER_TYPE, so nothing reaches the client (suitelet-write-error.md).
 // Logging `e.stack` is allowed (C-024, not testable), so a logged stack is not reported.
@@ -110,8 +173,9 @@ export const noStackInResponse = defineRule({
     "JS_CALL_EXPRESSION",
     "JS_TEMPLATE_ELEMENT",
     "JS_BINARY_EXPRESSION",
+    { semantic: true },
   ),
-  run(node) {
+  run(node, { model }) {
     const serialised = isSerialisedError(node);
     const stringified = !serialised && isStringifiedError(node);
     const stack =
@@ -123,6 +187,7 @@ export const noStackInResponse = defineRule({
     const restletReturn =
       type.name === "Restlet" && isReturnedFrom(node, type.entryPoints);
     if (!isWritten(node) && !restletReturn) return;
+    if (stringified && (isOnlyTested(node) || isLogged(node, model))) return;
     registerDiagnostic(
       node,
       "warning",

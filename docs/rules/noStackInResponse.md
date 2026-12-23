@@ -30,6 +30,10 @@ Reported in the same places: a caught error turned into a string (`String(e)`, `
 
 Only files that declare `@NScriptType Suitelet` or `Restlet` are checked, not untagged ones.
 
+Text that is only compared (`e.toString() === 'x'`), read (`String(e).includes('x')`), used as a key or passed to a `log` method is not reported. Text a string method returns, such as `String(e).trim()`, is.
+
+A RESTlet's function is checked when its own name is an entry point's (`get`, `post`, `put`, `delete`). One returned under another name, such as `doGet` in `return { get: doGet }`, is not followed.
+
 ## Rule source
 
 - Tier 0: [ADR 0005](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0005-guessing-rules-are-in-no-preset.md)
