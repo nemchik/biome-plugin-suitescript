@@ -36,7 +36,7 @@ Most rules read both AMD `define()` and ES `import`/`export`, in `.js` and `.ts`
 An ES module with no `define` that declares `@NScriptType` or imports an `N/` module is read as the `define` its build makes:
 
 - `noRefusedModuleScopeCalls` and `noModuleScopeApiCalls` read its top-level statements as the `define` callback.
-- `noUnknownModuleDependency` and `noSuiteScript21OnlyDependency` read the imports its build keeps as the dependencies. `noUnknownModuleDependency` reads the re-exports too.
+- `noUnknownModuleDependency` and `noSuiteScript21OnlyDependency` read the imports and re-exports its build keeps as the dependencies.
 - `noInvalidEntryPoints` and `requireEntryPoint` read its runtime exports as the entry points.
 
 ## Type definitions
