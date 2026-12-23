@@ -207,6 +207,26 @@ describe("concurrent", { concurrency: true }, () => {
     ]);
   });
 
+  test("noHardcodedAccountUrls names the ns-at= value, and the h= hash, that a URL carries", async () => {
+    const lines = async (fixture: string, pattern: RegExp) =>
+      matching(
+        await lint(rule("noHardcodedAccountUrls"), fixture),
+        pattern,
+      ).map((d) => d.line);
+    const nsAt = /carries an anti-tampering value \(ns-at=\)/;
+    const hash = /carries an access hash \(h=\)/;
+    assert.deepEqual(
+      await lines("noHardcodedAccountUrls-ns-at.js", nsAt),
+      [7, 8, 9, 10, 11],
+    );
+    assert.deepEqual(await lines("noHardcodedAccountUrls-ns-at.js", hash), []);
+    assert.deepEqual(await lines("noHardcodedAccountUrls-hash.js", nsAt), []);
+    assert.equal(
+      (await lines("noHardcodedAccountUrls-hash.js", hash)).length,
+      8,
+    );
+  });
+
   test("messages name a call or member split over lines on one line", async () => {
     const found = await lint(
       rule(

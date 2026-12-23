@@ -30,11 +30,21 @@ const PATTERNS: { pattern: RegExp; message: string }[] = [
   },
 ];
 
-/** An `h=` with a long value of letters and digits: not a height, a color or a word. */
-const HASH = /[?&](?:amp;)?h=(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{16}/i;
+/**
+ * An `h=` or `ns-at=` with a long value of letters and digits: not a height, a color or a
+ * word.
+ */
+const ACCESS_VALUE =
+  /[?&](?:amp;)?(h|ns-at)=(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{16}/i;
 
-/** The pages whose URLs carry a hash. */
-const HASHED_PAGE = /\b(?:media|scriptlet)\.nl\b/i;
+const ACCESS_MESSAGES: Record<string, string> = {
+  h: "Hard-coded NetSuite URL that carries an access hash (h=); read the URL at run time instead: a file's url from N/file, or url.resolveScript() with returnExternalUrl for a Suitelet.",
+  "ns-at":
+    "Hard-coded NetSuite URL that carries an anti-tampering value (ns-at=); read the URL at run time instead, with url.resolveScript() and returnExternalUrl.",
+};
+
+/** The pages whose URLs carry one. */
+const ACCESS_PAGE = /\b(?:media|scriptlet)\.nl\b/i;
 
 /** An account id: `compid=`, or `c=` with a value like one or with its value in the next part. */
 const ACCOUNT = /[?&](?:amp;)?(?:compid=|c=(?:[a-z]*\d{3}|$))/i;
@@ -68,17 +78,18 @@ const JOINS = new Set([
   "JS_TEMPLATE_EXPRESSION",
 ]);
 
-/** Whether a string holds the hash of a NetSuite URL, whole or built from parts around it. */
-function hasAccessHash(node: AnyJsAstNode): boolean {
-  if (!HASH.test(node.text)) return false;
+/** The message for a string with the access value of a NetSuite URL, whole or built from parts around it. */
+function accessMessage(node: AnyJsAstNode): string | undefined {
+  const name = ACCESS_VALUE.exec(node.text)?.[1];
+  if (!name) return undefined;
   let whole = node;
   while (whole.parent && JOINS.has(whole.parent.kind)) whole = whole.parent;
   const parts = [...fixedParts(whole)];
-  if (parts.some((part) => HASHED_PAGE.test(part))) return true;
-  return (
-    parts.some((part) => ACCOUNT.test(part)) &&
-    !parts.some((part) => OTHER_SITE.test(part))
-  );
+  const ofNetSuite =
+    parts.some((part) => ACCESS_PAGE.test(part)) ||
+    (parts.some((part) => ACCOUNT.test(part)) &&
+      !parts.some((part) => OTHER_SITE.test(part)));
+  return ofNetSuite ? ACCESS_MESSAGES[name.toLowerCase()] : undefined;
 }
 
 // Tier 1, Oracle's SAFE guide (`netsuite-sdf-safe-guide/SKILL.md`), pitfall 102:
@@ -110,20 +121,15 @@ function hasAccessHash(node: AnyJsAstNode): boolean {
 // when it changes, is unverified, so the message claims neither. `file.url` is "The URL of a
 // file" (section_4229268651), and `url.resolveScript` returns a Suitelet's external URL
 // with `returnExternalUrl` (section_4358672433). That page shows `ns-at=` in the external
-// URL, not `h=`, so an external Suitelet URL with `h=` is taken to be an older one
-// (unverified).
+// URL, not `h=`: `...scriptlet.nl?script=123&deploy=123&ns-at=[...anti-tampering...]`. It is
+// reported like `h=`, under Oracle's name for it; what it does is unverified too. An
+// external Suitelet URL with `h=` is taken to be an older one (unverified).
 export const noHardcodedAccountUrls = defineRule({
   query: ast("JS_STRING_LITERAL_EXPRESSION", "JS_TEMPLATE_CHUNK_ELEMENT"),
   run(node) {
-    if (hasAccessHash(node)) {
-      registerDiagnostic(
-        node,
-        "warning",
-        "Hard-coded NetSuite URL that carries an access hash (h=); read the URL at run time instead: a file's url from N/file, or url.resolveScript() with returnExternalUrl for a Suitelet.",
-      );
-      return;
-    }
-    const found = PATTERNS.find(({ pattern }) => pattern.test(node.text));
-    if (found) registerDiagnostic(node, "warning", found.message);
+    const message =
+      accessMessage(node) ??
+      PATTERNS.find(({ pattern }) => pattern.test(node.text))?.message;
+    if (message) registerDiagnostic(node, "warning", message);
   },
 });
