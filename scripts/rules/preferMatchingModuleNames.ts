@@ -4,6 +4,7 @@ export default {
   cases: [
     ["preferMatchingModuleNames-underscore.js", 3],
     ["preferMatchingModuleNames-import.js", 2],
+    ["preferMatchingModuleNames-import-default.js", 2],
     ["define-rest-parameter.js", 1],
     ["define-this-parameter.ts", 1],
   ],

@@ -7,7 +7,7 @@ import type {
   SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { isFunction, oneLine } from "./ast.ts";
-import { dependencies } from "./biome-modules.ts";
+import { moduleSource } from "./biome-modules.ts";
 import { parseDefine } from "./define.ts";
 import { stringValue } from "./options.ts";
 import type { Alternative, ModuleTypings } from "./typings.ts";
@@ -33,9 +33,13 @@ export function moduleOfReceiver(
   const nearestFunction = declaration.ancestors().find(isFunction);
   for (const ancestor of declaration.ancestors()) {
     if (ancestor.kind === "JS_IMPORT") {
-      return dependencies(ancestor).find(
-        (d) => d.param?.text === declaration.text,
-      )?.name;
+      const source = moduleSource(ancestor);
+      return source &&
+        [...source.namespace, ...source.defaultImport].some(
+          (b) => b.text === declaration.text,
+        )
+        ? source.name
+        : undefined;
     }
     if (ancestor.kind === "JS_CALL_EXPRESSION") {
       const def = parseDefine(ancestor);

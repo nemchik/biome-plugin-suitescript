@@ -14,26 +14,19 @@ export function moduleItems(moduleNode: AnyJsAstNode): readonly AnyJsAstNode[] {
   );
 }
 
-/** Dependencies declared by a node: a define() call or an `import` statement. */
+/**
+ * Dependencies declared by a node: a define() call or an `import` statement. An import's
+ * binding is its namespace (`* as record`), or else its default import.
+ */
 export function dependencies(node: AnyJsAstNode): Dependency[] {
   if (node.kind === "JS_CALL_EXPRESSION") {
     const def = parseDefine(node);
     return def ? pairs(def) : [];
   }
-  if (node.kind !== "JS_IMPORT") return [];
-  const clause = node.children()[0];
-  const source = clause?.children().find((c) => c.kind === "JS_MODULE_SOURCE");
-  if (!clause || !source) return [];
-  const isBinding =
-    clause.kind === "JS_IMPORT_DEFAULT_CLAUSE" ||
-    clause.kind === "JS_IMPORT_NAMESPACE_CLAUSE";
-  const param = isBinding
-    ? clause
-        .children()[0]
-        ?.children()
-        .find((c) => c.kind === "JS_IDENTIFIER_BINDING")
-    : undefined;
-  return [{ name: source.text.slice(1, -1), nameNode: source, param }];
+  const source = node.kind === "JS_IMPORT" ? moduleSource(node) : undefined;
+  if (!source) return [];
+  const { defaultImport, name, nameNode, namespace } = source;
+  return [{ name, nameNode, param: namespace[0] ?? defaultImport[0] }];
 }
 
 /** Whether a node has the `type` keyword among its own tokens (`import type`, `{ type A }`). */

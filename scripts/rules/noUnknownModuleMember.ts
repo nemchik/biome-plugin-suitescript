@@ -8,6 +8,7 @@ export default {
     ["r-export-gaps.js", 0],
     ["noUnknownModuleMember-import.js", 3],
     ["noUnknownModuleMember-import.ts", 2],
+    ["noUnknownModuleMember-import-default.js", 3],
     ["define-this-parameter.ts", 0],
   ],
   description:

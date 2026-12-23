@@ -1,7 +1,10 @@
 import { acdvs, btonasse, type RuleData } from "../sources.ts";
 
 export default {
-  cases: [["log-local-binding.js", 1]],
+  cases: [
+    ["log-local-binding.js", 1],
+    ["preferLogDetails-import-default.js", 1],
+  ],
   description:
     "`log.debug`, `audit`, `error` and `emergency` get `details`, not only a title (Oracle marks `details` optional)",
   example: "bad.js",
