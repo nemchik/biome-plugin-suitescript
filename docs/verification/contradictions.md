@@ -421,8 +421,8 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Status:** not testable
 - **Contradiction:** Does a module path carry a file extension? Oracle's "Custom Module Dependency Paths" page says "Don't use file extensions in the path." under absolute, relative and bundle virtual paths, but its own table shows `/.bundle/<bundle id>/SS2_CustomModuleTest.js/` as a bundle virtual path.
 - **Sources:** [Oracle, Custom Module Dependency Paths](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4430268304.html) vs its own path type table
-- **Results or issue:** [amd-module-loading](results/amd-module-loading.md), #315
-- **Decision:** An example, not advice, so this is not a recommendation conflict: the advice stands, and `noModuleExtensions` follows it as `warn` in `recommended`. A path with `.js` loads the same module (verified for a relative path; a bundle path was not tested).
+- **Results or issue:** [amd-module-loading](results/amd-module-loading.md), [require-n-module-js-extension](results/require-n-module-js-extension.md), #315, #361
+- **Decision:** An example, not advice, so this is not a recommendation conflict: the advice stands, and `noModuleExtensions` follows it in `recommended`, as `warn` for a file of your own: a path with `.js` loads the same module (verified for a relative path; a bundle path was not tested). A built-in module, which the page does not cover, is an `error`: of `N/x` and `N/x.js` only one had loaded when `require` returned, for ten modules in a RESTlet.
 
 ### C-052
 
