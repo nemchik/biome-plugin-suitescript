@@ -95,7 +95,8 @@ function esInvalidModules(
   const imported = item.kind === "JS_IMPORT";
   return unknownModules([{ ...source, param: undefined }], unrunnable).filter(
     (m) =>
-      !(m.types && source.typeOnly) &&
+      // An ambient block emits no code, so a type-only module is fine there (#290).
+      !(m.types && (source.typeOnly || source.ambient)) &&
       !(m.types && imported && typescript && !source.alwaysKept),
   );
 }

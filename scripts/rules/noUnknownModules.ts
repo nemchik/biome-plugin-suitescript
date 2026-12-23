@@ -4,6 +4,8 @@ export default {
   cases: [
     ["esm-type-only-imports.ts", 0],
     ["esm-types-loads.js", 0],
+    ["esm-ambient-module.ts", 1],
+    ["esm-empty-specifiers.js", 2],
     ["esm-types-loads.ts", 2],
     ["esm-unknown-module.js", 0],
     ["esm-unknown-module.ts", 1],

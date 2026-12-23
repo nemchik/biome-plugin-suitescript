@@ -68,6 +68,13 @@ export interface ModuleSource {
   defaultImport: AnyJsAstNode[];
   /** The named value imports. */
   named: NamedImport[];
+  /**
+   * Empty braces, `import {} from "x"` or `export {} from "x"`: swc 1.16.31 keeps the
+   * module and tsc 5.9.3 drops it (#290).
+   */
+  noSpecifiers: boolean;
+  /** In a `declare module` or `declare global` block, which emits no code: never loaded. */
+  ambient: boolean;
 }
 
 /** The module an `import` or an `export ... from` item names; undefined for any other item. */
@@ -133,26 +140,35 @@ export function moduleSource(item: AnyJsAstNode): ModuleSource | undefined {
         !clause.children().some((c) => c.kind === "JS_EXPORT_AS_CLAUSE")));
   return {
     alwaysKept,
+    ambient: item.ancestors().some((a) => a.kind === "TS_MODULE_BLOCK"),
     defaultImport,
     name: source.text.slice(1, -1),
     named,
     nameNode: source,
     namespace,
+    noSpecifiers:
+      specifiers === 0 &&
+      (clause.kind === "JS_IMPORT_NAMED_CLAUSE" ||
+        clause.kind === "JS_EXPORT_NAMED_FROM_CLAUSE"),
     typeOnly,
   };
 }
 
 /**
  * Whether the compiled `define` of an ES module lists `source` as a dependency, read
- * without guessing: a value import or re-export in JavaScript, where nothing is
- * dropped; in a TypeScript source only one that is `alwaysKept`, since a compiler
+ * without guessing: a value import or re-export in JavaScript, except one with
+ * `noSpecifiers`; in a TypeScript source only one that is `alwaysKept`, since a compiler
  * drops an import whose bindings are used only as types, which the plugin cannot see.
+ * One JavaScript case is not seen either: tsc 5.9.3, compiling a whole program, drops an
+ * `export { X } from` whose every name is only a type (#290). An `ambient` one never
+ * counts.
  */
 export function isCompiledDependency(
   source: ModuleSource,
   typescript: boolean,
 ): boolean {
-  return !source.typeOnly && (!typescript || source.alwaysKept);
+  if (source.typeOnly || source.ambient) return false;
+  return typescript ? source.alwaysKept : !source.noSpecifiers;
 }
 
 function memberName(member: AnyJsAstNode): string | undefined {

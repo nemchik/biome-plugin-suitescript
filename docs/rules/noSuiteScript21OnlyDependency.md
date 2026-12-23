@@ -26,7 +26,7 @@ Reported as error: N/llm is SuiteScript 2.1 only, but this file is tagged @NApiV
 
 NetSuite refuses its script record: verified for each module in a 2.0 server script, and for `N/llm` under 2.x. The others are counted under 2.x since NetSuite evaluates a 2.x file with the same module loader (ADR 0016's one-mechanism amendment).
 
-In an ES module source with no `define`, an import or re-export its build keeps as a dependency counts: every one in JavaScript, and in TypeScript a side-effect import or an `export *`. A type-only one does not count.
+In an ES module source with no `define`, an import or re-export its build keeps as a dependency counts: every one in JavaScript except with empty braces (`export {} from`), and in TypeScript a side-effect import or an `export *`. A type-only one does not count, nor does one in a `declare module` block. That NetSuite refuses the record for a re-export is inferred from [suitescript-2-1-only-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitescript-2-1-only-modules.md) (ADR 0016's one-mechanism amendment): no compiled re-export was deployed.
 
 ## Rule source
 

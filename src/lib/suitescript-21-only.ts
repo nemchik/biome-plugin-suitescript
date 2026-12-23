@@ -43,13 +43,14 @@ export interface TooNewDependency extends SplitFinding {
  * since a compiler drops an import whose bindings are used only as types). Other
  * imports and re-exports, libraries, client scripts, scripts with an implied type and a
  * second `define` are not. A type-only re-export is not reported: by default it loads
- * nothing.
+ * nothing. Nor is anything in an ambient block.
  */
 export function suiteScript21OnlyDependencies(
   node: AnyJsAstNode,
   filePath: string,
 ): TooNewDependency[] {
   const source = moduleSource(node);
+  if (source?.ambient) return [];
   const reexport =
     node.kind === "JS_EXPORT" && source && !source.typeOnly ? [source] : [];
   const deps = [...dependencies(node), ...reexport].filter(
