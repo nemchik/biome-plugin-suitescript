@@ -2,9 +2,10 @@
 
 2.0 renames 21 rules, deletes 9 and renames the `all` preset to `strict`. Biome stops with an error when your config names a rule or preset that no longer exists, so change the names first. If your config only extends `configs/minimal` or `configs/recommended`, no name in it changes.
 
-1. In your Biome config, replace each name in [Old and new names](#old-and-new-names). For a deleted rule, remove the entry.
-2. Check your [ignore comments](#ignore-comments). Most need no change.
-3. Run Biome and read the new findings. The rest of this page says where they come from.
+1. If your project holds bundled or minified libraries, [leave them out](adopting-in-an-existing-project.md#bundled-libraries-and-noshadow) with `files.includes`. Biome's `noShadow`, now on in `recommended`, reports a lot in them.
+2. In your Biome config, replace each name in [Old and new names](#old-and-new-names). For a deleted rule, remove the entry.
+3. Check your [ignore comments](#ignore-comments). Most need no change.
+4. Run Biome and read the new findings. The rest of this page says where they come from.
 
 To roll the new findings out one folder or file at a time, see [step 2 of the adoption guide](adopting-in-an-existing-project.md#2-roll-out-one-file-or-folder-at-a-time).
 
@@ -87,7 +88,7 @@ These 11 were only in `all` in 1.x. Each one is a warning:
 | `noImpliedEval`              | No longer on                                                                 | No longer on                      |
 | `useIncludes`                | Was not on                                                                   | No longer on                      |
 
-`noShadow` can report a lot in minified files: see [bundled libraries](adopting-in-an-existing-project.md#bundled-libraries-and-noshadow).
+When `noUnusedFunctionParameters` reports a `define()` callback parameter, the module is not used: delete the parameter and its dependency together. An underscore before the name stops the report, but the script still loads the module, so keep that for a module you load only for its side effects.
 
 ## Rules that report more
 

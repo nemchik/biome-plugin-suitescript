@@ -230,7 +230,18 @@ For one line, put `// biome-ignore lint/suspicious/noConsole: your reason` above
 
 ### Bundled libraries and `noShadow`
 
-Minified files reuse short variable names, so `noShadow` reports them often. The simplest answer is not to lint a library you didn't write: exclude its folder as in [step 2](#2-roll-out-one-file-or-folder-at-a-time). To keep the other rules on it, turn off only `noShadow` there:
+Minified and bundled files reuse short variable names, so `noShadow` reports them often. The simplest answer is to leave out a library you didn't write. Do it before you turn on `recommended`. `files.includes` keeps Biome from linting and formatting it:
+
+```jsonc
+{
+    "extends": ["biome-plugin-suitescript/configs/recommended"],
+    "files": {
+        "includes": ["**", "!src/FileCabinet/SuiteScripts/lib/vendor"]
+    }
+}
+```
+
+To keep the other rules on it, turn off only `noShadow` there:
 
 ```jsonc
 {
