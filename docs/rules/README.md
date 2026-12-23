@@ -56,7 +56,7 @@ Every rule in this plugin, by name. A rule's page has an example, the details an
 | [`noNestedDefineInScript`](noNestedDefineInScript.md) | error | minimal | A server script with `@NScriptType` has no `define([], factory)` statement directly in its `define()` factory |
 | [`noOldApiVersion`](noOldApiVersion.md) | warn | recommended | No `@NApiVersion` 1.0, 2.0 or 2.x: NetSuite removes them in 2028.2; upgrade to 2.1 with Oracle's upgrade skill |
 | [`noOneBasedSublistLoop`](noOneBasedSublistLoop.md) | error | recommended | No sublist loop from 1 to `<=` the line count that passes the counter as `line` (lines are 0-based) |
-| [`noPlainHttpUrl`](noPlainHttpUrl.md) | error | recommended | No `http://` URL passed to `https.*` (N/https refuses plain HTTP) |
+| [`noPlainHttpUrl`](noPlainHttpUrl.md) | error | recommended | No `http://` URL passed to `https.*` (Oracle: N/https does not allow HTTP) |
 | [`noPositionalCreateColumn`](noPositionalCreateColumn.md) | warn | recommended | `search.createColumn()` takes an options object (`{ name, join }`), not a field id and join (`createColumn('email', 'salesrep')`) |
 | [`noPositionalOptions`](noPositionalOptions.md) | error | recommended | No literal passed where a module function takes an options object (`record.load('customer', 1)`) |
 | [`noPostMessageWildcard`](noPostMessageWildcard.md) | error | recommended | No `'*'` target origin in `postMessage` |

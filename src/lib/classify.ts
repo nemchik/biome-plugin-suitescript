@@ -8,7 +8,12 @@ import type {
   JsCallExpression,
 } from "@biomejs/runtime/plugin";
 import { descendants, fileRoot } from "./ast.ts";
-import { esExportNames, moduleItems, moduleSource } from "./biome-modules.ts";
+import {
+  esExportNames,
+  hasModuleSyntax,
+  moduleItems,
+  moduleSource,
+} from "./biome-modules.ts";
 import { isDefineCall, parseDefine } from "./define.ts";
 import { amdReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
@@ -273,14 +278,7 @@ function fileFacts(root: AnyJsAstNode) {
         (!!declaredType() || netSuiteEsModule()),
     ) ?? false;
   const esScript = () =>
-    fact(
-      "esScript",
-      (r) =>
-        readByExports() &&
-        moduleItems(r).some(
-          (i) => i.kind === "JS_IMPORT" || i.kind === "JS_EXPORT",
-        ),
-    ) ?? false;
+    fact("esScript", (r) => readByExports() && hasModuleSyntax(r)) ?? false;
   return {
     declaredType,
     esScript,

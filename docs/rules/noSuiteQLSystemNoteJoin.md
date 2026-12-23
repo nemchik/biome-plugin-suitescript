@@ -28,4 +28,4 @@ Reported as warning: Do not join SystemNote in a SuiteQL query; query it separat
 - Tier 0: [ADR 0005](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/adr/0005-guessing-rules-are-in-no-preset.md)
 - Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
 
-Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteQLSystemNoteJoin"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
+Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteQLSystemNoteJoin"]`. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

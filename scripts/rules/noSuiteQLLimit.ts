@@ -1,7 +1,10 @@
 import { type RuleData, safe } from "../sources.ts";
 
 export default {
-  cases: [["noSuiteQLLimit.js", 3]],
+  cases: [
+    ["noSuiteQLLimit.js", 3],
+    ["matrix-split-calls.js", 1],
+  ],
   description:
     "No `LIMIT` in a literal SuiteQL query, inline or in a same-file `const`: it fails to parse (verified); use `FETCH FIRST n ROWS ONLY` or `ROWNUM`",
   preset: "recommended",

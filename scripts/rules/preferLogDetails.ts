@@ -4,6 +4,9 @@ export default {
   cases: [
     ["log-local-binding.js", 1],
     ["preferLogDetails-import-default.js", 1],
+    ["matrix-mixed-import.ts", 1],
+    ["matrix-split-calls.js", 1],
+    ["matrix-this-parameter.ts", 1],
     ["requireLogTitle-import-type.ts", 1],
   ],
   description:

@@ -3,9 +3,11 @@ import { enclosingFunctionNames } from "../lib/ast.ts";
 
 const RECORD_CALLS = ["record.load", "record.submitFields", "record.delete"];
 
-// Reloading or editing the record being saved from its own beforeSubmit fails
-// with "Record has been changed". Only calls whose id is the context's
-// newRecord.id are reported; other records are fine.
+// Tier 3, Oracle help, Optimizing Script Architecture and Code (subsect_0804042112): "Do not
+// reload or edit the same record synchronously in the beforeSubmit event." That is advice.
+// Its reason, that a reload there fails with "Record has been changed", is unverified, and
+// Oracle does not say it of submitFields or delete. Only calls whose id is the context's
+// newRecord.id are reported.
 export const noBeforeSubmitRecordReload = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

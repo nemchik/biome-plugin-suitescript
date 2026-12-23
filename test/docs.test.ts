@@ -43,6 +43,23 @@ test("each rule page says it is generated", () => {
   }
 });
 
+test("a rule page offers a preset only when the rule is in one", () => {
+  for (const [name, info] of Object.entries(RULES)) {
+    const text = all[`${name}.md`] ?? "";
+    assert.ok(
+      text.includes(
+        `Enable it with \`"plugins": ["biome-plugin-suitescript/${name}"]\``,
+      ),
+      `${name}'s page does not say how to enable it`,
+    );
+    assert.equal(
+      text.includes("or through a preset"),
+      info.optIn === undefined,
+      `${name}'s page is wrong about presets`,
+    );
+  }
+});
+
 test("a verification that did not confirm a rule is linked from its page, not marked verified", () => {
   for (const [name, slugs] of Object.entries(UNCONFIRMED)) {
     for (const slug of slugs) {

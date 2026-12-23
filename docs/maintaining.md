@@ -7,6 +7,46 @@ Scheduled workflows keep generated data and vendored files current. Each opens a
 | `sync-docs.yml`   | Mondays (`release.yml` also runs `npm run docs` before publishing) | A rule page, their index or the ESLint migration table is stale (`npm run docs`) | The pages match `scripts/rules/`.                                                                                                                                                                             |
 | `sync-skills.yml` | Mondays                                                            | A skill source changed (`npm run skills:update`)                                 | Read the skill diff itself for injected instructions or new scripts. Changes under `netsuite-*` skills need a check of the rules that cite them against `docs/rule-priority.md`. See `docs/agents/skills.md`. |
 
-Renovate keeps dependencies and action pins current and auto-merges safe updates (see `.github/renovate.json`): dev dependencies are pinned, the `@biomejs/biome` peer range stays a caret, and Biome and `@biomejs/runtime` update together. On a `@hitc/netsuite-types` update, `renovate-typings.yml` runs `npm run sync-modules` and `npm run sync-typings` on Renovate's branch, pushes the result as `github-actions[bot]` and dispatches `ci.yml` and `code-quality.yml`, because GitHub may hold `pull_request` runs from a `GITHUB_TOKEN` push for approval; those held runs can be ignored. If the required checks still show "Expected" on such a pull request, close and reopen it to start them. New modules and options appear in `src/lib/modules.ts` and `src/lib/typings-data.ts`; if the typings gap test fails, a gap in `scripts/typings-gaps.ts` was fixed upstream and can be removed. Releases come from release-please: merging its release PR publishes to npm through trusted publishing (`release.yml`, no token).
+Renovate keeps dependencies and action pins current and auto-merges safe updates (see `.github/renovate.json`): dev dependencies are pinned, the `@biomejs/biome` peer range stays a caret, and Biome and `@biomejs/runtime` update together. On a `@hitc/netsuite-types` update, `renovate-typings.yml` runs `npm run sync-modules` and `npm run sync-typings` on Renovate's branch, pushes the result as `github-actions[bot]` and dispatches `ci.yml`, `code-quality.yml` and `breaking-notes.yml`, because GitHub may hold `pull_request` runs from a `GITHUB_TOKEN` push for approval; those held runs can be ignored. If the required checks still show "Expected" on such a pull request, close and reopen it to start them. New modules and options appear in `src/lib/modules.ts` and `src/lib/typings-data.ts`; if the typings gap test fails, a gap in `scripts/typings-gaps.ts` was fixed upstream and can be removed. Releases come from release-please: merging its release PR publishes to npm through trusted publishing (`release.yml`, no token).
+
+GitHub holds the release PR's runs the same way: approve them on the pull request to start the required checks before merging, and close and reopen it only if that does not start them.
+
+After the publish, the `try-release` job waits up to 20 minutes until npm serves the new version as `latest`, then installs it in an empty folder and lints a bad script (`scripts/try-release.ts`). When it fails after `publish` passed, the version is on npm or on its way, and npm never takes the same version twice, so do not publish again:
+
+- **npm does not serve the version as `latest`:** wait, then choose "Re-run failed jobs", which repeats only the check. If it still fails, look at the package's page on npmjs.com and at [npm's status](https://status.npmjs.org). A run of an older release always fails here, because `latest` has moved on.
+- **The install fails, or the finding is missing:** if the install failed, choose "Re-run failed jobs" once first, because npm can list a version before its files are ready. If it fails again, or the finding is missing, consumers have the same problem. Run `node scripts/try-release.ts` in a checkout of the release to see it, then release a fix as a new version. If the release is unusable, point `latest` back until then: `npm dist-tag add biome-plugin-suitescript@<last good version> latest`.
+
+"Re-run all jobs" on a release does not publish again either: it skips `publish` and repeats the check. If `publish` itself failed, use "Re-run failed jobs", unless npm took the version anyway: then `publish` keeps failing, and "Re-run all jobs" runs the check instead. When the GitHub release exists but `publish` was skipped (after "Re-run all jobs", or because the `release-please` job failed after it made the release), no re-run publishes that version and `try-release` fails: release a new version.
 
 The code-owner rule in `.github/CODEOWNERS` makes review of `.agents/` and `skills-lock.json` mandatory.
+
+## Breaking notes
+
+The `Breaking notes` check fails a pull request whose squash merge would drop a breaking note from the changelog, and names each lost note. Its log prints the squash commit and the changelog the merge would produce. `npm run breaking-notes -- <pull request number>` runs the same check locally.
+
+release-please keeps one breaking note for each commit it finds in the squash message, and a branch with several commits usually reads as one commit. When the check fails, either split the pull request so each part has one breaking note, or add an override block to the pull request's text. release-please then reads the block instead of the squash message, so list everything the changelog should have:
+
+```text
+BEGIN_COMMIT_OVERRIDE
+feat(rules): delete noFoo
+
+BREAKING CHANGE: `noFoo` is deleted. Remove it from your config's plugins.
+
+feat(rules): rename noBar to noBaz
+
+BREAKING CHANGE: `noBar` is now `noBaz`.
+
+fix(rules): report a shape noQux missed
+END_COMMIT_OVERRIDE
+```
+
+- Start each entry with `type: ` or `type(scope): ` after a blank line. An entry that starts with `type!: ` is not separated from the one before it, so mark a breaking entry with a `BREAKING CHANGE:` footer instead.
+- Keep each note to one paragraph: release-please drops what follows a blank line, and the check notices only when that is a `-` list.
+- Check that the block has every note it should: the check passes when it has fewer than the branch, and its log prints both counts and lists the branch's notes.
+- Write each marker once and nowhere else in the text, not even in a sentence: release-please reads from the first one.
+
+The check also fails when the title and a `type!:` commit describe the same breaking change in different words. Make the title match the commit's subject, or put a `BREAKING CHANGE:` footer in the commit.
+
+A breaking commit that a later commit on the branch reverts still counts: take both off the branch.
+
+Editing the text runs the check again. The text also counts after the merge, until the release: a block edited then changes the next release pull request.

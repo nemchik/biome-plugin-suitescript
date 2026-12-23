@@ -1,4 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { hasModuleSyntax } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import { callArguments } from "./options.ts";
 import type { SplitFinding } from "./split.ts";
@@ -26,14 +27,11 @@ export interface RequireInsteadOfDefine extends SplitFinding {
 export function requiresInsteadOfDefine(
   root: AnyJsAstNode,
 ): RequireInsteadOfDefine[] {
-  const items = rootItems(root);
-  if (items.some((i) => i.kind === "JS_IMPORT" || i.kind === "JS_EXPORT")) {
-    return [];
-  }
+  if (hasModuleSyntax(root)) return [];
   const file = classify(root);
   if (file.callsDefine) return [];
   const unrunnable = !!file.declaredType;
-  return items.flatMap((item): RequireInsteadOfDefine[] => {
+  return rootItems(root).flatMap((item): RequireInsteadOfDefine[] => {
     if (item.kind !== "JS_EXPRESSION_STATEMENT") return [];
     const call = item.children()[0];
     if (

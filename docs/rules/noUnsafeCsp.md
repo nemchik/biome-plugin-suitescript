@@ -34,4 +34,4 @@ The value is read from `script-src`, or from `default-src` without one. With `'s
 - Tier 1: [OWASP skill: client-side security](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/09-client-side-security.md)
 - Tier 1: [OWASP skill: XSS](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-owasp-secure-coding/references/03-xss-output-encoding.md)
 
-Enable it with `"plugins": ["biome-plugin-suitescript/noUnsafeCsp"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
+Enable it with `"plugins": ["biome-plugin-suitescript/noUnsafeCsp"]`. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

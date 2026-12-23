@@ -22,8 +22,15 @@ record.load({ type: record.Type.CUSTOMER });
 
 Reported as error: record.load() needs the 'id' option. (`r-typings.js`, line 3).
 
+## Details
+
+The type definitions say which options are required. That a call without one throws `SSS_MISSING_REQD_ARGUMENT` is verified in a RESTlet for `https.requestSuitelet` (`scriptId`, `deploymentId`), `crypto.createHmac` (`key`), and, with an empty options object, `action.execute` (the error names `recordType`), `documentCapture.documentToText` and `documentCapture.documentToStructure` (`file`) and `machineTranslation.translate` (`targetLanguage`). For the other functions and options it is unverified, inferred from those pages.
+
 ## Rule source
 
 - Tier 2: [headintheclouddev `N/*`](https://github.com/headintheclouddev/typings-suitescript-2.1/tree/47f906986ddf44e251ca91c10fdddeb88bb54a57/N)
+- Verified: [https-request-suitelet](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/https-request-suitelet.md)
+- Verified: [crypto-hmac-algorithms](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/crypto-hmac-algorithms.md)
+- Verified: [server-promises-other-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promises-other-modules.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/requireOptions"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

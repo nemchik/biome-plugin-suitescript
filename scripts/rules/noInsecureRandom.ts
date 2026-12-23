@@ -4,6 +4,8 @@ export default {
   cases: [
     ["noInsecureRandom.js", 4],
     ["noInsecureRandom-timestamp.js", 9],
+    // Missed: a call split over lines (#323).
+    ["matrix-split-calls-response.js", 0],
   ],
   description:
     "No `Math.random()` or timestamp for a token, id or secret; use `N/crypto/random`",

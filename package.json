@@ -29,6 +29,7 @@
     "LICENSE"
   ],
   "scripts": {
+    "breaking-notes": "node scripts/breaking-notes.ts",
     "prebuild": "node -e \"require(\\\"node:fs\\\").rmSync(\\\"dist\\\",{recursive:true,force:true})\"",
     "build": "tsc -p tsconfig.build.json && node scripts/build-manifest.ts",
     "check": "biome check",
@@ -62,6 +63,7 @@
     "git-pull-run": "2.1.0",
     "lefthook": "2.3.3",
     "oxc-parser": "0.163.0",
+    "release-please": "17.13.1",
     "skills": "1.11.0",
     "suitescript-verify": "3.0.0",
     "typescript": "7.1.2"

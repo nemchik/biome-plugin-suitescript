@@ -80,6 +80,7 @@ async function page(
       (v) => `- Tested, not confirmed: [${v}](${VERIFICATION}${v}.md)`,
     ),
   ];
+  const orPreset = presets.length > 0 ? " or through a preset" : "";
   const where = presets.length > 0 ? presets.join(", ") : "none (opt-in)";
   return [
     NOTICE,
@@ -108,7 +109,7 @@ async function page(
     "",
     ...sources,
     "",
-    `Enable it with \`"plugins": ["biome-plugin-suitescript/${name}"]\` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).`,
+    `Enable it with \`"plugins": ["biome-plugin-suitescript/${name}"]\`${orPreset}. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).`,
     "",
   ].join("\n");
 }
