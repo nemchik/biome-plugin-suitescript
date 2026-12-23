@@ -85,8 +85,8 @@ function namesOf(
   if (returned?.kind !== "JS_IDENTIFIER_EXPRESSION")
     return returned ? undefined : [];
 
-  // `const o = {...}; o.pageInit = ...; return o;`. Any other statement that names
-  // `o` (`o[name] = ...`, `Object.assign(o, ...)`, a function that sets it) may add
+  // `const o = {...}; o.pageInit = ...; return o;`. Anything else that names `o`
+  // (`o[name] = ...`, `Object.assign(o, ...)`, a function that sets it) may add
   // entry points the rule cannot see, and so may `o` itself when it is not declared
   // here as an object (a parameter: a library returned whole), so it gives up. A
   // `return o` inside a nested statement is such a statement too.
@@ -118,20 +118,17 @@ function namesOf(
       }
       continue;
     }
-    const assign =
-      s.kind === "JS_EXPRESSION_STATEMENT" ? s.children()[0] : undefined;
-    const target =
-      assign?.kind === "JS_ASSIGNMENT_EXPRESSION"
-        ? assign.children()[0]
-        : undefined;
-    if (target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT") {
-      const [object, property] = target.children();
-      if (object?.text === variable && property) {
-        names.push(property.text);
-        continue;
-      }
+    // `o.a = o.b = value` sets both names, and `value` must not name `o` (#359).
+    let rest = s.kind === "JS_EXPRESSION_STATEMENT" ? s.children()[0] : s;
+    while (rest?.kind === "JS_ASSIGNMENT_EXPRESSION") {
+      const [target, right] = rest.children();
+      const [object, property] =
+        target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT" ? target.children() : [];
+      if (object?.text === variable && property) names.push(property.text);
+      else if (target && mentions.test(target.text)) return undefined;
+      rest = unwrap(right);
     }
-    if (mentions.test(s.text)) return undefined;
+    if (rest && mentions.test(rest.text)) return undefined;
   }
   // A parameter (a library returned whole) or anything not declared here.
   return declared ? names : undefined;

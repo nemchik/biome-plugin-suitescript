@@ -70,6 +70,39 @@ describe("concurrent", { concurrency: true }, () => {
     });
   }
 
+  for (const [name, statement] of Object.entries({
+    "another object's property first": "runtime.x = o.onRequest = onRequest;",
+    "in parentheses": "o.handler = (o.onRequest = onRequest);",
+    "the entry point first": "o.onRequest = o.handler = onRequest;",
+    "the entry point last": "o.handler = o.onRequest = onRequest;",
+    "three names": "o.a = o.b = o.onRequest = onRequest;",
+  })) {
+    test(`a chained assignment sets every name in it: ${name}`, async () => {
+      const body = `const o = {}; ${statement} return o;`;
+      assert.equal(await reported(body), false);
+      // Every name can be read, and none is an entry point.
+      const wrong = body.replaceAll("o.onRequest", "o.other");
+      assert.equal(await reported(wrong), true);
+    });
+  }
+
+  for (const [name, statement] of Object.entries({
+    "a call that takes it": "o.other = Object.assign(o, { onRequest });",
+    "a call that takes it, at the end of a chain":
+      "o.other = o.more = Object.assign(o, { onRequest });",
+    "a computed name in the chain": "o.other = o[runtime.x] = onRequest;",
+    "a function called at once":
+      "o.other = (() => { o.onRequest = onRequest; })();",
+    "a second name for it": "o.self = runtime.x = o;",
+  })) {
+    test(`a right side that uses the object hides its names: ${name}`, async () => {
+      assert.equal(
+        await reported(`const o = {}; ${statement} return o;`),
+        false,
+      );
+    });
+  }
+
   for (const [name, body] of Object.entries({
     "a nested return with no value": "if (runtime.x) return; return {};",
     "a return after the first top-level one":

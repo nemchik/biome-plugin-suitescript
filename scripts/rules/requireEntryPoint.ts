@@ -49,6 +49,8 @@ export default {
     ["requireEntryPoint-computed.js", 0],
     ["requireEntryPoint-assigned.js", 0],
     ["requireEntryPoint-object-assign.js", 0],
+    ["requireEntryPoint-chained.js", 0],
+    ["requireEntryPoint-assigned-object-assign.js", 0],
     ["requireEntryPoint-returned-library.js", 0],
     ["requireEntryPoint-mutated.js", 0],
     ["requireEntryPoint-mutated-wrong.js", 1],
