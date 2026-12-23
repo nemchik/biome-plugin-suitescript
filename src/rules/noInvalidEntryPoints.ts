@@ -21,8 +21,9 @@ import { entryPointFindings } from "../lib/entry-point-findings.ts";
 // exports none of its declared type's entry points by name is requireEntryPoint's too
 // (#271), and one whose export names cannot all be read (a destructuring declaration,
 // `export *` from another module, `export =`) is skipped. A `define` given its factory by
-// name is all this rule's (#286): that NetSuite refuses the record of one that returns no
-// entry point is unverified, so it is not requireEntryPoint's.
+// name is all this rule's (#286), although NetSuite refuses the record of a 2.1 Suitelet whose
+// named factory, a function declaration or a `const` arrow, returns no entry point
+// (docs/verification/results/named-factory-entry-scripts.md).
 export const noInvalidEntryPoints = defineRule({
   query: ast("JS_MODULE", "JS_SCRIPT"),
   run(root) {

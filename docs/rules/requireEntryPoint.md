@@ -30,7 +30,7 @@ Every `return` the factory can reach counts, also one inside an `if` or another 
 
 EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified.
 
-A `define` given its factory by name (`define([], factory)`) is `noInvalidEntryPoints`': that NetSuite refuses its script record too is unverified.
+A `define` given its factory by name (`define([], factory)`) is `noInvalidEntryPoints`' when it returns no entry point. NetSuite refuses that script record too, verified for a 2.1 Suitelet whose factory is a function declaration or a `const` arrow function ([named-factory-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/named-factory-entry-scripts.md)).
 
 An ES module source with no `define` is read by its runtime exports, which its build sets on `exports`. One that exports none of its type's entry points by name is reported, including a misnamed export and `export default { onRequest }`, which NetSuite does not unwrap (verified with swc and tsc output).
 
