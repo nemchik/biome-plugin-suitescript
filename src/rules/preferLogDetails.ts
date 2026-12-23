@@ -20,7 +20,7 @@ export const preferLogDetails = defineRule({
       registerDiagnostic(
         node,
         "warning",
-        `Log details are required with 'log.${prop}'.`,
+        `Pass details to 'log.${prop}', not only a title.`,
       );
     }
   },

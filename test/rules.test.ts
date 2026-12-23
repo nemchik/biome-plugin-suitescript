@@ -25,7 +25,7 @@ describe("concurrent", { concurrency: true }, () => {
       "Excess module name",
       "Identifier for N/record should be 'record'",
       "A log title is required",
-      "Log details are required",
+      "Pass details to 'log.debug', not only a title",
     ]) {
       assertReports(out, new RegExp(msg));
     }
@@ -35,7 +35,7 @@ describe("concurrent", { concurrency: true }, () => {
     const out = await lint(STRICT, "es.ts");
     for (const msg of [
       "Identifier for N/record should be 'record'",
-      "Log details are required with 'log.debug'",
+      "Pass details to 'log.debug', not only a title",
       "Invalid NetSuite module 'N/bogus'",
       "do not belong to a single script type",
     ]) {

@@ -21,7 +21,7 @@ Flagged when this rule alone is enabled:
 log.debug('only details');
 ```
 
-Reported as warning: Log details are required with 'log.debug'. (`bad.js`, line 2).
+Reported as warning: Pass details to 'log.debug', not only a title. (`bad.js`, line 2).
 
 ## Rule source
 
