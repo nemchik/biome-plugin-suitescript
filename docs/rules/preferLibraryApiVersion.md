@@ -23,6 +23,10 @@ define(["N/record"], (record) => {
 
 Reported as warning: This library has no @NApiVersion tag; add @NApiVersion 2.1 to say which version it is written for. (`preferLibraryApiVersion.js`, line 2).
 
+## Details
+
+It reports a library only when `define()` is a statement at the top level of the file, or when an ES module imports an `N/` module. A UMD library, whose `define()` is behind a check, is not reported: that code also runs outside NetSuite, and most often someone else wrote it.
+
 ## Rule source
 
 - Tier 3: [Oracle help: JSDoc tags](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/bridgehead_4387808822.html)
