@@ -75,6 +75,15 @@ function declaredArray(
   return root ? visit(root) : undefined;
 }
 
+/** The arguments of a `define()` call with the two or three of the AMD shape. */
+function defineArguments(
+  call: JsCallExpression,
+): readonly AnyJsAstNode[] | undefined {
+  if (!isDefineCall(call)) return undefined;
+  const args = call.arguments?.children()[0]?.children() ?? [];
+  return args.length === 2 || args.length === 3 ? args : undefined;
+}
+
 /**
  * Parses an AMD `define([...], function (...) {})` call.
  *
@@ -83,10 +92,8 @@ function declaredArray(
  * optional leading module id is allowed).
  */
 export function parseDefine(call: JsCallExpression): ParsedDefine | undefined {
-  if (!isDefineCall(call)) return undefined;
-
-  const args = call.arguments?.children()[0]?.children() ?? [];
-  if (args.length < 2 || args.length > 3) return undefined;
+  const args = defineArguments(call);
+  if (!args) return undefined;
 
   const parsed = parseFactory(call, args.at(-2), args.at(-1));
   return parsed && { ...parsed, id: args.length === 3 ? args[0] : undefined };
@@ -151,16 +158,15 @@ function functionAt(
 /**
  * Parses a `define([...], factory)` call whose factory is a function given by its name
  * (`functionAt`). Undefined for any other call, an inline factory's included: that is
- * `parseDefine`'s. Only the checks of what a module returns read a named factory.
+ * `parseDefine`'s. `classify` and the entry point findings read what a named factory returns;
+ * nothing matches its parameters to the dependencies.
  */
 export function parseNamedDefine(
   call: JsCallExpression,
 ): Omit<ParsedDefine, "id"> | undefined {
-  if (!isDefineCall(call)) return undefined;
-  const args = call.arguments?.children()[0]?.children() ?? [];
-  const factory = args.at(-1);
-  if (args.length < 2 || args.length > 3) return undefined;
-  if (factory?.kind !== "JS_IDENTIFIER_EXPRESSION") return undefined;
+  const args = defineArguments(call);
+  const factory = args?.at(-1);
+  if (!args || factory?.kind !== "JS_IDENTIFIER_EXPRESSION") return undefined;
   return parseFactory(call, args.at(-2), functionAt(call, factory.text));
 }
 

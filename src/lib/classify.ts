@@ -341,7 +341,8 @@ const OUTSIDE = Symbol("outside");
 /**
  * The names the module NetSuite uses returns, when `node` is in it: the file's first
  * `define()` callback, inline or named, or the exports of an ES module NetSuite reads by
- * them. Undefined when they cannot be read statically; OUTSIDE when `node` is in a later `define` or in no such module.
+ * them. Undefined when they cannot be read statically; OUTSIDE when `node` is in a later
+ * `define` or in no such module.
  */
 function moduleReturnedNames(
   node: AnyJsAstNode,

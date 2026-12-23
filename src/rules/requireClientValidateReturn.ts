@@ -170,7 +170,8 @@ function check(node: FunctionNode, model: SemanticModel): void {
 // is flagged, once, when a path reaches its end or a `return;` with no value
 // (src/lib/completion.ts says how paths are read). Not flagged, because the rule cannot
 // tell: an arrow function with an expression body, a returned call or `undefined`, a
-// generator (it returns an object at once), a class's method, and a function under another
+// generator (it returns an object at once), a class's method, one set on the `exports` of
+// a factory given by name (`define(["exports"], factory)`), and a function under another
 // name than the entry point's that reaches the returned object, an export or the `exports`
 // of `define` through a call, another object or a variable that is assigned again
 // (`validatorName` follows the rest). Flagged although it never happens: a path that
