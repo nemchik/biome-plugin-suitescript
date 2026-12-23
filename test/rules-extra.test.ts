@@ -281,6 +281,7 @@ describe("concurrent", { concurrency: true }, () => {
   test("messages name a call or member split over lines on one line", async () => {
     const found = await lint(
       rule(
+        "noBeforeSubmitRecordReload",
         "noConflictingClientScriptProps",
         "noDeprecatedMember",
         "noEntryPointPositionalParams",
@@ -291,6 +292,7 @@ describe("concurrent", { concurrency: true }, () => {
         "requireOptions",
       ),
       [
+        "matrix-split-calls-user-event.js",
         "messages-split-calls.js",
         "noEntryPointPositionalParams-split.js",
         "noLookupInLoop-split-call.js",
@@ -298,6 +300,7 @@ describe("concurrent", { concurrency: true }, () => {
     );
     for (const named of [
       /^record\.load\(\) /,
+      /^record\.load\(\) on the record being saved/,
       /^search\.lookupFields\.promise\(\) /,
       /^runtime\.getCurrentScript\(\) runs at module scope/,
       /^file\.load\.promise\(\) throws .* Call file\.load\(\) instead\.$/,
@@ -312,7 +315,22 @@ describe("concurrent", { concurrency: true }, () => {
       /so '\{ response, status = 200, \}' is always undefined/,
     ])
       assertReports(found, named);
-    assert.equal(found.length, 13, messages(found).join("\n"));
+    assert.equal(found.length, 14, messages(found).join("\n"));
+  });
+
+  // Split here and not in a fixture, so that no new file holds a hard-coded password.
+  test("noHardcodedAuthPasswords reports a call split over lines", async () => {
+    const source = readFileSync(
+      new URL("fixtures/r-server.js", import.meta.url),
+      "utf8",
+    );
+    const split = source.replace(/\bauth\.(?=change)/g, "auth\n// split\n.");
+    assert.notEqual(split, source);
+    const found = await lintProject(
+      JSON.stringify({ plugins: rule("noHardcodedAuthPasswords") }),
+      { "split.js": split },
+    );
+    assert.equal(found.filter((d) => d.category === "plugin").length, 2);
   });
 
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {

@@ -3,6 +3,7 @@ import { help, type RuleData } from "../sources.ts";
 export default {
   cases: [
     ["mr-search.js", 1],
+    ["noGetRangeAsInputData-split.js", 1],
     // Missed: an entry point returned under another name.
     ["matrix-renamed-map-reduce.js", 0],
   ],

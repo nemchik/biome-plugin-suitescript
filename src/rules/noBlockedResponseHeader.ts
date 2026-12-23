@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import { headerCall } from "../lib/headers.ts";
 
 const BLOCKED = new Set([
@@ -30,8 +31,7 @@ const BLOCKED = new Set([
 export const noBlockedResponseHeader = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!/response\.(setHeader|addHeader)$/i.test(node.callee?.text ?? ""))
-      return;
+    if (!/response\.(setHeader|addHeader)$/i.test(calleeText(node))) return;
     const header = headerCall(node);
     if (header && BLOCKED.has(header.name)) {
       registerDiagnostic(

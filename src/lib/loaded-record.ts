@@ -5,6 +5,7 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { calleeText } from "./ast.ts";
 import { moduleCall } from "./module-calls.ts";
 
 /** A method call on a loaded record. */
@@ -40,7 +41,7 @@ export function loadedRecordCalls(
   if (resolved?.module !== "N/record" || resolved.fn !== "load") {
     return undefined;
   }
-  if (call.callee?.text.endsWith(".promise")) return undefined;
+  if (calleeText(call).endsWith(".promise")) return undefined;
 
   const chained = methodCall(call);
   if (chained) return [chained];

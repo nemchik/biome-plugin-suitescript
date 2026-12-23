@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import {
   constInitializer,
   declarationOf,
@@ -40,7 +41,7 @@ export const noUnsanitizedHtml = defineRule({
       )
         value = assigned;
     } else {
-      const callee = node.callee?.text ?? "";
+      const callee = calleeText(node);
       if (!CALL_SINKS.test(callee)) return;
       if (/\.(write|writeln)$/.test(callee) && !callee.startsWith("document."))
         return;

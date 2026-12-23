@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText } from "../lib/ast.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
 import { MODULES } from "../lib/modules.ts";
 import { definedOptions } from "../lib/required-options.ts";
@@ -18,7 +19,7 @@ import { definedOptions } from "../lib/required-options.ts";
 export const requireQueryOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
-    const callee = node.callee?.text ?? "";
+    const callee = calleeText(node);
     const method = /(^|\.)(createColumn|createCondition|createSort)$/.exec(
       callee,
     )?.[2];

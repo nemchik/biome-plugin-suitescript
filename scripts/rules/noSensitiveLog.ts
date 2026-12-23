@@ -7,8 +7,7 @@ export default {
     ["matrix-this-parameter.ts", 1],
     // Missed: an entry point returned under another name.
     ["matrix-renamed-suitelet.js", 0],
-    // Missed: `JSON.stringify` split over lines (#323).
-    ["matrix-split-calls.js", 0],
+    ["matrix-split-calls.js", 1],
   ],
   description:
     "No entry point request headers, whole `https` response or whole response headers in a `log.*` call",

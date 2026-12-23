@@ -6,8 +6,7 @@ export default {
     ["matrix-this-parameter-es.ts", 1],
     // Missed: an entry point returned under another name.
     ["matrix-renamed-user-event.js", 0],
-    // Missed: a call split over lines (#323).
-    ["matrix-split-calls-user-event.js", 0],
+    ["matrix-split-calls-user-event.js", 1],
   ],
   description:
     "No `record.load`/`submitFields`/`delete` of `context.newRecord.id` inside `beforeSubmit`",

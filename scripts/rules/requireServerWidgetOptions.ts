@@ -4,6 +4,7 @@ export default {
   cases: [
     ["r-server.js", 3],
     ["matrix-split-calls-response.js", 1],
+    ["matrix-split-after-dot.js", 1],
   ],
   description:
     "Required `addField`/`addButton`/`addSublist`/`addColumn`/... options (`id`, `label`, `type`, ...) are present",
