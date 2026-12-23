@@ -24,7 +24,9 @@ Reported as error: 'saveRecord' must return true or false. (`client-validate.js`
 
 ## Details
 
-The block without a value is verified for `saveRecord` and `validateField`. NetSuite treats the promise an `async` one returns as true (verified).
+The block without a value is verified for `saveRecord` and `validateField`. That NetSuite blocks a `validateLine`, `validateInsert` or `validateDelete` without one the same way is unverified. NetSuite treats the promise an `async` one returns as true (verified for all five).
+
+A function with another name is checked too when the module returns, exports or sets it as a validator: `return { saveRecord: checkSave }`, or `exports.saveRecord = checkSave` (that NetSuite reads `exports` is verified for server scripts, not for client scripts). The rule cannot follow a function that comes from a call (`saveRecord: wrap(checkSave)`), another object (`saveRecord: Handler.saveRecord`), a class or another file, or a variable that is assigned again.
 
 ## Rule source
 

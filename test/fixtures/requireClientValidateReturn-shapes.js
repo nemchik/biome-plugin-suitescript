@@ -13,7 +13,7 @@ define(["N/log"], (log) => {
 		if (!context.sublistId) return;
 		return true;
 	};
-	// Not reported: the rule goes by name, and this function has another.
+	// Reported: returned under the name of a validator.
 	const checkInsert = (context) => {
 		if (context.sublistId) return true;
 	};
