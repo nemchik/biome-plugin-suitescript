@@ -23,6 +23,10 @@ define('named', ['N/log', 'N/bogus', './lib.js', 'N/record', 'N/search'], (log, 
 
 Reported as warning: Identifier for N/record should be 'record'. (`bad.js`, line 1).
 
+## Details
+
+The name of an `import type` is not checked: it loads no module, and beside a `define` it can need to differ, since `(record: typeof record)` refers to itself.
+
 ## Rule source
 
 - Tier 4: [acdvs `module-vars`](https://github.com/acdvs/eslint-plugin-suitescript/blob/master/lib/rules/module-vars.ts)

@@ -11,6 +11,8 @@ export default {
   ],
   description:
     "Conventional identifier per `N/` module (`N/record` -> `record`, or `_record` when unused)",
+  details:
+    "The name of an `import type` is not checked: it loads no module, and beside a `define` it can need to differ, since `(record: typeof record)` refers to itself.",
   example: "bad.js",
   preset: "strict",
   sources: [acdvs("module-vars"), btonasse("module-vars")],
