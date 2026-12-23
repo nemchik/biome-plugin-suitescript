@@ -49,6 +49,8 @@ export default {
     ["requireEntryPoint-computed.js", 0],
     ["requireEntryPoint-assigned.js", 0],
     ["requireEntryPoint-object-assign.js", 0],
+    ["requireEntryPoint-chained.js", 0],
+    ["requireEntryPoint-assigned-object-assign.js", 0],
     ["requireEntryPoint-returned-library.js", 0],
     ["requireEntryPoint-mutated.js", 0],
     ["requireEntryPoint-mutated-wrong.js", 1],
@@ -82,6 +84,10 @@ export default {
     ["es-exports-assigned.ts", 0],
     // Two identical defines: only the first is reported (#287).
     ["identical-defines-wrong-entry.js", 1],
+    ["matrix-returned-object-reused-tagged.js", 0],
+    ["matrix-returned-object-reused-foreign.js", 0],
+    ["matrix-chain-from-another-object.js", 1],
+    ["matrix-asserted-function.ts", 1],
   ],
   description:
     "A client or server script with `@NScriptType` returns at least one entry point of that type from its first `define`",

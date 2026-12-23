@@ -84,6 +84,7 @@ export default {
     ["matrix-own-log-factory-name.js", 0],
     ["matrix-reassigned-names.js", 4],
     ["matrix-namespace-names.ts", 1],
+    ["matrix-returned-object-reused-untagged.js", 0],
   ],
   description:
     "No call that NetSuite refuses while `define` runs (`record.load`, `search.create`, `log.debug`, ...) in a script with `@NScriptType` or a library",

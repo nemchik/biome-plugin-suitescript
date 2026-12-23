@@ -64,6 +64,7 @@ export default {
     ["matrix-untagged-client-es-netsuite.js", 1],
     ["matrix-untagged.cjs", 1],
     ["requireScriptType-import-type.ts", 1],
+    ["matrix-returned-object-reused-untagged.js", 1],
     // The names an ES module exports at run time (#352).
     ["es-exports-reexport.js", 1],
     ["es-exports-star.js", 1],

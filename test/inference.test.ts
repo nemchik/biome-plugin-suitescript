@@ -56,6 +56,28 @@ test("a declared type is checked against what is returned", () => {
   );
 });
 
+test("nothing is missing from names that are not all known", () => {
+  assert.deepEqual(declaredProblems("Suitelet", [], false), []);
+  assert.deepEqual(
+    declaredProblems("MapReduceScript", ["getInputData"], false),
+    [],
+  );
+  assert.deepEqual(inferredProblems(["getInputData"], false), []);
+  // A name that is there is wrong whatever else is.
+  assert.match(
+    declaredProblems("Suitelet", ["beforeLoad"], false)[0] ?? "",
+    /does not support/,
+  );
+  assert.match(
+    declaredProblems("ClientScript", ["recalc"], false)[0] ?? "",
+    /never called/,
+  );
+  assert.match(
+    inferredProblems(["pageInit", "execute"], false)[0] ?? "",
+    /do not belong/,
+  );
+});
+
 test("script types are matched case-insensitively", () => {
   assert.equal(typeByName("suitelet")?.name, "Suitelet");
   assert.equal(typeByName("Nope"), undefined);

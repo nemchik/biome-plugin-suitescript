@@ -86,8 +86,14 @@ export function inferScriptType(returnedNames: string[]): Inferred | undefined {
   return { known, types };
 }
 
-/** Problems with an inferred script type, as messages. Empty when valid. */
-export function inferredProblems(returnedNames: string[]): string[] {
+/**
+ * Problems with an inferred script type, as messages. Empty when valid. No entry point is
+ * reported as missing unless `complete`: the module may return others that cannot be read.
+ */
+export function inferredProblems(
+  returnedNames: string[],
+  complete = true,
+): string[] {
   const inferred = inferScriptType(returnedNames);
   if (!inferred) return [];
   if (inferred.types.length === 0) {
@@ -100,6 +106,7 @@ export function inferredProblems(returnedNames: string[]): string[] {
     inferred.types.length === 1 && inferred.types[0]
       ? renamedProblems(inferred.types[0], names)
       : [];
+  if (!complete) return renamed;
   const failures = inferred.types.map((type) => ({
     missing: missingRequired(type, names),
     type,
@@ -114,10 +121,14 @@ export function inferredProblems(returnedNames: string[]): string[] {
     : renamed;
 }
 
-/** Problems with a script type declared by `@NScriptType`, given what is returned. */
+/**
+ * Problems with a script type declared by `@NScriptType`, given what is returned, and
+ * whether that is `complete` (inferredProblems).
+ */
 export function declaredProblems(
   typeName: string,
   returnedNames: string[],
+  complete = true,
 ): string[] {
   const type = typeByName(typeName);
   if (!type || type.entryPoints.length === 0) return [];
@@ -134,6 +145,7 @@ export function declaredProblems(
       `@NScriptType ${type.name} does not support returned entry point${foreign.length > 1 ? "s" : ""} ${foreign.join(", ")}.`,
     );
   }
+  if (!complete) return problems;
   if (!names.some((n) => type.entryPoints.includes(n))) {
     if (!foreign.length)
       problems.push(`Return at least one valid ${type.name} entry point.`);
