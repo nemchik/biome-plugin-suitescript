@@ -24,12 +24,13 @@ Reported as warning: This record is loaded only to read body fields; search.look
 
 ## Details
 
-Check that a search has the field before you change the code. Oracle's [records reference](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-records-reference/SKILL.md) does not list `buildable`, `subtotal`, `taxamountoverride` or `shipzip` among the search columns of a transaction, so a lookup may not be able to read them. Some fields have another name in a search: a transaction's `createddate` is listed as `datecreated`. Keep `record.load` for a field a lookup cannot read. What `search.lookupFields()` does with these names is unverified.
+`search.lookupFields()` takes search columns, which are not always the record's field names, and one refused column loses the whole call. On a transaction it refuses `subtotal`, `taxamountoverride` and `createddate` (verified on invoices and assembly builds). A load that reads one of the first two is not reported. For `createddate`, look up `datecreated`, which has the same value: the message says so. For any other field, check that a lookup gives its value before you change the code, and keep `record.load` when it does not.
 
 ## Rule source
 
 - Tier 1: [SAFE guide, pitfall 47](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
 - Tier 3: [Oracle help: search.lookupFields](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4345776651.html)
 - Verified: [governance-lookup-fields](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-lookup-fields.md)
+- Verified: [lookup-fields-transaction-columns](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/lookup-fields-transaction-columns.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noRecordLoadForLookup"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
