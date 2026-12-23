@@ -37,8 +37,9 @@ function commentOnlyEntryPoint(
 // any work." Only modules whose script type
 // is inferred are checked, so libraries with an empty `get` or `run` are ignored.
 // A function the module does not return (a template stub left out of the returned
-// object) is not an entry point and is skipped, and one returned under an entry point's name
-// is one whatever its own name is (`entryPointsOf`).
+// object) is not an entry point and is skipped, and one returned, exported or set on `exports`
+// under an entry point's name is one whatever its own name is (`entryPointsOf`). That
+// NetSuite reads `exports` is unverified for client scripts.
 //
 // Only a body that holds nothing but comments is reported. One with no comment is
 // Biome's noEmptyBlockStatements', which skips a block when any token of it, braces

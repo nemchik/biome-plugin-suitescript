@@ -10,7 +10,7 @@ export default {
     ["matrix-split-calls-client.js", 1],
     ["matrix-split-after-dot-client.js", 1],
     // Read by destructuring, a quoted key or a copy.
-    ["parameter-read-message.js", 4],
+    ["parameter-read-message.js", 5],
   ],
   description:
     "No `message` listener that reads the event without a strict check of its `origin`",

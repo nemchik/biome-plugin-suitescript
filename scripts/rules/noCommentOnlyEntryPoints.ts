@@ -37,8 +37,10 @@ export default {
     ["identical-defines.js", 1],
   ],
   description: "No returned entry point whose body holds only comments",
-  details:
+  details: [
     "`saveRecord` and `validate*` are `requireClientValidateReturn`'s, and a body with no comment is Biome's `noEmptyBlockStatements`'.",
+    "A function set on `exports` or `module.exports` is checked too. That NetSuite reads them is verified for a Suitelet, and `exports` for a scheduled script; for client scripts it is unverified.",
+  ].join("\n\n"),
   example: "tags-bad.js",
   preset: "recommended",
   sources: [help("script architecture", "subsect_0804042112")],

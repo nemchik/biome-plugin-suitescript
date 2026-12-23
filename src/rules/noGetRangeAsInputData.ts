@@ -1,7 +1,7 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isFunction, oneLine } from "../lib/ast.ts";
 import { declarationOf, initializerOf } from "../lib/bindings.ts";
-import { entryPointsOf } from "../lib/entry-point-lookup.ts";
+import { isEntryPoint } from "../lib/entry-point-lookup.ts";
 
 const RESULTS = /\.getRange\(/;
 const isGetInputData = (name: string) => name === "getInputData";
@@ -13,7 +13,7 @@ const isGetInputData = (name: string) => name === "getInputData";
 // until the search is too slow, so `warn`, and Oracle states what to do instead, so
 // `recommended` (docs/rule-priority.md). The time-out is unverified. Detects
 // `.getRange()` results returned directly or through a variable, by getInputData itself,
-// also one with another name that the module returns as getInputData (`entryPointsOf`): a
+// also one with another name that the module returns, exports or sets on `exports` as getInputData (`isEntryPoint`): a
 // callback or a helper inside it returns to its own caller.
 export const noGetRangeAsInputData = defineRule({
   query: ast("JS_RETURN_STATEMENT", { semantic: true }),
@@ -23,7 +23,7 @@ export const noGetRangeAsInputData = defineRule({
     const value = initializerOf(declarationOf(argument, model)) ?? argument;
     if (!RESULTS.test(oneLine(value))) return;
     const fn = node.ancestors().find(isFunction);
-    if (!fn || entryPointsOf(fn, model, isGetInputData).length === 0) return;
+    if (!fn || !isEntryPoint(fn, model, isGetInputData)) return;
     registerDiagnostic(
       argument,
       "warning",

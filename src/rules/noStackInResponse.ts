@@ -9,7 +9,7 @@ import {
   TYPE_ASSERTIONS,
 } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
-import { entryPointsOf } from "../lib/entry-point-lookup.ts";
+import { isEntryPoint } from "../lib/entry-point-lookup.ts";
 import { logCall } from "../lib/log.ts";
 import { callArguments } from "../lib/options.ts";
 
@@ -40,8 +40,7 @@ function isReturnedFrom(
       ancestor.children().at(-1)?.kind !== "JS_FUNCTION_BODY";
     return (
       (returned || concise) &&
-      entryPointsOf(ancestor, model, (name) => entryPoints.includes(name))
-        .length > 0
+      isEntryPoint(ancestor, model, (name) => entryPoints.includes(name))
     );
   }
   return false;
@@ -186,7 +185,7 @@ const isLogged = (node: AnyJsAstNode, model: SemanticModel): boolean =>
 // system." Reported only in a file that declares `@NScriptType Suitelet` or `Restlet`:
 // a `.stack` read inside the arguments of `response.write`/`writeLine`, or, in a
 // RESTlet, returned from an entry point (`get`, `post`, `put`, `delete`, matched by
-// name or by the name the module returns the function under) (#40). An untagged file gets nothing: inferring its type, or reading
+// name or by the name the module returns, exports or sets it on `exports` under) (#40). An untagged file gets nothing: inferring its type, or reading
 // `response` by name in an unknown script, is a guess (ADR 0005). With the declared
 // type the rule no longer guesses, so it is in `recommended`.
 // A serialised error counts too: `JSON.stringify(e)` of a caught value, written or

@@ -2,7 +2,7 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calleeText, fileRoot, isFunction } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
-import { entryPointsOf } from "../lib/entry-point-lookup.ts";
+import { isEntryPoint } from "../lib/entry-point-lookup.ts";
 import { fileComments, suiteScript20Tag } from "../lib/tags.ts";
 
 /** Whether `node` is an expression that is a string: a literal, an untagged template or `JSON.stringify(...)`. */
@@ -34,7 +34,7 @@ function isString(node: AnyJsAstNode): boolean {
 // `@NScriptType Restlet`: in 2.1 returning a string is the normal idiom. It sees a
 // `return` of a string literal, an untagged template literal or a `JSON.stringify(...)`
 // call directly in an entry point (`get`, `post`, `put`, `delete`, matched by name or by the
-// name the module returns it under), not in a function nested in it, nor a string built any other way.
+// name the module returns, exports or sets it on `exports` under), not in a function nested in it, nor a string built any other way.
 export const noRestletStringReturn = defineRule({
   query: ast("JS_RETURN_STATEMENT", { semantic: true }),
   run(node, { model }) {
@@ -44,7 +44,7 @@ export const noRestletStringReturn = defineRule({
     if (type?.name !== "Restlet") return;
     const fn = node.ancestors().find(isFunction);
     const isWanted = (name: string) => type.entryPoints.includes(name);
-    if (!fn || entryPointsOf(fn, model, isWanted).length === 0) return;
+    if (!fn || !isEntryPoint(fn, model, isWanted)) return;
     const tag = suiteScript20Tag(fileComments(fileRoot(node)));
     if (!tag) return;
     registerDiagnostic(

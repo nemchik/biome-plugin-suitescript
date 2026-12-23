@@ -12,7 +12,7 @@ import {
   sameKindAndText,
   unwrap,
 } from "../lib/bindings.ts";
-import { entryPointsOf } from "../lib/entry-point-lookup.ts";
+import { isEntryPoint } from "../lib/entry-point-lookup.ts";
 import { ALL_ENTRY_POINTS } from "../lib/inference.ts";
 import { logCall } from "../lib/log.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
@@ -62,7 +62,7 @@ const STOPS = [
 // references/02 and references/10, `response.body`, though references/05 and 10 mark
 // logging `response.body` BAD (C-045). References/10's request-headers sample sits in a
 // helper that receives `request`; the rule follows only an entry point's own
-// parameter (`entryPointsOf` says what is one), so that sample is not reported. A rule that matches names (`password`, `token`)
+// parameter (`isEntryPoint` says what is one), so that sample is not reported. A rule that matches names (`password`, `token`)
 // would guess, so it is not part of this one (#192: any name-matching part is
 // opt-in). This is a recommendation; there is no platform claim to verify.
 export const noSensitiveLog = defineRule({
@@ -133,10 +133,7 @@ const isValue = (node: AnyJsAstNode): boolean =>
 function isRequestHeaders(node: AnyJsAstNode, model: SemanticModel): boolean {
   const fn =
     isValue(node) && readsFromParameter(node, model, "request", "headers");
-  return (
-    !!fn &&
-    entryPointsOf(fn, model, (name) => ALL_ENTRY_POINTS.has(name)).length > 0
-  );
+  return !!fn && isEntryPoint(fn, model, (name) => ALL_ENTRY_POINTS.has(name));
 }
 
 /** An `N/https` request call, or a variable it initialises. */

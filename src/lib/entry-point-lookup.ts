@@ -1,16 +1,17 @@
 // Which entry points a function is, whatever its own name: the module can return it, export
 // it or set it on `exports` under another one (`return { get: doGet }`). That NetSuite reads
-// `exports` and `module.exports` is verified for server scripts
-// (docs/verification/results/unrunnable-entry-scripts.md, fourth and sixth rounds) and
-// unverified for client scripts.
+// `exports` is verified for a scheduled script and a Suitelet, and `module.exports` for a
+// Suitelet; for the other server script types it is inferred from that
+// (docs/verification/results/unrunnable-entry-scripts.md, fourth and sixth rounds), and for
+// client scripts it is unverified.
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
-import { functionName, isFunction } from "./ast.ts";
-import { declarationOf } from "./bindings.ts";
-import { type Classification, classify } from "./classify.ts";
-import { isDefineCall, parseDefine } from "./define.ts";
+import { fileRoot, functionName, isFunction } from "./ast.ts";
+import { declarationOf, TYPE_ASSERTIONS } from "./bindings.ts";
+import { type Classification, classify, findFirstDefine } from "./classify.ts";
+import { isDefineCall, parseDefine, parseNamedDefine } from "./define.ts";
 import { mayExportEntryPoints } from "./entry-points.ts";
 import { isFactory, isFirstDefine } from "./module-functions.ts";
-import { unquote } from "./options.ts";
+import { stringValue, unquote } from "./options.ts";
 
 /** An entry point a function is. */
 export interface FoundEntryPoint {
@@ -22,6 +23,17 @@ export interface FoundEntryPoint {
 /** How many variables a function is followed through (`const get = doGet`). */
 const MAX_COPIES = 5;
 
+/** `value` with the parentheses and type assertions around it (`(doGet as Handler)`). */
+function withWrappers(value: AnyJsAstNode): AnyJsAstNode {
+  let current = value;
+  while (
+    current.parent?.kind === "JS_PARENTHESIZED_EXPRESSION" ||
+    TYPE_ASSERTIONS.includes(current.parent?.kind ?? "")
+  )
+    current = current.parent as AnyJsAstNode;
+  return current;
+}
+
 /** The name a function declaration, or the variable a value initialises, is declared with. */
 function nameOf(value: AnyJsAstNode): AnyJsAstNode | undefined {
   const declaration =
@@ -30,6 +42,12 @@ function nameOf(value: AnyJsAstNode): AnyJsAstNode | undefined {
     ? declaration.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING")
     : undefined;
 }
+
+/** What reads the name `fn` is declared with, when nothing assigns it again. */
+export const readsOfFunction = (
+  fn: AnyJsAstNode,
+  model: SemanticModel,
+): AnyJsAstNode[] => readsOf(nameOf(withWrappers(fn)), model);
 
 /** What reads a variable that nothing assigns again: `x`, the member `{ x }`, `export { x as y }`. */
 function readsOf(
@@ -44,12 +62,13 @@ function readsOf(
   return variable.allReads().flatMap((read) => read.syntax().parent ?? []);
 }
 
-/** `value` and each read of the variable that holds it, also through copies of that variable. */
+/** `held` and each read of the variable that holds it, also through copies of that variable. */
 function placesOf(
-  value: AnyJsAstNode,
+  held: AnyJsAstNode,
   model: SemanticModel,
   copies = 0,
 ): AnyJsAstNode[] {
+  const value = withWrappers(held);
   if (copies > MAX_COPIES) return [value];
   return [
     value,
@@ -63,16 +82,22 @@ function placesOf(
 function isExports(node: AnyJsAstNode | undefined): boolean {
   if (node?.text !== "exports" && node?.text !== "module.exports") return false;
   const call = node.ancestors().find(isDefineCall);
-  const def = call && parseDefine(call);
-  return !!def && isFirstDefine(call) && mayExportEntryPoints(def);
+  if (call) {
+    const def = parseDefine(call);
+    return !!def && isFirstDefine(call) && mayExportEntryPoints(def);
+  }
+  // In a factory given by name, which stands outside its `define`.
+  if (!node.ancestors().some((a) => isFunction(a) && isFactory(a)))
+    return false;
+  const first = findFirstDefine(fileRoot(node));
+  const def = first && parseNamedDefine(first);
+  return !!def && mayExportEntryPoints(def);
 }
 
 /** Whether the module returns `value` or sets `module.exports` to it. */
-function isGiven(value: AnyJsAstNode): boolean {
-  const { parent } = value;
+function isModuleValue(value: AnyJsAstNode): boolean {
+  const { parent } = withWrappers(value);
   switch (parent?.kind) {
-    case "JS_PARENTHESIZED_EXPRESSION":
-      return isGiven(parent);
     case "JS_ARROW_FUNCTION_EXPRESSION":
       return isFactory(parent);
     case "JS_RETURN_STATEMENT":
@@ -86,12 +111,12 @@ function isGiven(value: AnyJsAstNode): boolean {
 
 /** Whether NetSuite reads the entry points from `object`, a literal or a variable. */
 function isModuleObject(object: AnyJsAstNode, model: SemanticModel): boolean {
-  if (isExports(object) || isGiven(object)) return true;
+  if (isExports(object) || isModuleValue(object)) return true;
   const variable =
     object.kind === "JS_IDENTIFIER_EXPRESSION"
       ? declarationOf(object, model)
-      : nameOf(object);
-  return readsOf(variable, model).some(isGiven);
+      : nameOf(withWrappers(object));
+  return readsOf(variable, model).some(isModuleValue);
 }
 
 /** Whether `value` initialises an exported variable (`export const get = doGet`). */
@@ -119,8 +144,10 @@ function nameAt(place: AnyJsAstNode): {
   const name = functionName(place);
   if (parent?.kind === "JS_PROPERTY_OBJECT_MEMBER")
     return { name, object: parent.parent?.parent };
-  if (parent?.kind === "JS_ASSIGNMENT_EXPRESSION")
-    return { name, object: parent.left?.children()[0] };
+  if (parent?.kind === "JS_ASSIGNMENT_EXPRESSION") {
+    const [object, key] = parent.left?.children() ?? [];
+    return { name: name ?? stringValue(key), object }; // `o["get"] = doGet`
+  }
   return { name };
 }
 
@@ -130,7 +157,7 @@ function isNamedForModule(
   name: string,
   file: Classification,
 ): boolean {
-  if (isFunction(place)) return false; // its own name, which `isOwnName` judges
+  if (isFunction(place)) return false; // its own name, which `entryPointsOf` judges
   // The name of a variable it is copied to counts only when the returned names cannot be
   // read: when they can, one of them says where the variable goes.
   const isCopy = place.parent?.kind === "JS_INITIALIZER_CLAUSE";
@@ -139,29 +166,25 @@ function isNamedForModule(
 }
 
 /**
- * The entry points NetSuite may call `fn` as, each once, of those `isWanted` accepts: its own
- * name when `isOwnName` says so, then each name the module returns it, exports it or sets it
- * on `exports` as. A function that reaches the module's object any other way (through a call,
- * another object, a class or a variable that is assigned again) is not followed, nor is one
- * set on the `exports` of a factory given by name.
+ * The entry points NetSuite may call `fn` as, each once, of those `isWanted` accepts: each
+ * name the module returns it, exports it or sets it on `exports` as, then its own name. The
+ * own name counts when `canUseOwnName` allows it, unless the returned names around the
+ * function can be read and leave it out. Not followed: a function that reaches the module's
+ * object through a call, another object, a class, a `?:`, a computed key (`["get"]: doGet`)
+ * or a variable that is assigned again or after its declaration.
  */
 export function entryPointsOf(
   fn: AnyJsAstNode,
   model: SemanticModel,
   isWanted: (name: string) => boolean,
-  isOwnName: (name: string, file: Classification) => boolean = () => true,
+  canUseOwnName: (name: string, file: Classification) => boolean = () => true,
 ): FoundEntryPoint[] {
   const found: FoundEntryPoint[] = [];
-  const isNew = (name: string | undefined): name is string =>
+  const isStillWanted = (name: string | undefined): name is string =>
     !!name && isWanted(name) && !found.some((other) => other.name === name);
-  const own = functionName(fn);
-  if (isNew(own)) {
-    const file = classify(fn);
-    if (isOwnName(own, file)) found.push({ file, name: own });
-  }
   for (const place of placesOf(fn, model)) {
     const { name, object } = nameAt(place);
-    if (!isNew(name)) continue;
+    if (!isStillWanted(name)) continue;
     const file = classify(place);
     if (
       object
@@ -170,5 +193,18 @@ export function entryPointsOf(
     )
       found.push({ file, name });
   }
+  const own = functionName(fn);
+  if (isStillWanted(own)) {
+    const file = classify(fn);
+    const isLeftOut = file.returnedNames?.includes(own) === false;
+    if (!isLeftOut && canUseOwnName(own, file)) found.push({ file, name: own });
+  }
   return found;
 }
+
+/** Whether NetSuite may call `fn` as an entry point `isWanted` accepts (`entryPointsOf`). */
+export const isEntryPoint = (
+  fn: AnyJsAstNode,
+  model: SemanticModel,
+  isWanted: (name: string) => boolean,
+): boolean => entryPointsOf(fn, model, isWanted).length > 0;

@@ -22,6 +22,10 @@ define(["N/log", "N/record"], (log, record) => {
 		let changed = context.request;
 		changed = { headers: {} };
 		log.debug("Assigned again", changed.headers);
+		// Reported: the rest of the context.
+		const { response, ...rest } = context;
+		log.debug("Rest", rest.request.headers);
+		response.write("");
 		// Not reported: another property of the context.
 		const { other: { request } } = context;
 		log.debug("Not the request", request.headers);

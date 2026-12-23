@@ -45,13 +45,14 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 
 - `amd-name.ts`: the module id a `define('id', ...)` call names, and whether it makes the file unrunnable (a split pair's shared module).
 - `api-version-tag.ts`: what is wrong with a file's `@NApiVersion` tag (empty, invalid, missing or repeated), and which is unrunnable (a split pair's shared module).
-- `ast.ts`: the file root, every node below one, the functions around a node and their names, the name a value is stored under (`storedName`, `assignedProperty`), and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, and whether a name is read as a value.
+- `ast.ts`: the file root, every node below one, a function's name, the name a value is stored under (`storedName`, `assignedProperty`), and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, and whether a name is read as a value.
 - `bindings.ts`: follow an identifier to its declaration, initializer or constant value.
 - `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST, including whether a file is an ES module source (`hasModuleSyntax`), which imports a build keeps as `define` dependencies (`moduleSource`, `isCompiledDependency`) and the names an ES module exports at run time (`esRuntimeExports`).
 - `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports or re-exports `N/`, whether it is an ES module NetSuite reads through the `define` its build makes (`esScript`), whether a node is its first `define`, the function that `define` is given by name (`namedFactory`), inside a SuiteScript module or SuiteScript code at all (`isSuiteScript`), and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
 - `completion.ts`: how a function's body can end (its end, a `return` with or without a value), read from its control flow.
 - `define.ts`: parse a `define([...], fn)` or `require([...], fn)` call into its dependencies and function, or a `define([...], factory)` whose factory is a function given by its name (`parseNamedDefine`).
 - `entry-point-findings.ts`: the entry points a module returns checked against its declared or inferred script type, and whether a first `define` returning, or an ES module exporting, none of its declared type's entry points makes the file unrunnable (a split pair's shared module).
+- `entry-point-lookup.ts`: which entry points a function is, whatever its own name (`entryPointsOf`, `isEntryPoint`).
 - `entry-points.ts`: the names a module returns from its `define()`.
 - `extra-defines.ts`: the `define()` calls after a file's first, and whether one nested in a server script's factory makes the file unrunnable (a split pair's shared module).
 - `global-checks.ts`: whether code runs only after a check that a global exists (`typeof X`, `X && ...`, an early return, a UMD wrapper).
@@ -67,6 +68,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `module-script-types.ts`: which script sides each `N/` module works on.
 - `modules.ts`: valid module names and identifiers (generated; `npm run sync-modules`).
 - `options.ts`: read a call's arguments and options object, unquote keys, ask whether an object has a key (`hasProperty`), and the node kinds a literal argument can have.
+- `parameter-read.ts`: what an expression reads from a function's first parameter, through destructuring and variables (`pathRead`, `readsFromParameter`).
 - `parameters.ts`: a function's parameters by position (`parametersOf`), its first one, and the function whose first parameter a binding is.
 - `record-mode.ts`: the standard or dynamic mode of a record a call returns.
 - `require-calls.ts`: whether a call calls RequireJS's `require` (the global, or the one `define` provides under any name) rather than a project's own function, and the module it binds a name to.

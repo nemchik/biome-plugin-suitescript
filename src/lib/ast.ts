@@ -1,5 +1,5 @@
-// Helpers over Biome's JS plugin AST: the file root, every node below one, and the
-// functions around a node and their names. What a file is (script or library, its
+// Helpers over Biome's JS plugin AST: the file root, every node below one, and a function's
+// name. What a file is (script or library, its
 // script type and side) is src/lib/classify.ts's.
 import type {
   AnyJsAstNode,

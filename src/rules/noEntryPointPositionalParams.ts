@@ -1,9 +1,10 @@
-import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isFunction, oneLine } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
-import { entryPointsOf } from "../lib/entry-point-lookup.ts";
+import { entryPointsOf, readsOfFunction } from "../lib/entry-point-lookup.ts";
 import { isFactory } from "../lib/module-functions.ts";
+import { callArguments } from "../lib/options.ts";
 import { parametersOf } from "../lib/parameters.ts";
 
 /** Whether `fn` sits at module level: in no function, or only in the factory of the `define` NetSuite runs. */
@@ -11,6 +12,13 @@ function atModuleLevel(fn: AnyJsAstNode): boolean {
   const outer = fn.ancestors().filter(isFunction);
   return outer.length === 0 || (outer.length === 1 && isFactory(outer[0]));
 }
+
+/** Whether the script itself calls `fn` with a second argument, so its parameter can have a value. */
+const isCalledWithMore = (fn: AnyJsAstNode, model: SemanticModel): boolean =>
+  readsOfFunction(fn, model).some(
+    ({ parent }) =>
+      parent?.kind === "JS_CALL_EXPRESSION" && callArguments(parent).length > 1,
+  );
 
 // Tier 1, Oracle's upgrade skill. references/conversion-guide.md, "Step 6: Entry
 // Point Migration": "All entry points receive a context object: Not individual
@@ -25,8 +33,10 @@ function atModuleLevel(fn: AnyJsAstNode): boolean {
 // `recommended` (ADR 0013).
 // Reported: an entry point of the file's declared `@NScriptType` (matched by name,
 // at module level: a property of the returned object, or a function declared beside
-// it; or a function the module returns under that name, `entryPointsOf`) with two or
-// more parameters. Not one in a later `define`: NetSuite runs the first
+// it; or a function the module returns, exports or sets on `exports` under that name,
+// `entryPointsOf`) with two or more parameters. That NetSuite reads `exports` is unverified
+// for client scripts. Not one the script itself calls with a second argument, which the
+// parameter can then have. Not one in a later `define`: NetSuite runs the first
 // (docs/verification/results/unrunnable-entry-scripts.md). An untagged file gets
 // nothing: its type would be inferred from the same names, a guess (ADR 0005). Every
 // 2.x entry point takes one argument, so the second parameter is reported whatever the
@@ -50,7 +60,7 @@ export const noEntryPointPositionalParams = defineRule({
       (name) => type.entryPoints.includes(name),
       () => atModuleLevel(node),
     );
-    if (!entryPoint) return;
+    if (!entryPoint || isCalledWithMore(node, model)) return;
     registerDiagnostic(
       second,
       "error",

@@ -13,6 +13,9 @@ window.addEventListener("message", ({ "origin": from, data }) => {
 window.addEventListener("message", (event) => {
 	if (event["origin"].includes("company.com")) use(event.data);
 });
+window.addEventListener("message", ({ data, ...rest }) => {
+	if (rest.origin.includes("company.com")) use(data);
+});
 // Not reported: an exact check on a quoted key, and an origin the message carries.
 window.addEventListener("message", ({ "origin": from, data }) => {
 	if (from === "https://company.com") use(data);

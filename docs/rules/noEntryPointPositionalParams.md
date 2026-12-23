@@ -24,7 +24,9 @@ Reported as error: Entry point 'onRequest' gets one context object, so 'response
 
 ## Details
 
-The rest are `undefined` (verified).
+The rest are `undefined` (verified). A function the script also calls itself with a second argument is not reported.
+
+A function set on `exports` or `module.exports` is checked too. That NetSuite reads them is verified for a Suitelet, and `exports` for a scheduled script; for client scripts it is unverified.
 
 ## Rule source
 

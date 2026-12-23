@@ -14,6 +14,7 @@ export default {
     ["matrix-renamed-user-event.js", 1],
     // Read by destructuring, a quoted key or a copy.
     ["parameter-read-user-event.js", 4],
+    ["entry-point-other-name-outside.js", 1],
   ],
   description:
     "Compare a user event's `context.type` with `context.UserEventType` members, not string literals",

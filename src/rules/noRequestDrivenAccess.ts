@@ -187,7 +187,7 @@ function isRequestValue(
   depth = 0,
 ): boolean {
   const read = pathRead(expression, model, {
-    isFollowed: () => true,
+    followReassigned: true,
     strip: withoutCasts,
   });
   if (!read || depth > MAX_STRINGS) return false;
@@ -257,7 +257,7 @@ function isRequestValue(
 // that way. The script type is the declared
 // `@NScriptType`, or inferred from the returned entry points when there is no tag
 // (RESTlet entry points are generic, so an untagged RESTlet is skipped), and an entry point
-// is a function with its name or one the module returns under it (`entryPointsOf`). Reporting
+// is a function with its name or one the module returns, exports or sets on `exports` under it (`entryPointsOf`). Reporting
 // it is a recommendation; the one platform question, whether a `name` can leave its
 // folder, is C-047 above (it cannot) and no message depends on it.
 const MESSAGES: Record<string, string> = {

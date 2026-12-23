@@ -177,22 +177,27 @@ export function onlyValueOf(
   const reference = identifier.children()[0];
   if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
   const binding = model.binding(reference);
-  if (!binding || binding.allWrites().length > 0) return undefined;
+  if (!binding || !isGivenOnce(binding, model)) return undefined;
   const declaration = binding.syntax();
   if (declaration.parent?.parent?.kind !== "JS_VARIABLE_DECLARATOR_LIST")
     return undefined;
+  return initializerOf(declaration);
+}
+
+/** Whether nothing but its own declaration gives a variable a value: `onlyValueOf` says what can. */
+export function isGivenOnce(binding: Binding, model: SemanticModel): boolean {
+  if (binding.allWrites().length > 0) return false;
+  const declaration = binding.syntax();
   const scope = model.scopeHoistedTo(declaration) ?? binding.scope();
   const sameName = scope
     .bindings()
     .filter((b) => b.syntax().text === declaration.text);
-  if (sameName.length > 1) return undefined;
+  if (sameName.length > 1) return false;
   // A function's parameters are in the scope around its body's.
-  if (
+  return !(
     declarationKind(declaration) === "var" &&
     scope.parent()?.getBinding(declaration.text)
-  )
-    return undefined;
-  return initializerOf(declaration);
+  );
 }
 
 /** The initializer of the `const` an identifier expression reads. */

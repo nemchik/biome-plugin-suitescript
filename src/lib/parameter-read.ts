@@ -5,7 +5,7 @@ import type {
   Binding,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { initializerOf, unwrap } from "./bindings.ts";
+import { initializerOf, isGivenOnce, unwrap } from "./bindings.ts";
 import { stringValue, unquote } from "./options.ts";
 import { firstParameterOwner } from "./parameters.ts";
 
@@ -26,11 +26,10 @@ export interface PathRead {
 /** How many variables a value is followed through. */
 const MAX_VARIABLES = 10;
 
-/** Whether nothing assigns a variable again. A parameter's writes are never asked for. */
-const isNeverAssignedAgain = (variable: Binding): boolean =>
-  variable.allWrites().length === 0;
-
-/** The keys a binding is destructured by (`{ request: { headers } }`), and the whole pattern, or the binding itself. */
+/**
+ * The keys a binding is destructured by (`{ request: { headers } }`), and the whole pattern, or
+ * the binding itself. An object rest (`{ data, ...rest }`) adds no key: it holds the same keys.
+ */
 function destructured(binding: AnyJsAstNode): {
   keys: string[];
   whole: AnyJsAstNode;
@@ -43,7 +42,8 @@ function destructured(binding: AnyJsAstNode): {
       keys.unshift(whole.text);
     else if (property?.kind === "JS_OBJECT_BINDING_PATTERN_PROPERTY")
       keys.unshift(unquote(property.member?.text ?? ""));
-    else return { keys, whole };
+    else if (property?.kind !== "JS_OBJECT_BINDING_PATTERN_REST")
+      return { keys, whole };
     const pattern = property.parent?.parent;
     if (!pattern) return { keys, whole };
     whole = pattern;
@@ -74,21 +74,19 @@ function bindingRead(
 
 /**
  * The path `node` reads and where it starts: `event.origin`, `event["origin"]`, `{ origin }`
- * or `{ "origin": o }` destructured from the parameter or from a variable, and a copy of any
- * of them. `strip` takes off what stands around a value, parentheses by default, and
- * `isFollowed` says which variables are followed to their initializer, by default those
- * that are never assigned again. Undefined when the variables go round in a circle.
+ * or `{ "origin": o }` destructured from the parameter or from a variable, a member of an
+ * object rest (`{ data, ...rest }`), and a copy of any of them. A variable is followed to its
+ * initializer when nothing else gives it a value (`isGivenOnce`), or always with
+ * `followReassigned`. `strip` takes off what stands around a value, parentheses by default.
+ * Undefined when the path goes through more than `MAX_VARIABLES` variables or in a circle.
  */
 export function pathRead(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
   {
-    isFollowed = isNeverAssignedAgain,
+    followReassigned = false,
     strip = unwrap,
-  }: {
-    isFollowed?: (variable: Binding) => boolean;
-    strip?: typeof unwrap;
-  } = {},
+  }: { followReassigned?: boolean; strip?: typeof unwrap } = {},
 ): PathRead | undefined {
   const path: (string | undefined)[] = [];
   const variables: { binding: Binding; after: number }[] = [];
@@ -117,7 +115,9 @@ export function pathRead(
     const { keys, whole } = destructured(binding.syntax());
     const fn = functionOfFirst(whole);
     const value: AnyJsAstNode | undefined =
-      !fn && isFollowed(binding) ? initializerOf(whole) : undefined;
+      !fn && (followReassigned || isGivenOnce(binding, model))
+        ? initializerOf(whole)
+        : undefined;
     if (!fn && !value) return read({ source: current });
     variables.push({ after: path.length, binding });
     path.unshift(...keys);

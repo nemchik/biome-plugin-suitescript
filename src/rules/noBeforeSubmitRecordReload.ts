@@ -1,6 +1,6 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calleeText, isFunction } from "../lib/ast.ts";
-import { entryPointsOf } from "../lib/entry-point-lookup.ts";
+import { isEntryPoint } from "../lib/entry-point-lookup.ts";
 import { callArguments } from "../lib/options.ts";
 
 const RECORD_CALLS = ["record.load", "record.submitFields", "record.delete"];
@@ -11,8 +11,8 @@ const isBeforeSubmit = (name: string) => name === "beforeSubmit";
 // reload or edit the same record synchronously in the beforeSubmit event." That is advice.
 // Its reason, that a reload there fails with "Record has been changed", is unverified, and
 // Oracle does not say it of submitFields or delete. Only calls whose id is the context's
-// newRecord.id are reported, in a function named beforeSubmit or one the module returns as
-// beforeSubmit (`entryPointsOf`).
+// newRecord.id are reported, in a function named beforeSubmit or one the module returns,
+// exports or sets on `exports` as beforeSubmit (`isEntryPoint`).
 export const noBeforeSubmitRecordReload = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
@@ -24,7 +24,7 @@ export const noBeforeSubmitRecordReload = defineRule({
     const inBeforeSubmit = node
       .ancestors()
       .filter(isFunction)
-      .some((fn) => entryPointsOf(fn, model, isBeforeSubmit).length > 0);
+      .some((fn) => isEntryPoint(fn, model, isBeforeSubmit));
     if (!inBeforeSubmit) return;
     registerDiagnostic(
       node,

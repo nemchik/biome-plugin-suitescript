@@ -21,10 +21,16 @@ export default {
     ["matrix-renamed-user-event.js", 1],
     ["noEntryPointPositionalParams-named-factory.js", 1],
     ["noEntryPointPositionalParams-later-define.js", 0],
+    ["entry-point-other-name-own-name.js", 1],
+    ["entry-point-other-name-shapes.ts", 2],
+    ["entry-point-other-name-factory-exports.js", 1],
   ],
   description:
     "No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object",
-  details: "The rest are `undefined` (verified).",
+  details: [
+    "The rest are `undefined` (verified). A function the script also calls itself with a second argument is not reported.",
+    "A function set on `exports` or `module.exports` is checked too. That NetSuite reads them is verified for a Suitelet, and `exports` for a scheduled script; for client scripts it is unverified.",
+  ].join("\n\n"),
   preset: "recommended",
   sources: [
     upgrade("upgrade skill", "references/conversion-guide.md"),
