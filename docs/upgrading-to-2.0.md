@@ -52,12 +52,19 @@ An ignore comment can't name one of our rules. It is `// biome-ignore lint/plugi
 
 Change a comment only where one of Biome's own rules now makes the report:
 
-| The comment was for                                                      | Put this in the comment                  |
-| ------------------------------------------------------------------------ | ---------------------------------------- |
-| A variable that hides a loaded `N/log` or `N/util` (`noGlobalShadowing`) | `lint/suspicious/noShadow`               |
-| An entry point with an empty body (`noEmptyEntryPoints`)                 | `lint/suspicious/noEmptyBlockStatements` |
+| The comment was for                                                      | Put this in the comment                       |
+| ------------------------------------------------------------------------ | --------------------------------------------- |
+| A variable that hides a loaded `N/log` or `N/util` (`noGlobalShadowing`) | `lint/suspicious/noShadow`                    |
+| An entry point with an empty body (`noEmptyEntryPoints`)                 | `lint/suspicious/noEmptyBlockStatements`      |
+| An extra parameter the module does not use (`noExtraParams`)             | `lint/correctness/noUnusedFunctionParameters` |
 
-A comment that names `lint/nursery/noImpliedEval` or `lint/nursery/useIncludes` now gets the warning "Suppression comment has no effect", because the configs no longer turn those rules on. Remove it, or [turn the rule on yourself](adopting-in-an-existing-project.md#biomes-nursery-rules).
+**Comments with nothing left to ignore.** A `biome-ignore` comment on a line that 2.0 no longer reports gets the warning "Suppression comment has no effect", which fails a run with `--error-on-warnings`. Remove the comment. Look for it where:
+
+- a rule reports less ([the list](#rules-that-report-less)), such as `noUnavailableServerGlobals` in code behind `if (typeof window !== "undefined")`;
+- the rule is deleted ([the table](#old-and-new-names)), and no other rule of ours reports the line;
+- the comment names `lint/nursery/noImpliedEval` or `lint/nursery/useIncludes`, which the configs no longer turn on. You can also [turn the rule on yourself](adopting-in-an-existing-project.md#biomes-nursery-rules).
+
+**File-level comments.** `// biome-ignore-all lint/plugin: your reason` still covers all our rules in the file, and never gets that warning. It does not cover Biome's own rules, so for a report in the table above add a second `biome-ignore-all` that names the Biome rule.
 
 ## Rules that join `recommended`
 
