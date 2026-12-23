@@ -207,6 +207,7 @@ test("noModuleExtensions' fix leaves import and a project's own require alone", 
 test("noModuleExtensions reports a built-in module's .js name as an error of its own", async () => {
   const found = await lint(rule("noModuleExtensions"), [
     "noModuleExtensions-built-in.js",
+    "noModuleExtensions-built-in-variable.js",
     "noModuleExtensions-built-in-es.ts",
   ]);
   const errors = found.filter((d) => d.severity === "error");
@@ -216,6 +217,7 @@ test("noModuleExtensions reports a built-in module's .js name as an error of its
       "N/compress",
       "N/config",
       "N/file",
+      "N/file", // in a define list held by a variable
       "N/log",
       "N/record",
       "N/ui/serverWidget",

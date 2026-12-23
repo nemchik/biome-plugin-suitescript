@@ -34,10 +34,10 @@ function isTypeOnlyModule(name: string | undefined): boolean {
 
 /**
  * The name without `.js` of a built-in module named with it (`N/file` for `N/file.js`);
- * undefined for any other name. NetSuite knows both names, so the `.js` one is
- * noModuleExtensions' and not an unknown module: no `.js` name of a real module threw
- * MODULE_DOES_NOT_EXIST, and `N/doesnotexist.js` did (verified 2026.2,
- * docs/verification/results/require-n-module-js-extension.md).
+ * undefined for any other name. The `.js` name is noModuleExtensions' and not an unknown
+ * module: for eleven modules it did not throw MODULE_DOES_NOT_EXIST, and
+ * `N/doesnotexist.js` did (verified 2026.2,
+ * docs/verification/results/require-n-module-js-extension.md; inferred for the others).
  */
 export function builtInNamedWithJs(name: string): string | undefined {
   if (!name.endsWith(".js")) return undefined;

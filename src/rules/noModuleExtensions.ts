@@ -8,7 +8,7 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { moduleSource } from "../lib/biome-modules.ts";
+import { dependencies, moduleSource } from "../lib/biome-modules.ts";
 import { classify } from "../lib/classify.ts";
 import { isDefineCall } from "../lib/define.ts";
 import { callArguments, unquote } from "../lib/options.ts";
@@ -47,6 +47,18 @@ function calledNames(
     .filter((a) => a.kind === "JS_STRING_LITERAL_EXPRESSION");
 }
 
+/**
+ * The built-in modules named with `.js` in the variable a `define` takes its list from
+ * (`define(deps, ...)`). noUnknownModuleDependency reads that list too, and leaves these.
+ */
+function builtInsInVariable(call: JsCallExpression): AnyJsAstNode[] {
+  if (callArguments(call).some((a) => a.kind === "JS_ARRAY_EXPRESSION"))
+    return [];
+  return dependencies(call).flatMap(({ name, nameNode }) =>
+    name && nameNode && builtInNamedWithJs(name) ? nameNode : [],
+  );
+}
+
 /** The built-in module an `import` or `export ... from` loads by its `.js` name. */
 function importedBuiltIn(item: AnyJsAstNode): AnyJsAstNode[] {
   const source = moduleSource(item);
@@ -61,8 +73,9 @@ function importedBuiltIn(item: AnyJsAstNode): AnyJsAstNode[] {
 // ADR 0013, for a built-in module: `error`, it can silently not load. Of `N/x.js` and `N/x`
 // only one had loaded when `require` returned, for ten modules in a RESTlet, and the other had
 // given no callback and no error by then; N/error through the global `require` loaded by both
-// (docs/verification/results/require-n-module-js-extension.md). So the message says "may". An
-// entry script's own `define` list was not tested, nor was a client script. An `import` or
+// (docs/verification/results/require-n-module-js-extension.md). So the message says "may". For
+// every other built-in module it is unverified, inferred from those. An entry script's own
+// `define` list was not tested, nor was a client script. An `import` or
 // `export ... from` that loads one is reported too, since its build lists the name in a `define`
 // (inferred from the same page, which tested a `define` list).
 // A single name loads nothing: `require("x.js")` finds a module only when it was loaded as
@@ -73,7 +86,8 @@ function importedBuiltIn(item: AnyJsAstNode): AnyJsAstNode[] {
 // extensions in the path." Its table still shows a bundle path with `.js` (C-051).
 // A single name is checked only in SuiteScript code: elsewhere `require("x.js")` is
 // Node's, which may need the extension (#317).
-// Only the names the call itself lists, never a string deeper in it or in the factory,
+// Only the names the call itself lists, and a built-in module's in the variable that a `define`
+// takes its list from, never a string deeper in it or in the factory,
 // which the fix would change (#302). An `import` of any other module keeps its extension: the
 // build reads it.
 // The fix is unsafe: every file of a script shares the names, so changing one can break a
@@ -87,7 +101,7 @@ export const noModuleExtensions = defineRule({
   run(node, { model }) {
     const names =
       node.kind === "JS_CALL_EXPRESSION"
-        ? calledNames(node, model)
+        ? [...calledNames(node, model), ...builtInsInVariable(node)]
         : importedBuiltIn(node);
     for (const name of names) {
       const token = name.token("valueToken");
