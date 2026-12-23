@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { oneLine } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
 import { SERVER_PROMISE_MEMBERS } from "../lib/server-promise-members.ts";
@@ -58,13 +59,14 @@ export const noUnsupportedServerPromise = defineRule({
     const members = SERVER_PROMISE_MEMBERS[module] ?? [];
     if (members.includes(fn.text)) return;
     if (classify(node).side !== "server") return;
+    const name = oneLine(inner);
     const membersText = members.length
       ? `${module} has module-level .promise only on ${members.join(", ")}`
       : `${module} has no module-level promise members`;
     registerDiagnostic(
       node,
       "error",
-      `${inner.text}.promise() throws a TypeError in server scripts: ${membersText} there. Call ${inner.text}() instead.`,
+      `${name}.promise() throws a TypeError in server scripts: ${membersText} there. Call ${name}() instead.`,
     );
   },
 });

@@ -62,3 +62,17 @@ export function* descendants(node: AnyJsAstNode): Generator<AnyJsAstNode> {
     yield* descendants(child);
   }
 }
+
+/**
+ * An expression as a message names it, on one line. A member chain (`record.load`) is
+ * built from its parts, because its own text has the line breaks and the comments between
+ * them in it (#317); in anything else each line break becomes a space.
+ */
+export function oneLine(node: AnyJsAstNode): string {
+  if (node.kind === "JS_STATIC_MEMBER_EXPRESSION") {
+    const [object, member] = node.children();
+    if (object && member)
+      return `${oneLine(object)}${node.operatorToken ?? "."}${member.text}`;
+  }
+  return node.text.replace(/\s*\n\s*/g, " ");
+}

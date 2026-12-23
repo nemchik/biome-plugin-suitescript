@@ -1,5 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { fileRoot } from "./ast.ts";
+import { fileRoot, oneLine } from "./ast.ts";
 import { moduleItems, moduleSource } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import { pairs, parseDefine } from "./define.ts";
@@ -134,7 +134,7 @@ function deferred(node: AnyJsAstNode): boolean {
 /** A call that runs while the `define()` callback runs, on an `N/` module. */
 export interface ModuleScopeCall {
   node: AnyJsAstNode;
-  /** What a message names: the callee as written (`search.lookupFields.promise`), or for a chained method `getRange() on an N/search object`. */
+  /** What a message names: the callee on one line (`search.lookupFields.promise`), or for a chained method `getRange() on an N/search object`. */
   label: string;
   /** The module the call chain starts from, for example `N/search`. */
   module: string;
@@ -245,7 +245,8 @@ export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
   const found: ModuleScopeCall[] = [];
   walkFactory(factory, (n, always) => {
     if (n.kind === "JS_CALL_EXPRESSION") {
-      let callee = n.children()[0];
+      const called = n.children()[0];
+      let callee = called;
       // `search.lookupFields.promise()` is `search.lookupFields()`.
       if (
         callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
@@ -282,7 +283,7 @@ export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
             always,
             direct,
             label: direct
-              ? `${n.children()[0]?.text}()`
+              ? `${called && oneLine(called)}()`
               : `${member.text}() on an ${module} object`,
             method: member.text,
             module,

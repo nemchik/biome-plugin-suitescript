@@ -10,6 +10,7 @@ export default {
     ["noModuleExtensions-factory-require.js", 1],
     ["noModuleExtensions-tagged.js", 1],
     ["noModuleExtensions-es.ts", 1],
+    ["define-this-factory-require.ts", 1],
   ],
   description:
     "No `.js` in the module names of `define` and `require` (fixable)",

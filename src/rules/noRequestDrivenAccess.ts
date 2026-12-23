@@ -17,6 +17,7 @@ import {
   optionsObject,
   unquote,
 } from "../lib/options.ts";
+import { parametersOf } from "../lib/parameters.ts";
 import { carriesValue, isPlus, isUntaggedTemplate } from "../lib/strings.ts";
 
 // The options that pick which record, saved search, query or file a call acts on.
@@ -172,10 +173,8 @@ function bindingLevel(
           ? holder.ancestors().find(isFunction)
           : undefined;
     const first =
-      holder?.kind === "JS_FORMAL_PARAMETER"
-        ? holder.parent?.children()[0] === holder ||
-          holder.parent?.children()[0]?.text === holder.text
-        : true;
+      holder?.kind !== "JS_FORMAL_PARAMETER" ||
+      (!!fn && sameKindAndText(parametersOf(fn)[0], holder));
     const name = fn && functionName(fn);
     const entry = name ? ENTRY_POINTS[name] : undefined;
     if (

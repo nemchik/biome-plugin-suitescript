@@ -58,7 +58,7 @@ export async function renderIndex(
     "",
     "## Native Biome rules",
     "",
-    "Biome's own rules that our configs turn on because an Oracle source asks for them or because they replace a rule of ours. `configs/recommended` and `configs/strict` also turn on every other rule Biome recommends. See [how the rules work](../how-rules-work.md#native-biome-rules).",
+    "Biome's own rules that our configs turn on because an Oracle source asks for them or because they replace a rule of ours. `configs/recommended` and `configs/strict` also turn on every other rule Biome recommends. The severity `on` means Biome's own default for the rule. See [how the rules work](../how-rules-work.md#native-biome-rules).",
     "",
     table(native),
     "",

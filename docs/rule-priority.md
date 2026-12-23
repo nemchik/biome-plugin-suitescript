@@ -119,6 +119,8 @@ A native rule comes before one of ours, for the reasons in [ADR 0018](adr/0018-n
 - **When the Biome rule is in nursery**, do not put it in a config. Document it as an opt-in, marked as nursery, and add it to the configs when it graduates.
 - **When the check needs to know SuiteScript**, keep a plugin rule, because a plugin cannot extend or scope a native one. `noUnavailableServerGlobals` is an example: it reports a browser global only in a server script.
 
+The severity policy above is for our own rules, whose level a consumer cannot change. They can change a native rule's level and options. So when a source justifies having a native rule on, but how strict it should be is a matter of preference, set it to `on`, which takes Biome's own severity, and leave its options out. `noSecrets` is the example: Oracle says not to hard-code credentials, but the rule also reports some ordinary strings, so its severity (`info` on Biome 2.6.11, although the OWASP skill rates a hard-coded credential Critical) and its threshold are the consumer's choice.
+
 To turn one on, add it to `NATIVE_RULES` in `scripts/native-rules.ts`, which `scripts/build-manifest.ts` turns into the configs, and describe it in `NATIVE_INFO` in `scripts/rule-sources.ts`, which puts it in the [list of rules](rules/README.md#native-biome-rules) with a link to Biome's documentation. List only the rules we chose, because a Tier 1, 2 or 3 source asks for them or because they replace a rule of ours, not everything Biome recommends.
 
 ## Low-confidence rules

@@ -6,6 +6,7 @@ export default {
     ["noRequestDrivenAccess-restlet.js", 4],
     ["noRequestDrivenAccess-invalid-tag.js", 1],
     ["noRequestDrivenAccess-file.js", 5],
+    ["request-this-parameter.ts", 1],
   ],
   description:
     "No record, search, query or file picked straight from a Suitelet or RESTlet request, and no `file.create` folder or name taken from it",

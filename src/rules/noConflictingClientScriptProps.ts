@@ -1,6 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { isFunction } from "../lib/ast.ts";
+import { isFunction, oneLine } from "../lib/ast.ts";
 
 // Oracle (Form.clientScriptModulePath and clientScriptFileId): PROPERTY_VALUE_CONFLICT,
 // "You attempted to set this value when the Form.clientScriptFileId property value
@@ -33,7 +33,7 @@ export const noConflictingClientScriptProps = defineRule({
       registerDiagnostic(
         node,
         "error",
-        `Set either clientScriptFileId or clientScriptModulePath on ${object.text}, not both.`,
+        `Set either clientScriptFileId or clientScriptModulePath on ${oneLine(object)}, not both.`,
       );
     }
   },

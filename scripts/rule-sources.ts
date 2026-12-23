@@ -62,7 +62,7 @@ export const NATIVE_INFO: Record<
   },
   noSecrets: {
     description:
-      "No AWS key, Slack token, JWT, password in a URL or other credential format Biome knows",
+      "No hard-coded credential: a format Biome knows (AWS key, Slack token, JWT, password in a URL) or a string that looks random",
     slug: "no-secrets",
   },
   noShadow: {

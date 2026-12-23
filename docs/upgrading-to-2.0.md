@@ -79,14 +79,14 @@ These 11 were only in `all` in 1.x. Each one is a warning:
 
 ## Biome's own rules in the configs
 
-| Rule                         | `configs/recommended`                                                        | `configs/strict`                  |
-| ---------------------------- | ---------------------------------------------------------------------------- | --------------------------------- |
-| `noEmptyBlockStatements`     | Now a warning                                                                | Now a warning                     |
-| `noSecrets`                  | Now an error, for [known formats only](how-rules-work.md#native-biome-rules) | The same                          |
-| `noShadow`                   | Now a warning                                                                | Now a warning                     |
-| `noUnusedFunctionParameters` | Now a warning (1.x turned it off)                                            | Now a warning (1.x turned it off) |
-| `noImpliedEval`              | No longer on                                                                 | No longer on                      |
-| `useIncludes`                | Was not on                                                                   | No longer on                      |
+| Rule                         | `configs/recommended`                                                                       | `configs/strict`                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------- |
+| `noEmptyBlockStatements`     | Now a warning                                                                               | Now a warning                     |
+| `noSecrets`                  | Now on, [at Biome's defaults](adopting-in-an-existing-project.md#biomes-nosecrets) (`info`) | The same                          |
+| `noShadow`                   | Now a warning                                                                               | Now a warning                     |
+| `noUnusedFunctionParameters` | Now a warning (1.x turned it off)                                                           | Now a warning (1.x turned it off) |
+| `noImpliedEval`              | No longer on                                                                                | No longer on                      |
+| `useIncludes`                | Was not on                                                                                  | No longer on                      |
 
 When `noUnusedFunctionParameters` reports a `define()` callback parameter, the module is not used: delete the parameter and its dependency together. An underscore before the name stops the report, but the script still loads the module, so keep that for a module you load only for its side effects.
 
@@ -99,7 +99,7 @@ When `noUnusedFunctionParameters` reports a `define()` callback parameter, the m
 - `requireClientValidateReturn` reports a `saveRecord` or `validate...` function that returns a value on some paths only (error).
 - `noToSource` reports `toSource()` in client scripts too (error).
 - `noExtraParams` reports a destructured extra parameter the module uses, such as `load` in `define(["N/record"], (record, { load }) => load)` (error).
-- `noHardcodedAccountUrls` names the access hash (`h=`) in a `media.nl` or `scriptlet.nl` URL, and reports the string that holds it when the URL is built from parts (warning).
+- `noHardcodedAccountUrls` names the access hash (`h=`) in a `media.nl` or `scriptlet.nl` URL and the anti-tampering value (`ns-at=`) in a `scriptlet.nl` URL, and reports the string that holds one when the URL is built from parts (warning).
 - `noModuleExtensions` also reads `require()`, `noLookupInLoop` also reports `search.lookupFields`, and `requireLogTitle` also reports an empty title.
 
 ## Rules that report less

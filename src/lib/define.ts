@@ -1,5 +1,6 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { stringValue } from "./options.ts";
+import { parametersOf } from "./parameters.ts";
 
 const FUNCTION_KINDS = [
   "JS_FUNCTION_EXPRESSION",
@@ -105,36 +106,22 @@ export function parseFactory(
   const elements = deps.children()[0]?.children() ?? [];
 
   const callbackChildren = callback.children();
-  let bindings: (AnyJsAstNode | undefined)[] = [];
-  let rest = false;
-  const parameters = callbackChildren.find((c) => c.kind === "JS_PARAMETERS");
-  if (parameters) {
-    // A TypeScript `this` parameter only states a type: it takes no argument.
-    const all = (parameters.children()[0]?.children() ?? []).filter(
-      (p) => p.kind !== "TS_THIS_PARAMETER",
-    );
-    const positional = all.filter((p) => p.kind !== "JS_REST_PARAMETER");
-    rest = positional.length < all.length;
-    bindings = positional.map((p) =>
-      p.kind === "JS_FORMAL_PARAMETER"
-        ? p.children().find((c) => BINDING_KINDS.includes(c.kind))
+  const all = parametersOf(callback);
+  const positional = all.filter((p) => p.kind !== "JS_REST_PARAMETER");
+  const rest = positional.length < all.length;
+  const bindings = positional.map((p) =>
+    p.kind === "JS_FORMAL_PARAMETER"
+      ? p.children().find((c) => BINDING_KINDS.includes(c.kind))
+      : p.kind === "JS_IDENTIFIER_BINDING"
+        ? p // `x => ...`
         : undefined,
-    );
-  } else if (callback.kind === "JS_ARROW_FUNCTION_EXPRESSION") {
-    // `x => ...` has a bare identifier binding instead of a parameter list.
-    const single = callbackChildren.find(
-      (c) => c.kind === "JS_IDENTIFIER_BINDING",
-    );
-    if (single) bindings = [single];
-  }
+  );
   const params = bindings.map((b) =>
     b?.kind === "JS_IDENTIFIER_BINDING" ? b : undefined,
   );
 
   const body = callbackChildren.find(
-    (c) =>
-      c.kind === "JS_FUNCTION_BODY" ||
-      (c.kind.endsWith("_EXPRESSION") && c !== parameters),
+    (c) => c.kind === "JS_FUNCTION_BODY" || c.kind.endsWith("_EXPRESSION"),
   );
 
   return {

@@ -126,16 +126,59 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
-  test("the noSecrets review sample reports a random token that the main config does not", async () => {
+  describe("noSecrets", { concurrency: true }, () => {
     // Generated for this test, in no real format.
-    const files = {
-      "a.js": `export const key = "${"9f3a7c51e8b24d60"}${"a1f7c3925be8d046"}";\n`,
-      "biome.json": MAIN,
-    };
-    assert.deepEqual(await reports("noSecrets", MAIN, files), []);
-    assert.deepEqual(
-      await reports("noSecrets", sample(/"entropyThreshold": 41/), files),
-      ["a.js"],
-    );
+    const token = `export const key = "${"9f3a7c51e8b24d60"}${"a1f7c3925be8d046"}";\n`;
+    /** [file, severity] of noSecrets' reports. */
+    const found = async (config: string, files: Record<string, string>) =>
+      (await lintProject(config, files))
+        .filter((d) => d.category === "lint/security/noSecrets")
+        .map((d) => [d.file, d.severity]);
+
+    test("recommended reports a random token as info, and an ignore comment accepts it", async () => {
+      const comment = /^\/\/ biome-ignore lint\/security\/noSecrets:.*$/m;
+      const ignore = comment.exec(
+        read("docs/adopting-in-an-existing-project.md"),
+      )?.[0];
+      assert.ok(ignore);
+      const files = { "accepted.js": `${ignore}\n${token}`, "token.js": token };
+      assert.deepEqual(await found(MAIN, files), [["token.js", "info"]]);
+    });
+
+    test("the severity sample makes it an error", async () => {
+      assert.deepEqual(
+        await found(sample(/"noSecrets": "error"/), { "token.js": token }),
+        [["token.js", "error"]],
+      );
+    });
+
+    test("the threshold sample leaves only the formats Biome knows", async () => {
+      assert.deepEqual(
+        await found(sample(/"entropyThreshold": 100/), {
+          // AWS's documented example key id.
+          "known.js": 'export const id = "AKIAIOSFODNN7EXAMPLE";\n',
+          "token.js": token,
+        }),
+        [["known.js", "info"]],
+      );
+    });
+
+    test("the noHardcodedSecrets sample adds it to recommended", async () => {
+      const config = sample(/"plugins": \["[^"]*\/noHardcodedSecrets"\]/);
+      const files = {
+        // A NetSuite tag with a value no version has, which recommended reports.
+        "tag.js": "/**\n * @NApiVersion 9.9\n */\ndefine([], () => ({}));\n",
+        "word.js": 'export const password = "hunter2";\n',
+      };
+      const plugin = async (main: string) => [
+        ...new Set(
+          (await lintProject(main, files))
+            .filter((d) => d.category === "plugin")
+            .map((d) => d.file),
+        ),
+      ];
+      assert.deepEqual(await plugin(MAIN), ["tag.js"]);
+      assert.deepEqual(await plugin(config), ["tag.js", "word.js"]);
+    });
   });
 });

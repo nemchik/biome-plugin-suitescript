@@ -62,9 +62,7 @@ for (const name of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
       group = {};
       linter[rule.group] = group;
     }
-    group[rule.name] = rule.options
-      ? { level: rule.severity, options: rule.options }
-      : rule.severity;
+    group[rule.name] = rule.severity;
   }
   const config = {
     javascript: { globals: ["define", "require", "log", "util"] },

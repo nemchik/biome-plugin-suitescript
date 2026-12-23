@@ -207,6 +207,55 @@ describe("concurrent", { concurrency: true }, () => {
     ]);
   });
 
+  test("noHardcodedAccountUrls names the ns-at= value, and the h= hash, that a URL carries", async () => {
+    const lines = async (fixture: string, pattern: RegExp) =>
+      matching(
+        await lint(rule("noHardcodedAccountUrls"), fixture),
+        pattern,
+      ).map((d) => d.line);
+    const nsAt = /carries an anti-tampering value \(ns-at=\)/;
+    const hash = /carries an access hash \(h=\)/;
+    assert.deepEqual(
+      await lines("noHardcodedAccountUrls-ns-at.js", nsAt),
+      [7, 8, 9, 10, 11],
+    );
+    assert.deepEqual(await lines("noHardcodedAccountUrls-ns-at.js", hash), []);
+    assert.deepEqual(await lines("noHardcodedAccountUrls-hash.js", nsAt), []);
+    assert.equal(
+      (await lines("noHardcodedAccountUrls-hash.js", hash)).length,
+      8,
+    );
+  });
+
+  test("messages name a call or member split over lines on one line", async () => {
+    const found = await lint(
+      rule(
+        "noConflictingClientScriptProps",
+        "noDeprecatedMember",
+        "noModuleScopeInit",
+        "noRefusedModuleScopeCalls",
+        "noUnsupportedServerPromise",
+        "requireOptions",
+      ),
+      "messages-split-calls.js",
+    );
+    for (const named of [
+      /^record\.load\(\) /,
+      /^search\.lookupFields\.promise\(\) /,
+      /^runtime\.getCurrentScript\(\) runs at module scope/,
+      /^file\.load\.promise\(\) throws .* Call file\.load\(\) instead\.$/,
+      /^llm\.getRemainingFreeUsage is deprecated/,
+      /^The 'ociConfig' option of llm\.generateText\(\) is deprecated/,
+      /^record\.load\(\) needs the 'type' option/,
+      /^record\?\.load\(\) needs the 'type' option/,
+      / on context\.form, not both\.$/,
+      / on getForm\( "main", \)\.page, not both\.$/,
+    ])
+      assertReports(found, named);
+    assert.equal(found.length, 10, messages(found).join("\n"));
+    assertNotReports(found, /\n|\/\//);
+  });
+
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
     const found = await lint(rule("noModuleScopeInit"), "r-module-scope.js");
     assertAll(found, "warning");
