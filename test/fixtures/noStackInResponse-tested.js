@@ -29,6 +29,7 @@ define(["N/log", "N/record"], (logger, record) => {
 			if (body.c) return { same: "Failed: " + e !== body.last };
 			if (body.d) return { length: `${e}`.length };
 			if (body.e) return { found: `Failed: ${String(e)}`.trim().indexOf("x") > -1 };
+			if (body.h) return { type: typeof String(e), failed: String(e) && true };
 			if (body.f) return { error: MESSAGES[String(e)] ?? "failed" };
 			if (body.g) return { logged: logger.error("post", `${e}`) };
 			return { logged: logger.error({ title: "post", details: "Failed: " + e }) };

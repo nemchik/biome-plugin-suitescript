@@ -79,6 +79,30 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
+  test("an object that a class member or an accessor returns names no entry point", async () => {
+    for (const [name, fixture, line] of [
+      ["noEntryPointPositionalParams", "entry-point-class-members.js", 50],
+      ["noBeforeSubmitRecordReload", "entry-point-class-members-ue.js", 15],
+      [
+        "requireClientValidateReturn",
+        "entry-point-class-members-client.js",
+        17,
+      ],
+    ] as const)
+      assert.deepEqual(
+        (await lint(rule(name), fixture)).map((d) => d.line),
+        [line],
+      );
+  });
+
+  test("noSensitiveLog leaves a value that is only tested", async () => {
+    const out = await lint(rule("noSensitiveLog"), "noSensitiveLog-tested.js");
+    assert.deepEqual(
+      out.map((d) => d.line),
+      [24, 25, 26, 27, 28, 29, 30, 31, 32],
+    );
+  });
+
   test("noStackInResponse says a caught error turned into a string may carry its stack, written or returned", async () => {
     const linesOf = async (fixture: string) =>
       matching(
@@ -103,7 +127,7 @@ describe("concurrent", { concurrency: true }, () => {
     );
     assert.deepEqual(
       out.map((d) => d.line),
-      [13, 14, 15, 16, 17, 18, 43],
+      [13, 14, 15, 16, 17, 18, 44],
     );
   });
 

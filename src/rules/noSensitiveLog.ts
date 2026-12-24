@@ -9,6 +9,7 @@ import { calleeText, descendants } from "../lib/ast.ts";
 import {
   declarationOf,
   initializerOf,
+  isTestedBy,
   sameKindAndText,
   unwrap,
 } from "../lib/bindings.ts";
@@ -32,14 +33,17 @@ const REQUESTS = [
 
 /**
  * Where a value stops being logged whole: a member read, a call other than
- * `JSON.stringify`, and string conversion (a template or `+`), which turns a plain
- * object into "[object Object]".
+ * `JSON.stringify`, string conversion (a template or `+`), which turns a plain
+ * object into "[object Object]", and a comparison, `in` or `instanceof`, which give a
+ * boolean. An operator that only tests the value (`isTestedBy`) stops it too.
  */
 const STOPS = [
   "JS_STATIC_MEMBER_EXPRESSION",
   "JS_COMPUTED_MEMBER_EXPRESSION",
   "JS_TEMPLATE_ELEMENT",
   "JS_BINARY_EXPRESSION",
+  "JS_IN_EXPRESSION",
+  "JS_INSTANCEOF_EXPRESSION",
 ];
 
 // Oracle's OWASP skill (SKILL.md, OSCP-043 "Logging Sensitive Data (PII,
@@ -56,7 +60,8 @@ const STOPS = [
 // reports `<entry point parameter>.request.headers` (also destructured or copied to a
 // variable that is never assigned again), the whole result of an `N/https` request call and its `.headers`, when a `log.*` call gets
 // it as is, through `JSON.stringify` or in an object or array literal (a template or
-// `+` prints a plain object as "[object Object]", so neither is reported). A
+// `+` prints a plain object as "[object Object]", so neither is reported). One that is only
+// tested (`headers ? "yes" : "no"`, `!!headers`) is not logged, so it is left alone too. A
 // member read (`headers['user-agent']`, `response.body`, `response.code`) is left
 // alone: the skill's own GOOD samples log a header subset, `response.code` and, in
 // references/02 and references/10, `response.body`, though references/05 and 10 mark
@@ -106,17 +111,20 @@ function isResponseHeaders(node: AnyJsAstNode, model: SemanticModel): boolean {
   );
 }
 
-/** Whether `node` reaches the log argument `top` whole, not through a member read or another call. */
+/** Whether `node` reaches the log argument `top` whole, not through a member read, another call or a test of it. */
 function isLoggedWhole(node: AnyJsAstNode, top: AnyJsAstNode): boolean {
   if (sameKindAndText(node, top)) return true;
+  let value = node;
   for (const ancestor of node.ancestors()) {
-    if (STOPS.includes(ancestor.kind)) return false;
+    if (STOPS.includes(ancestor.kind) || isTestedBy(value, ancestor))
+      return false;
     if (
       ancestor.kind === "JS_CALL_EXPRESSION" &&
       calleeText(ancestor) !== "JSON.stringify"
     )
       return false;
     if (sameKindAndText(ancestor, top)) return true;
+    value = ancestor;
   }
   return false;
 }

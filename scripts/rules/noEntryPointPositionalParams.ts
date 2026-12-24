@@ -28,6 +28,8 @@ export default {
     ["entry-point-other-name-local-copy.js", 1],
     ["entry-point-other-name-local-copy-es.js", 1],
     ["entry-point-second-argument.js", 2],
+    // An object that a class member or an accessor returns is not the module's.
+    ["entry-point-class-members.js", 1],
   ],
   description:
     "No 1.0-style positional parameters on an entry point (`onRequest(request, response)`): it gets one context object",

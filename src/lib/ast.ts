@@ -74,6 +74,25 @@ export function isFunction(node: AnyJsAstNode): node is FunctionNode {
   return FUNCTION_KINDS.includes(node.kind);
 }
 
+/** What else has a body of its own, whose `return` leaves only that body. */
+const OTHER_FUNCTION_KINDS = [
+  "JS_FUNCTION_EXPORT_DEFAULT_DECLARATION",
+  "JS_METHOD_CLASS_MEMBER",
+  "JS_CONSTRUCTOR_CLASS_MEMBER",
+  "JS_GETTER_CLASS_MEMBER",
+  "JS_GETTER_OBJECT_MEMBER",
+  "JS_SETTER_CLASS_MEMBER",
+  "JS_SETTER_OBJECT_MEMBER",
+];
+
+/**
+ * Whether `node` is a function of any kind: also a class's method or constructor, a getter
+ * or a setter, which `isFunction` leaves out. A search for the function that a `return`
+ * leaves needs it, or it goes past those to the function around them.
+ */
+export const isAnyFunction = (node: AnyJsAstNode): boolean =>
+  isFunction(node) || OTHER_FUNCTION_KINDS.includes(node.kind);
+
 /** `search.lookupFields` in `search.lookupFields.promise`; any other callee unchanged. */
 export function withoutPromise(
   callee: AnyJsAstNode | undefined,
