@@ -28,7 +28,7 @@ NetSuite refuses the script record otherwise: verified for a client script and a
 
 Every `return` the factory can reach counts, also one inside an `if` or another statement. When one of them cannot be read (a call, a spread), the script is not reported.
 
-EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified.
+EventSubscriber, custom record action, SPA server and plug-in scripts are not checked: their entry point names, or NetSuite's check of them, are unverified. Oracle documents `handle` as the EventSubscriber entry point, but whether NetSuite refuses a script without it, deployed through SDF, has not been tested.
 
 A `define` given its factory by name (`define([], factory)`) is `noInvalidEntryPoints`' when it returns no entry point. NetSuite refuses that script record too, verified for a 2.1 Suitelet whose factory is a function declaration or a `const` arrow function ([named-factory-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/named-factory-entry-scripts.md)).
 

@@ -17,9 +17,11 @@ import { entryPointFindings } from "../lib/entry-point-findings.ts";
 // script with a declared `@NScriptType` that returns none of that type's entry points
 // is reported, for the client and server script types whose listed entry points
 // NetSuite accepted (nscripttype-value-case.md; the list is in
-// src/lib/entry-point-findings.ts). Not reported: EventSubscriber, which NetSuite refuses
-// when it returns `handle`, the name src/lib/script-types.ts lists, so its real names
-// are unknown; CustomRecordActionScript and SpaServerScript, never made into a script
+// src/lib/entry-point-findings.ts). Not reported: EventSubscriber, whose documented entry
+// point is `handle` (article_9100524954) but which, Oracle says, deploys only through SDF
+// (article_8125656702), where NetSuite's check of it is unverified (the refusal of one that
+// returns `handle`, in nscripttype-value-case.md, was in the UI);
+// CustomRecordActionScript and SpaServerScript, never made into a script
 // record; and the plug-in types, whose entry point names NetSuite may not check. A
 // returned value whose names cannot be read (a computed key, a parameter, an object
 // another statement may change) is not reported either. A missing required entry point
