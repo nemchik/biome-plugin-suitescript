@@ -6,6 +6,7 @@ import type {
 import { dependencies } from "./biome-modules.ts";
 import { mayBeAnyModule } from "./define.ts";
 import { perFile } from "./file.ts";
+import { moduleOfReceiver } from "./module-calls.ts";
 import { callArguments } from "./options.ts";
 import { rootItems } from "./tags.ts";
 
@@ -55,7 +56,8 @@ export function logCall(
     return undefined;
   const bound = logIdentifier(call);
   if (bound) {
-    if (object.text !== bound) return undefined;
+    if (object.text !== bound || moduleOfReceiver(object, model) !== "N/log")
+      return undefined;
   } else {
     if (object.text !== "log") return undefined;
     const reference = object.children()[0];

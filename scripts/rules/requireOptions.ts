@@ -8,6 +8,8 @@ export default {
     ["define-this-parameter.ts", 1],
     ["matrix-mixed-import.ts", 1],
     ["matrix-split-calls.js", 1],
+    // A local with the name of a module.
+    ["matrix-shadowed-names.js", 0],
     ["matrix-this-parameter.ts", 1],
     ["requireOptions-url-format.js", 2],
   ],

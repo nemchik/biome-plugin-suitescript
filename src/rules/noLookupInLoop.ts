@@ -18,7 +18,7 @@ import { CALL_NODES, defineCalls, isDefineCall } from "../lib/define.ts";
 import { defineRule, perFile } from "../lib/file.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
-import { parametersOf } from "../lib/parameters.ts";
+import { isParameter } from "../lib/parameters.ts";
 import { requiredModule } from "../lib/require-calls.ts";
 
 const LOOKUPS: Record<string, string[]> = {
@@ -45,12 +45,7 @@ function isWrappedFactoryParameter(
   module: string,
 ): boolean {
   const fn = declaration.ancestors().find(isAnyFunction);
-  const isParameter =
-    fn &&
-    parametersOf(fn)
-      .flatMap((p) => [p, ...p.children()])
-      .some((p) => sameKindAndText(p, declaration));
-  if (!isParameter) return false;
+  if (!fn || !isParameter(declaration)) return false;
   const call = fn.parent?.parent?.parent;
   const wrapper =
     call?.kind === "JS_CALL_EXPRESSION" ? unwrap(call.callee) : undefined;

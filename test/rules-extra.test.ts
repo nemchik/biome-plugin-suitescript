@@ -555,6 +555,30 @@ define(["./lib", "N/record"], (lib, record) => {
       );
   });
 
+  test("a local that reuses the name of a module is not the module", async () => {
+    for (const [name, fixture] of [
+      ["noInvalidEnumMember", "reused-module-names.js"],
+      ["noLookupInLoop", "reused-module-names.js"],
+      ["noLookupInLoop", "reused-module-names-import.ts"],
+      ["noLookupInLoop", "reused-module-names-require.js"],
+      ["noLookupInLoop", "reused-module-names-umd.js"],
+      ["noPositionalOptions", "reused-module-names.js"],
+      ["noPositionalOptions", "reused-module-names-import.ts"],
+      ["noPositionalOptions", "reused-module-names-parameters.ts"],
+      ["noSensitiveLog", "reused-module-names.js"],
+      ["preferLogDetails", "reused-module-names.js"],
+      ["preferLogDetails", "reused-module-names-import.ts"],
+    ] as const) {
+      const lines = marked(fixture, `reported by ${name}`);
+      assert.ok(lines.length > 0, `${name} ${fixture}`);
+      assert.deepEqual(
+        (await lint(rule(name), fixture)).map((d) => d.line),
+        lines,
+        `${name} ${fixture}`,
+      );
+    }
+  });
+
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
     const found = await lint(rule("noModuleScopeInit"), "r-module-scope.js");
     assertAll(found, "warning");

@@ -10,6 +10,7 @@ import { isAnyFunction, oneLine, withoutPromise } from "./ast.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { hasOwnDefine, parseDefineUnchecked } from "./define.ts";
 import { stringValue } from "./options.ts";
+import { isParameter } from "./parameters.ts";
 import type { Alternative, ModuleTypings } from "./typings.ts";
 import { TYPINGS } from "./typings-data.ts";
 
@@ -46,6 +47,8 @@ export function moduleOfReceiver(
       ? source.name
       : undefined;
   }
+  // A local of the callback can have the name of one of its parameters.
+  if (!isParameter(declaration)) return undefined;
   // The nearest function is a `define`'s callback only right in the call's arguments.
   const list = nearest?.parent;
   const call = list?.parent?.parent;
