@@ -1,6 +1,6 @@
 // The functions of a file, once each: what a rule that checks entry points walks.
 import { type AnyJsAstNode, nodeKinds } from "@biomejs/runtime/plugin";
-import { type FunctionNode, isFunction } from "./ast.ts";
+import { type FunctionNode, isAnyFunction, isFunction } from "./ast.ts";
 import { classify } from "./classify.ts";
 import { isDefineCall } from "./define.ts";
 
@@ -44,6 +44,6 @@ export const isFactory = (fn: AnyJsAstNode | undefined): boolean =>
 
 /** Whether `node` sits at module level: in no function, or only in the factory of the `define` NetSuite runs. */
 export function isAtModuleLevel(node: AnyJsAstNode): boolean {
-  const outer = node.ancestors().filter(isFunction);
+  const outer = node.ancestors().filter(isAnyFunction);
   return outer.length === 0 || (outer.length === 1 && isFactory(outer[0]));
 }

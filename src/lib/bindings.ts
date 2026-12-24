@@ -109,6 +109,38 @@ export const sameKindAndText = (
 ): boolean => !!a && !!b && a.kind === b.kind && a.text === b.text;
 
 /**
+ * Whether `value` is `part` of the node around it and not one of its `others`. Two parts
+ * with the same text can't be told apart (sameKindAndText), so then it is not.
+ */
+export const isOnly = (
+  value: AnyJsAstNode,
+  part: AnyJsAstNode | undefined,
+  ...others: (AnyJsAstNode | undefined)[]
+): boolean =>
+  sameKindAndText(value, part) &&
+  !others.some((other) => sameKindAndText(value, other));
+
+/**
+ * Whether `user`, the node around `value`, only tests it, so what `user` gives holds none of
+ * it: a unary operator (`!`, `typeof`), the condition of a `?:`, or the left of an `&&`,
+ * which gives that value only when it is falsy. The left of a `||` or a `??` is given whole.
+ */
+export function isTestedBy(value: AnyJsAstNode, user: AnyJsAstNode): boolean {
+  switch (user.kind) {
+    case "JS_UNARY_EXPRESSION":
+      return true;
+    case "JS_CONDITIONAL_EXPRESSION":
+      return isOnly(value, user.test, user.consequent, user.alternate);
+    case "JS_LOGICAL_EXPRESSION":
+      return (
+        user.operatorToken === "&&" && isOnly(value, user.left, user.right)
+      );
+    default:
+      return false;
+  }
+}
+
+/**
  * What an expression is, following identifiers bound by `const` to their
  * initializer (a few steps deep). Anything else is returned unchanged. `strip` takes off
  * what stands around a value, parentheses by default, and `follow` says which bindings are

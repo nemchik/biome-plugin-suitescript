@@ -4,8 +4,9 @@ import { calleeText, isFunction } from "../lib/ast.ts";
 import {
   bareValue,
   isCaughtValue,
+  isOnly,
+  isTestedBy,
   resolveConst,
-  sameKindAndText,
   TYPE_ASSERTIONS,
 } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
@@ -113,18 +114,6 @@ const KEEPS_TEXT = [
   ...TYPE_ASSERTIONS,
 ];
 
-/**
- * Whether `value` is `part` of the node around it and not one of its `others`. Two parts
- * with the same text can't be told apart (sameKindAndText), so then it is not.
- */
-const isOnly = (
-  value: AnyJsAstNode,
-  part: AnyJsAstNode | undefined,
-  ...others: (AnyJsAstNode | undefined)[]
-): boolean =>
-  sameKindAndText(value, part) &&
-  !others.some((other) => sameKindAndText(value, other));
-
 /** Whether `call` only tests its argument: `Boolean(text)`, or `/x/.test(text)` on a regex literal or a `const` one. */
 function isTestCall(
   call: AnyJsAstNode | undefined,
@@ -143,13 +132,14 @@ function isTestCall(
 /**
  * Whether the string `node` makes is only tested, so its text is not in the result: it is
  * compared (`=== "x"`), measured (`.length`), given to a method in TESTS, a regex's
- * `test`, `!` or `Boolean`, the condition of a `?:`, or a key (`MESSAGES[text]`). Any
+ * `test` or `Boolean`, tested by an operator (`isTestedBy`), or a key (`MESSAGES[text]`). Any
  * other method (`.trim()`), a `+` and a template are followed to what is done with their
  * result, but not `split`: a method of its array can have a string method's name.
  */
 function isOnlyTested(node: AnyJsAstNode, model: SemanticModel): boolean {
   let value = node;
   for (let user = node.parent; user; user = value.parent) {
+    if (isTestedBy(value, user)) return true;
     if (user.kind === "JS_BINARY_EXPRESSION") {
       if (user.operatorToken !== "+") return true;
     } else if (user.kind === "JS_STATIC_MEMBER_EXPRESSION") {
@@ -161,10 +151,6 @@ function isOnlyTested(node: AnyJsAstNode, model: SemanticModel): boolean {
       user = call;
     } else if (user.kind === "JS_COMPUTED_MEMBER_EXPRESSION") {
       return isOnly(value, user.member, user.object);
-    } else if (user.kind === "JS_CONDITIONAL_EXPRESSION") {
-      return isOnly(value, user.test, user.consequent, user.alternate);
-    } else if (user.kind === "JS_UNARY_EXPRESSION") {
-      return user.operatorToken === "!";
     } else if (user.kind === "JS_CALL_ARGUMENT_LIST") {
       return isTestCall(user.parent?.parent, model);
     } else if (!KEEPS_TEXT.includes(user.kind)) return false;

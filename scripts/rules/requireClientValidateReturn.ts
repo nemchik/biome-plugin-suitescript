@@ -48,6 +48,7 @@ export default {
     ["named-factory-client.js", 2],
     ["identical-defines.js", 1],
     ["matrix-returned-object-reused-untagged.js", 0],
+    ["entry-point-class-members-client.js", 1],
   ],
   description:
     "`saveRecord` and `validate*` return a value on every path, or NetSuite blocks the save or the change, and none of them is `async`",

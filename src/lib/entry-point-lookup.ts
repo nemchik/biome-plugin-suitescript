@@ -9,7 +9,7 @@ import type {
   Binding,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { fileRoot, functionName, isFunction } from "./ast.ts";
+import { fileRoot, functionName, isAnyFunction, isFunction } from "./ast.ts";
 import { declarationOf, TYPE_ASSERTIONS } from "./bindings.ts";
 import { type Classification, classify, findFirstDefine } from "./classify.ts";
 import { isDefineCall, parseDefine, parseNamedDefine } from "./define.ts";
@@ -130,7 +130,7 @@ function isModuleValue(value: AnyJsAstNode): boolean {
     case "JS_ARROW_FUNCTION_EXPRESSION":
       return isFactory(parent);
     case "JS_RETURN_STATEMENT":
-      return isFactory(parent.ancestors().find(isFunction));
+      return isFactory(parent.ancestors().find(isAnyFunction));
     case "JS_ASSIGNMENT_EXPRESSION":
       return isExports(parent.left);
     default:

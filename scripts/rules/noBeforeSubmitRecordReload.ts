@@ -11,6 +11,7 @@ export default {
     ["entry-point-own-name-dispatch-ue.js", 1],
     ["matrix-renamed-user-event.js", 1],
     ["matrix-split-calls-user-event.js", 1],
+    ["entry-point-class-members-ue.js", 1],
   ],
   description:
     "No `record.load`/`submitFields`/`delete` of `context.newRecord.id` inside `beforeSubmit`",
