@@ -52,7 +52,7 @@ test("an answer about a file is worked out once, and is never another file's", a
 });
 
 interface Work {
-  /** Nodes read with `children()`, `ancestors()` and `descendants()`. */
+  /** Nodes and tokens read with `children()`, `childrenWithTokens()`, `ancestors()` and `descendants()`. */
   nodes: number;
   /** The length of every text read from the nodes given, or read that way. */
   characters: number;
@@ -81,13 +81,13 @@ const watched = (node) => {
 let patched = false;
 const patch = (base) => {
   patched = true;
-  for (const name of ["ancestors", "children", "descendants"]) {
+  for (const name of ["ancestors", "children", "childrenWithTokens", "descendants"]) {
     const read = base[name];
     base[name] = function (...args) {
       if (name === "descendants" && !this.parent) work.searches++;
       const nodes = [...read.apply(this, args)];
       work.nodes += nodes.length;
-      return nodes.map(watched);
+      return nodes.map((n) => (n.children ? watched(n) : n));
     };
   }
 };
@@ -195,6 +195,16 @@ async function read(source: string): Promise<Record<string, Work>> {
   assert.ok(report, `no report, got ${JSON.stringify(found.slice(0, 3))}`);
   return JSON.parse(report.message.slice("read ".length));
 }
+
+test("the comments of a long concatenation are read without its text at each level", async () => {
+  const joined = (count: number) =>
+    `/** @NApiVersion 2.1 */\nconst links = ${Array.from({ length: count }, (_, i) => `"https://a.example/${i}" // ${i}\n`).join(" + ")};\n`;
+  const [short, long] = await Promise.all([read(joined(20)), read(joined(80))]);
+  const before = short.requireApiVersion?.characters ?? 0;
+  const after = long.requireApiVersion?.characters ?? 0;
+  assert.ok(before > 0);
+  assert.ok(after <= 5 * before + 1000, `${before} -> ${after} characters`);
+});
 
 for (const [shape, source] of Object.entries(SHAPES)) {
   test(`no rule does more work for each line of a longer ${shape} file`, async () => {
