@@ -22,6 +22,9 @@ export default {
     ["matrix-split-calls.js", 1],
     ["matrix-this-parameter.ts", 2],
     ["matrix-split-after-dot.js", 1],
+    ["class-members-parameters.js", 0],
+    ["class-members-require.js", 1],
+    ["class-members-umd.js", 1],
   ],
   description:
     "No `record.load`, `query.runSuiteQL`, `search.create`, `search.load` or `search.lookupFields` inside loops or `forEach`/`each`/`map` callbacks",

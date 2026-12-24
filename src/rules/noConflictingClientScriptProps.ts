@@ -1,6 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { assignedProperty, isFunction, oneLine } from "../lib/ast.ts";
+import { assignedProperty, isAnyFunction, oneLine } from "../lib/ast.ts";
 
 // Tier 3, Oracle help, Form.clientScriptModulePath (section_4625445350): PROPERTY_VALUE_CONFLICT,
 // "You attempted to set this value when the Form.clientScriptFileId property value has already
@@ -13,7 +13,9 @@ export const noConflictingClientScriptProps = defineRule({
     if (assignedProperty(node) !== "clientScriptModulePath") return;
     const object = node.children()[0]?.children()[0];
     if (!object) return;
-    const scope: AnyJsAstNode | undefined = node.ancestors().find(isFunction);
+    const scope: AnyJsAstNode | undefined = node
+      .ancestors()
+      .find(isAnyFunction);
     if (!scope) return;
     const conflict = (function find(n: AnyJsAstNode): boolean {
       for (const child of n.children()) {
