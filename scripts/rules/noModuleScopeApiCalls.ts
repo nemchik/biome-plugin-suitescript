@@ -37,6 +37,8 @@ export default {
     ["matrix-unreadable-return-nested.js", 1],
     ["matrix-unreadable-return-spread.js", 1],
     ["matrix-unreadable-return-top-level.js", 1],
+    ["noRefusedModuleScopeCalls-may-not-run.js", 5],
+    ["noRefusedModuleScopeCalls-may-not-run.ts", 1],
   ],
   description:
     "No `N/` API call that costs governance units while `define` runs: it fails there, so call it from an entry point",

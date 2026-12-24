@@ -26,7 +26,7 @@ Reported as error: lookupFields() from N/search cannot be used at module scope, 
 
 The calls are every governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`, and `record.Type` in a 2.1 script or any library. NetSuite refuses the record of the script (server or client), or of any 2.1 script that lists the library as a dependency.
 
-Only calls that always run are reported. A call inside `try`, a condition, a loop or a default in destructuring, or after an early return, is not. Neither is one inside a function, constructor, getter, setter or class field without `static`.
+Only calls that always run are reported. A call inside `try`, a condition, a loop, a `with` or a default in destructuring, in the arguments after an optional chain (`x?.on(...)`), on the right of `??=`, `||=` or `&&=`, or after an early `return`, `throw` or labelled `break`, is not. Nor is one in an `async` or generator callback. Neither is one inside a function, constructor, getter, setter or class field without `static`.
 
 Verified for the calls named and for one governed call from each of seven modules (`record.create`, `search.lookupFields`, `query.runSuiteQL`, `https.get`, `file.load`, `config.load`, `currency.exchangeRate`). All seven were refused with the same error whichever the module, so every other governed call is reported too (ADR 0016, amendment 2026-12-20).
 

@@ -9,6 +9,7 @@ import {
   descendants,
   fileRoot,
   functionName,
+  isAnyFunction,
   isFunction,
   oneLine,
   withoutPromise,
@@ -37,7 +38,7 @@ function isWrappedFactoryParameter(
   declaration: AnyJsAstNode,
   module: string,
 ): boolean {
-  const fn = declaration.ancestors().find(isFunction);
+  const fn = declaration.ancestors().find(isAnyFunction);
   const isParameter =
     fn &&
     parametersOf(fn)

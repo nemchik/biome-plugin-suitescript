@@ -16,6 +16,7 @@ export default {
     // An entry point returned, exported or set on `exports` under another name.
     ["entry-point-other-name-restlet.js", 1],
     ["matrix-renamed-restlet.js", 1],
+    ["class-members-restlet.js", 1],
   ],
   description:
     "No stack trace sent to the client: a caught error's `.stack`, or the error as JSON or a string, in a Suitelet or RESTlet response",

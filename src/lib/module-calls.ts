@@ -6,7 +6,7 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { fileRoot, isFunction, oneLine, withoutPromise } from "./ast.ts";
+import { fileRoot, isAnyFunction, oneLine, withoutPromise } from "./ast.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { hasOwnDefine, parseDefineUnchecked } from "./define.ts";
 import { stringValue } from "./options.ts";
@@ -44,7 +44,7 @@ export function moduleOfReceiver(
       : undefined;
   }
   // The nearest function is a `define`'s callback only right in the call's arguments.
-  const nearest = around.findIndex(isFunction);
+  const nearest = around.findIndex(isAnyFunction);
   const [list, , call] = nearest < 0 ? [] : around.slice(nearest + 1);
   if (
     list?.kind !== "JS_CALL_ARGUMENT_LIST" ||
