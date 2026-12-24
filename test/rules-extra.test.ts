@@ -381,10 +381,7 @@ describe("concurrent", { concurrency: true }, () => {
       "declare-const.ts": `declare const log: any;\n${refused}`,
       "declare-function.ts": `declare function log(): void;\n${refused}`,
       "declare-global.ts": `declare global { const log: any; }\nexport {};\n${refused}`,
-      "declare-in-callback.ts": refused.replace(
-        "{",
-        "{ declare const log: any;",
-      ),
+      "declare-in-callback.ts": `define([], () => { declare const log: any; log.debug("a", "b"); return { onRequest() {} }; });`,
       "declare-namespace.ts": `declare namespace log { const x: 1; }\n${refused}`,
       "declare-var.ts": `declare var log: any;\n${refused}`,
       "es-module.ts": `import * as record from "N/record";
