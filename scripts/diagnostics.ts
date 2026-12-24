@@ -106,7 +106,7 @@ export async function lintProject(
       writeFileSync(join(dir, path), text);
     }
     const sources = Object.keys(files).filter((path) =>
-      /\.([jt]s|vue)$/.test(path),
+      /\.([jt]s|vue|html)$/.test(path),
     );
     return parse(await run(dir, name, false, sources), sources, failures);
   });

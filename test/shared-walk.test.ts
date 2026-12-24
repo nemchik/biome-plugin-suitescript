@@ -66,56 +66,94 @@ describe("concurrent", { concurrency: true }, () => {
   });
 
   test("a rule never reports what the walk found on another root", async (t) => {
-    // Two roots with one path, as a file has before and after an edit. The first two calls of
-    // `define` differ only in a comment before them, which moves the second.
+    // Two roots with one path, as a file has before and after an edit: with other code, with
+    // only a comment before it that moves it, and the same.
+    const two = (first: string, second: string) =>
+      `<script>\n${first}</script>\n<script>\n${second}</script>\n`;
+    const script = 'define(["N/nope"], () => {});\n';
     const files = {
-      "two.vue": `<script>
-define(["N/nope"], () => {});
-</script>
-<script setup>
-// N/other
-define(["N/nope"], () => {}); log.debug("x");
-</script>
-`,
+      "code.html": two(script, `${script}log.debug("x");\n`),
+      "comment.html": two(script, `// moved\n${script}`),
+      "same.html": two(script, script),
     };
-    /** Biome gives both roots, and at the second one the plugin calls the exports as it likes. */
-    const calls = (order: string) => ({
+    // This finding has a code fix, which Biome takes once, and only for the root it is at.
+    const fixed = 'define(["N/record.js"], () => {});\n';
+    const withFix = { "fix.html": two(fixed, fixed) };
+
+    /** Biome gives the plugin each root, and the plugin calls the exports as it likes. */
+    const calls = (atFirst: string, atSecond: string) => ({
       text: `import * as bundle from "${BUNDLE}";
 import { defineRule } from "@biomejs/runtime/plugin";
 const { "${WALK}": walk, ...rest } = bundle;
 const rules = Object.values(rest);
-const roots = [];
+const seen = new Map();
 export const plugin = defineRule({
   query: walk.query,
   run(...root) {
-    if (roots.push(root) < 2) return;
-    const [first, second] = roots;
-    ${order}
+    const path = root[1].filePath;
+    const first = seen.get(path) ?? root;
+    const second = root;
+    if (seen.has(path)) {
+      ${atSecond}
+    } else {
+      seen.set(path, root);
+      ${atFirst}
+    }
   },
 });
 `,
     });
     const each = (root: string) =>
       `for (const rule of rules) rule.run(...${root});`;
-    const expected = await lintWith(
-      calls(`${each("first")} ${each("second")}`),
-      files,
-    );
-    const only = await lintWith(calls(each("first")), files);
-    assert.ok(only.length > 0 && expected.length > 2 * only.length);
-    const orders = {
-      "a rule at a time":
-        "walk.run(...first); walk.run(...second); for (const rule of rules) { rule.run(...first); rule.run(...second); }",
-      "the walk of the first root only": `walk.run(...first); ${each("second")} ${each("first")}`,
-      "the walk of the second root between": `walk.run(...first); walk.run(...second); ${each("first")} ${each("second")}`,
+    const walk = (root: string) => `walk.run(...${root});`;
+    const check = async (
+      linted: Record<string, string>,
+      without: [string, string],
+      orders: Record<string, [string, string]>,
+    ) => {
+      const expected = await lintWith(calls(...without), linted);
+      const half = await lintWith(calls("", each("second")), linted);
+      assert.ok(half.length > 0 && expected.length > half.length);
+      await Promise.all(
+        Object.entries(orders).map(([name, order]) =>
+          t.test(name, async () => {
+            assert.deepEqual(await lintWith(calls(...order), linted), expected);
+          }),
+        ),
+      );
     };
-    await Promise.all(
-      Object.entries(orders).map(([name, order]) =>
-        t.test(name, async () => {
-          assert.deepEqual(await lintWith(calls(order), files), expected);
-        }),
-      ),
-    );
+    await check(files, ["", `${each("first")} ${each("second")}`], {
+      "a rule at a time": [
+        "",
+        `${walk("first")} ${walk("second")} for (const rule of rules) { rule.run(...first); rule.run(...second); }`,
+      ],
+      "the walk of the first root only": [
+        "",
+        `${walk("first")} ${each("second")} ${each("first")}`,
+      ],
+      "the walk of the second root between": [
+        "",
+        `${walk("first")} ${walk("second")} ${each("first")} ${each("second")}`,
+      ],
+    });
+    await check(withFix, [each("first"), each("second")], {
+      "a code fix, and the walk after the rules": [
+        `${each("first")} ${walk("first")}`,
+        `${each("second")} ${walk("second")}`,
+      ],
+      "a code fix, and the walk of the first root only": [
+        `${walk("first")} ${each("first")}`,
+        each("second"),
+      ],
+    });
+    // Each rule twice on one root, which Biome does not do either.
+    const twice = `${each("first")} ${each("first")}`;
+    await check(withFix, [twice, each("second")], {
+      "a code fix, and each rule twice after one walk": [
+        `${walk("first")} ${twice}`,
+        each("second"),
+      ],
+    });
   });
 
   test("a rule that fails takes no other rule's findings with it", async () => {
@@ -160,4 +198,28 @@ export const plugin = defineRule({
       ],
     });
   });
+});
+
+test("every kind of root this Biome has is one that the rules' queries ask for", () => {
+  const types = readFileSync(
+    new URL("../node_modules/@biomejs/runtime/js_ast.d.ts", import.meta.url),
+    "utf8",
+  );
+  const [, union = ""] = /export type AnyJsRoot =([^;]*);/.exec(types) ?? [];
+  const source = readFileSync(
+    new URL("../src/lib/file.ts", import.meta.url),
+    "utf8",
+  );
+  const kinds = [...union.matchAll(/\w+/g)].map(([type]) => {
+    const kind = new RegExp(
+      `interface ${type}\\b[^{]*\\{\\s*readonly kind: "(\\w+)"`,
+    ).exec(types)?.[1];
+    assert.ok(kind, type);
+    return kind;
+  });
+  assert.ok(kinds.length > 5);
+  assert.deepEqual(
+    kinds.filter((kind) => !source.includes(`"${kind}"`)),
+    [],
+  );
 });

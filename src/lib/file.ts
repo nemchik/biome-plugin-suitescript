@@ -12,11 +12,12 @@ import {
 import { fileRoot } from "./ast.ts";
 
 /** Every kind of root Biome gives a file, or a script inside one (`.vue`, `.svelte`). */
-export const ROOTS = [
+const KNOWN_ROOTS = [
   "JS_EXPRESSION_SNIPPET",
   "JS_EXPRESSION_TEMPLATE_ROOT",
   "JS_MODULE",
   "JS_SCRIPT",
+  "JS_SVELTE_AWAIT_BINDING_ROOT",
   "JS_SVELTE_DECLARATION_ROOT",
   "JS_SVELTE_EACH_BINDING_ROOT",
   "JS_SVELTE_LEGACY_CONST_ROOT",
@@ -25,7 +26,16 @@ export const ROOTS = [
   "JS_VUE_SLOT_PROPS_ROOT",
   "JSX_SINGLE_TAG_ROOT",
   "TS_DECLARATION_MODULE",
-] as const satisfies readonly (keyof JsNodeByKind)[];
+] as (keyof JsNodeByKind)[];
+
+/** The ones the running Biome has: it refuses a kind it does not know (2.6.12 added one). */
+export const ROOTS = KNOWN_ROOTS.filter((kind) => {
+  try {
+    return nodeKinds(kind);
+  } catch {
+    return false;
+  }
+});
 const ROOT_KINDS = nodeKinds(...ROOTS);
 
 /**
@@ -103,7 +113,7 @@ export function perFile<T>(
 /**
  * `compute` for a node, remembered until a rule asks about another one: the rules of a
  * bundle get the same node object one after the other (src/lib/walk.ts), and many ask the
- * same about it.
+ * same about it. Only the node is compared, so the other arguments must follow from it.
  */
 export function perNode<N extends object, A extends unknown[], T>(
   compute: (node: N, ...rest: A) => T,
