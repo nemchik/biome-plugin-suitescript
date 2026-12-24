@@ -13,7 +13,7 @@ export default {
     ["options-untraced-values.js", 0],
     ["options-untraced-stub.js", 0],
     ["options-untraced-parameter.js", 0],
-    ["requireQueryOptions-traced.js", 8],
+    ["requireQueryOptions-traced.js", 9],
     ["requireQueryOptions-kept-parameter.js", 1],
     ["requireQueryOptions-imported.js", 2],
   ],

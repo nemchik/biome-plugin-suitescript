@@ -5,7 +5,7 @@ import { definedOptions } from "../lib/required-options.ts";
 import { tracedObject } from "../lib/traced-object.ts";
 
 const METHODS = new Set(["createColumn", "createCondition", "createSort"]);
-const RECEIVERS = new Set(["N/query", "N/query.Component", "N/query.Query"]);
+const RECEIVERS = new Set(["N/query", "N/query.Query"]);
 
 // Oracle (N/query, Query.createColumn and createCondition): "options.fieldId:
 // required if options.formula is not used" and "options.type: required if

@@ -44,7 +44,7 @@ export function bareValue(
 }
 
 /** The local binding an identifier expression (`x`) refers to. */
-function bindingOf(
+export function bindingOf(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
 ): Binding | undefined {
@@ -256,6 +256,15 @@ export const isGivenOnce = (binding: Binding, model: SemanticModel): boolean =>
 const scopeOf = (binding: Binding, model: SemanticModel): Scope =>
   model.scopeHoistedTo(binding.syntax()) ?? binding.scope();
 
+/** Every declaration of a variable's name in its scope, itself included: `var x` twice is two bindings. */
+export const redeclarations = (
+  binding: Binding,
+  model: SemanticModel,
+): Binding[] =>
+  scopeOf(binding, model)
+    .bindings()
+    .filter((b) => b.syntax().text === binding.syntax().text);
+
 /**
  * What the scope around a `var` has under the same name: the parameter it redeclares, since a
  * function's parameters are in the scope around its body's.
@@ -279,12 +288,10 @@ export function isDeclaredOnce(
   // Nothing can declare it again, so the scope, which can be long, is not searched.
   if (isConstOrLet(declaration)) return true;
   if (!repeatedNames(declaration).has(declaration.text)) return true;
-  const scope = scopeOf(binding, model);
-  const sameName = scope
-    .bindings()
-    .filter((b) => b.syntax().text === declaration.text);
-  if (sameName.length > 1) return false;
-  return !sameNameAround(binding, model);
+  return (
+    redeclarations(binding, model).length === 1 &&
+    !sameNameAround(binding, model)
+  );
 }
 
 /** The initializer of the `const` an identifier expression reads. */

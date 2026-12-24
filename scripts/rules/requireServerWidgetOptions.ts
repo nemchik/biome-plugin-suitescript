@@ -12,6 +12,7 @@ export default {
     ["options-untraced-stub.js", 0],
     ["options-untraced-parameter.js", 0],
     ["requireServerWidgetOptions-traced.js", 7],
+    ["requireServerWidgetOptions-variables.js", 4],
     ["requireServerWidgetOptions-context.js", 2],
     ["requireServerWidgetOptions-workflow.js", 1],
   ],

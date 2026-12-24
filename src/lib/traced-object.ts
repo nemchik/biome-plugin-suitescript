@@ -4,30 +4,27 @@
 import type {
   AnyJsAstNode,
   Binding,
-  JsLogicalExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { calledMember } from "./ast.ts";
 import {
   bareValue,
+  bindingOf,
   declarationKind,
+  initializerOf,
   isDeclaredOnce,
+  redeclarations,
   sameNameAround,
 } from "./bindings.ts";
 import { entryPointsOf } from "./entry-point-lookup.ts";
 import { moduleOfDeclaration, moduleOfReceiver } from "./module-calls.ts";
-import { callArguments, stringValue } from "./options.ts";
+import { isAtModuleLevel } from "./module-functions.ts";
+import { callArguments, objectMembers, stringValue } from "./options.ts";
 import { type KeyPath, type PathRead, pathRead } from "./parameter-read.ts";
 import { isModuleRequire, requiredModule } from "./require-calls.ts";
 
 type Members = Readonly<Record<string, string>>;
 
-const JOINS: Members = {
-  autoJoin: "N/query.Component",
-  join: "N/query.Component",
-  joinFrom: "N/query.Component",
-  joinTo: "N/query.Component",
-};
 const SUBLISTS: Members = {
   addSublist: "N/ui/serverWidget.Sublist",
   getSublist: "N/ui/serverWidget.Sublist",
@@ -36,8 +33,13 @@ const SUBLISTS: Members = {
 /** What the methods of a module or an object return, from the type definitions. */
 const RETURNS: Readonly<Record<string, Members>> = {
   "N/query": { create: "N/query.Query", load: "N/query.Query" },
-  "N/query.Component": JOINS,
-  "N/query.Query": JOINS,
+  // A join gives a Component, which has the same methods.
+  "N/query.Query": {
+    autoJoin: "N/query.Query",
+    join: "N/query.Query",
+    joinFrom: "N/query.Query",
+    joinTo: "N/query.Query",
+  },
   "N/ui/serverWidget": {
     createAssistant: "N/ui/serverWidget.Assistant",
     createForm: "N/ui/serverWidget.Form",
@@ -53,7 +55,7 @@ const RETURNS: Readonly<Record<string, Members>> = {
 /** What the properties of an object hold. An entry point's name stands for its context. */
 const HOLDS: Readonly<Record<string, Members>> = {
   beforeLoad: { form: "N/ui/serverWidget.Form" },
-  "N/query.Query": { root: "N/query.Component" },
+  "N/query.Query": { root: "N/query.Query" },
   onAction: { form: "N/ui/serverWidget.Form" },
   onRequest: { response: "N/http.ServerResponse" },
 };
@@ -65,18 +67,47 @@ const CONTEXT_TYPES: Members = {
   onRequest: "Suitelet",
 };
 
-/** How many calls and assignments an object is traced through. */
-const MAX_STEPS = 5;
+/** What an expression says about a variable it is given to when it holds no object: `null`, `{}`. */
+const NOTHING = Symbol("nothing");
+
+/** A type, NOTHING, or undefined for what is not traced. */
+type Traced = string | typeof NOTHING | undefined;
+
+/** What one question remembers. */
+interface Trace {
+  model: SemanticModel;
+  /** The type of each variable met, as far as it is known, so that `a = b; b = a` ends. */
+  variables: Map<string, Traced>;
+  /** How many calls and variables the trace is inside. */
+  depth: number;
+}
+
+const MAX_DEPTH = 10;
 
 function lookUp(
   table: Readonly<Record<string, Members>>,
-  type: string | undefined,
+  type: Traced,
   member: string | undefined,
 ): string | undefined {
-  const members = type && Object.hasOwn(table, type) ? table[type] : undefined;
+  const members =
+    typeof type === "string" && Object.hasOwn(table, type)
+      ? table[type]
+      : undefined;
   return members && member && Object.hasOwn(members, member)
     ? members[member]
     : undefined;
+}
+
+/** The one type of several values, each traced when it is asked for; undefined when they differ. */
+function commonType(first: Traced, others: Iterable<Traced>): Traced {
+  let common = first;
+  for (const type of others) {
+    if (common === undefined) return undefined;
+    if (type === NOTHING) continue;
+    if (common !== NOTHING && type !== common) return undefined;
+    common = type;
+  }
+  return common;
 }
 
 /** The entry point in `HOLDS` that NetSuite calls `fn` as. */
@@ -88,15 +119,14 @@ const contextOf = (
     fn,
     model,
     (name) => Object.hasOwn(CONTEXT_TYPES, name),
-    (name, file) => file.mayBeEntryPoint(name),
+    // Its own name says it only for an export, or when the returned names cannot be read.
+    (name, file) =>
+      isAtModuleLevel(fn) &&
+      (file.esScript || !file.returnedNames) &&
+      file.mayBeEntryPoint(name),
   ).find(({ file, name }) =>
     file.scriptTypes?.some((type) => type.name === CONTEXT_TYPES[name]),
   )?.name;
-
-/** Whether `node` is `value || other` or `value ?? other`: `value`, when that is an object. */
-const isDefault = (node: AnyJsAstNode): node is JsLogicalExpression =>
-  node.kind === "JS_LOGICAL_EXPRESSION" &&
-  (node.operatorToken === "||" || node.operatorToken === "??");
 
 /**
  * The module of the parameter that `var s = s || {}` keeps: Biome's model binds the second
@@ -109,7 +139,8 @@ function moduleOfKeptParameter(
   const variable = through.at(-1)?.binding;
   if (
     !variable ||
-    !isDefault(start) ||
+    start.kind !== "JS_LOGICAL_EXPRESSION" ||
+    start.operatorToken === "&&" ||
     bareValue(start.left)?.text !== variable.syntax().text
   )
     return undefined;
@@ -117,70 +148,133 @@ function moduleOfKeptParameter(
   return parameter && moduleOfDeclaration(parameter.syntax());
 }
 
-/** What each assignment gives a variable; undefined for one not traced, or not a plain `=`. */
-const assignedTypes = (
-  variable: Binding,
-  model: SemanticModel,
-  steps: number,
-): (string | undefined)[] =>
-  variable.allWrites().map((write) => {
-    const assignment = write.syntax().parent;
-    return assignment?.kind === "JS_ASSIGNMENT_EXPRESSION" &&
-      assignment.operatorToken === "="
-      ? tracedObject(assignment.right, model, steps + 1)
-      : undefined;
-  });
-
-/** What a variable holds that only assignments give a value (`let form;`). */
-function assignedType(
-  variable: Binding | undefined,
-  model: SemanticModel,
-  steps: number,
-): string | undefined {
-  if (
-    !variable ||
-    !declarationKind(variable.syntax()) ||
-    !isDeclaredOnce(variable, model)
-  )
-    return undefined;
-  const [first, ...others] = assignedTypes(variable, model, steps);
-  return others.every((type) => type === first) ? first : undefined;
-}
+/** Whether a declaration without an initializer gives no value: `let form;`, not a loop's. */
+const isEmptyDeclaration = (declaration: AnyJsAstNode | undefined): boolean =>
+  !!declarationKind(declaration) &&
+  declaration?.parent?.parent?.kind === "JS_VARIABLE_DECLARATOR_LIST";
 
 /** What the expression that a path starts from holds. */
-function typeAtStart(
-  { fn, start, through }: PathRead,
-  model: SemanticModel,
-  steps: number,
-): string | undefined {
+function typeAtStart({ fn, start }: PathRead, trace: Trace): Traced {
+  const { model } = trace;
   switch (start.kind) {
     case "JS_IDENTIFIER_EXPRESSION": {
       const module =
         moduleOfReceiver(start, model) ?? requiredModule(start, model);
       if (module) return module;
       if (fn) return contextOf(fn, model);
-      const name = start.name;
-      return assignedType(name && model.binding(name), model, steps);
+      const declaration = bindingOf(start, model)?.syntax();
+      return isEmptyDeclaration(declaration) ||
+        (!declaration && start.text === "undefined")
+        ? NOTHING
+        : undefined;
     }
-    case "JS_NULL_LITERAL_EXPRESSION": // `let form = null;`
-      return assignedType(through.at(-1)?.binding, model, steps);
+    case "JS_NULL_LITERAL_EXPRESSION":
+      return NOTHING;
+    case "JS_OBJECT_EXPRESSION":
+      return objectMembers(start).length === 0 ? NOTHING : undefined;
     case "JS_CALL_EXPRESSION": {
       if (isModuleRequire(start, model))
         return stringValue(callArguments(start)[0]);
       const { callee } = start;
       return callee?.kind === "JS_STATIC_MEMBER_EXPRESSION"
-        ? lookUp(
-            RETURNS,
-            tracedObject(callee.object, model, steps + 1),
-            calledMember(start),
-          )
+        ? lookUp(RETURNS, typeOf(callee.object, trace), calledMember(start))
         : undefined;
     }
+    case "JS_CONDITIONAL_EXPRESSION":
+      return commonType(typeOf(start.consequent, trace), [
+        typeOf(start.alternate, trace),
+      ]);
+    case "JS_LOGICAL_EXPRESSION": {
+      if (start.operatorToken === "&&") return undefined;
+      // An object is never falsy, so `form || other` is `form`.
+      const left = typeOf(start.left, trace);
+      return left === NOTHING ? typeOf(start.right, trace) : left;
+    }
     default:
-      return isDefault(start)
-        ? tracedObject(start.left, model, steps + 1)
-        : undefined;
+      return undefined;
   }
+}
+
+/** The operators that give a variable their right side, or leave the object it holds. */
+const ASSIGNS = ["=", "||=", "??="];
+
+/** What each assignment, and each declaration after the first, gives a variable. */
+function* givenTypes(
+  declarations: readonly Binding[],
+  trace: Trace,
+): Generator<Traced> {
+  for (const declaration of declarations) {
+    if (declarations.length > 1) {
+      const value = initializerOf(declaration.syntax());
+      if (value) yield typeOf(value, trace);
+      else if (!isEmptyDeclaration(declaration.syntax())) yield undefined;
+    }
+    for (const write of declaration.allWrites()) {
+      const assignment = write.syntax().parent;
+      yield assignment?.kind === "JS_ASSIGNMENT_EXPRESSION" &&
+      ASSIGNS.includes(assignment.operatorToken ?? "")
+        ? typeOf(assignment.right, trace)
+        : undefined;
+    }
+  }
+}
+
+/** The one type a variable that starts as `first` holds, whatever else gives it a value. */
+function typeOfVariable(
+  variable: Binding,
+  first: Traced,
+  isKept: boolean,
+  trace: Trace,
+): Traced {
+  const { model, variables } = trace;
+  const once = isKept || isDeclaredOnce(variable, model);
+  if (once && variable.allWrites().length === 0) return first;
+  // Neither a binding nor a node is one object, and neither has a position.
+  const declaration = variable.syntax();
+  const key = [
+    declaration.parent?.text,
+    declaration.ancestors().length,
+    variable.allReads().length,
+    variable.allWrites().length,
+  ].join("\0");
+  if (variables.has(key)) return variables.get(key);
+  variables.set(key, first);
+  let type = first;
+  for (const given of givenTypes(
+    once ? [variable] : redeclarations(variable, model),
+    trace,
+  )) {
+    type = commonType(type, [given]);
+    variables.set(key, type);
+    if (type === undefined) break;
+  }
+  return type;
+}
+
+function typeOf(node: AnyJsAstNode | undefined, trace: Trace): Traced {
+  const { depth, model } = trace;
+  const read = depth > MAX_DEPTH ? undefined : pathRead(node, model, bareValue);
+  if (!read) return undefined;
+  const inside = { ...trace, depth: depth + 1 };
+  const kept = moduleOfKeptParameter(read, model);
+  let type = kept ?? typeAtStart(read, inside);
+  let walked = 0; // how many keys of the path `type` is at
+  const walkTo = (path: KeyPath): void => {
+    for (const key of path.slice(walked)) type = lookUp(HOLDS, type, key);
+    walked = path.length;
+  };
+  const atStart = read.fn ? undefined : bindingOf(read.start, model);
+  const variables = [
+    ...read.through,
+    ...(atStart ? [{ binding: atStart, path: [] }] : []),
+  ].reverse(); // from the start of the path
+  for (const [i, { binding, path }] of variables.entries()) {
+    walkTo(path);
+    if (type === undefined) return undefined;
+    type = typeOfVariable(binding, type, !!kept && i === 0, inside);
+  }
+  walkTo(read.path);
+  return type;
 }
 
 /**
@@ -192,26 +286,7 @@ function typeAtStart(
 export function tracedObject(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
-  steps = 0,
 ): string | undefined {
-  const read = steps > MAX_STEPS ? undefined : pathRead(node, model, bareValue);
-  if (!read) return undefined;
-  const kept = moduleOfKeptParameter(read, model);
-  const type = kept ?? typeAtStart(read, model, steps);
-  if (!type) return undefined;
-  const typeAt = (path: KeyPath): string | undefined =>
-    path.reduce(
-      (from: string | undefined, key) => lookUp(HOLDS, from, key),
-      type,
-    );
-  // The last one is the parameter that a module is bound to, which moduleOfReceiver reads.
-  const isBoundModule =
-    kept || (read.fn && !Object.hasOwn(CONTEXT_TYPES, type));
-  const variables = isBoundModule ? read.through.slice(0, -1) : read.through;
-  const holdNothingElse = variables.every(
-    ({ binding, path }) =>
-      isDeclaredOnce(binding, model) &&
-      assignedTypes(binding, model, steps).every((t) => t === typeAt(path)),
-  );
-  return holdNothingElse ? typeAt(read.path) : undefined;
+  const type = typeOf(node, { depth: 0, model, variables: new Map() });
+  return type === NOTHING ? undefined : type;
 }
