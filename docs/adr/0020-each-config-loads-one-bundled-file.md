@@ -12,7 +12,6 @@ The rules' own files, the rule entries and the presets in `biome-manifest.json` 
 ## Consequences
 
 - `biome inspect plugins` and `--profile-rules` show one plugin for a config, not each rule.
-- A load error in one rule stops every rule of the config.
-- Biome drops a preset listed twice, but does not know that a bundle holds the same rules. A config that extends `configs/recommended` and also lists `presets/recommended` reports each finding twice. Overlaps such as a config and one of its rules by name did so before too.
+- Biome drops a preset listed twice, but does not know that a bundle holds the same rules. A config that extends `configs/recommended` and also lists `presets/recommended`, beside it or in `overrides`, reports each finding twice. Overlaps such as a config and one of its rules by name did so before too.
 - The package is larger: the bundles repeat code that `dist/rules/` and `dist/lib/` hold. They are not minified.
 - A GritQL rule cannot be in a JavaScript bundle, so the build lists it in the config by name.
