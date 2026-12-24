@@ -8,6 +8,7 @@ import { mayBeAnyModule } from "./define.ts";
 import { perFile } from "./file.ts";
 import { moduleOfReceiver } from "./module-calls.ts";
 import { callArguments } from "./options.ts";
+import { requiredModule } from "./require-calls.ts";
 import { rootItems } from "./tags.ts";
 
 const LOG_MEMBERS = ["debug", "audit", "error", "emergency"];
@@ -56,8 +57,11 @@ export function logCall(
     return undefined;
   const bound = logIdentifier(call);
   if (bound) {
-    if (object.text !== bound || moduleOfReceiver(object, model) !== "N/log")
-      return undefined;
+    if (object.text !== bound) return undefined;
+    // Another declaration of that name is N/log only when it is loaded again.
+    const module =
+      moduleOfReceiver(object, model) ?? requiredModule(object, model);
+    if (module !== "N/log") return undefined;
   } else {
     if (object.text !== "log") return undefined;
     const reference = object.children()[0];

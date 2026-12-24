@@ -1,4 +1,4 @@
-// The same for the name of an import.
+// A local that reuses the name of an import is not the module.
 import * as log from "N/log";
 import * as record from "N/record";
 

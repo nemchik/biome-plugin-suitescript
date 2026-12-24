@@ -1,4 +1,4 @@
-// The same for the parameter of a factory that a UMD wrapper passes to `define`.
+// A local that reuses the name of the parameter of a factory that a UMD wrapper passes to `define` is not the module.
 (function (root, factory) {
   if (typeof define === "function" && define.amd)
     define(["N/record", "./store"], factory);

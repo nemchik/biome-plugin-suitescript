@@ -60,6 +60,9 @@ define(["N/record", "N/log", "./store"], (record, log, store) => {
       log.debug("sent", context.request.headers);
     }
     const write = (log) => log.debug("only a title");
+    require(["N/log"], (log) => {
+      log.debug("only a title"); // reported by preferLogDetails
+    });
     log.debug("only a title"); // reported by preferLogDetails
     log.debug("sent", context.request.headers); // reported by noSensitiveLog
     for (const id of [1, 2]) record.load({ id, type: "customer" }); // reported by noLookupInLoop
