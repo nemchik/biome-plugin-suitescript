@@ -26,7 +26,9 @@ export const requireServerResponseOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
     const method = calledMember(node);
-    const required = method && REQUIRED[method];
+    // Not a member every object has, such as `toString`.
+    if (!method || !Object.hasOwn(REQUIRED, method)) return;
+    const required = REQUIRED[method];
     if (!required || !/response\.\w+$/i.test(calleeText(node))) return;
     const defined = definedOptions(node);
     if (!defined) return;

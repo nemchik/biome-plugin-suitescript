@@ -70,7 +70,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `modules.ts`: valid module names and identifiers (generated; `npm run sync-modules`).
 - `options.ts`: read a call's arguments and options object, unquote keys, ask whether an object has a key (`hasProperty`), and the node kinds a literal argument can have.
 - `parameter-read.ts`: what an expression reads from a function's first parameter, through destructuring and variables (`pathRead`, `readsFromParameter`).
-- `parameters.ts`: a function's parameters by position (`parametersOf`), its first one, and the function whose first parameter a binding is.
+- `parameters.ts`: a function's parameters by position (`parametersOf`), whether a declared name is one, not destructured from one (`isParameter`), its first one, and the function whose first parameter a binding is.
 - `record-mode.ts`: the standard or dynamic mode of a record a call returns.
 - `require-calls.ts`: whether a call calls RequireJS's `require` (the global, or the one `define` provides under any name) rather than a project's own function, and the module it binds a name to.
 - `require-instead-of-define.ts`: top-level `require(...)` calls a script makes in place of `define` (a split pair's shared module).

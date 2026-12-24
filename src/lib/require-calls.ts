@@ -9,7 +9,7 @@ import { declarationOf, declaresGlobal, initializerOf } from "./bindings.ts";
 import { isDefineCall, parseFactory } from "./define.ts";
 import { moduleOfReceiver } from "./module-calls.ts";
 import { callArguments, stringValue } from "./options.ts";
-import { firstParameterOwner } from "./parameters.ts";
+import { firstParameterOwner, isParameter } from "./parameters.ts";
 
 /**
  * Whether `declaration` is the `require` that a `define` with no dependency list passes
@@ -61,7 +61,8 @@ export function requiredModule(
       ? stringValue(callArguments(value)[0])
       : undefined;
   }
-  const call = declaration?.ancestors().find(isAnyFunction)?.parent
+  if (!declaration || !isParameter(declaration)) return undefined;
+  const call = declaration.ancestors().find(isAnyFunction)?.parent
     ?.parent?.parent;
   if (call?.kind !== "JS_CALL_EXPRESSION" || !isModuleRequire(call, model)) {
     return undefined;
@@ -69,6 +70,6 @@ export function requiredModule(
   const [deps, callback] = callArguments(call);
   const loaded = parseFactory(call, deps, callback);
   const index =
-    loaded?.params.findIndex((p) => p?.text === declaration?.text) ?? -1;
+    loaded?.params.findIndex((p) => p?.text === declaration.text) ?? -1;
   return stringValue(loaded?.elements[index]);
 }
