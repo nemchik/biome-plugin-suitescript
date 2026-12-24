@@ -4,7 +4,7 @@ import { calleeText, isFunction } from "../lib/ast.ts";
 import {
   bareValue,
   isCaughtValue,
-  isOnly,
+  isOnlyPart,
   isTestedBy,
   resolveConst,
   TYPE_ASSERTIONS,
@@ -150,7 +150,7 @@ function isOnlyTested(node: AnyJsAstNode, model: SemanticModel): boolean {
       if (name === "split") return false;
       user = call;
     } else if (user.kind === "JS_COMPUTED_MEMBER_EXPRESSION") {
-      return isOnly(value, user.member, user.object);
+      return isOnlyPart(value, user.member, user.object);
     } else if (user.kind === "JS_CALL_ARGUMENT_LIST") {
       return isTestCall(user.parent?.parent, model);
     } else if (!KEEPS_TEXT.includes(user.kind)) return false;

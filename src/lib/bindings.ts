@@ -112,7 +112,7 @@ export const sameKindAndText = (
  * Whether `value` is `part` of the node around it and not one of its `others`. Two parts
  * with the same text can't be told apart (sameKindAndText), so then it is not.
  */
-export const isOnly = (
+export const isOnlyPart = (
   value: AnyJsAstNode,
   part: AnyJsAstNode | undefined,
   ...others: (AnyJsAstNode | undefined)[]
@@ -130,10 +130,10 @@ export function isTestedBy(value: AnyJsAstNode, user: AnyJsAstNode): boolean {
     case "JS_UNARY_EXPRESSION":
       return true;
     case "JS_CONDITIONAL_EXPRESSION":
-      return isOnly(value, user.test, user.consequent, user.alternate);
+      return isOnlyPart(value, user.test, user.consequent, user.alternate);
     case "JS_LOGICAL_EXPRESSION":
       return (
-        user.operatorToken === "&&" && isOnly(value, user.left, user.right)
+        user.operatorToken === "&&" && isOnlyPart(value, user.left, user.right)
       );
     default:
       return false;

@@ -87,8 +87,8 @@ const OTHER_FUNCTION_KINDS = [
 
 /**
  * Whether `node` is a function of any kind: also a class's method or constructor, a getter
- * or a setter, which `isFunction` leaves out. Ask it, not `isFunction`, which function the
- * code at a node belongs to.
+ * or a setter, which `isFunction` leaves out. A search for the function that a `return`
+ * leaves needs it, or it goes past those to the function around them.
  */
 export const isAnyFunction = (node: AnyJsAstNode): boolean =>
   isFunction(node) || OTHER_FUNCTION_KINDS.includes(node.kind);
