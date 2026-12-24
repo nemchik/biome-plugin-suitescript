@@ -26,5 +26,10 @@
       }
     }
   },
-  "plugins": ["biome-plugin-suitescript/presets/strict"]
+  "plugins": [
+    {
+      "path": "../dist/bundles/strict.js",
+      "resolutionKind": "config"
+    }
+  ]
 }

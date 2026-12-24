@@ -21,10 +21,10 @@ Git hooks (lefthook) run Biome on staged files before each commit and reinstall 
 
 ## Development
 
-The source is TypeScript in `src/`, compiled by `tsc` to `dist/`, the only code that is published. Scripts and tests are TypeScript too and run directly on Node.
+The source is TypeScript in `src/`, compiled by `tsc` to `dist/`, the only code that is published. The build then bundles each preset's rules with rolldown into `dist/bundles/`, one file for each config ([ADR 0020](docs/adr/0020-each-config-loads-one-bundled-file.md), `scripts/bundle.ts`). A rule listed by name still loads its own file in `dist/rules/`, so a rule must work both ways: what it keeps at module level is its own in one, and shared with the other rules that import the same module in the other. Scripts and tests are TypeScript too and run directly on Node.
 
 ```sh
-npm run build          # compiles src/ to dist/, copies GritQL rules, writes biome-manifest.json and the presets in configs/
+npm run build          # compiles src/ to dist/, copies GritQL rules, bundles each preset's rules, writes biome-manifest.json and configs/
 npm run typecheck      # type-checks src, scripts and tests
 npm run check          # biome check
 npm run format         # applies Biome's fixes, after a type-check

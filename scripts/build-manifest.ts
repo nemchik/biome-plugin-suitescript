@@ -1,8 +1,10 @@
-// Copies the GritQL rules into dist/ and writes biome-manifest.json and the preset
-// configs from the rule files in src/rules. Run after `tsc` (see the `build` script).
+// Copies the GritQL rules into dist/, bundles each preset's rules, and writes
+// biome-manifest.json and the preset configs from the rule files in src/rules. Run after
+// `tsc` (see the `build` script).
 import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { formatWithBiome } from "./biome.ts";
+import { bundle } from "./bundle.ts";
 import { NATIVE_RULES } from "./native-rules.ts";
 import { PRESETS } from "./rule-sources.ts";
 
@@ -13,12 +15,14 @@ const distRules = new URL("dist/rules/", root);
 mkdirSync(distRules, { recursive: true });
 
 const rules: Record<string, string>[] = [];
+const gritRules = new Set<string>();
 for (const file of readdirSync(sourceRules).sort()) {
   const [name, extension] = file.split(".");
   if (!name) continue;
   if (extension === "grit") {
     copyFileSync(new URL(file, sourceRules), new URL(file, distRules));
     rules.push({ [name]: `./dist/rules/${file}` });
+    gritRules.add(name);
   } else if (extension === "ts") {
     rules.push({ [name]: `./dist/rules/${name}.js` });
   }
@@ -44,8 +48,9 @@ const manifestPath = fileURLToPath(new URL("biome-manifest.json", root));
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 formatWithBiome(manifestPath);
 
-// One config per preset: the plugin preset plus the native rules and SuiteScript
-// globals, so a consumer extends a single entry. `recommended` and `strict` start from every
+// One config per preset: its rules in one bundled file (ADR 0020), a GritQL rule, which no
+// JavaScript bundle can hold, by name, plus the native rules and SuiteScript globals, so a
+// consumer extends a single entry. `recommended` and `strict` start from every
 // rule Biome recommends and turn none off (ADR 0018). `configs/minimal` turns Biome's own
 // rules off: `minimal` reports only files NetSuite cannot run, and Biome's recommended
 // rules (`noDoubleEquals`, ...) would report working legacy code (ADR 0016). A consumer's
@@ -64,10 +69,20 @@ for (const name of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
     }
     group[rule.name] = rule.severity;
   }
+  const inPreset = PRESETS[name];
+  await bundle(
+    name,
+    inPreset.filter((rule) => !gritRules.has(rule)),
+  );
   const config = {
     javascript: { globals: ["define", "require", "log", "util"] },
     linter: { rules: linter },
-    plugins: [`biome-plugin-suitescript/presets/${name}`],
+    plugins: [
+      { path: `../dist/bundles/${name}.js`, resolutionKind: "config" },
+      ...inPreset
+        .filter((rule) => gritRules.has(rule))
+        .map((rule) => `biome-plugin-suitescript/${rule}`),
+    ],
   };
   const path = fileURLToPath(new URL(`configs/${name}.json`, root));
   writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`);

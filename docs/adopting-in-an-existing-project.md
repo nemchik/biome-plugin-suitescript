@@ -82,7 +82,7 @@ Lint your **script sources**: the files you deploy to the File Cabinet, or the T
 }
 ```
 
-The native rules above are the ones `configs/recommended` sets today; compare with `node_modules/biome-plugin-suitescript/configs/recommended.json` after an upgrade. A plugin entry can also carry its own `includes`, which works for a preset as well as a single rule:
+The native rules above are the ones `configs/recommended` sets today; compare with `node_modules/biome-plugin-suitescript/configs/recommended.json` after an upgrade. A preset listed this way loads each rule from its own file, so Biome starts up to a few seconds slower than with `configs/recommended` ([why](how-rules-work.md#how-the-configs-load-the-rules)). Use the first form if it fits. A plugin entry can also carry its own `includes`, which works for a preset as well as a single rule:
 
 ```jsonc
 {
@@ -131,7 +131,7 @@ define(["N/record"], (record) => {
 ```
 
 - `lint/plugin` suppresses every plugin rule in the file and leaves Biome's own rules on. Add `// biome-ignore-all lint: ...` instead to suppress everything.
-- A plugin rule cannot be suppressed by name: `lint/plugin/noSuiteScript1Api` does not suppress anything, so it is `lint/plugin` or nothing.
+- To suppress one plugin rule, give its full name: `lint/plugin/biome-plugin-suitescript/noSuiteScript1Api`. The short `lint/plugin/noSuiteScript1Api` does not suppress anything.
 - Biome does not report a `lint/plugin` suppression that no longer suppresses anything, so a stale one stays until you remove it. Search for `biome-ignore-all lint/plugin` to see what is left to review.
 
 Excluding folders suits a project whose folders match its review plan; suppressing files suits one where reviewed and unreviewed files sit side by side. The comment travels with the file, so it also survives a move.

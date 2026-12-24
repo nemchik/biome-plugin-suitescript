@@ -20,5 +20,10 @@
       }
     }
   },
-  "plugins": ["biome-plugin-suitescript/presets/recommended"]
+  "plugins": [
+    {
+      "path": "../dist/bundles/recommended.js",
+      "resolutionKind": "config"
+    }
+  ]
 }

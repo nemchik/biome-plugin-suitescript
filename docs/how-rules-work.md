@@ -49,6 +49,14 @@ Methods of an object, such as `rec.setValue` or `form.addField`, need the object
 
 The type definitions can lag a NetSuite release, so `noUnknownModuleMember` can report a member Oracle added recently.
 
+## How the configs load the rules
+
+`configs/minimal`, `configs/recommended` and `configs/strict` each load all their rules from one file, because Biome takes time to start every plugin file ([ADR 0020](adr/0020-each-config-loads-one-bundled-file.md)). A rule or a preset you list under `plugins` loads a file per rule. The findings are the same. What differs:
+
+- `biome inspect plugins` and `biome lint --profile-rules` show a config's rules as one plugin. To see or time each rule, list the preset instead, such as `biome-plugin-suitescript/presets/recommended`.
+- If the file fails to load, none of the config's rules run, and Biome reports the error.
+- Biome doesn't know that a config and a preset or rule you list hold the same rule, so that rule reports twice.
+
 ## Native Biome rules
 
 Where Biome has a rule that does the job, the configs turn it on and this plugin has none of its own ([ADR 0018](adr/0018-native-biome-rules-come-first.md)). The [list of rules](rules/README.md#native-biome-rules) has each one. `configs/minimal` turns all of Biome's own rules off. No config turns on a rule from Biome's nursery group, because a Biome release that renames or moves one stops a config that names it. The adoption guide lists the [nursery rules](adopting-in-an-existing-project.md#biomes-nursery-rules) and the [other Biome rules](adopting-in-an-existing-project.md#biome-rules-our-configs-leave-off) you may want to add.
