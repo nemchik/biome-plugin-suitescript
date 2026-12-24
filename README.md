@@ -45,7 +45,7 @@ src/suitelet.js:5:9 plugin
 npm i -D @biomejs/biome biome-plugin-suitescript
 ```
 
-You need Biome 2.6.9 or later, and Node.js 24, the version Oracle's SuiteCloud CLI needs.
+You need Biome 2.6.10 or later, and Node.js 24, the version Oracle's SuiteCloud CLI needs.
 
 ## Use
 

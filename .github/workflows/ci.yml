@@ -13,9 +13,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # `locked` is the pinned version from package-lock.json (the minimum
-        # supported); `latest` catches breakage in the JS plugin preview early.
-        biome: [locked, latest]
+        # `oldest` is the minimum in package.json's peerDependencies; `locked` is the
+        # pinned version from package-lock.json; `latest` catches breakage in the JS
+        # plugin preview early.
+        biome: [oldest, locked, latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -24,6 +25,13 @@ jobs:
       - name: Use latest Biome
         if: matrix.biome == 'latest'
         run: npm install --no-save @biomejs/biome@latest @biomejs/runtime@latest
+      # Consumers get the package built with the pinned version, whose types the source needs.
+      - name: Build, then use the oldest supported Biome
+        if: matrix.biome == 'oldest'
+        run: |
+          npm run build
+          version=$(node -p "require('./package.json').peerDependencies['@biomejs/biome'].replace('^', '')")
+          npm install --no-save "@biomejs/biome@$version" "@biomejs/runtime@$version"
       - run: npm run build && git diff --exit-code
         if: matrix.biome == 'locked'
       - run: npm run sync-modules -- --check
@@ -31,3 +39,7 @@ jobs:
       - run: npm run sync-typings -- --check
         if: matrix.biome == 'locked'
       - run: npm test
+        if: matrix.biome != 'oldest'
+      # Without `pretest`, which would build again.
+      - run: npm test --ignore-scripts
+        if: matrix.biome == 'oldest'
