@@ -82,6 +82,8 @@ export default {
     ["matrix-own-log-outside-assigned.js", 0],
     ["matrix-own-log-wrapper.js", 0],
     ["matrix-own-log-factory-name.js", 0],
+    ["matrix-global-log-declared.ts", 1],
+    ["matrix-global-log-var.js", 1],
     ["matrix-reassigned-names.js", 4],
     ["matrix-namespace-names.ts", 1],
     ["matrix-returned-object-reused-untagged.js", 0],
