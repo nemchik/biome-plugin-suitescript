@@ -28,8 +28,12 @@ export const isToken = (
   !!element &&
   typeof (element as { children?: unknown }).children !== "function";
 
-/** What starts a comment, also an HTML one in a script. A string can hold it too. */
-const MAY_HOLD_COMMENT = /\/[/*]|<!--|-->/;
+/** What starts a comment in JavaScript, also one of the two HTML forms a script may have. */
+const COMMENT_STARTS = ["//", "/*", "<!--", "-->"];
+
+/** Whether `text` may have a comment in it. A string can hold what starts one too. */
+const mayHoldComment = (text: string): boolean =>
+  COMMENT_STARTS.some((start) => text.includes(start));
 
 /** Every comment below `node`, in source order, those before and after it on its line included. */
 export function commentsIn(node: AnyJsAstNode): TriviaPiece[] {
@@ -43,7 +47,7 @@ export function commentsIn(node: AnyJsAstNode): TriviaPiece[] {
     const next = entry.element;
     if (isToken(next)) {
       comments.push(...next.leadingComments(), ...next.trailingComments());
-    } else if (!entry.inList || MAY_HOLD_COMMENT.test(next.text)) {
+    } else if (!entry.inList || mayHoldComment(next.text)) {
       const inList = next.kind.endsWith("_LIST");
       for (const element of next.childrenWithTokens().toReversed())
         left.push({ element, inList });
