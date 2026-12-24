@@ -19,8 +19,9 @@ import {
   sameKindAndText,
   unwrap,
 } from "../lib/bindings.ts";
-import { callArguments, stringValue } from "../lib/options.ts";
-import { firstParameter, firstParameterOwner } from "../lib/parameters.ts";
+import { callArguments, propertyKeyName, stringValue } from "../lib/options.ts";
+import { readsFromParameter } from "../lib/parameter-read.ts";
+import { firstParameter } from "../lib/parameters.ts";
 import { EQUALITY } from "../lib/suitescript.ts";
 
 // Oracle's OWASP skill (SKILL.md, OSCP-038 "Wildcard postMessage Origins", High):
@@ -138,37 +139,12 @@ const LOOSE =
 const UNANCHORED =
   "An unanchored regex accepts https://company.com.evil.net: anchor the origin pattern with ^ and $, or compare with ===.";
 
-/** Whether `node` is the origin of a `message` event: `event.origin`, `{ origin }` or a const copy. */
+/** Whether `node` is the origin of a `message` event: `event.origin`, `{ origin }` or a copy. */
 function isMessageOrigin(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
 ): boolean {
-  let current = unwrap(node);
-  for (let step = 0; step < 5 && current; step++) {
-    if (current.kind === "JS_STATIC_MEMBER_EXPRESSION") {
-      const [event, property] = current.children();
-      return (
-        property?.text === "origin" &&
-        isHandlerParameter(declarationOf(event, model))
-      );
-    }
-    const binding = declarationOf(current, model);
-    if (!binding) return false;
-    const property = binding.parent;
-    const destructured =
-      (property?.kind === "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY" &&
-        binding.text === "origin") ||
-      (property?.kind === "JS_OBJECT_BINDING_PATTERN_PROPERTY" &&
-        property.children()[0]?.text === "origin");
-    if (destructured) return isHandlerParameter(binding);
-    current = constInitializer(binding);
-  }
-  return false;
-}
-
-/** Whether a binding is (or is destructured from) the first parameter of a `message` handler. */
-function isHandlerParameter(binding: AnyJsAstNode | undefined): boolean {
-  const fn = firstParameterOwner(binding);
+  const fn = readsFromParameter(node, model, "origin");
   return !!fn && isMessageHandler(fn);
 }
 
@@ -299,7 +275,7 @@ function readsDataButNotOrigin(
       if (d.kind === "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY")
         keys.push(d.text.trim());
       else if (d.kind === "JS_OBJECT_BINDING_PATTERN_PROPERTY")
-        keys.push(d.children()[0]?.text.trim() ?? "");
+        keys.push(propertyKeyName(d) ?? "");
     }
     return (
       keys.length > 0 && !keys.some((k) => k === "origin" || k === "source")

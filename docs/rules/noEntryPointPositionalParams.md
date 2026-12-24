@@ -24,7 +24,9 @@ Reported as error: Entry point 'onRequest' gets one context object, so 'response
 
 ## Details
 
-The rest are `undefined` (verified).
+The rest are `undefined` (verified). A parameter with a default is not reported, nor is a function the script itself may give a second argument: one it calls with two, or uses other than to call it with one argument or to name it for the module (`rows.map(toRow)`, `wrap(doGet)`).
+
+A function set on `exports` or `module.exports` is checked too. That NetSuite reads them is verified for a Suitelet, and `exports` for a scheduled script; for client scripts it is unverified.
 
 ## Rule source
 

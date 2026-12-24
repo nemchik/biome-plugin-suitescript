@@ -1,5 +1,5 @@
-// Helpers over Biome's JS plugin AST: the file root, every node below one, and the
-// functions around a node and their names. What a file is (script or library, its
+// Helpers over Biome's JS plugin AST: the file root, every node below one, and a function's
+// name. What a file is (script or library, its
 // script type and side) is src/lib/classify.ts's.
 import type {
   AnyJsAstNode,
@@ -60,15 +60,6 @@ export function storedName(node: AnyJsAstNode): string | undefined {
   if (node.kind !== "JS_ASSIGNMENT_EXPRESSION") return undefined;
   // Any other target (`tokens[0]`, a pattern) by the text after its last dot.
   return assignedProperty(node) ?? node.children()[0]?.text.split(".").pop();
-}
-
-/** Names of the functions enclosing `node`, innermost first. */
-export function enclosingFunctionNames(node: AnyJsAstNode): string[] {
-  return node
-    .ancestors()
-    .filter((a) => FUNCTION_KINDS.includes(a.kind))
-    .map(functionName)
-    .filter((n): n is string => !!n);
 }
 
 /** A declaration, expression, arrow function or method. */

@@ -5,18 +5,18 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { calleeText, descendants, functionName } from "../lib/ast.ts";
+import { calleeText, descendants } from "../lib/ast.ts";
 import {
-  constInitializer,
   declarationOf,
   initializerOf,
   sameKindAndText,
   unwrap,
 } from "../lib/bindings.ts";
+import { isEntryPoint } from "../lib/entry-point-lookup.ts";
 import { ALL_ENTRY_POINTS } from "../lib/inference.ts";
 import { logCall } from "../lib/log.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
-import { firstParameterOwner } from "../lib/parameters.ts";
+import { readsFromParameter } from "../lib/parameter-read.ts";
 
 /** N/https calls that return a ClientResponse. */
 const REQUESTS = [
@@ -54,7 +54,7 @@ const STOPS = [
 // in its BAD sample and "Log response status, not full body" in its GOOD one. Critical is `error` under ADR 0013 (docs/rule-priority.md, "Severity
 // and presets"), so it is in `recommended`. The rule does not guess from names: it
 // reports `<entry point parameter>.request.headers` (also destructured or copied to a
-// const), the whole result of an `N/https` request call and its `.headers`, when a `log.*` call gets
+// variable that is never assigned again), the whole result of an `N/https` request call and its `.headers`, when a `log.*` call gets
 // it as is, through `JSON.stringify` or in an object or array literal (a template or
 // `+` prints a plain object as "[object Object]", so neither is reported). A
 // member read (`headers['user-agent']`, `response.body`, `response.code`) is left
@@ -62,7 +62,7 @@ const STOPS = [
 // references/02 and references/10, `response.body`, though references/05 and 10 mark
 // logging `response.body` BAD (C-045). References/10's request-headers sample sits in a
 // helper that receives `request`; the rule follows only an entry point's own
-// parameter, so that sample is not reported. A rule that matches names (`password`, `token`)
+// parameter (`isEntryPoint` says what is one), so that sample is not reported. A rule that matches names (`password`, `token`)
 // would guess, so it is not part of this one (#192: any name-matching part is
 // opt-in). This is a recommendation; there is no platform claim to verify.
 export const noSensitiveLog = defineRule({
@@ -121,61 +121,19 @@ function isLoggedWhole(node: AnyJsAstNode, top: AnyJsAstNode): boolean {
   return false;
 }
 
-/** `context.request.headers`, where `context` is an entry point's parameter. */
+/** Whether `node` is a whole value: a member read or a variable, not the name inside one. */
+const isValue = (node: AnyJsAstNode): boolean =>
+  node.kind === "JS_STATIC_MEMBER_EXPRESSION" ||
+  node.kind === "JS_COMPUTED_MEMBER_EXPRESSION" ||
+  node.kind === "JS_IDENTIFIER_EXPRESSION" ||
+  // `{ headers }`
+  node.parent?.kind === "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER";
+
+/** Whether `node` is `context.request.headers`, where `context` is an entry point's parameter. */
 function isRequestHeaders(node: AnyJsAstNode, model: SemanticModel): boolean {
-  if (node.kind !== "JS_STATIC_MEMBER_EXPRESSION") return false;
-  const [object, property] = node.children();
-  return property?.text === "headers" && isEntryRequest(object, model);
-}
-
-/** `context.request`, `{ request }` destructured from it, or a const copy of either. */
-function isEntryRequest(
-  node: AnyJsAstNode | undefined,
-  model: SemanticModel,
-): boolean {
-  let current = unwrap(node);
-  for (let step = 0; step < 5 && current; step++) {
-    if (current.kind === "JS_STATIC_MEMBER_EXPRESSION") {
-      const [context, property] = current.children();
-      return (
-        property?.text === "request" &&
-        isEntryParameter(declarationOf(context, model))
-      );
-    }
-    const binding = declarationOf(current, model);
-    if (!binding) return false;
-    const property = binding.parent;
-    const destructured =
-      (property?.kind === "JS_OBJECT_BINDING_PATTERN_SHORTHAND_PROPERTY" &&
-        binding.text === "request") ||
-      (property?.kind === "JS_OBJECT_BINDING_PATTERN_PROPERTY" &&
-        property.children()[0]?.text === "request");
-    if (destructured) {
-      const owner = binding
-        .ancestors()
-        .find(
-          (a) =>
-            a.kind === "JS_FORMAL_PARAMETER" ||
-            a.kind === "JS_VARIABLE_DECLARATOR",
-        );
-      if (owner?.kind === "JS_FORMAL_PARAMETER")
-        return isEntryParameter(binding);
-      const source = owner
-        ?.children()
-        .find((c) => c.kind === "JS_INITIALIZER_CLAUSE")
-        ?.children()[0];
-      return isEntryParameter(declarationOf(source, model));
-    }
-    current = constInitializer(binding);
-  }
-  return false;
-}
-
-/** Whether a binding is (or is destructured from) the first parameter of an entry point function. */
-function isEntryParameter(binding: AnyJsAstNode | undefined): boolean {
-  const fn = firstParameterOwner(binding);
-  const name = fn && functionName(fn);
-  return !!name && ALL_ENTRY_POINTS.has(name);
+  const fn =
+    isValue(node) && readsFromParameter(node, model, "request", "headers");
+  return !!fn && isEntryPoint(fn, model, (name) => ALL_ENTRY_POINTS.has(name));
 }
 
 /** An `N/https` request call, or a variable it initialises. */

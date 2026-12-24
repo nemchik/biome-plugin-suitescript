@@ -3,7 +3,7 @@ import { help, type RuleData } from "../sources.ts";
 export default {
   cases: [
     ["noCommentOnlyEntryPoints-comments.js", 3],
-    ["matrix-client-exports.js", 0],
+    ["matrix-client-exports.js", 1],
     ["entry-points-unreturned.js", 0],
     // Outside the first define, where NetSuite never calls a function.
     ["classification-top-level-functions.js", 0],
@@ -26,17 +26,21 @@ export default {
     // Only a valid @NScriptType makes an ES module with no N/ import a script.
     ["matrix-invalid-tag-es.js", 0],
     ["matrix-this-parameter-es.ts", 1],
-    // Missed: an entry point returned under another name.
-    ["matrix-renamed-client.js", 0],
-    ["matrix-renamed-map-reduce.js", 0],
-    ["matrix-renamed-user-event.js", 0],
+    // An entry point returned, exported or set on `exports` under another name.
+    ["entry-point-other-name-es.js", 1],
+    ["entry-point-other-name-exports.js", 1],
+    ["matrix-renamed-client.js", 1],
+    ["matrix-renamed-map-reduce.js", 1],
+    ["matrix-renamed-user-event.js", 1],
     // A factory given by name (#286), and two identical defines (#287).
     ["named-factory-client.js", 1],
     ["identical-defines.js", 1],
   ],
   description: "No returned entry point whose body holds only comments",
-  details:
+  details: [
     "`saveRecord` and `validate*` are `requireClientValidateReturn`'s, and a body with no comment is Biome's `noEmptyBlockStatements`'.",
+    "A function set on `exports` or `module.exports` is checked too. That NetSuite reads them is verified for a Suitelet, and `exports` for a scheduled script; for client scripts it is unverified.",
+  ].join("\n\n"),
   example: "tags-bad.js",
   preset: "recommended",
   sources: [help("script architecture", "subsect_0804042112")],
