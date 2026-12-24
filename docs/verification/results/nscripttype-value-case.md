@@ -2,11 +2,11 @@
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
-- **Date:** 2026-12-16; second round 2026-12-20 (below)
+- **Date:** 2026-12-16; second round 2026-12-20 (below); note on `EventSubscriber` 2026-12-23, no new test
 - **Method:** hand check, not a runner probe: SDF `project:validate` and `project:deploy` of a disposable project (one script object per file), then File Cabinet upload and Customization > Scripting > Scripts > New > Create Script Record in the browser; the created script records read back with SuiteQL
 - **Script type:** every 2.1 entry point script type, and the plug-in types Oracle lists
 - **Contradictions settled:** C-041 (corrected), C-033
-- **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192), [#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257) (second round)
+- **Issue:** [#192](https://github.com/nemchik/biome-plugin-suitescript/issues/192), [#257](https://github.com/nemchik/biome-plugin-suitescript/issues/257) (second round), [#268](https://github.com/nemchik/biome-plugin-suitescript/issues/268) (note on `EventSubscriber`)
 
 The account preference "Execute SuiteScript 2.x Server Scripts as" was 2.0, with "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; every file is tagged `@NApiVersion 2.1`. Script deployments were status Testing, log level Debug. Everything the check created (script records, deployments, files, a folder and a custom record type) was deleted afterwards, and SuiteQL found none of it left.
 
@@ -125,7 +125,7 @@ NetSuite's list also names types no Oracle page gives a value for: `TESTPLUGIN`,
 **Not tested, and why.**
 
 - `CustomRecordActionScript` beyond upload: the Custom Record Action feature is off in this sandbox, and turning on an account feature was not authorised.
-- `EventSubscriber` and `CustomTool` beyond type recognition: the upload validator recognised every spelling of every type it accepted, these included, so the value case question is answered for them; their entry points and required objects are unknown (`handle` is not an event subscriber's entry point, and a custom tool probably needs a tool object), so no script record was made and nothing ran.
+- `EventSubscriber` and `CustomTool` beyond type recognition: the upload validator recognised every spelling of every type it accepted, these included, so the value case question is answered for them. Oracle says an event subscriber needs an `eventsubscriber` SDF object, which was not tried, and a custom tool probably needs a tool object, so no script record was made and nothing ran (corrected 2026-12-23, see [the note on `EventSubscriber`](#note-2026-12-23-268-the-eventsubscriber-entry-point)).
 - The plug-in types given a placeholder entry point (FI connectivity, FI parser, tax calculation, payment gateway) were taken only as far as Create Script Record: no SDF object, no saved record, no run.
 - No plug-in or installation script was run, and the SDF path was not run for the dataset and workbook builder, FI, tax and payment gateway plug-ins; the UI path covers their value case.
 
@@ -135,7 +135,7 @@ NetSuite's list also names types no Oracle page gives a value for: `TESTPLUGIN`,
 - `requireScriptType` reports a second `@NScriptType` in the same JSDoc block, saying SDF uses the first: `error` when the values differ, `warn` when the second repeats the first (#192, maintainer decision 4). A mention of `@NScriptType` inside a description is read as the tag by SDF, and by the rule.
 - C-033 is extended: `requireScriptType` no longer accepts `EmailCapturePlugin`, `ConsolidatedRateAdjustorPlugin`, `PromotionsPlugin` or `ShippingPartnersPlugin` (#192, maintainer decision 3). `CustomGLPlugin` stays valid.
 - `CustomRecordActionScript`, `EventSubscriber` and `CustomTool` are recorded as not tested beyond type recognition, for the reasons above (#192, maintainer decision 7); they stay valid values.
-- `requireEntryPoint` (`minimal`) does not report a file of type `EventSubscriber` (NetSuite refuses one that returns `handle`, so its entry point names are unknown), `CustomRecordActionScript` or `SpaServerScript` (no script record made), or a plug-in type (plug-ins with a placeholder entry point got past Create Script Record, so NetSuite may not check their names); `entryPoints` keeps them (#257).
+- `requireEntryPoint` (`minimal`) does not report a file of type `EventSubscriber` (whether NetSuite refuses one through SDF is untested; reason corrected 2026-12-23, see [the note](#note-2026-12-23-268-the-eventsubscriber-entry-point)), `CustomRecordActionScript` or `SpaServerScript` (no script record made), or a plug-in type (plug-ins with a placeholder entry point got past Create Script Record, so NetSuite may not check their names); `entryPoints` keeps them (#257).
 
 ## Second round, 2026-12-20 (#257)
 
@@ -217,3 +217,14 @@ The maintainer's rule: a type Oracle documents, or NetSuite's tag value list nam
 
 - `BankConnectivityPlugin` is reported in a 2.1 file by `noUnsupportedScriptType` (`minimal`). Oracle's "Enabling Features for a Bank Connectivity Plug-in" page (section_3910314311) names one feature, Server SuiteScript, and it was on when upload refused the type; Oracle's only sample ("Creating the Bank Connectivity Plug-in Script File", section_3910289724) is tagged `@NApiVersion 2.0`, and NetSuite's list of types supported for 2.1 has no bank connectivity type. The evidence is upload only: SDF has no object for it, and Create Script Record was not tried on a file uploaded another way. It stays a valid value in a 2.0 or 2.x file, for `requireScriptType`.
 - `WebApplication` stays allowed. No Oracle page cites the value; the nearest is Oracle's "N/commerce Modules" page, which ties SuiteScript 2.x to SSP applications in SuiteCommerce, and no feature for it could be identified among the sandbox's features. An upload refusal in an account where the type's feature is not known to be on does not override NetSuite's tag value list, which shows the type exists ([ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md), amendment 2026-12-20).
+
+### Note, 2026-12-23 (#268): the EventSubscriber entry point
+
+This page first concluded that `handle` is not an event subscriber's entry point, and that its entry point names are unknown. The test does not show that. No new test was run: the results above stand, and only the conclusions drawn from them are corrected.
+
+- **What was tested.** Three files that return `handle` were uploaded to the File Cabinet and saved, and Create Script Record in the browser refused each with `SuiteScript 2.1 entry point scripts must implement one script type function.` No `eventsubscriber` SDF object was tried.
+- **What Oracle documents.** `handle(options)` is the entry point ("SuiteScript 2.1 Event Subscriber Script Entry Points and API", article_9100524954; "SuiteScript 2.1 Event Subscriber Script Reference", article_9100524953), and Oracle's sample returns it ("SuiteScript 2.1 Event Subscriber Script Code Samples", article_6163616630). The type definitions agree (`EntryPoints.EventSubscriber.handle` in `N/types.d.ts`). Oracle also says: "You can deploy Event Subscriber scripts only through SuiteCloud Development Framework (SDF). Event Subscribers currently aren't visible in the NetSuite user interface." (article_8125656702, article_9100524953 and article_47180719123).
+- **What follows.** The refusal holds for Create Script Record, which is not a way Oracle gives to deploy this type. It does not show that `handle` is wrong, and it does not contradict Oracle's pages.
+- **Unverified.** Whether NetSuite accepts a script that returns `handle` through SDF, and whether it refuses one that returns only a wrong name there ([#268](https://github.com/nemchik/biome-plugin-suitescript/issues/268)).
+
+**Decision.** No rule changes what it reports. `src/lib/script-types.ts` keeps `handle` and now cites the three pages that document it. `requireEntryPoint` keeps skipping the type, now because a refusal through SDF is untested.
