@@ -1,8 +1,9 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText, fileRoot, isAnyFunction } from "../lib/ast.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calleeText, isAnyFunction } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
 import { isEntryPoint } from "../lib/entry-point-lookup.ts";
+import { defineRule } from "../lib/file.ts";
 import { fileComments, suiteScript20Tag } from "../lib/tags.ts";
 
 /** Whether `node` is an expression that is a string: a literal, an untagged template or `JSON.stringify(...)`. */
@@ -45,7 +46,7 @@ export const noRestletStringReturn = defineRule({
     const fn = node.ancestors().find(isAnyFunction);
     const isWanted = (name: string) => type.entryPoints.includes(name);
     if (!fn || !isEntryPoint(fn, model, isWanted)) return;
-    const tag = suiteScript20Tag(fileComments(fileRoot(node)));
+    const tag = suiteScript20Tag(fileComments(node));
     if (!tag) return;
     registerDiagnostic(
       value,

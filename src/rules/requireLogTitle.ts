@@ -1,10 +1,10 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import { unwrap } from "../lib/bindings.ts";
+import { defineRule } from "../lib/file.ts";
 import { logCall } from "../lib/log.ts";
 import { objectMembers, propertyKeyName, stringValue } from "../lib/options.ts";
 

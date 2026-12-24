@@ -1,4 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 import { invalidModules } from "../lib/unknown-modules.ts";
 
 // The part of noUnknownModules that makes a file unrunnable, for `minimal` (ADR 0016).

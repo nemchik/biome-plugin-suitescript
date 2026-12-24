@@ -6,6 +6,7 @@ import type {
   JsAstToken,
   TriviaPiece,
 } from "@biomejs/runtime/plugin";
+import { perFile } from "./file.ts";
 import { netSuiteRefusesScriptType } from "./script-types.ts";
 
 /** The kinds a rule queries to run once per file, on its root. */
@@ -27,33 +28,42 @@ export const isToken = (
   !!element &&
   typeof (element as { children?: unknown }).children !== "function";
 
-/**
- * Every token below `element`, or itself, in source order, or from the last to the first.
- * A loop, for the reason `descendants` (src/lib/ast.ts) is one.
- */
-export function* tokens(
-  element: JsAstElement,
-  backwards = false,
-): Generator<JsAstToken> {
-  const left = [element];
-  for (let next = left.pop(); next; next = left.pop()) {
-    if (isToken(next)) {
-      yield next;
-      continue;
-    }
-    const children = next.childrenWithTokens();
-    for (const child of backwards ? children : children.toReversed())
-      left.push(child);
-  }
-}
+/** What starts a comment in JavaScript, also one of the two HTML forms a script may have. */
+const COMMENT_STARTS = ["//", "/*", "<!--", "-->"];
 
-/** Every comment in the file below `root`, in source order, end-of-file comments included. */
-export function fileComments(root: AnyJsAstNode): TriviaPiece[] {
+/** Whether `text` may have a comment in it. A string can hold what starts one too. */
+const mayHoldComment = (text: string): boolean =>
+  COMMENT_STARTS.some((start) => text.includes(start));
+
+/** Every comment below `node`, in source order, those before and after it on its line included. */
+export function commentsIn(node: AnyJsAstNode): TriviaPiece[] {
   const comments: TriviaPiece[] = [];
-  for (const token of tokens(root))
-    comments.push(...token.leadingComments(), ...token.trailingComments());
+  // Only the text of what stands in a list (statements, arguments) says whether to go into it:
+  // each `+` and each call of a long chain has the text of all before it.
+  const left: { element: JsAstElement; inList: boolean }[] = [
+    { element: node, inList: false },
+  ];
+  for (let entry = left.pop(); entry; entry = left.pop()) {
+    const next = entry.element;
+    if (isToken(next)) {
+      comments.push(...next.leadingComments(), ...next.trailingComments());
+    } else if (!entry.inList || mayHoldComment(next.text)) {
+      const inList = next.kind.endsWith("_LIST");
+      for (const element of next.childrenWithTokens().toReversed())
+        left.push({ element, inList });
+    } else {
+      // Its text leaves out what stands before its first token and after its last.
+      comments.push(
+        ...next.leadingTrivia().filter((piece) => piece.isComment()),
+        ...next.trailingTrivia().filter((piece) => piece.isComment()),
+      );
+    }
+  }
   return comments;
 }
+
+/** Every comment in the file around a node, end-of-file comments included. */
+export const fileComments = perFile(commentsIn);
 
 /**
  * The 1-based line of the first node below `root` that `matches`, in source order. The

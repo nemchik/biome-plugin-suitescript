@@ -1,5 +1,5 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
-import { calleeText } from "./ast.ts";
+import { calledMember } from "./ast.ts";
 import {
   objectMembers,
   optionsObject,
@@ -9,7 +9,8 @@ import {
 
 /** The header name and value nodes of `x.setHeader({ name, value })` or `addHeader`. */
 export function headerCall(call: JsCallExpression) {
-  if (!/\.(setHeader|addHeader)$/.test(calleeText(call))) return undefined;
+  const method = calledMember(call);
+  if (method !== "setHeader" && method !== "addHeader") return undefined;
   const options = optionsObject(call);
   const nameNode = options && propertyValue(options, "name");
   const name = stringValue(nameNode)?.toLowerCase();

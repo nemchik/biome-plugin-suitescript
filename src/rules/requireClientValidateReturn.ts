@@ -1,13 +1,13 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import type { FunctionNode } from "../lib/ast.ts";
 import { bodyCompletion } from "../lib/completion.ts";
 import { entryPointsOf } from "../lib/entry-point-lookup.ts";
+import { defineRule } from "../lib/file.ts";
 import { functionsOutsideDefineCopies } from "../lib/module-functions.ts";
 import { CLIENT_VALIDATORS } from "../lib/script-types.ts";
 

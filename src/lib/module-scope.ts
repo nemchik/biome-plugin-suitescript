@@ -1,5 +1,11 @@
 import { type AnyJsAstNode, nodeKinds } from "@biomejs/runtime/plugin";
-import { fileRoot, isAnyFunction, oneLine, withoutPromise } from "./ast.ts";
+import {
+  calledName,
+  fileRoot,
+  isAnyFunction,
+  oneLine,
+  withoutPromise,
+} from "./ast.ts";
 import { declaresGlobal } from "./bindings.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
@@ -30,6 +36,8 @@ import { fileComments, isTagged21, rootItems } from "./tags.ts";
  * when it is an `esScript` that declares its `@NScriptType` or is a library.
  */
 export function isModuleScopeChecked(node: AnyJsAstNode): boolean {
+  if (node.kind === "JS_CALL_EXPRESSION" && calledName(node) !== "define")
+    return false;
   const file = classify(node);
   if (node.kind === "JS_MODULE") {
     return file.esScript && (!!file.declaredType || file.library);
@@ -663,7 +671,7 @@ export function refusedUsesInDefine(node: AnyJsAstNode): RefusedUse[] {
   // A script's own tag picks its engine; a library runs on its loader's, so it is
   // reported whatever its tag (ADR 0016, libraries).
   const reportRecordType =
-    !classify(node).declaredType || isTagged21(fileComments(fileRoot(node)));
+    !classify(node).declaredType || isTagged21(fileComments(node));
   const found: RefusedUse[] = [];
   walkLoading(factory.body, (n, always, hidden) => {
     if (!always) return;

@@ -1,7 +1,6 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   type JsCallExpression,
   registerDiagnostic,
   type SemanticModel,
@@ -9,6 +8,7 @@ import {
 import { calleeText, descendants } from "../lib/ast.ts";
 import { sameKindAndText, unwrap } from "../lib/bindings.ts";
 import { entryPointsOf } from "../lib/entry-point-lookup.ts";
+import { defineRule } from "../lib/file.ts";
 import { moduleCall } from "../lib/module-calls.ts";
 import {
   callArguments,

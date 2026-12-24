@@ -1,6 +1,7 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { dependencies } from "../lib/biome-modules.ts";
 import { classify } from "../lib/classify.ts";
+import { defineRule } from "../lib/file.ts";
 import {
   misplacedModule,
   sideOf,

@@ -102,6 +102,37 @@ export function calledName(call: JsCallExpression): string | undefined {
   return callee?.kind === "JS_IDENTIFIER_EXPRESSION" ? callee.text : undefined;
 }
 
+/** The member a call calls (`load` in `record.load()`); undefined for any other callee. */
+export function calledMember(call: JsCallExpression): string | undefined {
+  const { callee } = call;
+  return callee?.kind === "JS_STATIC_MEMBER_EXPRESSION"
+    ? callee.member?.text
+    : undefined;
+}
+
+/**
+ * The name of what a call calls, on an object or not and with or without `.promise`:
+ * `create` in `search.create()`, `search.create.promise()` and `create()`. A rule that
+ * asks about every call asks this first: it is quicker than matching `calleeText`.
+ */
+export function calledFunction(call: JsCallExpression): string | undefined {
+  const callee = withoutPromise(call.callee);
+  if (callee?.kind === "JS_STATIC_MEMBER_EXPRESSION")
+    return callee.member?.text;
+  return callee?.kind === "JS_IDENTIFIER_EXPRESSION" ? callee.text : undefined;
+}
+
+/**
+ * The name whose member a call calls, with or without `.promise`: `https` in
+ * `https.get()` and `https.get.promise()`. Like `calledFunction`, a quick first test.
+ */
+export function calledObject(call: JsCallExpression): string | undefined {
+  const callee = withoutPromise(call.callee);
+  const object =
+    callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" ? callee.object : callee;
+  return object?.kind === "JS_IDENTIFIER_EXPRESSION" ? object.text : undefined;
+}
+
 /** `search.lookupFields` in `search.lookupFields.promise`; any other callee unchanged. */
 export function withoutPromise(
   callee: AnyJsAstNode | undefined,

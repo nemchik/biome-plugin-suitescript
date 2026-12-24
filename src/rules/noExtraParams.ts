@@ -1,11 +1,11 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   type JsIdentifierBinding,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import { parseDefine } from "../lib/define.ts";
+import { defineRule } from "../lib/file.ts";
 
 /** The names a parameter declares: itself, or each name a pattern takes. Default values declare none. */
 function* namesIn(

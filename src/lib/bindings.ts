@@ -1,14 +1,16 @@
 // Follows identifiers to what they are declared as, through Biome's semantic model.
-import type {
-  AnyJsAstNode,
-  Binding,
-  JsBinaryExpression,
-  JsTemplateElement,
-  JsTemplateExpression,
-  SemanticModel,
+import {
+  type AnyJsAstNode,
+  type Binding,
+  type JsBinaryExpression,
+  type JsTemplateElement,
+  type JsTemplateExpression,
+  nodeKinds,
+  type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { calleeText } from "./ast.ts";
 import { hasModuleSyntax } from "./biome-modules.ts";
+import { perFile } from "./file.ts";
 
 /** Strips parentheses around an expression. */
 export function unwrap(
@@ -228,12 +230,31 @@ function isConstOrLet(binding: AnyJsAstNode): boolean {
   );
 }
 
+const DECLARED_NAMES = nodeKinds(
+  "JS_IDENTIFIER_BINDING",
+  "TS_IDENTIFIER_BINDING",
+  "TS_LITERAL_ENUM_MEMBER_NAME",
+  "TS_TYPE_PARAMETER_NAME",
+);
+
+/** The names the file around a node declares more than once, in whatever scopes. */
+const repeatedNames = perFile((root) => {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const { text } of root.descendants(DECLARED_NAMES)) {
+    if (seen.has(text)) repeated.add(text);
+    seen.add(text);
+  }
+  return repeated;
+});
+
 /** Whether nothing but its own declaration gives a variable a value: `onlyValueOf` says what can. */
 export function isGivenOnce(binding: Binding, model: SemanticModel): boolean {
   if (binding.allWrites().length > 0) return false;
   const declaration = binding.syntax();
   // Nothing can declare it again, so the scope, which can be long, is not searched.
   if (isConstOrLet(declaration)) return true;
+  if (!repeatedNames(declaration).has(declaration.text)) return true;
   const scope = model.scopeHoistedTo(declaration) ?? binding.scope();
   const sameName = scope
     .bindings()

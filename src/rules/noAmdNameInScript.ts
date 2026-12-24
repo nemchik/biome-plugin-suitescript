@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { amdName } from "../lib/amd-name.ts";
+import { defineRule } from "../lib/file.ts";
 
 // The part of noAmdName that makes a file unrunnable, for `minimal` (ADR 0016).
 // Tier 4: btonasse `no-amd-name`, eslint-plugin-amd `no-name`. Verified (2026.2,

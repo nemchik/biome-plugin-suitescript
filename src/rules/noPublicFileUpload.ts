@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { assignedProperty } from "../lib/ast.ts";
+import { defineRule } from "../lib/file.ts";
 import { propertyKeyName } from "../lib/options.ts";
 
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.

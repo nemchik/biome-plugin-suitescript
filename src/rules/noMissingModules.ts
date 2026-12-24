@@ -1,12 +1,12 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
+  nodeKinds,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
-import { descendants } from "../lib/ast.ts";
 import { moduleSource } from "../lib/biome-modules.ts";
 import { classify } from "../lib/classify.ts";
+import { defineRule } from "../lib/file.ts";
 import { type GlobalModule, moduleOfGlobal } from "../lib/module-globals.ts";
 import { stringValue } from "../lib/options.ts";
 import { FILE_ROOTS } from "../lib/tags.ts";
@@ -40,6 +40,14 @@ import { FILE_ROOTS } from "../lib/tags.ts";
 // verified for every script type. The code works, so a file that loads the module
 // anywhere, under any name, has named its dependency and is not reported.
 
+/** The names a file reads, and what can name a module. */
+const NAMING = nodeKinds(
+  "JS_EXPORT",
+  "JS_IMPORT",
+  "JS_REFERENCE_IDENTIFIER",
+  "JS_STRING_LITERAL_EXPRESSION",
+);
+
 /** Whether the file names `module` in a `define`, a `require` or an import that is not only of types. */
 function names(nodes: AnyJsAstNode[], module: GlobalModule): boolean {
   return nodes.some((node) => {
@@ -64,13 +72,14 @@ export const noMissingModules = defineRule({
       );
     });
     if (!unbound) return;
-    const nodes = [...descendants(root)];
-    const seen = new Set<GlobalModule>();
+    const nodes = [...root.descendants(NAMING)];
+    const seen = new Set<string>();
     for (const node of nodes) {
-      if (node.kind !== "JS_REFERENCE_IDENTIFIER") continue;
+      if (node.kind !== "JS_REFERENCE_IDENTIFIER" || seen.has(node.text))
+        continue;
       const module = moduleOfGlobal(node, model);
-      if (!module || seen.has(module)) continue;
-      seen.add(module);
+      if (!module) continue;
+      seen.add(node.text);
       const loaded = names(nodes, module);
       if (module !== "N/crypto") {
         if (!loaded)

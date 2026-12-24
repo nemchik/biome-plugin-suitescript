@@ -1,4 +1,4 @@
-import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { calledName } from "./ast.ts";
 import {
   dependencies,
@@ -76,6 +76,12 @@ function unknownModules(
   return found;
 }
 
+/** Whether a call is named `define` or `require`. */
+function namesModules(call: JsCallExpression): boolean {
+  const name = calledName(call);
+  return name === "define" || name === "require";
+}
+
 /** The module name literals a `require('x')` or `require(['x', ...], cb)` call loads. */
 function requireNames(node: AnyJsAstNode): AnyJsAstNode[] {
   if (node.kind !== "JS_CALL_EXPRESSION" || calledName(node) !== "require") {
@@ -132,6 +138,8 @@ export function invalidModules(
   node: AnyJsAstNode,
   filePath: string,
 ): InvalidModule[] {
+  // Only these calls name modules, and what a file is takes longer to ask.
+  if (node.kind === "JS_CALL_EXPRESSION" && !namesModules(node)) return [];
   if (classify(node).firstDefine)
     return unknownModules(dependencies(node), true);
   if (node.kind === "JS_IMPORT" || node.kind === "JS_EXPORT") {

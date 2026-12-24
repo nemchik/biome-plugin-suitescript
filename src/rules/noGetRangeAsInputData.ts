@@ -1,7 +1,8 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isAnyFunction, oneLine } from "../lib/ast.ts";
 import { declarationOf, initializerOf } from "../lib/bindings.ts";
 import { isEntryPoint } from "../lib/entry-point-lookup.ts";
+import { defineRule } from "../lib/file.ts";
 
 const RESULTS = /\.getRange\(/;
 const isGetInputData = (name: string) => name === "getInputData";

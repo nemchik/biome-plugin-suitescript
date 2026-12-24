@@ -4,8 +4,9 @@ import {
   nodeKinds,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { calledName, descendants, fileRoot } from "./ast.ts";
+import { calledName, fileRoot } from "./ast.ts";
 import { constInitializer, declarationOf, declaresGlobal } from "./bindings.ts";
+import { perFile } from "./file.ts";
 import { callArguments, stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
 
@@ -22,7 +23,14 @@ const BINDING_KINDS: string[] = [
 ];
 
 // Every declared or imported name: a variable, parameter, function, class or import.
-const DECLARED_NAMES = nodeKinds("JS_IDENTIFIER_BINDING");
+const BOUND_NAMES = nodeKinds("JS_IDENTIFIER_BINDING");
+// The same, and every name something is assigned to.
+const GIVEN_NAMES = nodeKinds(
+  "JS_IDENTIFIER_ASSIGNMENT",
+  "JS_IDENTIFIER_BINDING",
+);
+export const CALL_NODES = nodeKinds("JS_CALL_EXPRESSION");
+const DECLARATORS = nodeKinds("JS_VARIABLE_DECLARATOR");
 
 /**
  * Whether the file declares or imports `name` itself, anywhere, and not only NetSuite's
@@ -30,27 +38,17 @@ const DECLARED_NAMES = nodeKinds("JS_IDENTIFIER_BINDING");
  */
 export const declaresOwn = (root: AnyJsAstNode, name: string): boolean =>
   root
-    .descendants(DECLARED_NAMES)
+    .descendants(BOUND_NAMES)
     .some((n) => n.text === name && !declaresGlobal(n));
 
-// The last file asked about, by its source: nodes have no stable identity, and rules ask
-// for each `define` call.
-let lastAsked: { source: string; ownDefine: boolean } | undefined;
-
 /**
- * Whether the file declares or imports a `define` of its own, anywhere: an import, variable,
- * function, class, parameter or destructured name. Then nothing says whose `define` it
- * calls, and every check that depends on one stays silent (#345). A declaration of
- * NetSuite's global (declaresGlobal) is not the file's own. It reads the syntax alone, since
- * `classify` has no semantic model.
+ * Whether the file around a node declares or imports a `define` of its own, anywhere: an
+ * import, variable, function, class, parameter or destructured name. Then nothing says whose
+ * `define` it calls, and every check that depends on one stays silent (#345). A declaration
+ * of NetSuite's global (declaresGlobal) is not the file's own. It reads the syntax alone,
+ * since `classify` has no semantic model.
  */
-export function hasOwnDefine(root: AnyJsAstNode): boolean {
-  const source = root.text;
-  if (lastAsked?.source !== source) {
-    lastAsked = { ownDefine: declaresOwn(root, "define"), source };
-  }
-  return lastAsked.ownDefine;
-}
+export const hasOwnDefine = perFile((root) => declaresOwn(root, "define"));
 
 /**
  * Whether `receiver` may hold any module: the file has a `define` of its own, so nothing
@@ -61,9 +59,7 @@ export const mayBeAnyModule = (
   receiver: AnyJsAstNode | undefined,
   model: SemanticModel,
 ): boolean =>
-  !!receiver &&
-  !!declarationOf(receiver, model) &&
-  hasOwnDefine(fileRoot(receiver));
+  !!receiver && !!declarationOf(receiver, model) && hasOwnDefine(receiver);
 
 /** Whether `node` calls NetSuite's `define`: never in a file with one of its own (hasOwnDefine). */
 export function isDefineCall(
@@ -72,7 +68,7 @@ export function isDefineCall(
   return (
     node?.kind === "JS_CALL_EXPRESSION" &&
     calledName(node) === "define" &&
-    !hasOwnDefine(fileRoot(node))
+    !hasOwnDefine(node)
   );
 }
 
@@ -108,8 +104,7 @@ function declaredArray(
   from: AnyJsAstNode,
   name: string,
 ): AnyJsAstNode | undefined {
-  for (const node of descendants(fileRoot(from))) {
-    if (node.kind !== "JS_VARIABLE_DECLARATOR") continue;
+  for (const node of fileRoot(from).descendants(DECLARATORS)) {
     const children = node.children();
     const id = children.find((c) => c.kind === "JS_IDENTIFIER_BINDING");
     const init = children.find((c) => c.kind === "JS_INITIALIZER_CLAUSE");
@@ -120,6 +115,18 @@ function declaredArray(
   }
   return undefined;
 }
+
+/** Every call named `define` in the file around a node, in source order, at any depth. */
+const callsNamedDefine = perFile((root) =>
+  root.descendants(CALL_NODES).filter((call) => calledName(call) === "define"),
+);
+
+/**
+ * The calls of NetSuite's `define` in the file around a node: none in a file with one of its
+ * own (isDefineCall).
+ */
+export const defineCalls = (node: AnyJsAstNode): readonly JsCallExpression[] =>
+  hasOwnDefine(node) ? [] : callsNamedDefine(node);
 
 /** The arguments of a call named `define` with the two or three of the AMD shape. */
 function defineArguments(
@@ -149,6 +156,21 @@ export function parseDefine(call: JsCallExpression): ParsedDefine | undefined {
 export function parseDefineUnchecked(
   call: JsCallExpression,
 ): ParsedDefine | undefined {
+  if (calledName(call) !== "define") return undefined;
+  const only = onlyDefine(call);
+  return only ? only.parsed : parse(call);
+}
+
+/**
+ * A file's one call named `define`, parsed; undefined when it has none or several, which only
+ * their text could tell apart. Rules ask for the `define` around every call in a file.
+ */
+const onlyDefine = perFile((root) => {
+  const [call, second] = callsNamedDefine(root);
+  return call && !second ? { parsed: parse(call) } : undefined;
+});
+
+function parse(call: JsCallExpression): ParsedDefine | undefined {
   const args = defineArguments(call);
   if (!args) return undefined;
 
@@ -204,10 +226,10 @@ function functionAt(
       .children()
       .some((c) => c.kind === "JS_IDENTIFIER_BINDING" && c.text === name);
   let declarations = ownName ? -1 : 0;
-  for (const n of descendants(fileRoot(call))) {
-    if (n.kind === "JS_IDENTIFIER_ASSIGNMENT" && n.text === name)
-      return undefined;
-    if (n.kind === "JS_IDENTIFIER_BINDING" && n.text === name) declarations++;
+  for (const n of fileRoot(call).descendants(GIVEN_NAMES)) {
+    if (n.text !== name) continue;
+    if (n.kind === "JS_IDENTIFIER_ASSIGNMENT") return undefined;
+    declarations++;
   }
   return declarations === 1 ? found : undefined;
 }

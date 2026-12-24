@@ -1,10 +1,10 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
+import { calledMember, calleeText } from "../lib/ast.ts";
+import { defineRule } from "../lib/file.ts";
 import { callArguments } from "../lib/options.ts";
 
 // Tier 3 (Oracle help, "Invalid JSON Parsing", subsect_158755281853, under "Differences
@@ -65,6 +65,7 @@ function literalValue(node: AnyJsAstNode): string | undefined {
 export const noInvalidJsonLiteral = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
+    if (calledMember(node) !== "parse") return;
     if (calleeText(node) !== "JSON.parse") return;
     const first = callArguments(node)[0];
     if (!first) return;

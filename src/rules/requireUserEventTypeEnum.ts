@@ -1,7 +1,8 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { unwrap } from "../lib/bindings.ts";
 import { entryPointsOf } from "../lib/entry-point-lookup.ts";
+import { defineRule } from "../lib/file.ts";
 import { stringValue } from "../lib/options.ts";
 import { readsFromParameter } from "../lib/parameter-read.ts";
 import { EQUALITY } from "../lib/suitescript.ts";

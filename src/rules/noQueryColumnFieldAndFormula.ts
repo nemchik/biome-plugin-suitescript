@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calleeText } from "../lib/ast.ts";
+import { defineRule } from "../lib/file.ts";
 import { hasProperty } from "../lib/options.ts";
 
 // Tier 3, Oracle help, Column.fieldId and Column.formula: a column's `formula` and `fieldId` "cannot be set at the same

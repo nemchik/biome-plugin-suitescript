@@ -1,6 +1,7 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText, isFunction } from "../lib/ast.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calledObject, calleeText, isFunction } from "../lib/ast.ts";
 import { isEntryPoint } from "../lib/entry-point-lookup.ts";
+import { defineRule } from "../lib/file.ts";
 import { callArguments } from "../lib/options.ts";
 
 const RECORD_CALLS = ["record.load", "record.submitFields", "record.delete"];
@@ -16,6 +17,7 @@ const isBeforeSubmit = (name: string) => name === "beforeSubmit";
 export const noBeforeSubmitRecordReload = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
+    if (calledObject(node) !== "record") return;
     const callee = calleeText(node);
     if (!RECORD_CALLS.includes(callee)) return;
     const options = callArguments(node)[0];

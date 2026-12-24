@@ -1,9 +1,12 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calledMember, calledName } from "../lib/ast.ts";
 import { mayBeAnyModule } from "../lib/define.ts";
+import { defineRule } from "../lib/file.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
 import { MODULES } from "../lib/modules.ts";
 import { definedOptions } from "../lib/required-options.ts";
+
+const METHODS = new Set(["createColumn", "createCondition", "createSort"]);
 
 // Oracle (N/query, Query.createColumn and createCondition): "options.fieldId:
 // required if options.formula is not used" and "options.type: required if
@@ -21,11 +24,8 @@ import { definedOptions } from "../lib/required-options.ts";
 export const requireQueryOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
-    const callee = calleeText(node);
-    const method = /(^|\.)(createColumn|createCondition|createSort)$/.exec(
-      callee,
-    )?.[2];
-    if (!method) return;
+    const method = calledMember(node) ?? calledName(node);
+    if (!method || !METHODS.has(method)) return;
     const receiver = node.callee?.children()[0];
     const module = receiver && moduleOfReceiver(receiver, model);
     if (module ? module !== "N/query" : mayBeAnyModule(receiver, model)) return;

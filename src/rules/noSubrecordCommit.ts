@@ -1,4 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 import { modeOf, recordCall } from "../lib/record-mode.ts";
 
 // Tier 1, Oracle's upgrade skill. references/breaking-changes.md, "13. Subrecord

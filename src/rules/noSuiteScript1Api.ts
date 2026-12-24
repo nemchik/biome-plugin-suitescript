@@ -1,14 +1,13 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   type JsConditionalExpression,
   type JsIfStatement,
   type JsLogicalExpression,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
-import { fileRoot } from "../lib/ast.ts";
 import { isCaughtValue, sameKindAndText } from "../lib/bindings.ts";
+import { defineRule } from "../lib/file.ts";
 import { V1_NAME } from "../lib/suitescript.ts";
 import { escapeRegExp } from "../lib/tags.ts";
 import { untaggedV1Reference } from "../lib/untagged-suitescript1.ts";
@@ -182,7 +181,7 @@ export const noSuiteScript1Api = defineRule({
   query: ast("JS_STATIC_MEMBER_EXPRESSION", "JS_CALL_EXPRESSION"),
   run(node) {
     const message = v1Use(node);
-    if (message && !untaggedV1Reference(fileRoot(node)))
+    if (message && !untaggedV1Reference(node))
       registerDiagnostic(node, "error", message);
   },
 });

@@ -1,11 +1,12 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { oneLine } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
 import {
   entryPointsOf,
   mayGetSecondArgument,
 } from "../lib/entry-point-lookup.ts";
+import { defineRule } from "../lib/file.ts";
 import { isAtModuleLevel } from "../lib/module-functions.ts";
 import { parametersOf } from "../lib/parameters.ts";
 

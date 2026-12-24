@@ -1,6 +1,7 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isReadAsValue } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
+import { defineRule } from "../lib/file.ts";
 import { isCheckedGlobal } from "../lib/global-checks.ts";
 import { moduleOfGlobal } from "../lib/module-globals.ts";
 

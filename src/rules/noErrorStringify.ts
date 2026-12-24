@@ -1,7 +1,8 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calledMember, calleeText } from "../lib/ast.ts";
 import { declarationOf, initializerOf, unwrap } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
+import { defineRule } from "../lib/file.ts";
 import { callArguments } from "../lib/options.ts";
 
 // Tier 3 (Oracle help, "Error Object Properties", subsect_158755291553, under "Differences
@@ -36,6 +37,7 @@ const ERROR_WITH_ARGUMENT =
 export const noErrorStringify = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
+    if (calledMember(node) !== "stringify") return;
     if (calleeText(node) !== "JSON.stringify") return;
     const first = callArguments(node)[0];
     const error = initializerOf(declarationOf(first, model)) ?? unwrap(first);

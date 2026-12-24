@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { entryPointFindings } from "../lib/entry-point-findings.ts";
+import { defineRule } from "../lib/file.ts";
 
 // Checks the entry points a module returns against its script type. Tier 1, Oracle's
 // upgrade skill (`netsuite-suitescript-upgrade/references/script-type-changes.md`), gives

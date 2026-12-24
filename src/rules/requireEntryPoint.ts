@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { entryPointFindings } from "../lib/entry-point-findings.ts";
+import { defineRule } from "../lib/file.ts";
 
 // The part of noInvalidEntryPoints that makes a file unrunnable, for `minimal` (ADR 0016).
 // Tier 1, Oracle's upgrade skill (`netsuite-suitescript-upgrade/references/

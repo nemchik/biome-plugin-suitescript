@@ -1,10 +1,10 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import { isDefineCall } from "../lib/define.ts";
+import { defineRule } from "../lib/file.ts";
 import { callArguments, LITERAL_ARGUMENT_KINDS } from "../lib/options.ts";
 
 // A define() call has one of four shapes, and its last argument is the factory:

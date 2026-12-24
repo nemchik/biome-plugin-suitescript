@@ -1,6 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
-import { SUITEQL, staticSuiteql } from "../lib/suiteql.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
+import { callsSuiteql, staticSuiteql } from "../lib/suiteql.ts";
 
 // Tier 1, Oracle's SAFE guide. references/appendices/appendix-perf-queries.md,
 // "SuiteQL Syntax Reminders": "Row limiting: Use `FETCH FIRST N ROWS ONLY` or `WHERE
@@ -15,7 +15,7 @@ import { SUITEQL, staticSuiteql } from "../lib/suiteql.ts";
 export const noSuiteQLLimit = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
-    if (!SUITEQL.test(calleeText(node))) return;
+    if (!callsSuiteql(node)) return;
     const sql = staticSuiteql(node, model);
     if (!sql) return;
     const unquoted = sql.slice(1, -1).replace(/'(?:[^']|'')*'/g, "''");

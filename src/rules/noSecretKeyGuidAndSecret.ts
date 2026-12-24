@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calledFunction, calleeText } from "../lib/ast.ts";
+import { defineRule } from "../lib/file.ts";
 import { definedOptions } from "../lib/required-options.ts";
 
 // Oracle (https.createSecretKey): "You cannot use both the options.guid parameter
@@ -12,6 +13,7 @@ import { definedOptions } from "../lib/required-options.ts";
 export const noSecretKeyGuidAndSecret = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
+    if (calledFunction(node) !== "createSecretKey") return;
     if (!/^(https|crypto)\.createSecretKey(\.promise)?$/.test(calleeText(node)))
       return;
     const defined = definedOptions(node);

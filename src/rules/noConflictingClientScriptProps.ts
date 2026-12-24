@@ -1,11 +1,12 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import {
   assignedProperty,
   descendants,
   isAnyFunction,
   oneLine,
 } from "../lib/ast.ts";
+import { defineRule } from "../lib/file.ts";
 
 // Tier 3, Oracle help, Form.clientScriptModulePath (section_4625445350): PROPERTY_VALUE_CONFLICT,
 // "You attempted to set this value when the Form.clientScriptFileId property value has already

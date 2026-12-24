@@ -1,5 +1,4 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { descendants } from "./ast.ts";
 import { esExportNames, esRuntimeExports } from "./biome-modules.ts";
 import { classify, findFirstDefine } from "./classify.ts";
 import {
@@ -16,6 +15,7 @@ import {
 import { declaredProblems, inferredProblems } from "./inference.ts";
 import type { ScriptType } from "./script-types.ts";
 import type { SplitFinding } from "./split.ts";
+import { REFERENCE_NODES } from "./untagged-suitescript1.ts";
 
 /**
  * The script types whose script record NetSuite is verified to refuse when the file
@@ -103,9 +103,7 @@ function esTypeWithNoEntryPoint(
  * has none (server-globals-browser-node.md), so `module.exports = ...` sets no entry point.
  */
 const namesExports = (root: AnyJsAstNode): boolean =>
-  [...descendants(root)].some(
-    (n) => n.kind === "JS_REFERENCE_IDENTIFIER" && n.text === "exports",
-  );
+  root.descendants(REFERENCE_NODES).some((n) => n.text === "exports");
 
 /** The node an ES module's entry point finding is reported on: its items. */
 function esReportNode(root: AnyJsAstNode): AnyJsAstNode {
