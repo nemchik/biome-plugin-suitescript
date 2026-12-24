@@ -21,8 +21,9 @@ import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 // advice), except those noRefusedModuleScopeCalls reports.
 // Split for `minimal` (#257): a governed call that always runs in the first `define` of a
 // script with `@NScriptType` or of a library is noRefusedModuleScopeCalls'. This rule
-// keeps calls inside `try`, a condition or after an early `return` (they still fail when they
-// run), a second `define` (not tested), and files whose type is only implied. The split
+// keeps calls that may not run or whose error is caught, such as those inside `try`, a
+// condition, an `async` callback or after an early `return` (they still fail when they run;
+// unverified for an `async` or generator callback), a second `define` (not tested), and files whose type is only implied. The split
 // is decided once, in src/lib/module-scope.ts. An ES module source NetSuite reads
 // (`esScript`, src/lib/classify.ts) is read the same way, its top-level statements as
 // the `define` factory its build makes (#271).

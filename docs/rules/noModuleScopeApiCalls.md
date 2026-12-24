@@ -26,7 +26,7 @@ Reported as error: record.create() costs governance units, which a script does n
 
 Verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet, and for seven governed calls from seven modules at a Suitelet's script record creation (`record.create` also at a client script's and, from a library, a scheduled script's). Other calls and script types are unverified.
 
-An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noRefusedModuleScopeCalls`'.
+An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noRefusedModuleScopeCalls`', unless the callback is `async` or a generator (unverified).
 
 ## Rule source
 

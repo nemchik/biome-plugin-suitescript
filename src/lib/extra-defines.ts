@@ -50,7 +50,7 @@ function outerDefine(call: JsCallExpression): JsCallExpression | undefined {
 
 /**
  * Whether the factory statement around a nested `define()` always runs when the
- * factory does: no statement before it can return or throw. Nodes have no stable
+ * factory does: no statement before it can leave it (mayExit). Nodes have no stable
  * identity, so the statement is found among its siblings by its text; an identical
  * statement earlier in the body is the same `define`, and stops the search as early.
  */

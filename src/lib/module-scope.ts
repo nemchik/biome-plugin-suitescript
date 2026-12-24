@@ -239,7 +239,7 @@ export interface ModuleScopeCall {
   always: boolean;
 }
 
-// Statements and expressions inside which a call may not run, or runs caught.
+// Statements and expressions inside which a call may not run, runs caught, or may not be the module's.
 const MAYBE = [
   "JS_TRY_STATEMENT",
   "JS_TRY_FINALLY_STATEMENT",
@@ -340,7 +340,7 @@ export function mayExit(node: AnyJsAstNode): boolean {
 /**
  * Visits every node of `body` (a factory's, or the code around a `define`) outside the
  * functions it declares, with `always` true when nothing can keep the node from running:
- * it is not inside `try`, a condition, a loop, a default in destructuring or an `async` or
+ * it is not inside `try`, a condition, a loop, a `with`, a default in destructuring or an `async` or
  * generator callback, nor after the first part of what mayStopAfterFirst, and no earlier
  * statement mayExit. `hidden` tells whether a name is not the import, the parameter or
  * the global there: a scope around the node declares it (a `define` callback's own
