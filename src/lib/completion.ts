@@ -128,10 +128,14 @@ export function bodyCompletion(
         return ends(result.end || result.bareReturn || result.valueReturn);
       }
       case "JS_IF_STATEMENT": {
-        const branches = [
-          statement(node.consequent),
-          node.elseClause ? statement(node.elseClause.alternate) : ends(true),
-        ];
+        // A loop down a long `else if` chain, for the reason `descendants` is one.
+        const branches: Completion[] = [];
+        let last: AnyJsStatement | undefined = node;
+        while (last?.kind === "JS_IF_STATEMENT") {
+          branches.push(statement(last.consequent));
+          last = last.elseClause?.alternate;
+        }
+        branches.push(statement(last));
         return union(
           branches.some((b) => b.end),
           branches,

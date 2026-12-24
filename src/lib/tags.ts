@@ -27,20 +27,31 @@ export const isToken = (
   !!element &&
   typeof (element as { children?: unknown }).children !== "function";
 
+/**
+ * Every token below `element`, or itself, in source order, or from the last to the first.
+ * A loop, for the reason `descendants` (src/lib/ast.ts) is one.
+ */
+export function* tokens(
+  element: JsAstElement,
+  backwards = false,
+): Generator<JsAstToken> {
+  const left = [element];
+  for (let next = left.pop(); next; next = left.pop()) {
+    if (isToken(next)) {
+      yield next;
+      continue;
+    }
+    const children = next.childrenWithTokens();
+    for (const child of backwards ? children : children.toReversed())
+      left.push(child);
+  }
+}
+
 /** Every comment in the file below `root`, in source order, end-of-file comments included. */
 export function fileComments(root: AnyJsAstNode): TriviaPiece[] {
   const comments: TriviaPiece[] = [];
-  const visit = (element: JsAstElement) => {
-    if (isToken(element)) {
-      comments.push(
-        ...element.leadingComments(),
-        ...element.trailingComments(),
-      );
-      return;
-    }
-    for (const child of element.childrenWithTokens()) visit(child);
-  };
-  visit(root);
+  for (const token of tokens(root))
+    comments.push(...token.leadingComments(), ...token.trailingComments());
   return comments;
 }
 
@@ -57,18 +68,18 @@ export function firstLine(
   const count = (pieces: readonly { text: string }[]) => {
     for (const { text } of pieces) line += text.split(/\r\n?|\n/).length - 1;
   };
-  const visit = (element: JsAstElement): boolean => {
-    if (isToken(element)) {
-      count([...element.leadingTrivia(), element, ...element.trailingTrivia()]);
-      return false;
+  const left: JsAstElement[] = [root];
+  for (let next = left.pop(); next; next = left.pop()) {
+    if (isToken(next)) {
+      count([...next.leadingTrivia(), next, ...next.trailingTrivia()]);
+    } else if (matches(next)) {
+      count(next.leadingTrivia());
+      break;
+    } else {
+      for (const child of next.childrenWithTokens().toReversed())
+        left.push(child);
     }
-    if (matches(element)) {
-      count(element.leadingTrivia());
-      return true;
-    }
-    return element.childrenWithTokens().some(visit);
-  };
-  visit(root);
+  }
   return line;
 }
 

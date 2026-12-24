@@ -115,7 +115,9 @@ const namesOutside = (declaration: AnyJsAstNode, name: string): boolean =>
  */
 function declaredNames(scope: AnyJsAstNode): Set<string> {
   const names = new Set<string>();
-  const visit = (node: AnyJsAstNode, inScope: boolean): void => {
+  const left = [{ inScope: true, node: scope }];
+  for (let next = left.pop(); next; next = left.pop()) {
+    const { inScope, node } = next;
     for (const child of node.children()) {
       if (child.kind === "JS_IDENTIFIER_BINDING") {
         if (inScope && !namesOutside(child, child.text)) names.add(child.text);
@@ -142,11 +144,10 @@ function declaredNames(scope: AnyJsAstNode): Set<string> {
           child.kindToken === "var";
         const isInner =
           SCOPES.includes(child.kind) && child.kind !== "TS_MODULE_BLOCK";
-        visit(child, isVar || (inScope && !isInner));
+        left.push({ inScope: isVar || (inScope && !isInner), node: child });
       }
     }
-  };
-  visit(scope, true);
+  }
   return names;
 }
 
@@ -356,12 +357,16 @@ function walkLoading(
   ) => void,
 ): ReadonlySet<string> {
   const assigned = new Set<string>();
-  const walk = (
-    n: AnyJsAstNode,
-    always: boolean,
-    outer: ReadonlySet<string>,
-  ): void => {
-    if (deferred(n)) return;
+  const left: {
+    n: AnyJsAstNode;
+    always: boolean;
+    outer: ReadonlySet<string>;
+  }[] = [
+    { always: !isAsyncOrGenerator(body.parent), n: body, outer: new Set() },
+  ];
+  for (let next = left.pop(); next; next = left.pop()) {
+    const { always, n, outer } = next;
+    if (deferred(n)) continue;
     if (n.kind === "JS_IDENTIFIER_ASSIGNMENT" && !outer.has(n.text)) {
       assigned.add(n.text);
     }
@@ -370,17 +375,18 @@ function walkLoading(
       ? new Set([...outer, ...declaredNames(n)])
       : outer;
     let inside = always && !MAYBE.includes(n.kind);
-    const children = [...n.children()];
-    const [first] = children;
     const firstOnly = inside && mayStopAfterFirst(n);
-    // The value runs before its name is assigned: `search = search.create({})`.
-    if (n.kind === "JS_ASSIGNMENT_EXPRESSION") children.reverse();
-    for (const child of children) {
-      walk(child, inside && (!firstOnly || child === first), hidden);
+    const children = n.children().map((child, i) => {
+      const runs = inside && (!firstOnly || i === 0);
+      const entry = { always: runs, n: child, outer: hidden };
       if (inside && n.kind.endsWith("_LIST") && mayExit(child)) inside = false;
-    }
-  };
-  walk(body, !isAsyncOrGenerator(body.parent), new Set());
+      return entry;
+    });
+    // The last one added is walked first. The value runs before its name is assigned:
+    // `search = search.create({})`.
+    if (n.kind !== "JS_ASSIGNMENT_EXPRESSION") children.reverse();
+    for (const child of children) left.push(child);
+  }
   return assigned;
 }
 

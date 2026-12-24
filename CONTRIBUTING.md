@@ -45,7 +45,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 
 - `amd-name.ts`: the module id a `define('id', ...)` call names, and whether it makes the file unrunnable (a split pair's shared module).
 - `api-version-tag.ts`: what is wrong with a file's `@NApiVersion` tag (empty, invalid, missing or repeated), and which is unrunnable (a split pair's shared module).
-- `ast.ts`: the file root, every node below one, a function's name, the name a value is stored under (`storedName`, `assignedProperty`), and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, whether a name is read as a value, and whether a node is a function (`isFunction`) or one of any kind, class members and accessors included (`isAnyFunction`).
+- `ast.ts`: the file root, every node below one, a function's name, the name a value is stored under (`storedName`, `assignedProperty`), and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), the name it calls by itself (`calledName`), a callee without `.promise`, whether a name is read as a value, and whether a node is a function (`isFunction`) or one of any kind, class members and accessors included (`isAnyFunction`).
 - `bindings.ts`: follow an identifier to its declaration, initializer or constant value, and whether the operator around a value only tests it (`isTestedBy`).
 - `biome-modules.ts`: read AMD `define()` and ES `import`/`export` in the Biome AST, including whether a file is an ES module source (`hasModuleSyntax`), which imports a build keeps as `define` dependencies (`moduleSource`, `isCompiledDependency`) and the names an ES module exports at run time (`esRuntimeExports`, or `readableExportNames` when `export *` may hide some).
 - `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is an ES module that imports or re-exports `N/`, whether it is an ES module NetSuite reads through the `define` its build makes (`esScript`), whether a node is its first `define`, the function that `define` is given by name (`namedFactory`), inside a SuiteScript module or SuiteScript code at all (`isSuiteScript`), and the names the module around a node returns. Use it rather than reading `@NScriptType` or returned names yourself.
@@ -82,12 +82,14 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `suiteql.ts`: recognise `runSuiteQL` calls and read their query.
 - `suitescript-21-only.ts`: the `define` dependencies, imports and re-exports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
-- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file, its top-level items (`rootItems`), and the line of the first node that matches (`firstLine`); escape text for a regular expression (`escapeRegExp`).
+- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file, its top-level items (`rootItems`), every token below a node (`tokens`), and the line of the first node that matches (`firstLine`); escape text for a regular expression (`escapeRegExp`).
 - `transaction-types.ts`: which record types are transactions.
 - `typescript-source.ts`: whether the linted file is a TypeScript source.
 - `typings.ts`, `typings-data.ts`: the shape of the type-definition data, and the data itself (generated; `npm run sync-typings`).
 - `unknown-modules.ts`: the `N/` modules a `define`, `require`, `import` or `export ... from` names that NetSuite cannot load (type-only or unknown), and which are unrunnable (a split pair's shared module).
 - `untagged-suitescript1.ts`: whether a file is an untagged SuiteScript 1.0 script, which `noUntaggedSuiteScript1` reports once and `noSuiteScript1Api` leaves alone.
+
+Do not walk an expression with a function that calls itself for each level, unless something bounds the depth: Biome's plugin runtime refuses a few hundred nested calls, and a long `a + b + c` or `.then()` chain has more levels than that. Use `descendants`, or a loop with a list of the nodes left (`test/long-expressions.test.ts`).
 
 Start a new rule with the scaffold, giving it the tier of its source (1 Oracle agent skill, 2 type definitions, 3 Oracle documentation, 4 SuiteScript-specific, which may be opinionated, 5 generic JavaScript):
 

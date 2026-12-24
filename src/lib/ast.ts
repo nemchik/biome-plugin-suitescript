@@ -93,6 +93,15 @@ const OTHER_FUNCTION_KINDS = [
 export const isAnyFunction = (node: AnyJsAstNode): boolean =>
   isFunction(node) || OTHER_FUNCTION_KINDS.includes(node.kind);
 
+/**
+ * The name a call calls by itself (`define` in `define(...)`); undefined when it calls
+ * anything else. Unlike `callee.text`, it never reads all that a long chain has before a call.
+ */
+export function calledName(call: JsCallExpression): string | undefined {
+  const { callee } = call;
+  return callee?.kind === "JS_IDENTIFIER_EXPRESSION" ? callee.text : undefined;
+}
+
 /** `search.lookupFields` in `search.lookupFields.promise`; any other callee unchanged. */
 export function withoutPromise(
   callee: AnyJsAstNode | undefined,
@@ -124,35 +133,60 @@ export function* descendants(node: AnyJsAstNode): Generator<AnyJsAstNode> {
 /**
  * An expression on one line, for a message or to match. A member chain (`record.load`) is
  * built from its parts, because its own text has the line breaks and the comments between
- * them in it (#317), also through the calls in it (`search.create({}).run().each`), as many
- * as `calls` says. In anything else each line break becomes a space.
+ * them in it (#317), also through the calls in it (`search.create({}).run().each`). In
+ * anything else each line break becomes a space. Every call of a chain has the text of all
+ * before it, so do not ask this of each call in a file: calleeText is for that.
  */
-export function oneLine(
-  node: AnyJsAstNode,
-  calls = Number.POSITIVE_INFINITY,
-): string {
-  const { text } = node;
-  // Nothing stands between the parts, as in most calls. Rules ask this of every call.
-  if (!/[\s/]/.test(text)) return text;
-  if (node.kind === "JS_STATIC_MEMBER_EXPRESSION") {
-    const [object, member] = node.children();
-    if (object && member)
-      return `${oneLine(object, calls)}${node.operatorToken ?? "."}${member.text}`;
+export function oneLine(node: AnyJsAstNode): string {
+  let current = node;
+  let end = ""; // what stands after `current`
+  for (;;) {
+    const { text } = current;
+    // Nothing stands between the parts, as in most calls.
+    if (!/[\s/]/.test(text)) return text + end;
+    if (
+      current.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
+      current.object &&
+      current.member
+    ) {
+      end = `${current.operatorToken ?? "."}${current.member.text}${end}`;
+      current = current.object;
+    } else if (current.kind === "JS_CALL_EXPRESSION" && current.callee) {
+      const { callee } = current;
+      end = flat(text.slice(callee.text.length)) + end;
+      current = callee;
+    } else return flat(text) + end;
   }
-  if (node.kind === "JS_CALL_EXPRESSION" && node.callee && calls > 0) {
-    const { callee } = node;
-    return `${oneLine(callee, calls - 1)}${flat(text.slice(callee.text.length))}`;
-  }
-  return flat(text);
 }
 
-const flat = (text: string): string => text.replace(/\s*\n\s*/g, " ");
+const flat = (text: string): string =>
+  text.includes("\n") ? text.replace(/\s*\n\s*/g, " ") : text;
 
 /**
  * What a call calls, to match by its text (`https.get`, `JSON.parse`). Read it here and not
  * from `callee.text`, which holds the line breaks and comments of a call split over lines
- * (#323). Only the last call before it is read by its parts, enough for `.run().each`: rules
- * ask this of every call, and going down a long `.then()` chain from each of its calls is slow.
+ * (#323). Rules ask this of every call, and the text of each call in a long `.then()` chain
+ * holds all before it, so only the last call before it is read, enough for `.run().each`.
+ * Those further back are `()` alone: `().run().each` for `search.create({}).run().each`.
  */
-export const calleeText = (call: JsCallExpression): string =>
-  call.callee ? oneLine(call.callee, 1) : "";
+export function calleeText(call: JsCallExpression): string {
+  let current: AnyJsAstNode | undefined = call.callee;
+  let calls = 0;
+  let end = ""; // what stands after `current`
+  for (; current; ) {
+    if (
+      current.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
+      current.object &&
+      current.member
+    ) {
+      end = `${current.operatorToken ?? "."}${current.member.text}${end}`;
+      current = current.object;
+    } else if (current.kind === "JS_CALL_EXPRESSION" && current.callee) {
+      if (calls++ > 0) return `()${end}`;
+      const { arguments: args, optionalChainToken, typeArguments } = current;
+      end = `${optionalChainToken ?? ""}${flat(`${typeArguments?.text ?? ""}${args?.text ?? ""}`)}${end}`;
+      current = current.callee;
+    } else return flat(current.text) + end;
+  }
+  return end;
+}

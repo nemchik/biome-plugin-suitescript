@@ -1,5 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { assignedProperty, calleeText } from "../lib/ast.ts";
+import { assignedProperty, calleeText, oneLine } from "../lib/ast.ts";
 import {
   constInitializer,
   declarationOf,
@@ -39,7 +39,11 @@ export const noUnsanitizedHtml = defineRule({
     } else {
       const callee = calleeText(node);
       if (!CALL_SINKS.test(callee)) return;
-      if (/\.(write|writeln)$/.test(callee) && !callee.startsWith("document."))
+      if (
+        node.callee &&
+        /\.(write|writeln)$/.test(callee) &&
+        !oneLine(node.callee).startsWith("document.")
+      )
         return;
       const args = callArguments(node);
       value = callee.endsWith(".insertAdjacentHTML") ? args[1] : args[0];

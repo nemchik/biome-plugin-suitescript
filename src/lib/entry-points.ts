@@ -34,9 +34,14 @@ const HOLDS_NO_RETURN: ReadonlySet<string> = new Set([
 
 /** The `return` statements in `node`, itself included, but not a nested function's. */
 function returnsIn(node: AnyJsAstNode): AnyJsAstNode[] {
-  if (node.kind === "JS_RETURN_STATEMENT") return [node];
-  if (HOLDS_NO_RETURN.has(node.kind)) return [];
-  return node.children().flatMap(returnsIn);
+  const returns: AnyJsAstNode[] = [];
+  const left = [node];
+  for (let next = left.pop(); next; next = left.pop()) {
+    if (next.kind === "JS_RETURN_STATEMENT") returns.push(next);
+    else if (!HOLDS_NO_RETURN.has(next.kind))
+      for (const child of next.children().toReversed()) left.push(child);
+  }
+  return returns;
 }
 
 /** Kinds that declare a name in the block, loop or `catch` that they are children of. */

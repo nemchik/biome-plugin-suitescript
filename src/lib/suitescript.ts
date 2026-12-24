@@ -5,14 +5,20 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 /** Whether an expression is built only from string literals (and `+`). */
 export function isStaticString(node: AnyJsAstNode | undefined): boolean {
   if (!node) return false;
-  if (node.kind === "JS_STRING_LITERAL_EXPRESSION") return true;
-  if (node.kind === "JS_TEMPLATE_EXPRESSION") return !node.text.includes("${");
-  if (
-    node.kind === "JS_BINARY_EXPRESSION" ||
-    node.kind === "JS_PARENTHESIZED_EXPRESSION"
-  )
-    return node.children().every(isStaticString);
-  return false;
+  const left = [node];
+  for (let next = left.pop(); next; next = left.pop()) {
+    if (
+      next.kind === "JS_BINARY_EXPRESSION" ||
+      next.kind === "JS_PARENTHESIZED_EXPRESSION"
+    )
+      left.push(...next.children());
+    else if (
+      next.kind !== "JS_STRING_LITERAL_EXPRESSION" &&
+      (next.kind !== "JS_TEMPLATE_EXPRESSION" || next.text.includes("${"))
+    )
+      return false;
+  }
+  return true;
 }
 
 /** A SuiteScript 1.0 API name: `nlapiLoadRecord`, `nlobjSearchResult`. */
