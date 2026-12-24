@@ -150,9 +150,9 @@ export interface Classification {
    * The inferred script types of the module around the node, judged from
    * `returnedNames`. Undefined for a library, for names that cannot be read, and for a
    * node in a later `define` or outside any module. A `define` whose `returnedNames` are
-   * undefined has none, though the names that can be read may give `impliedTypes`. Where `impliedTypes` answers for the
-   * whole file, this answers for the node: code outside the first `define` (top-level
-   * helpers, a later `define`) has none.
+   * undefined has none, though the names that can be read may give `impliedTypes`. Where
+   * `impliedTypes` answers for the whole file, this answers for the node: code outside the
+   * first `define` (top-level helpers, a later `define`) has none.
    */
   readonly inferredTypes: ScriptType[] | undefined;
   /**

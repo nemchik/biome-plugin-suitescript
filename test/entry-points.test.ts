@@ -214,6 +214,73 @@ describe("concurrent", { concurrency: true }, () => {
       "var p = { pageInit: () => {} }; var p = make(); return p;",
       true,
     ],
+    // A function or a class with a member named like an entry point is a library's.
+    [
+      "a function expression with a member",
+      "var _ = function (list) { return list; }; _.each = () => {}; return _;",
+      true,
+    ],
+    [
+      "an arrow function with a member",
+      "const _ = (list) => list; _.each = () => {}; return _;",
+      true,
+    ],
+    [
+      "a function in parentheses with a member",
+      "var _ = (function (list) { return list; }); _.each = () => {}; return _;",
+      true,
+    ],
+    [
+      "a function declaration with a member",
+      "function Task() {} Task.execute = () => {}; return Task;",
+      true,
+    ],
+    [
+      "a class declaration with a member",
+      "class Task {} Task.execute = () => {}; return Task;",
+      true,
+    ],
+    [
+      "a class expression with a member",
+      "const Task = class {}; Task.execute = () => {}; return Task;",
+      true,
+    ],
+    [
+      "a function assigned later with a member",
+      "let _; _ = (list) => list; _.each = () => {}; return _;",
+      true,
+    ],
+    [
+      "a function in a type assertion with a member",
+      "const _ = ((list) => list) as any; _.each = () => {}; return _;",
+      true,
+    ],
+    // The nested return gives the inner variable, not the outer object.
+    [
+      "a nested return of a variable that shadows an object",
+      "const p = { pageInit: () => {} }; if (found) { const p = make(); return p; } return { helper: 1 };",
+      true,
+    ],
+    [
+      "a nested return of a destructured variable that shadows an object",
+      "const p = { pageInit: () => {} }; if (found) { const { p } = make(); return p; } return { helper: 1 };",
+      true,
+    ],
+    [
+      "a nested return of a loop variable that shadows an object",
+      "const p = { pageInit: () => {} }; for (const p of found) { return p; } return { helper: 1 };",
+      true,
+    ],
+    [
+      "a nested return of a caught value that shadows an object",
+      "const p = { pageInit: () => {} }; try { make(); } catch (p) { return p; } return { helper: 1 };",
+      true,
+    ],
+    [
+      "a nested return of an outer object",
+      "const p = { pageInit: () => {} }; if (found) { const q = make(); return p; } return { helper: 1 };",
+      false,
+    ],
     ["a call and no entry point", "if (found) return make();", true],
     ["a call alone", "return make();", true],
     ["a spread and no entry point", "return { ...found, other: 1 };", true],
@@ -230,7 +297,9 @@ describe("concurrent", { concurrency: true }, () => {
   return o;
 });
 `;
-      const out = await lintProject(config, { "untagged.js": source });
+      const out = await lintProject(config, {
+        [statement.includes(" as ") ? "untagged.ts" : "untagged.js"]: source,
+      });
       assert.equal(matching(out, /search\.lookupFields/).length > 0, library);
     });
   }

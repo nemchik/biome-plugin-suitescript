@@ -1,5 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { isFunction } from "./ast.ts";
+import { descendants, isFunction } from "./ast.ts";
 import { bareValue, unwrap } from "./bindings.ts";
 import { objectNames } from "./biome-modules.ts";
 import type { ParsedDefine } from "./define.ts";
@@ -39,6 +39,36 @@ function returnsIn(node: AnyJsAstNode): AnyJsAstNode[] {
   return node.children().flatMap(returnsIn);
 }
 
+/** Kinds that declare a name in the block, loop or `catch` that they are children of. */
+const DECLARATION =
+  /^JS_((CATCH|CLASS|FOR_VARIABLE|FUNCTION|VARIABLE)_DECLARATION|VARIABLE_STATEMENT)$/;
+
+/**
+ * Whether a nested `return o` may give an `o` declared between it and the callback's body,
+ * not the callback's own. An `o` anywhere in such a declaration counts.
+ */
+function returnsInnerVariable(statement: AnyJsAstNode): boolean {
+  const returned = unwrap(statement.children()[0]);
+  if (returned?.kind !== "JS_IDENTIFIER_EXPRESSION") return false;
+  const up = statement.ancestors();
+  const body = up.findIndex((a) => a.kind === "JS_FUNCTION_BODY");
+  // The last one before the body is the list of its own statements.
+  return up
+    .slice(0, body - 1)
+    .flatMap((a) => a.children())
+    .filter((c) => DECLARATION.test(c.kind))
+    .flatMap((c) => [...descendants(c)])
+    .some(
+      (d) => d.kind === "JS_IDENTIFIER_BINDING" && d.text === returned.text,
+    );
+}
+
+/** Whether `node` is a function or a class, also in parentheses or a type assertion. */
+function isFunctionOrClass(node: AnyJsAstNode | undefined): boolean {
+  const value = bareValue(node);
+  return !!value && (isFunction(value) || /^JS_CLASS_/.test(value.kind));
+}
+
 /**
  * Stands for names that cannot be read: a spread, a computed key, a call, a conditional, or
  * a returned variable that any other statement could change.
@@ -69,7 +99,11 @@ function returnedNames(def: Pick<ParsedDefine, "body">): ReturnedName[] {
     firstReturn < 0 ? statements : statements.slice(0, firstReturn + 1);
   return reached
     .flatMap(returnsIn)
-    .flatMap((statement) => namesOf(statement.children()[0], statements));
+    .flatMap((statement) =>
+      returnsInnerVariable(statement)
+        ? [UNREADABLE]
+        : namesOf(statement.children()[0], statements),
+    );
 }
 
 /** The names a define() callback returns. Undefined when one of them cannot be read. */
@@ -119,7 +153,9 @@ function namesOf(
   // (`o[name] = ...`, `Object.assign(o, ...)`, a function that sets it) may add
   // entry points the rule cannot see, and so may `o` itself when it is not declared
   // here as an object (a parameter: a library returned whole), so names are hidden. A
-  // `return o` inside a nested statement is such a statement too.
+  // `return o` inside a nested statement is such a statement too. When `o` is a function or
+  // a class, no name is known: a library's own member can be named like an entry point
+  // (`_.each = ...`).
   const variable = returned.text;
   const mentions = new RegExp(
     `(^|[^\\w$.])${escapeRegExp(variable)}(?![\\w$])`,
@@ -128,6 +164,12 @@ function namesOf(
   let declared = false;
   for (const s of statements) {
     if (s.kind === "JS_RETURN_STATEMENT") continue;
+    if (
+      isFunctionOrClass(s) &&
+      s.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING")?.text ===
+        variable
+    )
+      return [UNREADABLE];
     if (s.kind === "JS_VARIABLE_STATEMENT") {
       const declarators = s.children()[0]?.children()[0]?.children() ?? [];
       for (const d of declarators) {
@@ -137,8 +179,9 @@ function namesOf(
           .find((c) => c.kind === "JS_INITIALIZER_CLAUSE");
         const init = unwrap(initializer?.children()[0]);
         if (id?.text === variable) {
+          if (isFunctionOrClass(init)) return [UNREADABLE];
           if (init?.kind !== "JS_OBJECT_EXPRESSION") {
-            // It replaces an object declared before it (`var` twice), names and all.
+            // It may replace an object declared before it (`var` twice), names and all.
             names.splice(0, names.length, UNREADABLE);
             continue;
           }
@@ -165,8 +208,11 @@ function namesOf(
         target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT" ? target.children() : [];
       if (object?.text === variable && property) names.push(property.text);
       else if (target && mentions.test(target.text)) {
-        // `o = make()` replaces the object, names and all.
-        if (target.text === variable) names.splice(0, names.length, UNREADABLE);
+        // `o = make()` may replace the object, names and all.
+        if (target.text === variable) {
+          if (isFunctionOrClass(right)) return [UNREADABLE];
+          names.splice(0, names.length, UNREADABLE);
+        }
         break;
       } else onlyOnObject = false;
       rest = bareValue(right);
