@@ -4,6 +4,7 @@ import { declaresGlobal } from "./bindings.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import { pairs, parseDefine } from "./define.ts";
+import { stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
 import type { SplitFinding } from "./split.ts";
 import { fileComments, isTagged21, rootItems } from "./tags.ts";
@@ -93,6 +94,7 @@ const SIGNATURES = [
 ];
 
 const ASSIGNMENTS = nodeKinds(
+  "JS_COMPUTED_MEMBER_ASSIGNMENT",
   "JS_IDENTIFIER_ASSIGNMENT",
   "JS_STATIC_MEMBER_ASSIGNMENT",
 );
@@ -100,17 +102,22 @@ const ASSIGNMENTS = nodeKinds(
 /**
  * Whether `declaration` only names a value from outside the file (declaresGlobal), so it
  * hides nothing. Not when the file assigns to `name` anywhere, also inside a function or as a
- * property (`globalThis.log = ...`): then nothing says which value the name holds.
+ * property (`globalThis.log = ...`): then nothing says which value the name holds. That a
+ * file-level `var log;` keeps NetSuite's `log` is JavaScript's rule for a script, unverified on
+ * NetSuite. If NetSuite wraps the file in a function, `log` is undefined there, and a call of
+ * it throws while the callback runs all the same.
  */
 const namesOutside = (declaration: AnyJsAstNode, name: string): boolean =>
   declaresGlobal(declaration) &&
   !fileRoot(declaration)
     .descendants(ASSIGNMENTS)
-    .some((n) =>
-      n.kind === "JS_STATIC_MEMBER_ASSIGNMENT"
-        ? n.member?.text === name
-        : n.text === name,
-    );
+    .some((n) => {
+      if (n.kind === "JS_STATIC_MEMBER_ASSIGNMENT")
+        return n.member?.text === name;
+      if (n.kind === "JS_COMPUTED_MEMBER_ASSIGNMENT")
+        return stringValue(n.member) === name;
+      return n.text === name;
+    });
 
 /**
  * The names declared in `scope` itself, which hide an import or a `define` parameter
@@ -582,7 +589,7 @@ export interface RefusedUse {
  * `log.debug` both ways, and `log.audit`, `log.error` and `log.emergency` at script
  * record creation (unrunnable-entry-scripts.md). A `log` that is not the global is left
  * alone: one that the callback, its parameters or a scope around the `define` declares or
- * assigns to (isOwnName, walkLoading). Also a `record.Type` read through N/record in a
+ * assigns to (isOwnName, walkLoading), unless it only declares the global (namesOutside). Also a `record.Type` read through N/record in a
  * script tagged `@NApiVersion 2.1`, or in a library: it refused a 2.1 record, and worked in a 2.x one,
  * which runs on SuiteScript 2.0, as does a library a 2.x script loads
  * (unrunnable-entry-scripts.md, fifth and sixth rounds). The other enums tested
