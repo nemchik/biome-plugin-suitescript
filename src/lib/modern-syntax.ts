@@ -1,4 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { descendants } from "./ast.ts";
 import { hasModuleSyntax } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import type { SplitFinding } from "./split.ts";
@@ -113,7 +114,7 @@ export function modernSyntaxFindings(
   const { declaredType, library } = classify(root);
   const declared = !!declaredType;
   const findings: ModernSyntaxFinding[] = [];
-  const visit = (node: AnyJsAstNode) => {
+  for (const node of descendants(root)) {
     const found = modernSyntax(node);
     if (found) {
       findings.push({
@@ -122,9 +123,7 @@ export function modernSyntaxFindings(
         unrunnable: declared && found.refused,
       });
     }
-    for (const child of node.children()) visit(child);
-  };
-  visit(root);
+  }
   if (library && findings.length > 0) {
     const label = summary(
       findings,

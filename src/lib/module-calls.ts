@@ -32,10 +32,13 @@ export function moduleOfReceiver(
   if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
   const declaration = model.binding(reference)?.syntax();
   if (!declaration) return undefined;
-  const around = declaration.ancestors();
-  const statement = around.find((a) => a.kind === "JS_IMPORT");
-  if (statement) {
-    const source = moduleSource(statement);
+  // One step at a time: a parameter of a callback in a long chain has as many ancestors as
+  // the chain has levels.
+  let around = declaration.parent;
+  while (around && around.kind !== "JS_IMPORT" && !isFunction(around))
+    around = around.parent;
+  if (around?.kind === "JS_IMPORT") {
+    const source = moduleSource(around);
     return source &&
       [...source.namespace, ...source.defaultImport].some(
         (b) => b.text === declaration.text,
@@ -44,8 +47,8 @@ export function moduleOfReceiver(
       : undefined;
   }
   // The nearest function is a `define`'s callback only right in the call's arguments.
-  const nearest = around.findIndex(isFunction);
-  const [list, , call] = nearest < 0 ? [] : around.slice(nearest + 1);
+  const list = around?.parent;
+  const call = list?.parent?.parent;
   if (
     list?.kind !== "JS_CALL_ARGUMENT_LIST" ||
     call?.kind !== "JS_CALL_EXPRESSION"

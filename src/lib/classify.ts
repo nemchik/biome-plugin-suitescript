@@ -1,12 +1,7 @@
 // What a file is, in the glossary's terms: a script or a library, its declared or
 // inferred script type, and its side. Every rule asks here, so each question has one
 // answer, and the file's answers are worked out once per file.
-import type {
-  AnyJsAstNode,
-  JsAstElement,
-  JsAstToken,
-  JsCallExpression,
-} from "@biomejs/runtime/plugin";
+import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { descendants, fileRoot, functionName, isFunction } from "./ast.ts";
 import {
   esExportNames,
@@ -24,7 +19,7 @@ import { knownReturnedNames, readableReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
 import { type ScriptSide, sideOf } from "./module-script-types.ts";
 import type { ScriptType } from "./script-types.ts";
-import { fileComments, findTag, isToken, rootItems } from "./tags.ts";
+import { fileComments, findTag, rootItems, tokens } from "./tags.ts";
 
 /**
  * What the file around a node is, and what the module around the node returns. The
@@ -185,28 +180,13 @@ function lazy<T>(compute: () => T): () => T {
   };
 }
 
-/** The first or last token below `element`, skipping empty nodes such as an empty directive list. */
-function edgeToken(
-  element: JsAstElement,
-  last: boolean,
-): JsAstToken | undefined {
-  if (isToken(element)) return element;
-  const children = [...element.childrenWithTokens()];
-  if (last) children.reverse();
-  for (const child of children) {
-    const token = edgeToken(child, last);
-    if (token) return token;
-  }
-  return undefined;
-}
-
 /**
  * The file's whole source, comments included: a node's text leaves out the
  * comments before its first token and around its last (end-of-file) token.
  */
 function fileSource(root: AnyJsAstNode): string {
-  const first = edgeToken(root, false);
-  const last = edgeToken(root, true);
+  const [first] = tokens(root);
+  const [last] = tokens(root, true);
   const text = (pieces: readonly { text: string }[] | undefined) =>
     pieces?.map((p) => p.text).join("") ?? "";
   return `${text(first?.leadingComments())}${root.text}${text(last?.leadingComments())}${text(last?.trailingComments())}`;
@@ -385,8 +365,9 @@ function moduleReturnedNames(
 
 /** What the file around `node` is, and what the module around `node` returns. */
 export function classify(node: AnyJsAstNode): Classification {
-  const root = fileRoot(node);
-  const file = lazy(() => fileFacts(root));
+  // The root is found only when asked for: a node of a long chain has as many ancestors as
+  // the chain has levels.
+  const file = lazy(() => fileFacts(fileRoot(node)));
   const isFirstDefine = (call: AnyJsAstNode) => {
     if (!isDefineCall(call)) return false;
     const first = file().firstDefine();

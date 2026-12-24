@@ -4,7 +4,7 @@ import {
   nodeKinds,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { descendants, fileRoot } from "./ast.ts";
+import { calledName, descendants, fileRoot } from "./ast.ts";
 import { constInitializer, declarationOf, declaresGlobal } from "./bindings.ts";
 import { callArguments, stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
@@ -71,7 +71,7 @@ export function isDefineCall(
 ): node is JsCallExpression {
   return (
     node?.kind === "JS_CALL_EXPRESSION" &&
-    node.callee?.text === "define" &&
+    calledName(node) === "define" &&
     !hasOwnDefine(fileRoot(node))
   );
 }
@@ -108,34 +108,24 @@ function declaredArray(
   from: AnyJsAstNode,
   name: string,
 ): AnyJsAstNode | undefined {
-  const root = [...from.ancestors()].at(-1);
-  const visit = (node: AnyJsAstNode): AnyJsAstNode | undefined => {
-    if (node.kind === "JS_VARIABLE_DECLARATOR") {
-      const children = node.children();
-      const id = children.find((c) => c.kind === "JS_IDENTIFIER_BINDING");
-      const init = children.find((c) => c.kind === "JS_INITIALIZER_CLAUSE");
-      const value = init?.children()[0];
-      if (id?.text === name && value?.kind === "JS_ARRAY_EXPRESSION") {
-        return value;
-      }
+  for (const node of descendants(fileRoot(from))) {
+    if (node.kind !== "JS_VARIABLE_DECLARATOR") continue;
+    const children = node.children();
+    const id = children.find((c) => c.kind === "JS_IDENTIFIER_BINDING");
+    const init = children.find((c) => c.kind === "JS_INITIALIZER_CLAUSE");
+    const value = init?.children()[0];
+    if (id?.text === name && value?.kind === "JS_ARRAY_EXPRESSION") {
+      return value;
     }
-    for (const child of node.children()) {
-      const found = visit(child);
-      if (found) return found;
-    }
-    return undefined;
-  };
-  return root ? visit(root) : undefined;
+  }
+  return undefined;
 }
 
 /** The arguments of a call named `define` with the two or three of the AMD shape. */
 function defineArguments(
   call: JsCallExpression,
 ): readonly AnyJsAstNode[] | undefined {
-  const { callee } = call;
-  // The kind first: the callee of a call in a long chain has the text of all before it.
-  if (callee?.kind !== "JS_IDENTIFIER_EXPRESSION" || callee.text !== "define")
-    return undefined;
+  if (calledName(call) !== "define") return undefined;
   const args = callArguments(call);
   return args.length === 2 || args.length === 3 ? args : undefined;
 }
