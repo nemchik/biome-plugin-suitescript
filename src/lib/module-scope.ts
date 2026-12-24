@@ -1,8 +1,10 @@
-import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { type AnyJsAstNode, nodeKinds } from "@biomejs/runtime/plugin";
 import { fileRoot, oneLine, withoutPromise } from "./ast.ts";
+import { declaresGlobal } from "./bindings.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import { pairs, parseDefine } from "./define.ts";
+import { stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
 import type { SplitFinding } from "./split.ts";
 import { fileComments, isTagged21, rootItems } from "./tags.ts";
@@ -91,12 +93,39 @@ const SIGNATURES = [
   "TS_INDEX_SIGNATURE_PARAMETER",
 ];
 
+const ASSIGNMENTS = nodeKinds(
+  "JS_COMPUTED_MEMBER_ASSIGNMENT",
+  "JS_IDENTIFIER_ASSIGNMENT",
+  "JS_STATIC_MEMBER_ASSIGNMENT",
+);
+
+/**
+ * Whether `declaration` only names a value from outside the file (declaresGlobal), so it
+ * hides nothing. Not when the file assigns to `name` anywhere, also inside a function or as a
+ * property (`globalThis.log = ...`): then nothing says which value the name holds. That a
+ * file-level `var log;` keeps NetSuite's `log` is JavaScript's rule for a script, unverified on
+ * NetSuite. If NetSuite wraps the file in a function, `log` is undefined there, and a call of
+ * it throws while the callback runs all the same.
+ */
+const namesOutside = (declaration: AnyJsAstNode, name: string): boolean =>
+  declaresGlobal(declaration) &&
+  !fileRoot(declaration)
+    .descendants(ASSIGNMENTS)
+    .some((n) => {
+      if (n.kind === "JS_STATIC_MEMBER_ASSIGNMENT")
+        return n.member?.text === name;
+      if (n.kind === "JS_COMPUTED_MEMBER_ASSIGNMENT")
+        return stringValue(n.member) === name;
+      return n.text === name;
+    });
+
 /**
  * The names declared in `scope` itself, which hide an import or a `define` parameter
  * of that name in all of it: not those of a scope inside it, except a `var`, which is
  * hoisted, a function declaration, which sloppy mode can hoist too, and a namespace's
  * names, which another block of the same namespace can read. A function's parameters and
- * locals are never the scope's, nor are a type signature's parameters. It reads the syntax
+ * locals are never the scope's, nor are a type signature's parameters, nor a name that only
+ * declares a value from outside the file (namesOutside). It reads the syntax
  * alone, since the rules that use it query without the semantic model. Given a formal or
  * rest parameter, it returns the names the parameter binds.
  */
@@ -105,7 +134,7 @@ function declaredNames(scope: AnyJsAstNode): Set<string> {
   const visit = (node: AnyJsAstNode, inScope: boolean): void => {
     for (const child of node.children()) {
       if (child.kind === "JS_IDENTIFIER_BINDING") {
-        if (inScope) names.add(child.text);
+        if (inScope && !namesOutside(child, child.text)) names.add(child.text);
       } else if (FUNCTIONS.includes(child.kind)) {
         if (child.kind.endsWith("_DECLARATION")) {
           for (const c of child.children()) {
@@ -121,7 +150,7 @@ function declaredNames(scope: AnyJsAstNode): Set<string> {
         if (inScope && child.kind === "TS_MODULE_DECLARATION") {
           let { name }: { name: AnyJsAstNode | undefined } = child;
           while (name?.kind === "TS_QUALIFIED_MODULE_NAME") name = name.left;
-          if (name) names.add(name.text);
+          if (name && !namesOutside(child, name.text)) names.add(name.text);
         }
         const isVar =
           (child.kind === "JS_VARIABLE_DECLARATION" ||
@@ -151,7 +180,8 @@ function functionNames(fn: AnyJsAstNode): string[] {
 /**
  * True when `name` is not the global for a factory's `body`: its own function, or a scope
  * around the `define`, declares it or assigns to it. An assignment there counts wherever
- * it stands, since the callback can run after it. One inside another function does not.
+ * it stands, since the callback can run after it. One inside another function does not,
+ * except of a name the file declares as a global (namesOutside).
  */
 function isOwnName(body: AnyJsAstNode, name: string): boolean {
   if (declaredNames(body).has(name)) return true;
@@ -247,16 +277,23 @@ const MAYBE = [
   "JS_ARRAY_ASSIGNMENT_PATTERN_ELEMENT",
 ];
 
-/** True when `node` holds a `return` or `throw` outside the functions it declares. */
+/**
+ * True when `node` holds a `return` or `throw` outside the functions it declares. A loop,
+ * for the reason `descendants` is one.
+ */
 export function mayExit(node: AnyJsAstNode): boolean {
-  if (FUNCTIONS.includes(node.kind)) return false;
-  if (
-    node.kind === "JS_RETURN_STATEMENT" ||
-    node.kind === "JS_THROW_STATEMENT"
-  ) {
-    return true;
+  const left = [node];
+  for (let next = left.pop(); next; next = left.pop()) {
+    if (FUNCTIONS.includes(next.kind)) continue;
+    if (
+      next.kind === "JS_RETURN_STATEMENT" ||
+      next.kind === "JS_THROW_STATEMENT"
+    ) {
+      return true;
+    }
+    for (const child of next.children()) left.push(child);
   }
-  return node.children().some(mayExit);
+  return false;
 }
 
 /**
@@ -552,7 +589,7 @@ export interface RefusedUse {
  * `log.debug` both ways, and `log.audit`, `log.error` and `log.emergency` at script
  * record creation (unrunnable-entry-scripts.md). A `log` that is not the global is left
  * alone: one that the callback, its parameters or a scope around the `define` declares or
- * assigns to (isOwnName, walkLoading). Also a `record.Type` read through N/record in a
+ * assigns to (isOwnName, walkLoading), unless it only declares the global (namesOutside). Also a `record.Type` read through N/record in a
  * script tagged `@NApiVersion 2.1`, or in a library: it refused a 2.1 record, and worked in a 2.x one,
  * which runs on SuiteScript 2.0, as does a library a 2.x script loads
  * (unrunnable-entry-scripts.md, fifth and sixth rounds). The other enums tested
