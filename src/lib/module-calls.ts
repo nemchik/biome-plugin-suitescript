@@ -6,9 +6,9 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { isFunction, oneLine, withoutPromise } from "./ast.ts";
+import { fileRoot, isFunction, oneLine, withoutPromise } from "./ast.ts";
 import { moduleSource } from "./biome-modules.ts";
-import { parseDefine } from "./define.ts";
+import { hasOwnDefine, parseAnyDefine } from "./define.ts";
 import { stringValue } from "./options.ts";
 import type { Alternative, ModuleTypings } from "./typings.ts";
 import { TYPINGS } from "./typings-data.ts";
@@ -19,7 +19,9 @@ const has = (object: object, key: string): boolean =>
 /**
  * The N/ module a receiver expression (`record` in `record.load`) is bound to by a
  * define() callback parameter or an import. A local variable or parameter of the
- * same name shadows it, and a global resolves to nothing.
+ * same name shadows it, and a global resolves to nothing. Rules ask this of every member
+ * a file reads, so it reads no text as long as the file, a function's included, before a
+ * module's name is found.
  */
 export function moduleOfReceiver(
   receiver: AnyJsAstNode,
@@ -30,26 +32,30 @@ export function moduleOfReceiver(
   if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
   const declaration = model.binding(reference)?.syntax();
   if (!declaration) return undefined;
-  const nearestFunction = declaration.ancestors().find(isFunction);
-  for (const ancestor of declaration.ancestors()) {
-    if (ancestor.kind === "JS_IMPORT") {
-      const source = moduleSource(ancestor);
-      return source &&
-        [...source.namespace, ...source.defaultImport].some(
-          (b) => b.text === declaration.text,
-        )
-        ? source.name
-        : undefined;
-    }
-    if (ancestor.kind === "JS_CALL_EXPRESSION") {
-      const def = parseDefine(ancestor);
-      if (def && nearestFunction?.text === def.callback.text) {
-        const index = def.params.findIndex((p) => p?.text === declaration.text);
-        return index >= 0 ? stringValue(def.elements[index]) : undefined;
-      }
-    }
+  const around = declaration.ancestors();
+  const statement = around.find((a) => a.kind === "JS_IMPORT");
+  if (statement) {
+    const source = moduleSource(statement);
+    return source &&
+      [...source.namespace, ...source.defaultImport].some(
+        (b) => b.text === declaration.text,
+      )
+      ? source.name
+      : undefined;
   }
-  return undefined;
+  // The nearest function is a `define`'s callback only right in the call's arguments.
+  const nearest = around.findIndex(isFunction);
+  const [list, , call] = nearest < 0 ? [] : around.slice(nearest + 1);
+  if (
+    list?.kind !== "JS_CALL_ARGUMENT_LIST" ||
+    call?.kind !== "JS_CALL_EXPRESSION"
+  )
+    return undefined;
+  const def = parseAnyDefine(call);
+  const index =
+    def?.params.findIndex((p) => p?.text === declaration.text) ?? -1;
+  const module = stringValue(def?.elements[index]);
+  return module && !hasOwnDefine(fileRoot(call)) ? module : undefined;
 }
 
 export interface ModuleCall {

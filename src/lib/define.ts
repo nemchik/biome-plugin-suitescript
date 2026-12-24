@@ -128,11 +128,11 @@ function declaredArray(
   return root ? visit(root) : undefined;
 }
 
-/** The arguments of a `define()` call with the two or three of the AMD shape. */
+/** The arguments of a call named `define` with the two or three of the AMD shape. */
 function defineArguments(
   call: JsCallExpression,
 ): readonly AnyJsAstNode[] | undefined {
-  if (!isDefineCall(call)) return undefined;
+  if (call.callee?.text !== "define") return undefined;
   const args = callArguments(call);
   return args.length === 2 || args.length === 3 ? args : undefined;
 }
@@ -145,6 +145,17 @@ function defineArguments(
  * optional leading module id is allowed).
  */
 export function parseDefine(call: JsCallExpression): ParsedDefine | undefined {
+  return isDefineCall(call) ? parseAnyDefine(call) : undefined;
+}
+
+/**
+ * `parseDefine` without asking whether the `define` is the file's own. That reads the whole
+ * file (hasOwnDefine), so a caller that asks for every name in it asks last, and only when the
+ * answer matters.
+ */
+export function parseAnyDefine(
+  call: JsCallExpression,
+): ParsedDefine | undefined {
   const args = defineArguments(call);
   if (!args) return undefined;
 
@@ -217,7 +228,7 @@ function functionAt(
 export function parseNamedDefine(
   call: JsCallExpression,
 ): Omit<ParsedDefine, "id"> | undefined {
-  const args = defineArguments(call);
+  const args = isDefineCall(call) ? defineArguments(call) : undefined;
   const factory = args?.at(-1);
   if (!args || factory?.kind !== "JS_IDENTIFIER_EXPRESSION") return undefined;
   return parseFactory(call, args.at(-2), functionAt(call, factory.text));
