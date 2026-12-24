@@ -1,6 +1,6 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText, fileRoot, isFunction } from "../lib/ast.ts";
+import { calleeText, fileRoot, isAnyFunction } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
 import { isEntryPoint } from "../lib/entry-point-lookup.ts";
 import { fileComments, suiteScript20Tag } from "../lib/tags.ts";
@@ -42,7 +42,7 @@ export const noRestletStringReturn = defineRule({
     if (!value || !isString(value)) return;
     const type = classify(node).declaredType;
     if (type?.name !== "Restlet") return;
-    const fn = node.ancestors().find(isFunction);
+    const fn = node.ancestors().find(isAnyFunction);
     const isWanted = (name: string) => type.entryPoints.includes(name);
     if (!fn || !isEntryPoint(fn, model, isWanted)) return;
     const tag = suiteScript20Tag(fileComments(fileRoot(node)));

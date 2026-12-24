@@ -6,7 +6,7 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { fileRoot, isFunction, oneLine, withoutPromise } from "./ast.ts";
+import { fileRoot, isAnyFunction, oneLine, withoutPromise } from "./ast.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { hasOwnDefine, parseDefineUnchecked } from "./define.ts";
 import { stringValue } from "./options.ts";
@@ -35,7 +35,7 @@ export function moduleOfReceiver(
   // One step at a time: a parameter of a callback in a long chain has as many ancestors as
   // the chain has levels.
   let around = declaration.parent;
-  while (around && around.kind !== "JS_IMPORT" && !isFunction(around))
+  while (around && around.kind !== "JS_IMPORT" && !isAnyFunction(around))
     around = around.parent;
   if (around?.kind === "JS_IMPORT") {
     const source = moduleSource(around);

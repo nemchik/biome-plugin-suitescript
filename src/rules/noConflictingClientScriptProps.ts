@@ -3,7 +3,7 @@ import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import {
   assignedProperty,
   descendants,
-  isFunction,
+  isAnyFunction,
   oneLine,
 } from "../lib/ast.ts";
 
@@ -18,7 +18,9 @@ export const noConflictingClientScriptProps = defineRule({
     if (assignedProperty(node) !== "clientScriptModulePath") return;
     const object = node.children()[0]?.children()[0];
     if (!object) return;
-    const scope: AnyJsAstNode | undefined = node.ancestors().find(isFunction);
+    const scope: AnyJsAstNode | undefined = node
+      .ancestors()
+      .find(isAnyFunction);
     if (!scope) return;
     const conflict = [...descendants(scope)].some(
       (n) =>

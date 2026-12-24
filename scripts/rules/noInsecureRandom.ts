@@ -5,6 +5,7 @@ export default {
     ["noInsecureRandom.js", 4],
     ["noInsecureRandom-timestamp.js", 9],
     ["matrix-split-calls-response.js", 1],
+    ["class-members-random.js", 1],
   ],
   description:
     "No `Math.random()` or timestamp for a token, id or secret; use `N/crypto/random`",

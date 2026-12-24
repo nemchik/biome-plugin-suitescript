@@ -473,6 +473,88 @@ define(["./lib", "N/record"], (lib, record) => {
     );
   });
 
+  /** The lines of a fixture that end in the comment `// <mark>`. */
+  const marked = (fixture: string, mark: string) =>
+    readFileSync(new URL(`fixtures/${fixture}`, import.meta.url), "utf8")
+      .split("\n")
+      .flatMap((line, i) => (line.endsWith(`// ${mark}`) ? [i + 1] : []));
+
+  test("a module-scope call that may not run is left to the rules in recommended, once", async () => {
+    for (const fixture of [
+      "noRefusedModuleScopeCalls-may-not-run.js",
+      "noRefusedModuleScopeCalls-may-not-run.ts",
+      "noRefusedModuleScopeCalls-with.cjs",
+    ]) {
+      const [refused, left] = await Promise.all([
+        lint(rule("noRefusedModuleScopeCalls"), fixture),
+        lint(rule("noModuleScopeApiCalls", "noModuleScopeInit"), fixture),
+      ]);
+      assert.deepEqual(
+        refused.map((d) => d.line),
+        marked(fixture, "always runs"),
+        fixture,
+      );
+      assert.deepEqual(
+        left.map((d) => d.line),
+        marked(fixture, "may not run"),
+        fixture,
+      );
+    }
+  });
+
+  test("noRefusedModuleScopeCalls leaves an async or generator callback, which cannot throw", async () => {
+    const callbacks = {
+      "arrow.js": "(record) =>",
+      "async-arrow.js": "async (record) =>",
+      "async-function.js": "async function (record)",
+      "function.js": "function (record)",
+      "generator.js": "function* (record)",
+    };
+    const files = Object.fromEntries(
+      Object.entries(callbacks).map(([name, head]) => [
+        name,
+        `define(["N/record"], ${head} { record.load({ id: 1, type: "customer" }); return {}; });\n`,
+      ]),
+    );
+    const reported = async (name: string) =>
+      (await lintProject(JSON.stringify({ plugins: rule(name) }), files))
+        .filter((d) => d.category === "plugin")
+        .map((d) => d.file)
+        .sort();
+    assert.deepEqual(await reported("noRefusedModuleScopeCalls"), [
+      "arrow.js",
+      "function.js",
+    ]);
+    assert.deepEqual(await reported("noModuleScopeApiCalls"), [
+      "async-arrow.js",
+      "async-function.js",
+      "generator.js",
+    ]);
+  });
+
+  test("a class member or an accessor is a function of its own", async () => {
+    for (const [name, fixture] of [
+      ["noStackInResponse", "class-members-restlet.js"],
+      ["noRestletStringReturn", "class-members-restlet.js"],
+      ["noGetRangeAsInputData", "class-members-map-reduce.js"],
+      ["noPositionalOptions", "class-members-parameters.js"],
+      ["noSensitiveLog", "class-members-parameters.js"],
+      ["noLookupInLoop", "class-members-require.js"],
+      ["noLookupInLoop", "class-members-umd.js"],
+      ["noConflictingClientScriptProps", "class-members-client-script.js"],
+      [
+        "noConflictingClientScriptProps",
+        "class-members-client-script-module.js",
+      ],
+      ["noInsecureRandom", "class-members-random.js"],
+    ] as const)
+      assert.deepEqual(
+        (await lint(rule(name), fixture)).map((d) => d.line),
+        marked(fixture, `reported by ${name}`),
+        `${name} ${fixture}`,
+      );
+  });
+
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
     const found = await lint(rule("noModuleScopeInit"), "r-module-scope.js");
     assertAll(found, "warning");

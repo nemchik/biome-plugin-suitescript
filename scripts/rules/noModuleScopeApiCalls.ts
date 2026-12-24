@@ -37,12 +37,14 @@ export default {
     ["matrix-unreadable-return-nested.js", 1],
     ["matrix-unreadable-return-spread.js", 1],
     ["matrix-unreadable-return-top-level.js", 1],
+    ["noRefusedModuleScopeCalls-may-not-run.js", 5],
+    ["noRefusedModuleScopeCalls-may-not-run.ts", 1],
   ],
   description:
     "No `N/` API call that costs governance units while `define` runs: it fails there, so call it from an entry point",
   details: [
     "Verified for `record.create`, `record.load` and a search's `getRange` in a RESTlet, and for seven governed calls from seven modules at a Suitelet's script record creation (`record.create` also at a client script's and, from a library, a scheduled script's). Other calls and script types are unverified.",
-    "An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noRefusedModuleScopeCalls`'.",
+    "An uncaught, unconditional one in a script with `@NScriptType` or in a library is `noRefusedModuleScopeCalls`', unless the callback is `async` or a generator (unverified).",
   ].join("\n\n"),
   preset: "recommended",
   sources: [
