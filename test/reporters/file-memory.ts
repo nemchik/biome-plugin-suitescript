@@ -14,6 +14,6 @@ export const fileMemory = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
     const { files: worked, text } = answer(node);
-    registerDiagnostic(node, "information", `${worked} ${files} ${text}`);
+    registerDiagnostic(node, "information", `${worked} ${text}`);
   },
 });

@@ -23,6 +23,25 @@ test("every rule is defined with src/lib/file.ts's defineRule, which tells where
   assert.deepEqual(without, []);
 });
 
+/** What the rule in test/reporters/file-memory.ts reports for each call in the files. */
+async function remembered(files: Record<string, string>) {
+  const path = fileURLToPath(
+    new URL("reporters/file-memory.ts", import.meta.url),
+  ).replace(/\\/g, "/");
+  const found = await lintProject(
+    JSON.stringify({
+      html: { experimentalFullSupportEnabled: true },
+      linter: { rules: { preset: "none" } },
+      plugins: [path],
+    }),
+    files,
+  );
+  return found.map(({ file, message }) => {
+    const [, worked, text] = /^(\d+) (.*)$/.exec(message) ?? [];
+    return { file, text, worked: Number(worked) };
+  });
+}
+
 test("an answer about a file is worked out once, and is never another file's", async () => {
   // Far more files than Biome has threads, so each thread lints several with one copy.
   const count = 200;
@@ -32,23 +51,35 @@ test("an answer about a file is worked out once, and is never another file's", a
       `first${i}(1);\nsecond(2);\nthird(nested(3));\n`,
     ]),
   );
-  const path = fileURLToPath(
-    new URL("reporters/file-memory.ts", import.meta.url),
-  ).replace(/\\/g, "/");
-  const found = await lintProject(
-    JSON.stringify({ linter: { rules: { preset: "none" } }, plugins: [path] }),
-    files,
-  );
+  const found = await remembered(files);
   assert.equal(found.length, 4 * count);
-  let latest = 0;
-  for (const { file, message } of found) {
-    const [, worked, sofar, text] = /^(\d+) (\d+) (.*)$/.exec(message) ?? [];
-    assert.equal(`${text}`, `first${file.replace(/\D/g, "")}(1);`);
-    // The same count at the file's first call and its last: it was worked out once.
-    assert.equal(worked, sofar, `${file} is worked out once`);
-    latest = Math.max(latest, Number(worked));
+  const answers = new Map<string, number>();
+  for (const { file, text, worked } of found) {
+    assert.equal(text, `first${file.replace(/\D/g, "")}(1);`);
+    // The same count at each of the file's calls: it was worked out once.
+    assert.equal(
+      worked,
+      answers.get(file) ?? worked,
+      `${file} is worked out once`,
+    );
+    answers.set(file, worked);
   }
-  assert.ok(latest > 1, "one copy of the rule linted several files");
+  assert.ok(
+    Math.max(...answers.values()) > 1,
+    "one copy of the rule linted several files",
+  );
+});
+
+// The path stays the same, as when an editor lints a file again after an edit.
+test("an answer about one script of a .vue file is not used for its other script", async () => {
+  const found = await remembered({
+    "two.vue":
+      "<script>\nfirst(1);\n</script>\n<script setup>\nsecond(2);\n</script>\n",
+  });
+  assert.deepEqual(found.map(({ text }) => text).sort(), [
+    "first(1);",
+    "second(2);",
+  ]);
 });
 
 interface Work {

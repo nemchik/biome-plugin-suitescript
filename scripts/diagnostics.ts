@@ -103,7 +103,9 @@ export async function lintProject(
       mkdirSync(dirname(join(dir, path)), { recursive: true });
       writeFileSync(join(dir, path), text);
     }
-    const sources = Object.keys(files).filter((path) => /\.[jt]s$/.test(path));
+    const sources = Object.keys(files).filter((path) =>
+      /\.([jt]s|vue)$/.test(path),
+    );
     return parse(await run(dir, name, false, sources), sources);
   });
 }
