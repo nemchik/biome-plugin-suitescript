@@ -462,4 +462,12 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Contradiction:** Is `params` of `url.format` required? The type definitions declare it so and Oracle's page marks `options.params` "required"; the call works without it.
 - **Sources:** [type definitions (`N/url`)](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/url.d.ts#L3-L6) and [Oracle, url.format](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4358672703.html) vs the verified behavior
 - **Results or issue:** [require-options-missing](results/require-options-missing.md), #323, #362
-- **Decision:** Verified in a RESTlet at 2026.2: `url.format({ domain: "https://example.com" })` returns `https://example.com?`, and without `domain` it throws a TypeError. A requirement gap in `scripts/typings-gaps.ts` makes `params` optional in the generated data, so `requireOptions` reports only a missing `domain`. Not yet reported to the type definitions project.
+- **Decision:** Verified in a RESTlet at 2026.2: `url.format({ domain: "https://example.com" })` returns `https://example.com?`, and without `domain` it throws a TypeError. A requirement gap in `scripts/typings-gaps.ts` makes `params` optional in the generated data, so `requireOptions` reports only a missing `domain`. Reported to the type definitions project: [headintheclouddev/typings-suitescript-2.1#496](https://github.com/headintheclouddev/typings-suitescript-2.1/issues/496).
+
+### C-057
+
+- **Status:** verified
+- **Contradiction:** Can a lookup on a transaction read `promocode`? Oracle's records reference lists it among the search columns of `transaction`; `search.lookupFields` refused it.
+- **Sources:** [records reference](../../.agents/skills/netsuite-suitescript-records-reference/SKILL.md) (`references/records.json`, `transaction`, `searchColumns`) vs the verified behavior
+- **Results or issue:** [lookup-fields-transaction-types](results/lookup-fields-transaction-types.md), #363, #347 (whether a feature that is off explains the refusal)
+- **Decision:** Verified in a RESTlet at 2026.2: refused with `SSS_INVALID_SRCH_COL` on all eleven transaction types tried. Perhaps a feature the column depends on is off in that account, which was not checked, so this does not show that the reference is wrong in every account. `noRecordLoadForLookup` does not report a load that reads `promocode` on a transaction: where the column is refused its advice would break the script, and where it is accepted only a hint is lost.

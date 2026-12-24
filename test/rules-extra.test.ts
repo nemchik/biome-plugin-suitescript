@@ -4,6 +4,8 @@ import { describe, test } from "node:test";
 import { FIXTURES, lint, lintProject } from "../scripts/diagnostics.ts";
 import { CASES, RULES } from "../scripts/rule-sources.ts";
 import { SERVER_PROMISE_MEMBERS } from "../src/lib/server-promise-members.ts";
+import { TRANSACTION_TYPES } from "../src/lib/transaction-types.ts";
+import { TYPINGS } from "../src/lib/typings-data.ts";
 import {
   assertAll,
   assertNone,
@@ -116,6 +118,19 @@ describe("concurrent", { concurrency: true }, () => {
         14, 15, 16, 17, 18, 19, 20, 20, 21, 23, 24, 25, 27, 28, 28, 37, 38, 39,
         40, 41, 42, 43, 43,
       ],
+    );
+  });
+
+  test("noRecordLoadForLookup's transaction types are all values of record.Type", () => {
+    // Each member is its value in capitals with underscores (record.Type.SALES_ORDER).
+    const values = new Set(
+      TYPINGS["N/record"]?.enums.Type?.map((member) =>
+        member.replaceAll("_", "").toLowerCase(),
+      ),
+    );
+    assert.deepEqual(
+      [...TRANSACTION_TYPES].filter((type) => !values.has(type)),
+      [],
     );
   });
 

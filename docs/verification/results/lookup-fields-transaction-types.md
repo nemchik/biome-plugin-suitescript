@@ -6,7 +6,7 @@
 - **Method:** deployed RESTlet (the suitescript-verify runner)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/lookup-fields-transaction-types.js](../../../verification/probes/lookup-fields-transaction-types.js)
-- **Contradictions settled:** none
+- **Contradictions settled:** [C-057](../contradictions.md#c-057), for the account tested
 - **Issue:** [#323](https://github.com/nemchik/biome-plugin-suitescript/issues/323)
 
 ## Test
@@ -1470,7 +1470,7 @@ Usage (governance units remaining before and after the run; information only, ne
 
 ## Explanation
 
-**Refused.** On all eleven types that had a record, the lookup refused the same columns with `SSS_INVALID_SRCH_COL`: `subtotal`, `createddate`, `taxamountoverride`, `discounttotal`, `orderstatus`, `currencyname`, `currencysymbol`, `discountitem`, `discountrate`, `couponcode`, `promocode`, `taxrate`, `balance`, `employee`, `linkedtrackingnumbers`, `istaxable`, `fob` and `salesgroup`, and the made-up column (the control). On the nine types with time to ask each one again on its own, each was refused again. All but `taxamountoverride` are body fields in Oracle's records reference, so code that loads a transaction can read them. A refusal may depend on a feature the account has off, which was not checked: the reference lists `promocode` as a search column of a transaction.
+**Refused.** On all eleven types that had a record, the lookup refused the same columns with `SSS_INVALID_SRCH_COL`: `subtotal`, `createddate`, `taxamountoverride`, `discounttotal`, `orderstatus`, `currencyname`, `currencysymbol`, `discountitem`, `discountrate`, `couponcode`, `promocode`, `taxrate`, `balance`, `employee`, `linkedtrackingnumbers`, `istaxable`, `fob` and `salesgroup`, and the made-up column (the control). On the nine types with time to ask each one again on its own, each was refused again. All but `taxamountoverride` are body fields in Oracle's records reference, so code that loads a transaction can read them. A refusal may depend on a feature the account has off, which was not checked: the reference lists `promocode` as a search column of a transaction (C-057).
 
 **Accepted.** The other 47 columns were accepted on every type, also where the record has no such field; the lookup is then often empty. So acceptance does not show that a value is there.
 
@@ -1496,4 +1496,4 @@ It ran in a RESTlet. There is no `lookup-fields-transaction-types.expect.json`: 
 ## Decision
 
 - [`noRecordLoadForLookup`](../../rules/noRecordLoadForLookup.md): staying quiet on `subtotal` and `taxamountoverride`, and naming `datecreated` for `createddate`, was an extrapolation from invoices and assembly builds. It is now verified for the eleven types, except that the value of `datecreated` was not compared on an item fulfillment. Its comment and page say so, and name the values that differ.
-- The rule still suggests a lookup for a load that reads one of the other refused fields. It does not change in this pull request; whether to leave them out as well is the maintainer's decision.
+- Decided in #363: the rule no longer suggests a lookup for a load that reads one of the other refused fields, or `taxitem`. `promocode`, `taxrate`, `istaxable`, `balance`, `employee` and `taxitem` are search columns of some other records in Oracle's records reference, so for a record that is not a transaction the rule still does.
