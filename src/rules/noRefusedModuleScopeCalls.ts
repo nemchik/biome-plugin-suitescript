@@ -22,9 +22,12 @@ import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 // each was refused with the same SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE, whichever
 // module, so the refusal comes from one mechanism, NetSuite's guard on API use while
 // `define` runs, not from the member, and what worked is not governed (ADR 0016,
-// amendment "one mechanism covers every case it reaches", 2026-12-20). Only outside
-// `try`, conditions, loops and defaults in destructuring, and before any `return` or
-// `throw`: inside `try` the record is created. Code in a function, a constructor, a
+// amendment "one mechanism covers every case it reaches", 2026-12-20). Only a call
+// that always runs (walkLoading in src/lib/module-scope.ts): not in `try`, where the record is
+// created, a condition, a loop, a `with` or a default in destructuring, nor after a `?.` in
+// its chain, on the right of `??=`, `||=` or `&&=`, or after a `return`, `throw` or labelled
+// `break`. Nor in an `async` or generator callback, whose error does not leave the call: what
+// NetSuite does with one is unverified. Code in a function, a constructor, a
 // getter, a setter or a class field without `static` runs later, so it is left out.
 // Only the first `define`, which NetSuite runs, of a script with `@NScriptType` (a
 // failure verified for one server script type counts for all, and a client script was

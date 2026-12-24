@@ -30,7 +30,7 @@ const FINE: Record<string, string> = {
 // is reported (`search.create()`, not the `.run()` chained on it). A call NetSuite refuses at a
 // server script's script record creation (`search.create`, `runtime.getCurrentUser()`,
 // `format.format`) is noRefusedModuleScopeCalls' when it always runs in a script with
-// `@NScriptType` or a library (#257). In a condition, a loop or after an early return
+// `@NScriptType` or a library (#257). Where it may not run (a condition, a loop, after an early return, ...)
 // it stays here as `warn`, as before #257 (C-011), although it fails if it runs while
 // NetSuite creates the record.
 export const noModuleScopeInit = defineRule({

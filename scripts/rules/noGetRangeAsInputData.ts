@@ -12,6 +12,7 @@ export default {
     ["noGetRangeAsInputData-nested.js", 0],
     // Missed: an arrow function that returns without `return`.
     ["noGetRangeAsInputData-forms.js", 5],
+    ["class-members-map-reduce.js", 1],
   ],
   description:
     "`getInputData` returns the search object, not `getRange()` results",

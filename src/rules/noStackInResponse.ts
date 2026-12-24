@@ -1,6 +1,6 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calledMember, calleeText, isFunction } from "../lib/ast.ts";
+import { calledMember, calleeText, isAnyFunction } from "../lib/ast.ts";
 import {
   bareValue,
   isCaughtValue,
@@ -26,7 +26,8 @@ const isWritten = (node: AnyJsAstNode) =>
 /**
  * Whether `node` is returned from a RESTlet entry point: inside a `return` (or a
  * concise arrow body) of a function that has the name of one of `entryPoints` (`get`,
- * `post`, `put`, `delete`) or is returned under it, not of a function nested in it.
+ * `post`, `put`, `delete`) or is returned under it, not of a function or a class
+ * member nested in it.
  */
 function isReturnedFrom(
   node: AnyJsAstNode,
@@ -36,7 +37,7 @@ function isReturnedFrom(
   let returned = false;
   for (const ancestor of node.ancestors()) {
     if (ancestor.kind === "JS_RETURN_STATEMENT") returned = true;
-    if (!isFunction(ancestor)) continue;
+    if (!isAnyFunction(ancestor)) continue;
     const concise =
       ancestor.kind === "JS_ARROW_FUNCTION_EXPRESSION" &&
       ancestor.children().at(-1)?.kind !== "JS_FUNCTION_BODY";

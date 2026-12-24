@@ -14,6 +14,7 @@ export default {
     // A function with an entry point's name that the module does not return.
     ["entry-point-other-name-own-name.js", 1],
     ["entry-point-own-name-dispatch.js", 2],
+    ["class-members-parameters.js", 1],
   ],
   description:
     "No entry point request headers, whole `https` response or whole response headers in a `log.*` call",

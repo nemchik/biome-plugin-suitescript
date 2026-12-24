@@ -90,6 +90,8 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `unknown-modules.ts`: the `N/` modules a `define`, `require`, `import` or `export ... from` names that NetSuite cannot load (type-only or unknown), and which are unrunnable (a split pair's shared module).
 - `untagged-suitescript1.ts`: whether a file is an untagged SuiteScript 1.0 script, which `noUntaggedSuiteScript1` reports once and `noSuiteScript1Api` leaves alone.
 
+Do not walk an expression with a function that calls itself for each level, unless something bounds the depth: Biome's plugin runtime refuses a few hundred nested calls, and a long `a + b + c` or `.then()` chain has more levels than that. Use `descendants`, or a loop with a list of the nodes left (`test/long-expressions.test.ts`).
+
 Start a new rule with the scaffold, giving it the tier of its source (1 Oracle agent skill, 2 type definitions, 3 Oracle documentation, 4 SuiteScript-specific, which may be opinionated, 5 generic JavaScript):
 
 ```sh

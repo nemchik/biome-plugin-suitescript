@@ -8,11 +8,11 @@ const EACH = /\.(run|iterator)\(\)\.each(\.promise)?$/;
 
 /** Whether a function body returns a value, ignoring nested functions. */
 function returnsValue(node: AnyJsAstNode): boolean {
-  for (const child of node.children()) {
-    if (isFunction(child)) continue;
-    if (child.kind === "JS_RETURN_STATEMENT" && child.children()[0])
-      return true;
-    if (returnsValue(child)) return true;
+  const left = [...node.children()];
+  for (let next = left.pop(); next; next = left.pop()) {
+    if (isFunction(next)) continue;
+    if (next.kind === "JS_RETURN_STATEMENT" && next.children()[0]) return true;
+    for (const child of next.children()) left.push(child);
   }
   return false;
 }

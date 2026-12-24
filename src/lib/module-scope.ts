@@ -1,5 +1,11 @@
 import { type AnyJsAstNode, nodeKinds } from "@biomejs/runtime/plugin";
-import { calledName, fileRoot, oneLine, withoutPromise } from "./ast.ts";
+import {
+  calledName,
+  fileRoot,
+  isAnyFunction,
+  oneLine,
+  withoutPromise,
+} from "./ast.ts";
 import { declaresGlobal } from "./bindings.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
@@ -8,22 +14,6 @@ import { stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
 import type { SplitFinding } from "./split.ts";
 import { fileComments, isTagged21, rootItems } from "./tags.ts";
-
-// Code that runs only when it is called: functions, methods, constructors (on `new`),
-// and getters and setters (when their property is used).
-const FUNCTIONS = [
-  "JS_FUNCTION_EXPRESSION",
-  "JS_ARROW_FUNCTION_EXPRESSION",
-  "JS_FUNCTION_DECLARATION",
-  "JS_FUNCTION_EXPORT_DEFAULT_DECLARATION",
-  "JS_METHOD_OBJECT_MEMBER",
-  "JS_METHOD_CLASS_MEMBER",
-  "JS_CONSTRUCTOR_CLASS_MEMBER",
-  "JS_GETTER_OBJECT_MEMBER",
-  "JS_GETTER_CLASS_MEMBER",
-  "JS_SETTER_OBJECT_MEMBER",
-  "JS_SETTER_CLASS_MEMBER",
-];
 
 /**
  * True for the `define()` call whose module scope noRefusedModuleScopeCalls checks: the
@@ -133,11 +123,13 @@ const namesOutside = (declaration: AnyJsAstNode, name: string): boolean =>
  */
 function declaredNames(scope: AnyJsAstNode): Set<string> {
   const names = new Set<string>();
-  const visit = (node: AnyJsAstNode, inScope: boolean): void => {
+  const left = [{ inScope: true, node: scope }];
+  for (let next = left.pop(); next; next = left.pop()) {
+    const { inScope, node } = next;
     for (const child of node.children()) {
       if (child.kind === "JS_IDENTIFIER_BINDING") {
         if (inScope && !namesOutside(child, child.text)) names.add(child.text);
-      } else if (FUNCTIONS.includes(child.kind)) {
+      } else if (isAnyFunction(child)) {
         if (child.kind.endsWith("_DECLARATION")) {
           for (const c of child.children()) {
             if (c.kind === "JS_IDENTIFIER_BINDING") names.add(c.text);
@@ -160,11 +152,10 @@ function declaredNames(scope: AnyJsAstNode): Set<string> {
           child.kindToken === "var";
         const isInner =
           SCOPES.includes(child.kind) && child.kind !== "TS_MODULE_BLOCK";
-        visit(child, isVar || (inScope && !isInner));
+        left.push({ inScope: isVar || (inScope && !isInner), node: child });
       }
     }
-  };
-  visit(scope, true);
+  }
   return names;
 }
 
@@ -188,7 +179,7 @@ function functionNames(fn: AnyJsAstNode): string[] {
 function isOwnName(body: AnyJsAstNode, name: string): boolean {
   if (declaredNames(body).has(name)) return true;
   return body.ancestors().some((a) => {
-    if (FUNCTIONS.includes(a.kind)) return functionNames(a).includes(name);
+    if (isAnyFunction(a)) return functionNames(a).includes(name);
     const isRoot = !a.parent;
     if (!isRoot && !SCOPES.includes(a.kind)) return false;
     if (declaredNames(a).has(name)) return true;
@@ -235,7 +226,7 @@ const isApiModule = (name: string | undefined): name is string =>
 
 /** True for code that does not run while the callback runs: a function, or a class field without `static`, which `new` sets. */
 function deferred(node: AnyJsAstNode): boolean {
-  if (FUNCTIONS.includes(node.kind)) return true;
+  if (isAnyFunction(node)) return true;
   return (
     node.kind === "JS_PROPERTY_CLASS_MEMBER" &&
     !node.modifiers.some((m) => m.kind === "JS_STATIC_MODIFIER")
@@ -253,11 +244,11 @@ export interface ModuleScopeCall {
   method: string;
   /** True for `search.load()`, false for a method on what a module call returned (`search.create().run()`). */
   direct: boolean;
-  /** True when nothing around it or before it in the callback (`try`, a condition, a loop, a default in destructuring, an earlier `return` or `throw`) can keep it from running. */
+  /** True when nothing around it or before it in the callback (`try`, a condition, a loop, an optional chain, an earlier `return`, ...: walkLoading) can keep it from running. */
   always: boolean;
 }
 
-// Statements and expressions inside which a call may not run, or runs caught.
+// Statements and expressions inside which a call may not run, runs caught, or may not be the module's.
 const MAYBE = [
   "JS_TRY_STATEMENT",
   "JS_TRY_FINALLY_STATEMENT",
@@ -268,6 +259,8 @@ const MAYBE = [
   "JS_WHILE_STATEMENT",
   "JS_DO_WHILE_STATEMENT",
   "JS_SWITCH_STATEMENT",
+  // It runs, but a name in it may be a property of the object and not the module.
+  "JS_WITH_STATEMENT",
   "JS_CONDITIONAL_EXPRESSION",
   "JS_LOGICAL_EXPRESSION",
   // A default in destructuring runs only when the value is `undefined`.
@@ -280,13 +273,68 @@ const MAYBE = [
 ];
 
 /**
- * True when `node` holds a `return` or `throw` outside the functions it declares. A loop,
- * for the reason `descendants` is one.
+ * Whether only the first part of `node` is sure to run: the object of an optional chain, whose
+ * arguments and computed keys after a `?.` may not (`lib.hook?.on(...)`), or the left side of
+ * `??=`, `||=` and `&&=`.
+ */
+function mayStopAfterFirst(node: AnyJsAstNode): boolean {
+  if (node.kind === "JS_ASSIGNMENT_EXPRESSION")
+    return ["&&=", "??=", "||="].includes(node.operatorToken ?? "");
+  if (
+    node.kind !== "JS_CALL_EXPRESSION" &&
+    node.kind !== "JS_COMPUTED_MEMBER_EXPRESSION"
+  )
+    return false;
+  let link: AnyJsAstNode | undefined = node;
+  while (link) {
+    switch (link.kind) {
+      case "JS_CALL_EXPRESSION":
+        if (link.optionalChainToken) return true;
+        link = link.callee;
+        break;
+      case "JS_COMPUTED_MEMBER_EXPRESSION":
+        if (link.optionalChainToken) return true;
+        link = link.object;
+        break;
+      case "JS_STATIC_MEMBER_EXPRESSION":
+        if (link.operatorToken === "?.") return true;
+        link = link.object;
+        break;
+      case "TS_NON_NULL_ASSERTION_EXPRESSION":
+        link = link.expression;
+        break;
+      default:
+        return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether a call of `fn` cannot throw what its body throws: an `async` function gives a
+ * rejected promise, and a generator does not run its body. What NetSuite does with such a
+ * `define` callback is unverified.
+ */
+const isAsyncOrGenerator = (fn: AnyJsAstNode | undefined): boolean =>
+  (fn?.kind === "JS_ARROW_FUNCTION_EXPRESSION" && !!fn.asyncToken) ||
+  (fn?.kind === "JS_FUNCTION_EXPRESSION" && !!(fn.asyncToken || fn.starToken));
+
+/**
+ * True when `node` holds a `return`, a `throw` or a `break` to a label around `node`,
+ * outside the functions it declares. Any other `break`, and every `continue`, stays in a loop
+ * or a `switch`. A loop, for the reason `descendants` is one.
  */
 export function mayExit(node: AnyJsAstNode): boolean {
   const left = [node];
+  // By name: a label cannot stand inside a statement with the same one.
+  const labels = new Set<string>();
+  const breaks: string[] = [];
   for (let next = left.pop(); next; next = left.pop()) {
-    if (FUNCTIONS.includes(next.kind)) continue;
+    if (isAnyFunction(next)) continue;
+    if (next.kind === "JS_LABELED_STATEMENT" && next.label)
+      labels.add(next.label.text);
+    if (next.kind === "JS_BREAK_STATEMENT" && next.label)
+      breaks.push(next.label.text);
     if (
       next.kind === "JS_RETURN_STATEMENT" ||
       next.kind === "JS_THROW_STATEMENT"
@@ -295,14 +343,15 @@ export function mayExit(node: AnyJsAstNode): boolean {
     }
     for (const child of next.children()) left.push(child);
   }
-  return false;
+  return breaks.some((label) => !labels.has(label));
 }
 
 /**
  * Visits every node of `body` (a factory's, or the code around a `define`) outside the
  * functions it declares, with `always` true when nothing can keep the node from running:
- * it is not inside `try`, a condition, a loop or a default in destructuring, and no
- * earlier statement may `return` or `throw`. `hidden` tells whether a name is not the import, the parameter or
+ * it is not inside `try`, a condition, a loop, a `with`, a default in destructuring or an `async` or
+ * generator callback, nor after the first part of what mayStopAfterFirst, and no earlier
+ * statement mayExit. `hidden` tells whether a name is not the import, the parameter or
  * the global there: a scope around the node declares it (a `define` callback's own
  * included but not an ES module's), or an earlier line assigns to it, even one that may
  * not run. An assignment inside a function is not seen. Returns every name assigned to.
@@ -316,12 +365,16 @@ function walkLoading(
   ) => void,
 ): ReadonlySet<string> {
   const assigned = new Set<string>();
-  const walk = (
-    n: AnyJsAstNode,
-    always: boolean,
-    outer: ReadonlySet<string>,
-  ): void => {
-    if (deferred(n)) return;
+  const left: {
+    n: AnyJsAstNode;
+    always: boolean;
+    outer: ReadonlySet<string>;
+  }[] = [
+    { always: !isAsyncOrGenerator(body.parent), n: body, outer: new Set() },
+  ];
+  for (let next = left.pop(); next; next = left.pop()) {
+    const { always, n, outer } = next;
+    if (deferred(n)) continue;
     if (n.kind === "JS_IDENTIFIER_ASSIGNMENT" && !outer.has(n.text)) {
       assigned.add(n.text);
     }
@@ -330,15 +383,18 @@ function walkLoading(
       ? new Set([...outer, ...declaredNames(n)])
       : outer;
     let inside = always && !MAYBE.includes(n.kind);
-    const children = [...n.children()];
-    // The value runs before its name is assigned: `search = search.create({})`.
-    if (n.kind === "JS_ASSIGNMENT_EXPRESSION") children.reverse();
-    for (const child of children) {
-      walk(child, inside, hidden);
+    const firstOnly = inside && mayStopAfterFirst(n);
+    const children = n.children().map((child, i) => {
+      const runs = inside && (!firstOnly || i === 0);
+      const entry = { always: runs, n: child, outer: hidden };
       if (inside && n.kind.endsWith("_LIST") && mayExit(child)) inside = false;
-    }
-  };
-  walk(body, true, new Set());
+      return entry;
+    });
+    // The last one added is walked first. The value runs before its name is assigned:
+    // `search = search.create({})`.
+    if (n.kind !== "JS_ASSIGNMENT_EXPRESSION") children.reverse();
+    for (const child of children) left.push(child);
+  }
   return assigned;
 }
 
@@ -690,7 +746,7 @@ export interface ModuleScopeApiFinding extends SplitFinding {
  * isModuleScopeChecked (the first `define` or an `esScript` ES module, of a script with
  * `@NScriptType` or of a library): NetSuite refuses the script record (unrunnable-entry-scripts.md). Not: a
  * governed call that may not run (inside `try`, a condition, a loop or after an early
- * `return`), in a second `define`, or in a file whose type is only implied; it still
+ * `return`: walkLoading), in a second `define`, or in a file whose type is only implied; it still
  * fails when it runs. noModuleScopeInit reports the ungoverned calls left over.
  */
 export function moduleScopeApiFindings(

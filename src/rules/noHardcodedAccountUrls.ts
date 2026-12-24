@@ -62,11 +62,14 @@ const JOINS = new Set([
 
 /** The fixed parts of the string an expression builds with `+` or a template. */
 function* fixedParts(node: AnyJsAstNode): Generator<string> {
-  if (node.kind === "JS_STRING_LITERAL_EXPRESSION")
-    yield node.text.slice(1, -1);
-  else if (node.kind === "JS_TEMPLATE_CHUNK_ELEMENT") yield node.text;
-  else if (JOINS.has(node.kind))
-    for (const child of node.children()) yield* fixedParts(child);
+  const left = [node];
+  for (let next = left.pop(); next; next = left.pop()) {
+    if (next.kind === "JS_STRING_LITERAL_EXPRESSION")
+      yield next.text.slice(1, -1);
+    else if (next.kind === "JS_TEMPLATE_CHUNK_ELEMENT") yield next.text;
+    else if (JOINS.has(next.kind))
+      for (const child of next.children().toReversed()) left.push(child);
+  }
 }
 
 /** The message for a string with the access value of a NetSuite URL, whole or built from parts around it. */

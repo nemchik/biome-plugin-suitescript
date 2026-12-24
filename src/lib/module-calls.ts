@@ -6,7 +6,7 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { isFunction, oneLine, withoutPromise } from "./ast.ts";
+import { isAnyFunction, oneLine, withoutPromise } from "./ast.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { hasOwnDefine, parseDefineUnchecked } from "./define.ts";
 import { stringValue } from "./options.ts";
@@ -32,9 +32,10 @@ export function moduleOfReceiver(
   if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
   const declaration = model.binding(reference)?.syntax();
   if (!declaration) return undefined;
-  // Up to the nearest import or function: one name in a file may be deep in it.
+  // One step at a time: a parameter of a callback in a long chain has as many ancestors as
+  // the chain has levels.
   let nearest = declaration.parent;
-  while (nearest && nearest.kind !== "JS_IMPORT" && !isFunction(nearest))
+  while (nearest && nearest.kind !== "JS_IMPORT" && !isAnyFunction(nearest))
     nearest = nearest.parent;
   if (nearest?.kind === "JS_IMPORT") {
     const source = moduleSource(nearest);

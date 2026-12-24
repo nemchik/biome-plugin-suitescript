@@ -69,18 +69,18 @@ export function firstLine(
   const count = (pieces: readonly { text: string }[]) => {
     for (const { text } of pieces) line += text.split(/\r\n?|\n/).length - 1;
   };
-  const visit = (element: JsAstElement): boolean => {
-    if (isToken(element)) {
-      count([...element.leadingTrivia(), element, ...element.trailingTrivia()]);
-      return false;
+  const left: JsAstElement[] = [root];
+  for (let next = left.pop(); next; next = left.pop()) {
+    if (isToken(next)) {
+      count([...next.leadingTrivia(), next, ...next.trailingTrivia()]);
+    } else if (matches(next)) {
+      count(next.leadingTrivia());
+      break;
+    } else {
+      for (const child of next.childrenWithTokens().toReversed())
+        left.push(child);
     }
-    if (matches(element)) {
-      count(element.leadingTrivia());
-      return true;
-    }
-    return element.childrenWithTokens().some(visit);
-  };
-  visit(root);
+  }
   return line;
 }
 

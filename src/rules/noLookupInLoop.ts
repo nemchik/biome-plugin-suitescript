@@ -7,6 +7,7 @@ import {
 } from "@biomejs/runtime/plugin";
 import {
   functionName,
+  isAnyFunction,
   isFunction,
   oneLine,
   withoutPromise,
@@ -25,7 +26,7 @@ const LOOKUPS: Record<string, string[]> = {
   "N/record": ["load"],
   "N/search": ["create", "load", "lookupFields"],
 };
-const ITERATORS = /\.(forEach|each|map)$/;
+const ITERATORS = ["each", "forEach", "map"];
 
 const STRING_NODES = nodeKinds("JS_STRING_LITERAL_EXPRESSION");
 
@@ -43,7 +44,7 @@ function isWrappedFactoryParameter(
   declaration: AnyJsAstNode,
   module: string,
 ): boolean {
-  const fn = declaration.ancestors().find(isFunction);
+  const fn = declaration.ancestors().find(isAnyFunction);
   const isParameter =
     fn &&
     parametersOf(fn)
@@ -111,7 +112,11 @@ function inLoop(node: AnyJsAstNode): boolean {
     if (repeats(ancestor, part)) return true;
     if (inFunction && ancestor.kind === "JS_CALL_ARGUMENT_LIST") {
       const callee = ancestor.parent?.parent?.children()[0];
-      if (callee && ITERATORS.test(oneLine(callee))) return true;
+      if (
+        callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
+        ITERATORS.includes(callee.member?.text ?? "")
+      )
+        return true;
     }
     inFunction ||= isFunction(ancestor);
     part = ancestor;

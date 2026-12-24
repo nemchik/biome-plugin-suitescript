@@ -8,6 +8,7 @@ import {
   calledMember,
   calleeText,
   functionName,
+  isAnyFunction,
   isFunction,
   storedName,
 } from "../lib/ast.ts";
@@ -44,7 +45,7 @@ function looksLikeToken(call: AnyJsAstNode): boolean {
       return true;
     }
     const name = nameOfUse(ancestor);
-    if (name !== undefined || isFunction(ancestor))
+    if (name !== undefined || isAnyFunction(ancestor))
       return !!name && (SECRET_WORD.test(name) || ID.test(name));
   }
   return false;
@@ -127,7 +128,7 @@ function isClockToken(call: AnyJsAstNode): boolean {
   let madeString = false;
   for (const ancestor of call.ancestors()) {
     const name = nameOfUse(ancestor);
-    if (name !== undefined || isFunction(ancestor))
+    if (name !== undefined || isAnyFunction(ancestor))
       return !!name && isClockTokenName(name, madeString);
     if (ancestor.kind === "JS_TEMPLATE_EXPRESSION") {
       if (!isUntaggedTemplate(ancestor) || templateHoles(ancestor).length !== 1)

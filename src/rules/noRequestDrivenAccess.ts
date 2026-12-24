@@ -162,15 +162,33 @@ function withoutCasts(
   }
 }
 
-/** The parts of a string built with `+` or a template literal; none for anything else. */
+/**
+ * The parts of a string built with `+` or a template literal, down to those that are no such
+ * string themselves (`a`, `b` and `c` in `a + (b + \`${c}\`)`); none for anything else.
+ */
 function stringParts(node: AnyJsAstNode): readonly AnyJsAstNode[] {
-  if (isPlus(node)) return node.children();
-  if (!isUntaggedTemplate(node)) return [];
-  return [...descendants(node)].filter(
-    (d) =>
-      d.parent?.kind === "JS_TEMPLATE_ELEMENT" &&
-      d.kind !== "JS_TEMPLATE_CHUNK_ELEMENT",
-  );
+  if (!isPlus(node) && !isUntaggedTemplate(node)) return [];
+  const parts: AnyJsAstNode[] = [];
+  const left = [{ inTemplate: false, part: node }];
+  for (let next = left.pop(); next; next = left.pop()) {
+    const { inTemplate, part } = next;
+    const value = withoutCasts(part);
+    if (isPlus(value)) {
+      for (const side of value.children())
+        left.push({ inTemplate, part: side });
+    } else if (!value || !isUntaggedTemplate(value)) parts.push(part);
+    // The parts of a template in another one are among the outer one's already.
+    else if (!inTemplate) {
+      for (const d of descendants(value)) {
+        if (
+          d.parent?.kind === "JS_TEMPLATE_ELEMENT" &&
+          d.kind !== "JS_TEMPLATE_CHUNK_ELEMENT"
+        )
+          left.push({ inTemplate: true, part: d });
+      }
+    }
+  }
+  return parts;
 }
 
 /** How many variables that hold a built string are followed, one inside the other. */

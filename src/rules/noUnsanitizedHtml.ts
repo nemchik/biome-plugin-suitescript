@@ -1,5 +1,5 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { assignedProperty, calledMember, calleeText } from "../lib/ast.ts";
+import { assignedProperty, calledMember, oneLine } from "../lib/ast.ts";
 import {
   constInitializer,
   declarationOf,
@@ -41,7 +41,11 @@ export const noUnsanitizedHtml = defineRule({
       const method = calledMember(node);
       if (!method || !CALL_SINKS.has(method)) return;
       const isInsert = method === "insertAdjacentHTML";
-      if (!isInsert && !calleeText(node).startsWith("document.")) return;
+      if (
+        !isInsert &&
+        !(node.callee && oneLine(node.callee).startsWith("document."))
+      )
+        return;
       const args = callArguments(node);
       value = isInsert ? args[1] : args[0];
     }

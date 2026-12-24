@@ -1,5 +1,5 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { isFunction, oneLine } from "../lib/ast.ts";
+import { isAnyFunction, oneLine } from "../lib/ast.ts";
 import { declarationOf, initializerOf } from "../lib/bindings.ts";
 import { isEntryPoint } from "../lib/entry-point-lookup.ts";
 import { defineRule } from "../lib/file.ts";
@@ -23,7 +23,7 @@ export const noGetRangeAsInputData = defineRule({
     if (!argument) return;
     const value = initializerOf(declarationOf(argument, model)) ?? argument;
     if (!RESULTS.test(oneLine(value))) return;
-    const fn = node.ancestors().find(isFunction);
+    const fn = node.ancestors().find(isAnyFunction);
     if (!fn || !isEntryPoint(fn, model, isGetInputData)) return;
     registerDiagnostic(
       argument,

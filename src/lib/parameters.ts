@@ -1,6 +1,6 @@
 // A function's parameters by position, and the function a binding is the first parameter of.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { isFunction } from "./ast.ts";
+import { isAnyFunction, isFunction } from "./ast.ts";
 import { sameKindAndText } from "./bindings.ts";
 
 /**
@@ -34,14 +34,15 @@ export function firstParameter(fn: AnyJsAstNode): AnyJsAstNode | undefined {
 
 /**
  * The function whose first parameter a binding is, or is destructured from
- * (`(event) => ...`, `function (event) {}`, `({ origin }) => ...`); else undefined.
+ * (`(event) => ...`, `function (event) {}`, `({ origin }) => ...`); else undefined, as for
+ * a class member's, which is no entry point and no callback.
  */
 export function firstParameterOwner(
   binding: AnyJsAstNode | undefined,
 ): AnyJsAstNode | undefined {
   if (!binding) return undefined;
-  const fn = binding.ancestors().find(isFunction);
-  if (!fn) return undefined;
+  const fn = binding.ancestors().find(isAnyFunction);
+  if (!fn || !isFunction(fn)) return undefined;
   const parameter = binding
     .ancestors()
     .find((a) => a.kind === "JS_FORMAL_PARAMETER" || sameKindAndText(a, fn));

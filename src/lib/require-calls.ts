@@ -4,7 +4,7 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { isFunction } from "./ast.ts";
+import { isAnyFunction } from "./ast.ts";
 import { declarationOf, declaresGlobal, initializerOf } from "./bindings.ts";
 import { isDefineCall, parseFactory } from "./define.ts";
 import { moduleOfReceiver } from "./module-calls.ts";
@@ -61,7 +61,7 @@ export function requiredModule(
       ? stringValue(callArguments(value)[0])
       : undefined;
   }
-  const call = declaration?.ancestors().find(isFunction)?.parent
+  const call = declaration?.ancestors().find(isAnyFunction)?.parent
     ?.parent?.parent;
   if (call?.kind !== "JS_CALL_EXPRESSION" || !isModuleRequire(call, model)) {
     return undefined;

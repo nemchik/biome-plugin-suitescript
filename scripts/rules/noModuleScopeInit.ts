@@ -15,6 +15,8 @@ export default {
     ["matrix-shadowed-namespace.ts", 0],
     ["matrix-reassigned-names.js", 0],
     ["matrix-namespace-names.ts", 0],
+    ["noRefusedModuleScopeCalls-may-not-run.js", 10],
+    ["noRefusedModuleScopeCalls-with.cjs", 1],
   ],
   description:
     "No ungoverned `N/` API call while `define` runs: initialize lazily from an entry point",
