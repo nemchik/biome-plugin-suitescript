@@ -1,7 +1,7 @@
-// requireEntryPoint: an EventSubscriber that returns `onEvent`. NetSuite refuses one that
-// returns `handle`, the name src/lib/script-types.ts lists
-// (docs/verification/results/nscripttype-value-case.md), so its real entry point names
-// are unverified and requireEntryPoint does not report the type.
+// requireEntryPoint: an EventSubscriber that returns `onEvent`, not `handle`, the entry
+// point Oracle documents. Whether NetSuite refuses it through SDF, the only way Oracle
+// gives to deploy the type, is unverified (docs/verification/results/
+// nscripttype-value-case.md, note of 2026-12-23), so requireEntryPoint does not report it.
 /**
  * @NApiVersion 2.1
  * @NScriptType EventSubscriber
