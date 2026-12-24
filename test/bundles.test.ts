@@ -49,7 +49,11 @@ for (const name of PRESET_NAMES) {
     const exported = module.staticExports.flatMap(({ entries }) =>
       entries.map(({ exportName }) => exportName.name ?? ""),
     );
-    assert.deepEqual(exported.sort(), rule(...js).sort());
+    // The first export by name walks the file for the others (src/lib/walk.ts).
+    assert.deepEqual(
+      exported.sort(),
+      ["biome-plugin-suitescript", ...rule(...js)].sort(),
+    );
     // Biome provides the runtime, and nothing else is there for a consumer.
     assert.deepEqual(
       module.staticImports.map(({ moduleRequest }) => moduleRequest.value),

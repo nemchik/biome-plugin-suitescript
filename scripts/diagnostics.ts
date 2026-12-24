@@ -90,11 +90,13 @@ export async function lint(
 /**
  * Lints a project given as text: its Biome config, as a consumer writes it (comments
  * allowed), and its files by path. Reports Biome's own rules too. Throws as {@link lint}
- * does, so also when Biome refuses the config.
+ * does, so also when Biome refuses the config, and when a rule fails and Biome says so
+ * without a position, unless `failures` is given to take those messages.
  */
 export async function lintProject(
   config: string,
   files: Record<string, string>,
+  failures?: string[],
 ): Promise<Diagnostic[]> {
   return inTurn(async () => {
     const dir = consumerProject(root, []);
@@ -106,7 +108,7 @@ export async function lintProject(
     const sources = Object.keys(files).filter((path) =>
       /\.([jt]s|vue)$/.test(path),
     );
-    return parse(await run(dir, name, false, sources), sources);
+    return parse(await run(dir, name, false, sources), sources, failures);
   });
 }
 
@@ -270,7 +272,11 @@ const SEVERITIES: Record<string, Severity> = {
   WARNING: "warning",
 };
 
-function parse(r: Finished, files: string[]): Diagnostic[] {
+function parse(
+  r: Finished,
+  files: string[],
+  failures?: string[],
+): Diagnostic[] {
   let report: Rdjson;
   try {
     report = JSON.parse(r.stdout) as Rdjson;
@@ -290,9 +296,13 @@ function parse(r: Finished, files: string[]): Diagnostic[] {
       `Biome linted nothing in ${files.join(", ")} (exit status ${r.status}):\n${r.stderr}`,
     );
   }
-  const found = diagnostics.map((d) => {
+  const found = diagnostics.flatMap((d) => {
     const severity = SEVERITIES[d.severity ?? ""];
     const start = d.location?.range?.start;
+    if (failures && !d.location && / errored: /.test(d.message ?? "")) {
+      failures.push(d.message ?? "");
+      return [];
+    }
     if (!severity || !d.location?.path || !start?.line || !start.column) {
       throw new Error(
         `Biome reported a diagnostic this module cannot read: ${JSON.stringify(d)}`,

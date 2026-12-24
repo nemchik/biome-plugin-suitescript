@@ -9,6 +9,7 @@ import type {
 import { isAnyFunction, oneLine, withoutPromise } from "./ast.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { hasOwnDefine, parseDefineUnchecked } from "./define.ts";
+import { perNode } from "./file.ts";
 import { stringValue } from "./options.ts";
 import { isParameter } from "./parameters.ts";
 import type { Alternative, ModuleTypings } from "./typings.ts";
@@ -86,7 +87,7 @@ const FUNCTION_NAMES = new Set(
 );
 
 /** A call to a function of a loaded N/ module that the type definitions describe. */
-export function moduleCall(
+function computeModuleCall(
   call: JsCallExpression,
   model: SemanticModel,
 ): ModuleCall | undefined {
@@ -108,3 +109,4 @@ export function moduleCall(
     typings,
   };
 }
+export const moduleCall = perNode(computeModuleCall);
