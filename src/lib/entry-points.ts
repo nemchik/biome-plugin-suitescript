@@ -1,5 +1,5 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { isFunction } from "./ast.ts";
+import { descendants, isFunction } from "./ast.ts";
 import { bareValue, unwrap } from "./bindings.ts";
 import { objectNames } from "./biome-modules.ts";
 import type { ParsedDefine } from "./define.ts";
@@ -39,18 +39,53 @@ function returnsIn(node: AnyJsAstNode): AnyJsAstNode[] {
   return node.children().flatMap(returnsIn);
 }
 
+/** Kinds that declare a name in the block, loop or `catch` that they are children of. */
+const DECLARATION =
+  /^JS_((CATCH|CLASS|FOR_VARIABLE|FUNCTION|VARIABLE)_DECLARATION|VARIABLE_STATEMENT)$/;
+
 /**
- * The names a define() callback returns, with an undefined for each assignment to the
- * returned object that may set more names than can be read. Undefined instead when nothing
- * can be told (spreads, computed keys, calls, conditionals, or a returned variable that
- * any other statement could change). A callback with several returns, such as one inside
- * an `if`, returns the names of them all, and one return that cannot be read hides the
- * rest. A return after the first top-level one never runs.
+ * Whether a nested `return o` may give an `o` declared between it and the callback's body,
+ * not the callback's own. An `o` anywhere in such a declaration counts.
  */
-function returnedNames(
-  def: Pick<ParsedDefine, "body">,
-): (string | undefined)[] | undefined {
-  if (!def.body) return undefined;
+function returnsInnerVariable(statement: AnyJsAstNode): boolean {
+  const returned = unwrap(statement.children()[0]);
+  if (returned?.kind !== "JS_IDENTIFIER_EXPRESSION") return false;
+  const up = statement.ancestors();
+  const body = up.findIndex((a) => a.kind === "JS_FUNCTION_BODY");
+  // The last one before the body is the list of its own statements.
+  return up
+    .slice(0, body - 1)
+    .flatMap((a) => a.children())
+    .filter((c) => DECLARATION.test(c.kind))
+    .flatMap((c) => [...descendants(c)])
+    .some(
+      (d) => d.kind === "JS_IDENTIFIER_BINDING" && d.text === returned.text,
+    );
+}
+
+/** Whether `node` is a function or a class, also in parentheses or a type assertion. */
+function isFunctionOrClass(node: AnyJsAstNode | undefined): boolean {
+  const value = bareValue(node);
+  return !!value && (isFunction(value) || /^JS_CLASS_/.test(value.kind));
+}
+
+/**
+ * Stands for names that cannot be read: a spread, a computed key, a call, a conditional, or
+ * a returned variable that any other statement could change.
+ */
+const UNREADABLE = Symbol("unreadable");
+
+/** A returned name, or undefined for an assignment that may set more names than can be read. */
+type ReturnedName = string | undefined | typeof UNREADABLE;
+
+const isName = (name: ReturnedName): name is string => typeof name === "string";
+
+/**
+ * The names a define() callback returns. A callback with several returns, such as one inside
+ * an `if`, returns the names of them all. A return after the first top-level one never runs.
+ */
+function returnedNames(def: Pick<ParsedDefine, "body">): ReturnedName[] {
+  if (!def.body) return [UNREADABLE];
   if (def.body.kind !== "JS_FUNCTION_BODY") return namesOf(def.body, []);
   const statements =
     def.body
@@ -62,13 +97,13 @@ function returnedNames(
   );
   const reached =
     firstReturn < 0 ? statements : statements.slice(0, firstReturn + 1);
-  const names: (string | undefined)[] = [];
-  for (const statement of reached.flatMap(returnsIn)) {
-    const found = namesOf(statement.children()[0], statements);
-    if (!found) return undefined;
-    names.push(...found);
-  }
-  return names;
+  return reached
+    .flatMap(returnsIn)
+    .flatMap((statement) =>
+      returnsInnerVariable(statement)
+        ? [UNREADABLE]
+        : namesOf(statement.children()[0], statements),
+    );
 }
 
 /** The names a define() callback returns. Undefined when one of them cannot be read. */
@@ -76,18 +111,27 @@ export function amdReturnedNames(
   def: Pick<ParsedDefine, "body">,
 ): string[] | undefined {
   const names = returnedNames(def);
-  const readable = names?.filter((name) => name !== undefined);
-  return readable?.length === names?.length ? readable : undefined;
+  return names.every(isName) ? names : undefined;
 }
 
 /**
  * The names in `amdReturnedNames` that can be read, also when an assignment may set
- * others: enough to tell what a file is, since a name that cannot be read takes none away.
+ * others. Undefined when anything else hides a name.
  */
-export const readableReturnedNames = (
+export function readableReturnedNames(
   def: Pick<ParsedDefine, "body">,
-): string[] | undefined =>
-  returnedNames(def)?.filter((name) => name !== undefined);
+): string[] | undefined {
+  const names = returnedNames(def);
+  return names.includes(UNREADABLE) ? undefined : names.filter(isName);
+}
+
+/**
+ * Every returned name that can be read, whatever hides others: enough to tell a script from
+ * a library, since a name that cannot be read takes none away. The list does not say that
+ * others may be missing, so a rule must not conclude that the module leaves a name out.
+ */
+export const knownReturnedNames = (def: Pick<ParsedDefine, "body">): string[] =>
+  returnedNames(def).filter(isName);
 
 /**
  * The names of the object that a callback with these top-level `statements` returns as
@@ -96,28 +140,36 @@ export const readableReturnedNames = (
 function namesOf(
   value: AnyJsAstNode | undefined,
   statements: readonly AnyJsAstNode[],
-): (string | undefined)[] | undefined {
+): ReturnedName[] {
   const returned = unwrap(value);
   if (returned?.kind === "JS_OBJECT_EXPRESSION") {
     const { names, opaque } = objectNames(returned);
-    return opaque ? undefined : names;
+    return opaque ? [...names, UNREADABLE] : names;
   }
   if (returned?.kind !== "JS_IDENTIFIER_EXPRESSION")
-    return returned ? undefined : [];
+    return returned ? [UNREADABLE] : [];
 
   // `const o = {...}; o.pageInit = ...; return o;`. Anything else that names `o`
   // (`o[name] = ...`, `Object.assign(o, ...)`, a function that sets it) may add
   // entry points the rule cannot see, and so may `o` itself when it is not declared
-  // here as an object (a parameter: a library returned whole), so it gives up. A
-  // `return o` inside a nested statement is such a statement too.
+  // here as an object (a parameter: a library returned whole), so names are hidden. A
+  // `return o` inside a nested statement is such a statement too. When `o` is a function or
+  // a class, no name is known: a library's own member can be named like an entry point
+  // (`_.each = ...`).
   const variable = returned.text;
   const mentions = new RegExp(
     `(^|[^\\w$.])${escapeRegExp(variable)}(?![\\w$])`,
   );
-  const names: (string | undefined)[] = [];
+  const names: ReturnedName[] = [];
   let declared = false;
   for (const s of statements) {
     if (s.kind === "JS_RETURN_STATEMENT") continue;
+    if (
+      isFunctionOrClass(s) &&
+      s.children().find((c) => c.kind === "JS_IDENTIFIER_BINDING")?.text ===
+        variable
+    )
+      return [UNREADABLE];
     if (s.kind === "JS_VARIABLE_STATEMENT") {
       const declarators = s.children()[0]?.children()[0]?.children() ?? [];
       for (const d of declarators) {
@@ -127,13 +179,18 @@ function namesOf(
           .find((c) => c.kind === "JS_INITIALIZER_CLAUSE");
         const init = unwrap(initializer?.children()[0]);
         if (id?.text === variable) {
-          if (init?.kind !== "JS_OBJECT_EXPRESSION") return undefined;
+          if (isFunctionOrClass(init)) return [UNREADABLE];
+          if (init?.kind !== "JS_OBJECT_EXPRESSION") {
+            // It may replace an object declared before it (`var` twice), names and all.
+            names.splice(0, names.length, UNREADABLE);
+            continue;
+          }
           declared = true;
           const { names: found, opaque } = objectNames(init);
-          if (opaque) return undefined;
           names.push(...found);
+          if (opaque) names.push(UNREADABLE);
         } else if (initializer && mentions.test(initializer.text)) {
-          return undefined;
+          names.push(UNREADABLE);
         }
       }
       continue;
@@ -150,16 +207,20 @@ function namesOf(
       const [object, property] =
         target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT" ? target.children() : [];
       if (object?.text === variable && property) names.push(property.text);
-      else if (target && mentions.test(target.text)) break;
-      else onlyOnObject = false;
+      else if (target && mentions.test(target.text)) {
+        // `o = make()` may replace the object, names and all.
+        if (target.text === variable) {
+          if (isFunctionOrClass(right)) return [UNREADABLE];
+          names.splice(0, names.length, UNREADABLE);
+        }
+        break;
+      } else onlyOnObject = false;
       rest = bareValue(right);
       if (rest && isFunction(rest) && onlyOnObject) rest = undefined;
     }
-    if (rest && mentions.test(rest.text)) {
-      if (names.length === before) return undefined;
-      names.push(undefined);
-    }
+    if (rest && mentions.test(rest.text))
+      names.push(names.length === before ? UNREADABLE : undefined);
   }
-  // A parameter (a library returned whole) or anything not declared here.
-  return declared ? names : undefined;
+  // A parameter (a library returned whole) or anything not declared here as an object.
+  return declared ? names : [...names, UNREADABLE];
 }
