@@ -33,6 +33,10 @@ export default {
     ["matrix-shadowed-namespace.ts", 0],
     ["matrix-reassigned-names.js", 0],
     ["matrix-namespace-names.ts", 0],
+    ["matrix-unreadable-return-library.js", 0],
+    ["matrix-unreadable-return-nested.js", 1],
+    ["matrix-unreadable-return-spread.js", 1],
+    ["matrix-unreadable-return-top-level.js", 1],
   ],
   description:
     "No `N/` API call that costs governance units while `define` runs: it fails there, so call it from an entry point",
