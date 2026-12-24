@@ -108,11 +108,16 @@ export const isReadAsValue = (reference: AnyJsAstNode): boolean =>
   reference.parent?.kind === "JS_IDENTIFIER_EXPRESSION" ||
   reference.parent?.kind === "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER";
 
-/** Every node below `node`, depth first. */
+/**
+ * Every node below `node`, depth first in source order. A node's children are read only when
+ * the caller asks for the node after it. A loop, since Biome's plugin runtime refuses a few
+ * hundred nested calls, as many as the levels of a long `a + b + c` or `.then()` chain.
+ */
 export function* descendants(node: AnyJsAstNode): Generator<AnyJsAstNode> {
-  for (const child of node.children()) {
-    yield child;
-    yield* descendants(child);
+  const left = [node];
+  for (let next = left.pop(); next; next = left.pop()) {
+    if (next !== node) yield next;
+    for (const child of next.children().toReversed()) left.push(child);
   }
 }
 

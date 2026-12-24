@@ -398,6 +398,81 @@ describe("concurrent", { concurrency: true }, () => {
     );
   });
 
+  test("noRefusedModuleScopeCalls reports log beside a declaration of NetSuite's global", async () => {
+    const refused = `define([], () => { log.debug("a", "b"); return { onRequest() {} }; });`;
+    const assigned = "const use = (l) => { log = l; }; use(console);";
+    const reported = {
+      "declare-const.ts": `declare const log: any;\n${refused}`,
+      "declare-function.ts": `declare function log(): void;\n${refused}`,
+      "declare-global.ts": `declare global { const log: any; }\nexport {};\n${refused}`,
+      "declare-in-callback.ts": `define([], () => { declare const log: any; log.debug("a", "b"); return { onRequest() {} }; });`,
+      "declare-namespace.ts": `declare namespace log { const x: 1; }\n${refused}`,
+      "declare-var.ts": `declare var log: any;\n${refused}`,
+      "es-module.ts": `import * as record from "N/record";
+declare const log: any;
+log.debug("a", "b");
+export const onRequest = () => record;`,
+      "file-level-var.js": `var log;\n${refused}`,
+    };
+    // Each may give `log` another value, or is a variable of the file's own.
+    const silent = {
+      "declare-var-assigned.ts": `declare var log: any;\n${assigned}\n${refused}`,
+      "declare-var-property.ts": `declare var log: any;\nglobalThis.log = console;\n${refused}`,
+      "var-and-value.js": `var log;\nif (!log) { var log = console; }\n${refused}`,
+      "var-assigned-after.js": `var log;\n${refused}\nlog = console;`,
+      "var-assigned-in-function.js": `var log;\n${assigned}\n${refused}`,
+      "var-computed-property.js": `var log;\nglobalThis["log"] = console;\n${refused}`,
+      "var-destructured.js": `var log;\nconst use = (l) => { ({ log } = l); }; use({});\n${refused}`,
+      "var-in-es-module.js": `var log;\nexport {};\n${refused}`,
+      "var-in-function.js": `(() => { var log; ${refused} })();`,
+      "var-loop.js": `for (var log in {}) {}\n${refused}`,
+    };
+    const found = await lintProject(
+      JSON.stringify({ plugins: rule("noRefusedModuleScopeCalls") }),
+      Object.fromEntries(
+        Object.entries({ ...reported, ...silent }).map(([name, text]) => [
+          name,
+          `/**\n * @NApiVersion 2.1\n * @NScriptType Suitelet\n */\n${text}\n`,
+        ]),
+      ),
+    );
+    assert.deepEqual(
+      found
+        .filter((d) => d.category === "plugin")
+        .map((d) => d.file)
+        .sort(),
+      Object.keys(reported),
+    );
+  });
+
+  // Each once ended the rule with "RuntimeLimitError: reached the maximum number of
+  // recursive calls", which Biome reports as an error in the file.
+  test("noRefusedModuleScopeCalls reads a long chain or concatenation at module scope", async () => {
+    const lines = Array.from({ length: 400 }, (_, i) => `"line ${i}"`);
+    const files = Object.fromEntries(
+      Object.entries({
+        "chain.js": `lib${".then((r) => r)".repeat(160)}`,
+        "concatenation.js": lines.join(" +\n"),
+      }).map(([name, value]) => [
+        name,
+        `/**\n * @NApiVersion 2.1\n * @NScriptType Suitelet\n */
+define(["./lib", "N/record"], (lib, record) => {
+  const value = ${value};
+  record.load({ type: "customer", id: 1 });
+  return { onRequest: () => value };
+});\n`,
+      ]),
+    );
+    const found = await lintProject(
+      JSON.stringify({ plugins: rule("noRefusedModuleScopeCalls") }),
+      files,
+    );
+    assert.deepEqual(
+      found.filter((d) => d.category === "plugin").map((d) => d.file),
+      ["chain.js", "concatenation.js"],
+    );
+  });
+
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
     const found = await lint(rule("noModuleScopeInit"), "r-module-scope.js");
     assertAll(found, "warning");
