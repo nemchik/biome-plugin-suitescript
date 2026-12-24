@@ -579,6 +579,31 @@ define(["./lib", "N/record"], (lib, record) => {
     }
   });
 
+  // Not a fixture: lintProject() throws when a rule does.
+  test("no rule fails on a method or a module named like a member of every object", async () => {
+    const members = Object.getOwnPropertyNames(Object.prototype);
+    const calls = members.map(
+      (name, i) =>
+        `x.${name}({}); response.${name}({}); record.${name}({}); record.Type.${name}; record.${name}.a; for (;;) m${i}.load({});`,
+    );
+    const source = `/**
+ * @NApiVersion 2.1
+ * @NScriptType Suitelet
+ */
+define(${JSON.stringify(["N/record", ...members])}, (record, ${members.map((_, i) => `m${i}`)}) => {
+  const onRequest = ({ response }) => {
+    ${calls.join("\n    ")}
+  };
+  return { onRequest };
+});
+`;
+    const found = await lintProject(
+      JSON.stringify({ plugins: rule(...Object.keys(RULES)) }),
+      { "members.js": source },
+    );
+    assert.deepEqual(messages(matching(found, / errored: /)), []);
+  });
+
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
     const found = await lint(rule("noModuleScopeInit"), "r-module-scope.js");
     assertAll(found, "warning");

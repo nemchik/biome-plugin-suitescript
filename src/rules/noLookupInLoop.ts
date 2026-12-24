@@ -138,7 +138,8 @@ export const noLookupInLoop = defineRule({
     if (receiver?.kind !== "JS_IDENTIFIER_EXPRESSION" || !member) return;
     if (!Object.values(LOOKUPS).flat().includes(member.text)) return;
     const module = moduleOf(receiver, model);
-    if (!module || !LOOKUPS[module]?.includes(member.text)) return;
+    if (!module || !Object.hasOwn(LOOKUPS, module)) return;
+    if (!LOOKUPS[module]?.includes(member.text)) return;
     if (node.callee && inLoop(node)) {
       registerDiagnostic(
         node,

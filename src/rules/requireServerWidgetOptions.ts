@@ -31,8 +31,10 @@ export const requireServerWidgetOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
     const method = calledMember(node);
-    const required = method && REQUIRED[method];
-    const defined = required && definedOptions(node);
+    // Not a member every object has, such as `toString`.
+    if (!method || !Object.hasOwn(REQUIRED, method)) return;
+    const required = REQUIRED[method];
+    const defined = definedOptions(node);
     if (!required || !defined) return;
     for (const name of required) {
       if (!defined.has(name)) {
