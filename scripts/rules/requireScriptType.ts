@@ -65,6 +65,10 @@ export default {
     ["matrix-untagged.cjs", 1],
     ["requireScriptType-import-type.ts", 1],
     ["matrix-returned-object-reused-untagged.js", 1],
+    ["matrix-unreadable-return-library.js", 0],
+    ["matrix-unreadable-return-nested.js", 1],
+    ["matrix-unreadable-return-spread.js", 1],
+    ["matrix-unreadable-return-top-level.js", 1],
     // The names an ES module exports at run time (#352).
     ["es-exports-reexport.js", 1],
     ["es-exports-star.js", 1],

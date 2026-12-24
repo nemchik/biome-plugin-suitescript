@@ -1,5 +1,6 @@
-// Which returns of a define() factory amdReturnedNames reads (src/lib/entry-points.ts),
-// seen through the rule in `minimal` that reports a script returning no entry point.
+// Which returns of a define() factory src/lib/entry-points.ts reads: amdReturnedNames, seen
+// through the rule in `minimal` that reports a script returning no entry point, and
+// knownReturnedNames, through the one that reports a library's module scope.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { lintProject } from "../scripts/diagnostics.ts";
@@ -62,8 +63,15 @@ describe("concurrent", { concurrency: true }, () => {
       "if (runtime.x) { const o = { onRequest }; return o; } return {};",
     "a nested return of a variable that shadows another":
       "const o = {}; if (runtime.x) { const o = { onRequest }; return o; } return o;",
+    "a spread": "return { ...runtime.x, other: 1 };",
     "a top-level return of a call after a nested one":
       "if (runtime.x) return {}; return make();",
+    "a variable declared twice":
+      "var o = {}; var o = runtime.x(onRequest); return o;",
+    "a variable given another value":
+      "let o = { other: 1 }; o = runtime.x(onRequest); return o;",
+    "a variable with a spread":
+      "const o = { ...runtime.x, other: 1 }; return o;",
   })) {
     test(`one return that cannot be read hides them all: ${name}`, async () => {
       assert.equal(await reported(body), false);
@@ -162,6 +170,53 @@ describe("concurrent", { concurrency: true }, () => {
     ["a computed name", "o.pageInit = o[search.x] = () => {};", false],
     ["a plain read and no entry point", "o.other = o.helper;", true],
     ["no entry point", "o.other = () => o.helper();", true],
+    // A return, a spread or a use of the object that hides names hides none that can be read.
+    [
+      "a nested call",
+      "o.pageInit = () => {}; if (found) return make();",
+      false,
+    ],
+    [
+      "a top-level call",
+      "if (found) return { pageInit: () => {} }; return make();",
+      false,
+    ],
+    ["a spread", "return { pageInit: () => {}, ...found };", false],
+    ["a computed key", "return { pageInit: () => {}, [found]: 1 };", false],
+    [
+      "a variable with a spread",
+      "const p = { ...found, pageInit: () => {} }; return p;",
+      false,
+    ],
+    [
+      "a variable given by a call",
+      "const p = make(); p.pageInit = () => {}; return p;",
+      false,
+    ],
+    [
+      "an object another call takes",
+      "o.pageInit = () => {}; Object.assign(o, found);",
+      false,
+    ],
+    [
+      "an object a function uses",
+      "o.pageInit = () => {}; function go() { o.helper(); }",
+      false,
+    ],
+    // Another value replaces the object, so its names are not returned.
+    [
+      "a variable given another value",
+      "let p = { pageInit: () => {} }; p = make(); return p;",
+      true,
+    ],
+    [
+      "a variable declared again",
+      "var p = { pageInit: () => {} }; var p = make(); return p;",
+      true,
+    ],
+    ["a call and no entry point", "if (found) return make();", true],
+    ["a call alone", "return make();", true],
+    ["a spread and no entry point", "return { ...found, other: 1 };", true],
   ] as const) {
     test(`an untagged file is told from a library by its names: ${name}`, async () => {
       const config = JSON.stringify({

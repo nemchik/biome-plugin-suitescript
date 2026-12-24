@@ -20,7 +20,7 @@ import {
   parseDefine,
   parseNamedDefine,
 } from "./define.ts";
-import { readableReturnedNames } from "./entry-points.ts";
+import { knownReturnedNames, readableReturnedNames } from "./entry-points.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
 import { type ScriptSide, sideOf } from "./module-script-types.ts";
 import type { ScriptType } from "./script-types.ts";
@@ -62,7 +62,8 @@ export interface Classification {
    * docs/verification/results/unrunnable-entry-scripts.md); a first `define` that is
    * not a top-level statement (inside an `if`, say) is taken the same way, unverified.
    * Empty when the entry points are mixed; undefined when nothing distinctive is
-   * returned, or the names cannot be read statically.
+   * returned that can be read statically: names that cannot be read hide only themselves
+   * (knownReturnedNames).
    */
   readonly impliedTypes: ScriptType[] | undefined;
   /**
@@ -148,7 +149,8 @@ export interface Classification {
   /**
    * The inferred script types of the module around the node, judged from
    * `returnedNames`. Undefined for a library, for names that cannot be read, and for a
-   * node in a later `define` or outside any module. Where `impliedTypes` answers for the
+   * node in a later `define` or outside any module. A `define` whose `returnedNames` are
+   * undefined has none, though the names that can be read may give `impliedTypes`. Where `impliedTypes` answers for the
    * whole file, this answers for the node: code outside the first `define` (top-level
    * helpers, a later `define`) has none.
    */
@@ -330,11 +332,8 @@ function fileFacts(root: AnyJsAstNode) {
         // The first `define` only, as NetSuite uses it: a later one is not read even
         // when the first's names cannot be read or imply nothing.
         const first = findFirstDefine(r);
-        const def = first && parseDefine(first);
-        const names = def
-          ? readableReturnedNames(def)
-          : namedFactory()?.returned;
-        return (names && inferScriptType(names))?.types;
+        const def = first && (parseDefine(first) ?? parseNamedDefine(first));
+        return def && inferScriptType(knownReturnedNames(def))?.types;
       }),
     namedFactory,
     netSuiteEsModule,

@@ -40,17 +40,22 @@ function returnsIn(node: AnyJsAstNode): AnyJsAstNode[] {
 }
 
 /**
- * The names a define() callback returns, with an undefined for each assignment to the
- * returned object that may set more names than can be read. Undefined instead when nothing
- * can be told (spreads, computed keys, calls, conditionals, or a returned variable that
- * any other statement could change). A callback with several returns, such as one inside
- * an `if`, returns the names of them all, and one return that cannot be read hides the
- * rest. A return after the first top-level one never runs.
+ * Stands for names that cannot be read: a spread, a computed key, a call, a conditional, or
+ * a returned variable that any other statement could change.
  */
-function returnedNames(
-  def: Pick<ParsedDefine, "body">,
-): (string | undefined)[] | undefined {
-  if (!def.body) return undefined;
+const UNREADABLE = Symbol("unreadable");
+
+/** A returned name, or undefined for an assignment that may set more names than can be read. */
+type ReturnedName = string | undefined | typeof UNREADABLE;
+
+const isName = (name: ReturnedName): name is string => typeof name === "string";
+
+/**
+ * The names a define() callback returns. A callback with several returns, such as one inside
+ * an `if`, returns the names of them all. A return after the first top-level one never runs.
+ */
+function returnedNames(def: Pick<ParsedDefine, "body">): ReturnedName[] {
+  if (!def.body) return [UNREADABLE];
   if (def.body.kind !== "JS_FUNCTION_BODY") return namesOf(def.body, []);
   const statements =
     def.body
@@ -62,13 +67,9 @@ function returnedNames(
   );
   const reached =
     firstReturn < 0 ? statements : statements.slice(0, firstReturn + 1);
-  const names: (string | undefined)[] = [];
-  for (const statement of reached.flatMap(returnsIn)) {
-    const found = namesOf(statement.children()[0], statements);
-    if (!found) return undefined;
-    names.push(...found);
-  }
-  return names;
+  return reached
+    .flatMap(returnsIn)
+    .flatMap((statement) => namesOf(statement.children()[0], statements));
 }
 
 /** The names a define() callback returns. Undefined when one of them cannot be read. */
@@ -76,18 +77,27 @@ export function amdReturnedNames(
   def: Pick<ParsedDefine, "body">,
 ): string[] | undefined {
   const names = returnedNames(def);
-  const readable = names?.filter((name) => name !== undefined);
-  return readable?.length === names?.length ? readable : undefined;
+  return names.every(isName) ? names : undefined;
 }
 
 /**
  * The names in `amdReturnedNames` that can be read, also when an assignment may set
- * others: enough to tell what a file is, since a name that cannot be read takes none away.
+ * others. Undefined when anything else hides a name.
  */
-export const readableReturnedNames = (
+export function readableReturnedNames(
   def: Pick<ParsedDefine, "body">,
-): string[] | undefined =>
-  returnedNames(def)?.filter((name) => name !== undefined);
+): string[] | undefined {
+  const names = returnedNames(def);
+  return names.includes(UNREADABLE) ? undefined : names.filter(isName);
+}
+
+/**
+ * Every returned name that can be read, whatever hides others: enough to tell a script from
+ * a library, since a name that cannot be read takes none away. The list does not say that
+ * others may be missing, so a rule must not conclude that the module leaves a name out.
+ */
+export const knownReturnedNames = (def: Pick<ParsedDefine, "body">): string[] =>
+  returnedNames(def).filter(isName);
 
 /**
  * The names of the object that a callback with these top-level `statements` returns as
@@ -96,25 +106,25 @@ export const readableReturnedNames = (
 function namesOf(
   value: AnyJsAstNode | undefined,
   statements: readonly AnyJsAstNode[],
-): (string | undefined)[] | undefined {
+): ReturnedName[] {
   const returned = unwrap(value);
   if (returned?.kind === "JS_OBJECT_EXPRESSION") {
     const { names, opaque } = objectNames(returned);
-    return opaque ? undefined : names;
+    return opaque ? [...names, UNREADABLE] : names;
   }
   if (returned?.kind !== "JS_IDENTIFIER_EXPRESSION")
-    return returned ? undefined : [];
+    return returned ? [UNREADABLE] : [];
 
   // `const o = {...}; o.pageInit = ...; return o;`. Anything else that names `o`
   // (`o[name] = ...`, `Object.assign(o, ...)`, a function that sets it) may add
   // entry points the rule cannot see, and so may `o` itself when it is not declared
-  // here as an object (a parameter: a library returned whole), so it gives up. A
+  // here as an object (a parameter: a library returned whole), so names are hidden. A
   // `return o` inside a nested statement is such a statement too.
   const variable = returned.text;
   const mentions = new RegExp(
     `(^|[^\\w$.])${escapeRegExp(variable)}(?![\\w$])`,
   );
-  const names: (string | undefined)[] = [];
+  const names: ReturnedName[] = [];
   let declared = false;
   for (const s of statements) {
     if (s.kind === "JS_RETURN_STATEMENT") continue;
@@ -127,13 +137,17 @@ function namesOf(
           .find((c) => c.kind === "JS_INITIALIZER_CLAUSE");
         const init = unwrap(initializer?.children()[0]);
         if (id?.text === variable) {
-          if (init?.kind !== "JS_OBJECT_EXPRESSION") return undefined;
+          if (init?.kind !== "JS_OBJECT_EXPRESSION") {
+            // It replaces an object declared before it (`var` twice), names and all.
+            names.splice(0, names.length, UNREADABLE);
+            continue;
+          }
           declared = true;
           const { names: found, opaque } = objectNames(init);
-          if (opaque) return undefined;
           names.push(...found);
+          if (opaque) names.push(UNREADABLE);
         } else if (initializer && mentions.test(initializer.text)) {
-          return undefined;
+          names.push(UNREADABLE);
         }
       }
       continue;
@@ -150,16 +164,17 @@ function namesOf(
       const [object, property] =
         target?.kind === "JS_STATIC_MEMBER_ASSIGNMENT" ? target.children() : [];
       if (object?.text === variable && property) names.push(property.text);
-      else if (target && mentions.test(target.text)) break;
-      else onlyOnObject = false;
+      else if (target && mentions.test(target.text)) {
+        // `o = make()` replaces the object, names and all.
+        if (target.text === variable) names.splice(0, names.length, UNREADABLE);
+        break;
+      } else onlyOnObject = false;
       rest = bareValue(right);
       if (rest && isFunction(rest) && onlyOnObject) rest = undefined;
     }
-    if (rest && mentions.test(rest.text)) {
-      if (names.length === before) return undefined;
-      names.push(undefined);
-    }
+    if (rest && mentions.test(rest.text))
+      names.push(names.length === before ? UNREADABLE : undefined);
   }
-  // A parameter (a library returned whole) or anything not declared here.
-  return declared ? names : undefined;
+  // A parameter (a library returned whole) or anything not declared here as an object.
+  return declared ? names : [...names, UNREADABLE];
 }
