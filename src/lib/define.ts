@@ -23,7 +23,8 @@ const BINDING_KINDS: string[] = [
 ];
 
 // Every declared or imported name: a variable, parameter, function, class or import.
-const BINDINGS = nodeKinds("JS_IDENTIFIER_BINDING");
+const BOUND_NAMES = nodeKinds("JS_IDENTIFIER_BINDING");
+// The same, and every name something is assigned to.
 const GIVEN_NAMES = nodeKinds(
   "JS_IDENTIFIER_ASSIGNMENT",
   "JS_IDENTIFIER_BINDING",
@@ -36,7 +37,9 @@ const DECLARATORS = nodeKinds("JS_VARIABLE_DECLARATOR");
  * global of that name (declaresGlobal).
  */
 export const declaresOwn = (root: AnyJsAstNode, name: string): boolean =>
-  root.descendants(BINDINGS).some((n) => n.text === name && !declaresGlobal(n));
+  root
+    .descendants(BOUND_NAMES)
+    .some((n) => n.text === name && !declaresGlobal(n));
 
 /**
  * Whether the file around a node declares or imports a `define` of its own, anywhere: an

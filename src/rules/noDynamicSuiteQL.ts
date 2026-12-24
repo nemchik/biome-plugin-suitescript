@@ -1,5 +1,4 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-
 import { isConstString } from "../lib/bindings.ts";
 import { defineRule } from "../lib/file.ts";
 import { optionsObject, propertyValue } from "../lib/options.ts";

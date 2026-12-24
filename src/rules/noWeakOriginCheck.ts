@@ -21,7 +21,7 @@ import {
   sameKindAndText,
   unwrap,
 } from "../lib/bindings.ts";
-import { defineRule } from "../lib/file.ts";
+import { defineRule, perFile } from "../lib/file.ts";
 import { callArguments, propertyKeyName, stringValue } from "../lib/options.ts";
 import { readsFromParameter } from "../lib/parameter-read.ts";
 import { firstParameter } from "../lib/parameters.ts";
@@ -172,20 +172,25 @@ function handlerOf(node: AnyJsAstNode): AnyJsAstNode | undefined {
 /** What `handlerOf` reads a handler from. */
 const LISTENS = nodeKinds("JS_ASSIGNMENT_EXPRESSION", "JS_CALL_EXPRESSION");
 
+/** The names the file gives as message handlers. */
+const handlerNames = perFile(
+  (root) =>
+    new Set(
+      root
+        .descendants(LISTENS)
+        .map(handlerOf)
+        .filter((handler) => handler?.kind === "JS_IDENTIFIER_EXPRESSION")
+        .map((handler) => handler?.text),
+    ),
+);
+
 function isMessageHandler(fn: AnyJsAstNode): boolean {
   const call = fn.parent?.parent?.parent;
   if (call && sameKindAndText(handlerOf(call), fn)) return true;
   if (fn.parent && sameKindAndText(handlerOf(fn.parent), fn)) return true;
   // A named handler: `function onMessage(event) {}` and `addEventListener('message', onMessage)`.
   const name = functionName(fn);
-  const root = fn.ancestors().at(-1);
-  if (!name || !root) return false;
-  for (const candidate of root.descendants(LISTENS)) {
-    const handler = handlerOf(candidate);
-    if (handler?.kind === "JS_IDENTIFIER_EXPRESSION" && handler.text === name)
-      return true;
-  }
-  return false;
+  return !!name && handlerNames(fn).has(name);
 }
 
 /**

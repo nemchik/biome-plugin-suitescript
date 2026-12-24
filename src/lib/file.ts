@@ -22,6 +22,7 @@ const ROOTS = [
   "JS_SVELTE_SNIPPET_ROOT",
   "JS_VUE_GENERIC_ROOT",
   "JS_VUE_SLOT_PROPS_ROOT",
+  "JSX_SINGLE_TAG_ROOT",
   "TS_DECLARATION_MODULE",
 ] as const satisfies readonly (keyof JsNodeByKind)[];
 const ROOT_KINDS = nodeKinds(...ROOTS);

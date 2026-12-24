@@ -1,5 +1,5 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
+import { calledObject, calleeText } from "../lib/ast.ts";
 import { defineRule } from "../lib/file.ts";
 import { optionsObject, propertyValue, stringValue } from "../lib/options.ts";
 
@@ -18,7 +18,7 @@ const PASSWORD_OPTIONS: Record<string, string[]> = {
 export const noHardcodedAuthPasswords = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!node.callee?.text.startsWith("auth")) return;
+    if (calledObject(node) !== "auth") return;
     const match = /^auth\.(changePassword|changeEmail)(\.promise)?$/.exec(
       calleeText(node),
     );

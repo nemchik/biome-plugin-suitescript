@@ -1,5 +1,4 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { fileRoot } from "./ast.ts";
 import {
   dependencies,
   isCompiledDependency,
@@ -58,8 +57,7 @@ export function suiteScript21OnlyDependencies(
       d.name && (SUITESCRIPT_21_ONLY.has(d.name) || d.name === SERVER_21_ONLY),
   );
   if (deps.length === 0) return [];
-  const root = fileRoot(node);
-  const tag = suiteScript20Tag(fileComments(root));
+  const tag = suiteScript20Tag(fileComments(node));
   if (!tag) return [];
   const file = classify(node);
   const client = file.side === "client";

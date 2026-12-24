@@ -1,5 +1,5 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
+import { calledObject, calleeText } from "../lib/ast.ts";
 import { defineRule } from "../lib/file.ts";
 import { requestHeaders } from "../lib/headers.ts";
 import { propertyKeyName } from "../lib/options.ts";
@@ -14,7 +14,7 @@ const INTERNAL =
 export const noAuthorizationHeaderInInternalRequest = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!node.callee?.text.startsWith("https")) return;
+    if (calledObject(node) !== "https") return;
     if (!INTERNAL.test(calleeText(node))) return;
     for (const member of requestHeaders(node)) {
       const name = propertyKeyName(member);

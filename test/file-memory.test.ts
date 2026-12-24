@@ -136,6 +136,15 @@ function step${i}(context) {
 }
 `;
 
+/** A named window message handler that checks where its message is from. */
+const handler = (i: number) => `
+function onMessage${i}(event) {
+  if (event.origin.indexOf("https://a.example") < 0) return;
+  helper.keep(event.data);
+}
+window.addEventListener("message", onMessage${i});
+`;
+
 const steps = (count: number) =>
   Array.from({ length: count }, (_, i) => step(i)).join("");
 
@@ -146,6 +155,14 @@ define(["N/log", "N/record", "N/search", "./helper"], (log, record, search, help
 ${steps(count)}
   return { afterSubmit: (context) => step0(context) };
 });
+`,
+  // Named message handlers, and a second `define` beside the one that holds nearly all.
+  client: (count) => `define(["N/record", "./helper"], (record, helper) => {
+${steps(count)}
+${Array.from({ length: count }, (_, i) => handler(i)).join("")}
+  return { step0 };
+});
+define(["N/search"], (search) => search);
 `,
   esm: (count) => `/** @NApiVersion 2.1\n * @NScriptType UserEventScript */
 import * as log from "N/log";

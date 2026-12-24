@@ -20,6 +20,7 @@ import { knownReturnedNames, readableReturnedNames } from "./entry-points.ts";
 import { perFile } from "./file.ts";
 import { inferScriptType, typeByName } from "./inference.ts";
 import { type ScriptSide, sideOf } from "./module-script-types.ts";
+import { callArguments } from "./options.ts";
 import type { ScriptType } from "./script-types.ts";
 import { fileComments, findTag, rootItems } from "./tags.ts";
 
@@ -264,15 +265,26 @@ const impliedTypesOf = perFile((root) => {
   return def && inferScriptType(knownReturnedNames(def))?.types;
 });
 
+/** Whether two `define()` calls are as deep and have the same first argument. */
+const startAlike = (a: JsCallExpression, b: JsCallExpression): boolean =>
+  callArguments(a)[0]?.text === callArguments(b)[0]?.text &&
+  a.ancestors().length === b.ancestors().length;
+
+/** Whether no later `define()` starts as the file's first does. */
+const firstStartsAlone = perFile((root) => {
+  const [first, ...later] = defineCalls(root);
+  return !!first && !later.some((call) => startAlike(call, first));
+});
+
 /** Whether `node` is the file's first `define()` call, or a copy of it (`firstDefine`). */
 function isFileFirstDefine(node: AnyJsAstNode): boolean {
   if (!isDefineCall(node)) return false;
   const [first, second] = defineCalls(node);
-  // The text of a `define` can be as long as the file, so it is read only to tell two apart.
+  if (!first || !second) return true;
+  // The text of a `define` can be as long as the file, so it is read only to tell copies apart.
   return (
-    !second ||
-    (first?.text === node.text &&
-      first.ancestors().length === node.ancestors().length)
+    startAlike(node, first) &&
+    (firstStartsAlone(node) || first.text === node.text)
   );
 }
 

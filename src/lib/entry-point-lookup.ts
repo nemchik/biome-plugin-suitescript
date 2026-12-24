@@ -9,7 +9,7 @@ import type {
   Binding,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { fileRoot, functionName, isAnyFunction, isFunction } from "./ast.ts";
+import { functionName, isAnyFunction, isFunction } from "./ast.ts";
 import { declarationOf, TYPE_ASSERTIONS } from "./bindings.ts";
 import { type Classification, classify, findFirstDefine } from "./classify.ts";
 import { isDefineCall, parseDefine, parseNamedDefine } from "./define.ts";
@@ -118,7 +118,7 @@ function isExports(node: AnyJsAstNode | undefined): boolean {
   // In a factory given by name, which stands outside its `define`.
   if (!node.ancestors().some((a) => isFunction(a) && isFactory(a)))
     return false;
-  const first = findFirstDefine(fileRoot(node));
+  const first = findFirstDefine(node);
   const def = first && parseNamedDefine(first);
   return !!def && mayExportEntryPoints(def);
 }

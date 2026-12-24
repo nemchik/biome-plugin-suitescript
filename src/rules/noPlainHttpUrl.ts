@@ -1,5 +1,5 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
+import { calledObject, calleeText } from "../lib/ast.ts";
 import { defineRule } from "../lib/file.ts";
 import { optionsObject, propertyValue, stringValue } from "../lib/options.ts";
 
@@ -13,7 +13,7 @@ import { optionsObject, propertyValue, stringValue } from "../lib/options.ts";
 export const noPlainHttpUrl = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
-    if (!node.callee?.text.startsWith("https")) return;
+    if (calledObject(node) !== "https") return;
     if (!/^https\.[a-zA-Z]+(\.promise)?$/.test(calleeText(node))) return;
     const options = optionsObject(node);
     const url = options && propertyValue(options, "url");

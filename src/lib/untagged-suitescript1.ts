@@ -29,10 +29,10 @@ function firstV1Reference(root: AnyJsAstNode): AnyJsAstNode | undefined {
 }
 
 /**
- * The first bare `nlapi*` or `nlobj*` name in the file around a node, when that is an untagged
- * SuiteScript 1.0 script: a file
- * with no `@NApiVersion` tag, no top-level `define()` or `require()` wrapper and no ES
- * `import` or `export`. Undefined for any other file.
+ * The first bare `nlapi*` or `nlobj*` name in the file around a node, when that is an
+ * untagged SuiteScript 1.0 script: a file with no `@NApiVersion` tag, no top-level
+ * `define()` or `require()` wrapper and no ES `import` or `export`. Undefined for any
+ * other file.
  */
 export const untaggedV1Reference = perFile((root) => {
   if (hasModuleSyntax(root) || hasWrapper(root)) return undefined;
