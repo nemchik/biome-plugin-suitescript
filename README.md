@@ -112,7 +112,7 @@ Biome doesn't let you change a plugin rule's severity or drop one rule from a pr
     }
     ```
 
-- **Add a rule.** Opt-in rules can be wrong about your code, or depend on a choice only you can make, so you add them by name. An entry can have its own `includes`:
+- **Add a rule.** Opt-in rules can be wrong about your code, or depend on a choice only you can make, so you add them by name. Don't add a rule or preset your config already has: it can report twice. An entry can have its own `includes`:
 
     ```json
     {
@@ -124,7 +124,7 @@ Biome doesn't let you change a plugin rule's severity or drop one rule from a pr
     }
     ```
 
-- **Accept one finding.** Put `// biome-ignore lint/plugin: your reason` on the line above it. This silences every plugin rule on that line. A rule of ours can't be named there.
+- **Accept one finding.** Put `// biome-ignore lint/plugin: your reason` on the line above it. This silences every plugin rule on that line. To silence one rule only, name it: `// biome-ignore lint/plugin/biome-plugin-suitescript/noLookupInLoop: your reason`.
 - **Pick every rule yourself.** Extend `configs/suitescript2`, which only declares the SuiteScript globals (`define`, `require`, `log` and `util`). Then list the plugin rules you want, and turn on Biome's own rules under `linter`:
 
     ```json
@@ -142,7 +142,7 @@ Biome doesn't let you change a plugin rule's severity or drop one rule from a pr
     }
     ```
 
-    You can also list a preset, such as `biome-plugin-suitescript/presets/recommended`. A preset has only our rules, not Biome's.
+    You can also list a preset, such as `biome-plugin-suitescript/presets/recommended`. A preset has only our rules, not Biome's. It loads each rule from its own file, so Biome starts up to a few seconds slower than with `configs/recommended`, which loads one file for all of them.
 
 ## Upgrading
 

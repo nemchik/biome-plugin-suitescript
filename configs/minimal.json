@@ -7,5 +7,10 @@
       "preset": "none"
     }
   },
-  "plugins": ["biome-plugin-suitescript/presets/minimal"]
+  "plugins": [
+    {
+      "path": "../dist/bundles/minimal.js",
+      "resolutionKind": "config"
+    }
+  ]
 }

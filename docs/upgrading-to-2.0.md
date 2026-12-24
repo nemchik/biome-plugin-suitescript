@@ -48,7 +48,7 @@ To roll the new findings out one folder or file at a time, see [step 2 of the ad
 
 ## Ignore comments
 
-An ignore comment can't name one of our rules. It is `// biome-ignore lint/plugin: your reason` for all of them, so a renamed rule needs no change.
+`// biome-ignore lint/plugin: your reason` covers all our rules, so it needs no change when a rule is renamed. A comment that names one of our rules (`lint/plugin/biome-plugin-suitescript/<rule>`) needs the new name.
 
 Change a comment only where one of Biome's own rules now makes the report:
 

@@ -30,6 +30,9 @@ const ROOT_KINDS = nodeKinds(...ROOTS);
 /**
  * The file the rule is on and what was worked out about it. Undefined when no root was seen,
  * so nothing says when a file starts and nothing is remembered.
+ *
+ * A rule loaded from its own file has its own copy. The rules of a config's bundle share one
+ * (ADR 0020): each rule's visit to the root starts it again, for the same file.
  */
 let current: { path: string; answers: Map<unknown, unknown> } | undefined;
 
