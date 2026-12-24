@@ -16,13 +16,10 @@ const isNode = (value: unknown): value is AnyJsAstNode =>
 const own = new WeakMap<object, AnyJsAstNode>();
 
 /** `value`, with the length of every text read from a node of it added to `work`. */
-function counted<T>(value: T, work: { characters: number }): T {
-  if (Array.isArray(value)) {
-    const items: unknown[] = value;
-    return items.map((v) => counted(v, work)) as T;
-  }
+function counted(value: unknown, work: { characters: number }): unknown {
+  if (Array.isArray(value)) return value.map((v) => counted(v, work));
   if (!isNode(value)) return value;
-  const proxy = new Proxy(value, {
+  const proxy = new Proxy<object>(value, {
     get(target, key) {
       const read = Reflect.get(target, key, target);
       if (key === "text") work.characters += String(read).length;
@@ -48,7 +45,10 @@ export const moduleOfReceiverWork = defineRule({
         return found && { syntax: () => counted(found.syntax(), work) };
       },
     } as unknown as SemanticModel;
-    const module = moduleOfReceiver(counted(receiver, work), countedModel);
+    const module = moduleOfReceiver(
+      counted(receiver, work) as AnyJsAstNode,
+      countedModel,
+    );
     registerDiagnostic(
       node,
       "information",

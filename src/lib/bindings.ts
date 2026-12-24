@@ -276,8 +276,8 @@ export function isConstString(
 }
 
 /**
- * Whether a declaration of `define` or `require` names RequireJS's global rather than a
- * local one:
+ * Whether a declaration of a global (`define`, `require`, `log`) names that global rather
+ * than a local one:
  * an ambient TypeScript declaration (`declare function define`, `declare var define`,
  * `declare global { ... }`), or a file-level `var define;` with no initializer, which
  * leaves an existing global unchanged when the file runs as a script. A `var define;`

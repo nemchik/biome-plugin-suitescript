@@ -8,7 +8,7 @@ import type {
 } from "@biomejs/runtime/plugin";
 import { fileRoot, isFunction, oneLine, withoutPromise } from "./ast.ts";
 import { moduleSource } from "./biome-modules.ts";
-import { hasOwnDefine, parseAnyDefine } from "./define.ts";
+import { hasOwnDefine, parseDefineUnchecked } from "./define.ts";
 import { stringValue } from "./options.ts";
 import type { Alternative, ModuleTypings } from "./typings.ts";
 import { TYPINGS } from "./typings-data.ts";
@@ -51,7 +51,7 @@ export function moduleOfReceiver(
     call?.kind !== "JS_CALL_EXPRESSION"
   )
     return undefined;
-  const def = parseAnyDefine(call);
+  const def = parseDefineUnchecked(call);
   const index =
     def?.params.findIndex((p) => p?.text === declaration.text) ?? -1;
   const module = stringValue(def?.elements[index]);

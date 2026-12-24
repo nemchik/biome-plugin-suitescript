@@ -92,18 +92,25 @@ const SIGNATURES = [
   "TS_INDEX_SIGNATURE_PARAMETER",
 ];
 
-const ASSIGNED_NAMES = nodeKinds("JS_IDENTIFIER_ASSIGNMENT");
+const ASSIGNMENTS = nodeKinds(
+  "JS_IDENTIFIER_ASSIGNMENT",
+  "JS_STATIC_MEMBER_ASSIGNMENT",
+);
 
 /**
  * Whether `declaration` only names a value from outside the file (declaresGlobal), so it
- * hides nothing. Not when the file assigns to `name` anywhere, also inside a function: then
- * nothing says which value the name holds.
+ * hides nothing. Not when the file assigns to `name` anywhere, also inside a function or as a
+ * property (`globalThis.log = ...`): then nothing says which value the name holds.
  */
 const namesOutside = (declaration: AnyJsAstNode, name: string): boolean =>
   declaresGlobal(declaration) &&
   !fileRoot(declaration)
-    .descendants(ASSIGNED_NAMES)
-    .some((n) => n.text === name);
+    .descendants(ASSIGNMENTS)
+    .some((n) =>
+      n.kind === "JS_STATIC_MEMBER_ASSIGNMENT"
+        ? n.member?.text === name
+        : n.text === name,
+    );
 
 /**
  * The names declared in `scope` itself, which hide an import or a `define` parameter
@@ -166,7 +173,8 @@ function functionNames(fn: AnyJsAstNode): string[] {
 /**
  * True when `name` is not the global for a factory's `body`: its own function, or a scope
  * around the `define`, declares it or assigns to it. An assignment there counts wherever
- * it stands, since the callback can run after it. One inside another function does not.
+ * it stands, since the callback can run after it. One inside another function does not,
+ * except of a name the file declares as a global (namesOutside).
  */
 function isOwnName(body: AnyJsAstNode, name: string): boolean {
   if (declaredNames(body).has(name)) return true;

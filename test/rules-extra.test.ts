@@ -396,6 +396,7 @@ export const onRequest = () => record;`,
     // Each may give `log` another value, or is a variable of the file's own.
     const silent = {
       "declare-var-assigned.ts": `declare var log: any;\n${assigned}\n${refused}`,
+      "declare-var-property.ts": `declare var log: any;\nglobalThis.log = console;\n${refused}`,
       "var-and-value.js": `var log;\nif (!log) { var log = console; }\n${refused}`,
       "var-assigned-after.js": `var log;\n${refused}\nlog = console;`,
       "var-assigned-in-function.js": `var log;\n${assigned}\n${refused}`,

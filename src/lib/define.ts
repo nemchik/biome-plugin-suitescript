@@ -132,7 +132,10 @@ function declaredArray(
 function defineArguments(
   call: JsCallExpression,
 ): readonly AnyJsAstNode[] | undefined {
-  if (call.callee?.text !== "define") return undefined;
+  const { callee } = call;
+  // The kind first: the callee of a call in a long chain has the text of all before it.
+  if (callee?.kind !== "JS_IDENTIFIER_EXPRESSION" || callee.text !== "define")
+    return undefined;
   const args = callArguments(call);
   return args.length === 2 || args.length === 3 ? args : undefined;
 }
@@ -145,15 +148,15 @@ function defineArguments(
  * optional leading module id is allowed).
  */
 export function parseDefine(call: JsCallExpression): ParsedDefine | undefined {
-  return isDefineCall(call) ? parseAnyDefine(call) : undefined;
+  return isDefineCall(call) ? parseDefineUnchecked(call) : undefined;
 }
 
 /**
- * `parseDefine` without asking whether the `define` is the file's own. That reads the whole
- * file (hasOwnDefine), so a caller that asks for every name in it asks last, and only when the
- * answer matters.
+ * `parseDefine` without asking whether the `define` is the file's own. That question reads
+ * the whole file, so a caller that runs for every name in a file uses this, then asks
+ * hasOwnDefine itself, last.
  */
-export function parseAnyDefine(
+export function parseDefineUnchecked(
   call: JsCallExpression,
 ): ParsedDefine | undefined {
   const args = defineArguments(call);
