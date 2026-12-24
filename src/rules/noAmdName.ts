@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { amdName } from "../lib/amd-name.ts";
+import { defineRule } from "../lib/file.ts";
 
 // Anonymous AMD modules only: NetSuite/bundlers assign the module ID.
 // Tier 4: btonasse `no-amd-name`, eslint-plugin-amd `no-name`.

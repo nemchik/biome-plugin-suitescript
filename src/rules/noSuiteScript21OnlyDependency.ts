@@ -1,4 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 
 // The part of noSuiteScript21OnlyModule that makes a file unrunnable, for `minimal`

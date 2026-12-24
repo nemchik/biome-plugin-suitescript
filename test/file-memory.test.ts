@@ -1,0 +1,202 @@
+// A rule remembers what it worked out about a file until the next one (src/lib/file.ts). It
+// must never answer for one file with what it knows of another, and must do no more work for
+// each line of a long file than of a short one. The work is counted, not timed: the count is
+// the same on every machine and under any load.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { lintProject } from "../scripts/diagnostics.ts";
+
+const rulesDir = new URL("../src/rules/", import.meta.url);
+const rules = readdirSync(rulesDir)
+  .filter((file) => file.endsWith(".ts"))
+  .map((file) => file.slice(0, -".ts".length));
+
+test("every rule is defined with src/lib/file.ts's defineRule, which tells where a file starts", () => {
+  const without = rules.filter((name) => {
+    const source = readFileSync(new URL(`${name}.ts`, rulesDir), "utf8");
+    return !/import \{[^}]*\bdefineRule\b[^}]*\} from "\.\.\/lib\/file\.ts"/.test(
+      source,
+    );
+  });
+  assert.deepEqual(without, []);
+});
+
+test("an answer about a file is worked out once, and is never another file's", async () => {
+  // Far more files than Biome has threads, so each thread lints several with one copy.
+  const count = 200;
+  const files = Object.fromEntries(
+    Array.from({ length: count }, (_, i) => [
+      `file${i}.js`,
+      `first${i}(1);\nsecond(2);\nthird(nested(3));\n`,
+    ]),
+  );
+  const path = fileURLToPath(
+    new URL("reporters/file-memory.ts", import.meta.url),
+  ).replace(/\\/g, "/");
+  const found = await lintProject(
+    JSON.stringify({ linter: { rules: { preset: "none" } }, plugins: [path] }),
+    files,
+  );
+  assert.equal(found.length, 4 * count);
+  let latest = 0;
+  for (const { file, message } of found) {
+    const [, worked, sofar, text] = /^(\d+) (\d+) (.*)$/.exec(message) ?? [];
+    assert.equal(`${text}`, `first${file.replace(/\D/g, "")}(1);`);
+    // The same count at the file's first call and its last: it was worked out once.
+    assert.equal(worked, sofar, `${file} is worked out once`);
+    latest = Math.max(latest, Number(worked));
+  }
+  assert.ok(latest > 1, "one copy of the rule linted several files");
+});
+
+interface Work {
+  /** Nodes read with `children()`, `ancestors()` and `descendants()`. */
+  nodes: number;
+  /** The length of every text read from the nodes given, or read that way. */
+  characters: number;
+  /** Calls of `descendants()` on the file's root. */
+  searches: number;
+}
+
+/** A plugin that runs every rule and reports what each read, at a last call `LAST()`. */
+const counter = `import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+${rules.map((name) => `import { ${name} } from "./node_modules/biome-plugin-suitescript/dist/rules/${name}.js";`).join("\n")}
+const rules = { ${rules.join(", ")} };
+const total = {};
+let work;
+const baseOf = (node) => Object.getPrototypeOf(Object.getPrototypeOf(node));
+const watched = (node) => {
+  if (Object.hasOwn(node, "text")) return node;
+  const { get } = Object.getOwnPropertyDescriptor(baseOf(node), "text");
+  return Object.defineProperty(node, "text", {
+    get() {
+      const text = get.call(node);
+      work.characters += text.length;
+      return text;
+    },
+  });
+};
+let patched = false;
+const patch = (base) => {
+  patched = true;
+  for (const name of ["ancestors", "children", "descendants"]) {
+    const read = base[name];
+    base[name] = function (...args) {
+      if (name === "descendants" && !this.parent) work.searches++;
+      const nodes = [...read.apply(this, args)];
+      work.nodes += nodes.length;
+      return nodes.map(watched);
+    };
+  }
+};
+const kinds = [...new Set(Object.values(rules).flatMap((rule) => rule.query.kinds))];
+export const counter = defineRule({
+  query: ast(...kinds, { semantic: true }),
+  run(node, context) {
+    if (!patched) patch(baseOf(node));
+    if (node.kind === "JS_CALL_EXPRESSION" && node.callee?.text === "LAST") {
+      registerDiagnostic(node, "information", "read " + JSON.stringify(total));
+      return;
+    }
+    for (const [name, rule] of Object.entries(rules)) {
+      if (!rule.query.kinds.includes(node.kind)) continue;
+      work = total[name] ??= { characters: 0, nodes: 0, searches: 0 };
+      rule.run(watched(node), context);
+    }
+  },
+});
+`;
+
+/** A function of a user event script, with what such a script does most. */
+const step = (i: number) => `
+/** Handles step ${i}. */
+function step${i}(context) {
+  const rec = context.newRecord;
+  const id = rec.getValue({ fieldId: "custbody_a${i}" });
+  if (!id || id === "x${i}") return null;
+  var total${i} = 0;
+  for (let line = 0; line < rec.getLineCount({ sublistId: "item" }); line++) {
+    total${i} += Number(rec.getSublistValue({ sublistId: "item", fieldId: "amount", line }));
+  }
+  log.debug({ title: "step ${i}", details: \`total \${total${i}} \` + id });
+  const found = search.create({ type: "customer", columns: ["entityid"] });
+  found.run().each((r) => {
+    helper.keep(r.id, total${i});
+    return true;
+  });
+  try {
+    record.load({ type: "customer", id }).save();
+  } catch (e) {
+    log.error("failed", e.message);
+  }
+  // Step ${i} is done.
+  return total${i};
+}
+`;
+
+const steps = (count: number) =>
+  Array.from({ length: count }, (_, i) => step(i)).join("");
+
+/** The shapes of file whose module and script type the rules find in different ways. */
+const SHAPES: Record<string, (count: number) => string> = {
+  amd: (count) => `/** @NApiVersion 2.1\n * @NScriptType UserEventScript */
+define(["N/log", "N/record", "N/search", "./helper"], (log, record, search, helper) => {
+${steps(count)}
+  return { afterSubmit: (context) => step0(context) };
+});
+`,
+  esm: (count) => `/** @NApiVersion 2.1\n * @NScriptType UserEventScript */
+import * as log from "N/log";
+import * as record from "N/record";
+import * as search from "N/search";
+import * as helper from "./helper";
+${steps(count)}
+export const afterSubmit = (context) => step0(context);
+`,
+  library: (
+    count,
+  ) => `define(["N/record", "N/search", "./helper"], (record, search, helper) => {
+${steps(count)}
+  return { step0 };
+});
+`,
+  // No module at all, and `log`, `record` and `search` are globals.
+  plain: (count) => `/** @NApiVersion 2.0 */\n${steps(count)}`,
+};
+
+async function read(source: string): Promise<Record<string, Work>> {
+  const found = await lintProject(
+    JSON.stringify({
+      linter: { rules: { preset: "none" } },
+      plugins: ["./counter.mjs"],
+    }),
+    { "counter.mjs": counter, "script.js": `${source}LAST();\n` },
+  );
+  const report = found.find(({ message }) => message.startsWith("read {"));
+  assert.ok(report, `no report, got ${JSON.stringify(found.slice(0, 3))}`);
+  return JSON.parse(report.message.slice("read ".length));
+}
+
+for (const [shape, source] of Object.entries(SHAPES)) {
+  test(`no rule does more work for each line of a longer ${shape} file`, async () => {
+    const [short, long] = await Promise.all([
+      read(source(5)),
+      read(source(20)),
+    ]);
+    assert.ok(Object.keys(long).length > 90, "nearly every rule read the file");
+    const grown = Object.entries(long).flatMap(([name, after]) => {
+      const before = short[name] ?? { characters: 0, nodes: 0, searches: 0 };
+      // Four times the steps are up to 4 times the work, and 16 when each reads the file.
+      const more =
+        after.nodes > 5 * before.nodes + 100 ||
+        after.characters > 5 * before.characters + 1000 ||
+        after.searches > before.searches;
+      return more
+        ? [`${name} ${JSON.stringify(before)} -> ${JSON.stringify(after)}`]
+        : [];
+    });
+    assert.deepEqual(grown, []);
+  });
+}

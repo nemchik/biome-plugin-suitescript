@@ -1,8 +1,8 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
-import { descendants, fileRoot } from "./ast.ts";
+import { fileRoot } from "./ast.ts";
 import { hasModuleSyntax } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
-import { isDefineCall, parseDefine } from "./define.ts";
+import { defineCalls, isDefineCall, parseDefine } from "./define.ts";
 import { entryPointFindings } from "./entry-point-findings.ts";
 import { mayExit } from "./module-scope.ts";
 import type { SplitFinding } from "./split.ts";
@@ -100,7 +100,7 @@ function unrunnable(call: JsCallExpression, esModule: boolean): boolean {
  * stays with noMultipleDefine: none is verified to make the file unrunnable.
  */
 export function extraDefines(root: AnyJsAstNode): ExtraDefine[] {
-  const defines = [...descendants(root)].filter(isDefineCall);
+  const defines = defineCalls(root);
   if (defines.length < 2) return [];
   const esModule = hasModuleSyntax(root);
   return defines

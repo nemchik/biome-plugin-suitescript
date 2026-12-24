@@ -1,11 +1,11 @@
 import {
   ast,
-  defineRule,
   type JsCallExpression,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { resolveConst } from "../lib/bindings.ts";
+import { defineRule } from "../lib/file.ts";
 import { loadedRecordCalls } from "../lib/loaded-record.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
 import { callArguments, propertyValue, stringValue } from "../lib/options.ts";

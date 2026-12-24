@@ -2,15 +2,16 @@ import {
   type AnyJsAstNode,
   ast,
   createMutation,
-  defineRule,
   factory,
   type JsCallExpression,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { calledName } from "../lib/ast.ts";
 import { dependencies, moduleSource } from "../lib/biome-modules.ts";
 import { classify } from "../lib/classify.ts";
 import { isDefineCall } from "../lib/define.ts";
+import { defineRule } from "../lib/file.ts";
 import { callArguments, unquote } from "../lib/options.ts";
 import { isModuleRequire } from "../lib/require-calls.ts";
 import { builtInNamedWithJs } from "../lib/unknown-modules.ts";
@@ -99,6 +100,8 @@ export const noModuleExtensions = defineRule({
     semantic: true,
   }),
   run(node, { model }) {
+    // `define`, `require` or another name a factory gives it: never a member.
+    if (node.kind === "JS_CALL_EXPRESSION" && !calledName(node)) return;
     const names =
       node.kind === "JS_CALL_EXPRESSION"
         ? [...calledNames(node, model), ...builtInsInVariable(node)]

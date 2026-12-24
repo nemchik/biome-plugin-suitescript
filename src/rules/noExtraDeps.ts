@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { parseDefine } from "../lib/define.ts";
+import { defineRule } from "../lib/file.ts";
 import { stringValue } from "../lib/options.ts";
 
 // More dependencies than callback parameters: the extra modules load but cannot

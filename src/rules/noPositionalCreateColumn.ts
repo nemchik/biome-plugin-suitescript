@@ -1,4 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 import { moduleCall } from "../lib/module-calls.ts";
 import { callArguments } from "../lib/options.ts";
 

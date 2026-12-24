@@ -93,6 +93,35 @@ const OTHER_FUNCTION_KINDS = [
 export const isAnyFunction = (node: AnyJsAstNode): boolean =>
   isFunction(node) || OTHER_FUNCTION_KINDS.includes(node.kind);
 
+/**
+ * The name a call calls by itself (`define` in `define(...)`); undefined when it calls
+ * anything else. Unlike `callee.text`, it never reads all that a long chain has before a call.
+ */
+export function calledName(call: JsCallExpression): string | undefined {
+  const { callee } = call;
+  return callee?.kind === "JS_IDENTIFIER_EXPRESSION" ? callee.text : undefined;
+}
+
+/** The member a call calls (`load` in `record.load()`); undefined for any other callee. */
+export function calledMember(call: JsCallExpression): string | undefined {
+  const { callee } = call;
+  return callee?.kind === "JS_STATIC_MEMBER_EXPRESSION"
+    ? callee.member?.text
+    : undefined;
+}
+
+/**
+ * The name of what a call calls, on an object or not and with or without `.promise`:
+ * `create` in `search.create()`, `search.create.promise()` and `create()`. A rule that
+ * asks about every call asks this first: it is quicker than matching `calleeText`.
+ */
+export function calledFunction(call: JsCallExpression): string | undefined {
+  const callee = withoutPromise(call.callee);
+  if (callee?.kind === "JS_STATIC_MEMBER_EXPRESSION")
+    return callee.member?.text;
+  return callee?.kind === "JS_IDENTIFIER_EXPRESSION" ? callee.text : undefined;
+}
+
 /** `search.lookupFields` in `search.lookupFields.promise`; any other callee unchanged. */
 export function withoutPromise(
   callee: AnyJsAstNode | undefined,

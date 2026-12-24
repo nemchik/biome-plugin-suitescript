@@ -1,12 +1,12 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { isReadAsValue } from "../lib/ast.ts";
 import { moduleSource } from "../lib/biome-modules.ts";
+import { defineRule } from "../lib/file.ts";
 import { moduleOfReceiver, typingsOf } from "../lib/module-calls.ts";
 import { isTypeScriptSource } from "../lib/typescript-source.ts";
 

@@ -1,4 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 import { requiresInsteadOfDefine } from "../lib/require-instead-of-define.ts";
 
 // The part of requireDefine that makes a file unrunnable, for `minimal`

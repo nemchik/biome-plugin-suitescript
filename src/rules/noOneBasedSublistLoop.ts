@@ -1,8 +1,9 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { descendants } from "../lib/ast.ts";
 import { isCallOrBoundCall, unwrap } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
+import { defineRule } from "../lib/file.ts";
 import { propertyKeyName } from "../lib/options.ts";
 
 const LINE_COUNT = /\.getLineCount$/;

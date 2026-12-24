@@ -1,6 +1,7 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calledMember, calleeText } from "../lib/ast.ts";
 import { classify } from "../lib/classify.ts";
+import { defineRule } from "../lib/file.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
 
 const SENSITIVE = /token|password|secret|api[_-]?key|ssn|credit|card|auth/i;
@@ -15,6 +16,7 @@ const SENSITIVE = /token|password|secret|api[_-]?key|ssn|credit|card|auth/i;
 export const noSensitiveBrowserStorage = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
+    if (calledMember(node) !== "setItem") return;
     if (!/^(localStorage|sessionStorage)\.setItem$/.test(calleeText(node)))
       return;
     if (classify(node).side === "server") return;

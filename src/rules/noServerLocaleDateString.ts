@@ -1,6 +1,7 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { resolveConst } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
+import { defineRule } from "../lib/file.ts";
 import { callArguments, hasSpread, propertyValue } from "../lib/options.ts";
 
 // Tier 3 (Oracle help, "Formats for Converting Dates to Local Date Strings",

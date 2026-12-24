@@ -5,24 +5,32 @@ import type {
 } from "@biomejs/runtime/plugin";
 import { dependencies } from "./biome-modules.ts";
 import { mayBeAnyModule } from "./define.ts";
+import { perFile } from "./file.ts";
 import { callArguments } from "./options.ts";
 import { rootItems } from "./tags.ts";
 
 const LOG_MEMBERS = ["debug", "audit", "error", "emergency"];
 
+/** The name `node`, a define() call or an import, binds N/log to. */
+const logNameIn = (node: AnyJsAstNode): string | undefined =>
+  dependencies(node).find((d) => d.name === "N/log" && d.param)?.param?.text;
+
+/** The name a file's imports bind N/log to. */
+const importedLogName = perFile((root) =>
+  root.kind === "JS_MODULE"
+    ? rootItems(root)
+        .map(logNameIn)
+        .find((name) => name)
+    : undefined,
+);
+
 /** Name the N/log module is bound to (define() or import), else undefined. */
 function logIdentifier(call: JsCallExpression): string | undefined {
   for (const ancestor of call.ancestors()) {
-    const scopes =
-      ancestor.kind === "JS_MODULE" ? rootItems(ancestor) : [ancestor];
-    for (const scope of scopes) {
-      const found = dependencies(scope).find(
-        (d) => d.name === "N/log" && d.param,
-      );
-      if (found?.param) return found.param.text;
-    }
+    const name = logNameIn(ancestor);
+    if (name) return name;
   }
-  return undefined;
+  return importedLogName(call);
 }
 
 export interface LogCall {

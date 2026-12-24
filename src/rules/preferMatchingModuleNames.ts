@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { dependencies } from "../lib/biome-modules.ts";
+import { defineRule } from "../lib/file.ts";
 import { MODULES } from "../lib/modules.ts";
 
 // Conventional identifiers: N/record -> record, N/ui/serverWidget -> serverWidget.

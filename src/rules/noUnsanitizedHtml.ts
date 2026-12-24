@@ -1,5 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { assignedProperty, calleeText } from "../lib/ast.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { assignedProperty, calledMember, calleeText } from "../lib/ast.ts";
 import {
   constInitializer,
   declarationOf,
@@ -7,11 +7,12 @@ import {
   onlyValueOf,
 } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
+import { defineRule } from "../lib/file.ts";
 import { callArguments } from "../lib/options.ts";
 import { isStaticString } from "../lib/suitescript.ts";
 
 const SINKS = ["innerHTML", "outerHTML"];
-const CALL_SINKS = /\.(insertAdjacentHTML|write|writeln)$/;
+const CALL_SINKS = new Set(["insertAdjacentHTML", "write", "writeln"]);
 /** Markup is often joined from many lines, each a step deeper. */
 const STATIC = { follow: onlyValueOf, maxDepth: 100 };
 const SANITIZED = /sanitize|escape|encode|purify/i;
@@ -37,12 +38,12 @@ export const noUnsanitizedHtml = defineRule({
       if (SINKS.includes(assignedProperty(node) ?? ""))
         value = node.children()[1];
     } else {
-      const callee = calleeText(node);
-      if (!CALL_SINKS.test(callee)) return;
-      if (/\.(write|writeln)$/.test(callee) && !callee.startsWith("document."))
-        return;
+      const method = calledMember(node);
+      if (!method || !CALL_SINKS.has(method)) return;
+      const isInsert = method === "insertAdjacentHTML";
+      if (!isInsert && !calleeText(node).startsWith("document.")) return;
       const args = callArguments(node);
-      value = callee.endsWith(".insertAdjacentHTML") ? args[1] : args[0];
+      value = isInsert ? args[1] : args[0];
     }
     if (!value || isStaticString(value)) return;
     if (

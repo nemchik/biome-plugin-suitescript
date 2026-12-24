@@ -1,6 +1,7 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { storedName } from "../lib/ast.ts";
 import { initializerOf } from "../lib/bindings.ts";
+import { defineRule } from "../lib/file.ts";
 import { unquote } from "../lib/options.ts";
 
 const SECRET_NAMES =

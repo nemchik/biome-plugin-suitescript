@@ -1,16 +1,17 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   type JsCallExpression,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import {
+  calledMember,
   calleeText,
   functionName,
   isFunction,
   storedName,
 } from "../lib/ast.ts";
+import { defineRule } from "../lib/file.ts";
 import {
   carriesValue,
   isStringConcatenation,
@@ -96,8 +97,11 @@ function isClockTokenName(name: string, madeString: boolean): boolean {
   );
 }
 
+const CLOCK_METHODS = new Set(["getTime", "now", "valueOf"]);
+
 /** `Date.now()`, or `getTime()`/`valueOf()` on a `new Date()` made with no arguments. */
 function isClock(call: JsCallExpression): boolean {
+  if (!CLOCK_METHODS.has(calledMember(call) ?? "")) return false;
   const callee = calleeText(call).replace(/\s/g, "");
   if (call.arguments?.args.length) return false;
   return (
@@ -203,6 +207,7 @@ export const noInsecureRandom = defineRule({
       );
       return;
     }
+    if (calledMember(node) !== "random") return;
     if (calleeText(node) !== "Math.random" || !looksLikeToken(node)) return;
     registerDiagnostic(
       node,

@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calledMember, calleeText } from "../lib/ast.ts";
+import { defineRule } from "../lib/file.ts";
 import { optionsObject, propertyValue } from "../lib/options.ts";
 
 // Receiver `context.form` (or `scriptContext.form`) is the form of the page being
@@ -20,6 +21,7 @@ const ADDERS =
 export const requireCustpagePrefix = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
+    if (!calledMember(node)?.startsWith("add")) return;
     if (!ADDERS.test(calleeText(node))) return;
     const options = optionsObject(node);
     const id = options && propertyValue(options, "id");

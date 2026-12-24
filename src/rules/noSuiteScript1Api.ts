@@ -1,7 +1,6 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   type JsConditionalExpression,
   type JsIfStatement,
   type JsLogicalExpression,
@@ -9,6 +8,7 @@ import {
 } from "@biomejs/runtime/plugin";
 import { fileRoot } from "../lib/ast.ts";
 import { isCaughtValue, sameKindAndText } from "../lib/bindings.ts";
+import { defineRule } from "../lib/file.ts";
 import { V1_NAME } from "../lib/suitescript.ts";
 import { escapeRegExp } from "../lib/tags.ts";
 import { untaggedV1Reference } from "../lib/untagged-suitescript1.ts";

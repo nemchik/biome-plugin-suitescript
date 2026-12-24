@@ -1,8 +1,9 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText } from "../lib/ast.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+
 import { isConstString } from "../lib/bindings.ts";
+import { defineRule } from "../lib/file.ts";
 import { optionsObject, propertyValue } from "../lib/options.ts";
-import { SUITEQL, suiteqlQuery } from "../lib/suiteql.ts";
+import { callsSuiteql, suiteqlQuery } from "../lib/suiteql.ts";
 import { isStaticString } from "../lib/suitescript.ts";
 
 // Building SuiteQL from variables invites injection and defeats query plan
@@ -18,7 +19,7 @@ import { isStaticString } from "../lib/suitescript.ts";
 export const noDynamicSuiteQL = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
-    if (!SUITEQL.test(calleeText(node))) return;
+    if (!callsSuiteql(node)) return;
     const options = optionsObject(node);
     if (options && propertyValue(options, "params")) return;
     const sql = suiteqlQuery(node);

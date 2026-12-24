@@ -1,11 +1,11 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { constInitializer, resolveConst, unwrap } from "../lib/bindings.ts";
+import { defineRule } from "../lib/file.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
 import { objectMembers, optionsObject, propertyValue } from "../lib/options.ts";
 import {

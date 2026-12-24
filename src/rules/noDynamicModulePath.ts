@@ -2,12 +2,12 @@ import {
   type AnyJsAstNode,
   ast,
   type Binding,
-  defineRule,
   type JsTemplateExpression,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { bareValue, resolveConst } from "../lib/bindings.ts";
+import { defineRule } from "../lib/file.ts";
 import { callArguments } from "../lib/options.ts";
 import { isModuleRequire } from "../lib/require-calls.ts";
 

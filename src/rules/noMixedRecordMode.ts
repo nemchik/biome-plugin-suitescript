@@ -1,4 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 import { modeOf, recordCall } from "../lib/record-mode.ts";
 
 /** Sublist methods a standard-mode record lacks (each a TypeError when called). */

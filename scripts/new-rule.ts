@@ -36,7 +36,8 @@ function guidance(name: string): string[] {
 }
 
 function typescriptRule(name: string): string {
-  return `import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+  return `import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 
 ${guidance(name)
   .map((line) => `// ${line}`)

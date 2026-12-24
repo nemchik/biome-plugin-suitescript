@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { oneLine } from "../lib/ast.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calledFunction, oneLine } from "../lib/ast.ts";
+import { defineRule } from "../lib/file.ts";
 import {
   moduleCall,
   moduleOfReceiver,
@@ -10,6 +11,7 @@ import {
   optionsObject,
   propertyKeyName,
 } from "../lib/options.ts";
+import { TYPINGS } from "../lib/typings-data.ts";
 
 /**
  * Deprecated options a verification shows NetSuite rejects, by module and function:
@@ -18,6 +20,16 @@ import {
 const FAILS: Record<string, Record<string, string[]>> = {
   "N/https": { requestSuitelet: ["external"] },
 };
+
+/** The name of every deprecated member in the data, of any module. */
+const DEPRECATED = new Set(
+  Object.values(TYPINGS).flatMap((t) => Object.keys(t.deprecated ?? {})),
+);
+
+/** The name of every function in the data that has a deprecated option. */
+const WITH_DEPRECATED_OPTIONS = new Set(
+  Object.values(TYPINGS).flatMap((t) => Object.keys(t.deprecatedOptions ?? {})),
+);
 
 const reason = (text: string): string => (text ? ` ${text}` : "");
 
@@ -46,7 +58,8 @@ export const noDeprecatedMember = defineRule({
   run(node, { model }) {
     if (node.kind === "JS_STATIC_MEMBER_EXPRESSION") {
       const [object, member] = node.children();
-      if (!object || !member) return;
+      // The name first: it rules out most members, and which module an object is takes longer.
+      if (!object || !member || !DEPRECATED.has(member.text)) return;
       const deprecated = typingsOf(moduleOfReceiver(object, model))?.deprecated;
       if (deprecated && Object.hasOwn(deprecated, member.text)) {
         registerDiagnostic(
@@ -57,6 +70,7 @@ export const noDeprecatedMember = defineRule({
       }
       return;
     }
+    if (!WITH_DEPRECATED_OPTIONS.has(calledFunction(node) ?? "")) return;
     const call = moduleCall(node, model);
     const deprecated = call?.typings.deprecatedOptions?.[call.fn];
     const options = optionsObject(node);

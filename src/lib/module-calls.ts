@@ -6,7 +6,7 @@ import type {
   JsCallExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { fileRoot, isFunction, oneLine, withoutPromise } from "./ast.ts";
+import { isFunction, oneLine, withoutPromise } from "./ast.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { hasOwnDefine, parseDefineUnchecked } from "./define.ts";
 import { stringValue } from "./options.ts";
@@ -32,10 +32,12 @@ export function moduleOfReceiver(
   if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
   const declaration = model.binding(reference)?.syntax();
   if (!declaration) return undefined;
-  const around = declaration.ancestors();
-  const statement = around.find((a) => a.kind === "JS_IMPORT");
-  if (statement) {
-    const source = moduleSource(statement);
+  // Up to the nearest import or function: one name in a file may be deep in it.
+  let nearest = declaration.parent;
+  while (nearest && nearest.kind !== "JS_IMPORT" && !isFunction(nearest))
+    nearest = nearest.parent;
+  if (nearest?.kind === "JS_IMPORT") {
+    const source = moduleSource(nearest);
     return source &&
       [...source.namespace, ...source.defaultImport].some(
         (b) => b.text === declaration.text,
@@ -44,8 +46,8 @@ export function moduleOfReceiver(
       : undefined;
   }
   // The nearest function is a `define`'s callback only right in the call's arguments.
-  const nearest = around.findIndex(isFunction);
-  const [list, , call] = nearest < 0 ? [] : around.slice(nearest + 1);
+  const list = nearest?.parent;
+  const call = list?.parent?.parent;
   if (
     list?.kind !== "JS_CALL_ARGUMENT_LIST" ||
     call?.kind !== "JS_CALL_EXPRESSION"
@@ -55,7 +57,7 @@ export function moduleOfReceiver(
   const index =
     def?.params.findIndex((p) => p?.text === declaration.text) ?? -1;
   const module = stringValue(def?.elements[index]);
-  return module && !hasOwnDefine(fileRoot(call)) ? module : undefined;
+  return module && !hasOwnDefine(call) ? module : undefined;
 }
 
 export interface ModuleCall {
@@ -74,6 +76,11 @@ export function typingsOf(
   return module && has(TYPINGS, module) ? TYPINGS[module] : undefined;
 }
 
+/** The name of every function in the data, of any module. */
+const FUNCTION_NAMES = new Set(
+  Object.values(TYPINGS).flatMap(({ functions }) => Object.keys(functions)),
+);
+
 /** A call to a function of a loaded N/ module that the type definitions describe. */
 export function moduleCall(
   call: JsCallExpression,
@@ -82,7 +89,8 @@ export function moduleCall(
   const callee = withoutPromise(call.callee);
   if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return undefined;
   const [object, member] = callee.children();
-  if (!object || !member) return undefined;
+  // The name first: it rules out most calls, and which module a receiver is takes longer.
+  if (!object || !member || !FUNCTION_NAMES.has(member.text)) return undefined;
   const module = moduleOfReceiver(object, model);
   const typings = typingsOf(module);
   if (!module || !typings || !has(typings.functions, member.text)) {

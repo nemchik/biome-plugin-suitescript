@@ -1,11 +1,11 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
 import { classify } from "../lib/classify.ts";
 import { isDefineCall } from "../lib/define.ts";
+import { defineRule } from "../lib/file.ts";
 import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
 
 /**

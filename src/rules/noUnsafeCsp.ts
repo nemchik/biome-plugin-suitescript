@@ -1,12 +1,12 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { descendants } from "../lib/ast.ts";
 import { declarationOf, initializerOf } from "../lib/bindings.ts";
+import { defineRule } from "../lib/file.ts";
 import { headerCall } from "../lib/headers.ts";
 
 // A source that lets any script run: inline or eval'd code, any host (`*`) or any

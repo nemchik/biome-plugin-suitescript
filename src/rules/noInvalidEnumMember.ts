@@ -1,4 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 import { moduleOfReceiver, typingsOf } from "../lib/module-calls.ts";
 
 // A member the type definitions (Tier 2) do not list for a module enum

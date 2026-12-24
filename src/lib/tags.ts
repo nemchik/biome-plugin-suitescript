@@ -6,6 +6,7 @@ import type {
   JsAstToken,
   TriviaPiece,
 } from "@biomejs/runtime/plugin";
+import { perFile } from "./file.ts";
 import { netSuiteRefusesScriptType } from "./script-types.ts";
 
 /** The kinds a rule queries to run once per file, on its root. */
@@ -27,22 +28,33 @@ export const isToken = (
   !!element &&
   typeof (element as { children?: unknown }).children !== "function";
 
-/** Every comment in the file below `root`, in source order, end-of-file comments included. */
-export function fileComments(root: AnyJsAstNode): TriviaPiece[] {
+/** What starts a comment, also an HTML one in a script. A string can hold it too. */
+const MAY_HOLD_COMMENT = /\/[/*]|<!--|-->/;
+
+/** Every comment below `node`, in source order, those before and after it on its line included. */
+export function commentsIn(node: AnyJsAstNode): TriviaPiece[] {
   const comments: TriviaPiece[] = [];
-  const visit = (element: JsAstElement) => {
-    if (isToken(element)) {
+  const left: JsAstElement[] = [node];
+  for (let next = left.pop(); next; next = left.pop()) {
+    if (isToken(next)) {
+      comments.push(...next.leadingComments(), ...next.trailingComments());
+    } else if (next === node || MAY_HOLD_COMMENT.test(next.text)) {
+      // `node` always: a file's text leaves out the comments at its end.
+      for (const child of next.childrenWithTokens().toReversed())
+        left.push(child);
+    } else {
+      // Its text leaves out what stands before its first token and after its last.
       comments.push(
-        ...element.leadingComments(),
-        ...element.trailingComments(),
+        ...next.leadingTrivia().filter((piece) => piece.isComment()),
+        ...next.trailingTrivia().filter((piece) => piece.isComment()),
       );
-      return;
     }
-    for (const child of element.childrenWithTokens()) visit(child);
-  };
-  visit(root);
+  }
   return comments;
 }
+
+/** Every comment in the file around a node, end-of-file comments included. */
+export const fileComments = perFile(commentsIn);
 
 /**
  * The 1-based line of the first node below `root` that `matches`, in source order. The

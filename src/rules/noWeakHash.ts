@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { resolveConst } from "../lib/bindings.ts";
+import { defineRule } from "../lib/file.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
 import { optionsObject, propertyValue, stringValue } from "../lib/options.ts";
 

@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { extraDefines } from "../lib/extra-defines.ts";
+import { defineRule } from "../lib/file.ts";
 
 // Oracle (entry point script validation): "The script must include one, and only
 // one, properly structured define statement. The script can't include multiple

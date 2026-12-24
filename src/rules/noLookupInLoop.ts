@@ -1,13 +1,11 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
+  nodeKinds,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import {
-  descendants,
-  fileRoot,
   functionName,
   isFunction,
   oneLine,
@@ -15,7 +13,8 @@ import {
 } from "../lib/ast.ts";
 import { declarationOf, sameKindAndText, unwrap } from "../lib/bindings.ts";
 import { moduleSource } from "../lib/biome-modules.ts";
-import { isDefineCall } from "../lib/define.ts";
+import { CALL_NODES, defineCalls, isDefineCall } from "../lib/define.ts";
+import { defineRule, perFile } from "../lib/file.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
 import { parametersOf } from "../lib/parameters.ts";
@@ -27,6 +26,13 @@ const LOOKUPS: Record<string, string[]> = {
   "N/search": ["create", "load", "lookupFields"],
 };
 const ITERATORS = /\.(forEach|each|map)$/;
+
+const STRING_NODES = nodeKinds("JS_STRING_LITERAL_EXPRESSION");
+
+/** Every string in the file around a node. */
+const strings = perFile(
+  (root) => new Set(root.descendants(STRING_NODES).map(stringValue)),
+);
 
 /**
  * Whether `declaration` is a parameter of a factory that a wrapper gives to `define`, in a
@@ -44,17 +50,14 @@ function isWrappedFactoryParameter(
       .flatMap((p) => [p, ...p.children()])
       .some((p) => sameKindAndText(p, declaration));
   if (!isParameter) return false;
-  const nodes = [...descendants(fileRoot(fn))];
   const call = fn.parent?.parent?.parent;
   const wrapper =
     call?.kind === "JS_CALL_EXPRESSION" ? unwrap(call.callee) : undefined;
   const name = functionName(fn);
   const isGiven = wrapper
-    ? isFunction(wrapper) && [...descendants(wrapper)].some(isDefineCall)
-    : nodes.some(
-        (n) => isDefineCall(n) && callArguments(n).at(-1)?.text === name,
-      );
-  return isGiven && nodes.some((n) => stringValue(n) === module);
+    ? isFunction(wrapper) && wrapper.descendants(CALL_NODES).some(isDefineCall)
+    : defineCalls(fn).some((n) => callArguments(n).at(-1)?.text === name);
+  return isGiven && strings(fn).has(module);
 }
 
 /**

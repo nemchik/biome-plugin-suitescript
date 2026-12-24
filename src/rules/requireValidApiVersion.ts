@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { apiVersionFindings } from "../lib/api-version-tag.ts";
+import { defineRule } from "../lib/file.ts";
 import { FILE_ROOTS } from "../lib/tags.ts";
 
 // The part of requireApiVersion that makes a file unrunnable, for `minimal` (ADR 0016).

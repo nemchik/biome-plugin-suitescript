@@ -1,4 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 
 // Tier 1, Oracle's SAFE guide, pitfall 129 in its SKILL.md: "All N/ API modules

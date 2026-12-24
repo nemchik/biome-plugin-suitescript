@@ -1,9 +1,9 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 
 /** An account-specific URL pattern and what to use instead, most specific first. */
 const PATTERNS: { pattern: RegExp; message: string }[] = [

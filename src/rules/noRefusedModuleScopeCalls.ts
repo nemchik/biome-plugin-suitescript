@@ -1,5 +1,6 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { classify } from "../lib/classify.ts";
+import { defineRule } from "../lib/file.ts";
 import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 
 // The part of noModuleScopeApiCalls (and noModuleScopeInit) that makes a file

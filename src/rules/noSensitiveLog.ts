@@ -1,7 +1,6 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
@@ -14,6 +13,7 @@ import {
   unwrap,
 } from "../lib/bindings.ts";
 import { isEntryPoint } from "../lib/entry-point-lookup.ts";
+import { defineRule } from "../lib/file.ts";
 import { ALL_ENTRY_POINTS } from "../lib/inference.ts";
 import { logCall } from "../lib/log.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";

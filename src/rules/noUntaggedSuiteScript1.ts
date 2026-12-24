@@ -1,4 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 import { FILE_ROOTS } from "../lib/tags.ts";
 import { untaggedV1Reference } from "../lib/untagged-suitescript1.ts";
 

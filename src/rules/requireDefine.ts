@@ -1,4 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 import { requiresInsteadOfDefine } from "../lib/require-instead-of-define.ts";
 
 // Tier 3, Oracle help, entry point script validation (section_4527901694): "The

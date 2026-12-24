@@ -1,15 +1,15 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { entryPointsOf } from "../lib/entry-point-lookup.ts";
+import { defineRule } from "../lib/file.ts";
 import { ALL_ENTRY_POINTS, GENERIC_ENTRY_POINTS } from "../lib/inference.ts";
 import { functionsOutsideDefineCopies } from "../lib/module-functions.ts";
 import { CLIENT_VALIDATORS } from "../lib/script-types.ts";
-import { fileComments } from "../lib/tags.ts";
+import { commentsIn } from "../lib/tags.ts";
 
 /** The entry point `fn` is, when its body holds only comments. */
 function commentOnlyEntryPoint(
@@ -18,7 +18,7 @@ function commentOnlyEntryPoint(
 ): string | undefined {
   const body = fn.children().find((c) => c.kind === "JS_FUNCTION_BODY");
   const empty = body?.children().every((c) => c.children().length === 0);
-  if (!body || !empty || fileComments(body).length === 0) return undefined;
+  if (!body || !empty || commentsIn(body).length === 0) return undefined;
   const names = entryPointsOf(
     fn,
     model,

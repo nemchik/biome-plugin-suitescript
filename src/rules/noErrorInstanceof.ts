@@ -1,6 +1,7 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { isCaughtValue } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
+import { defineRule } from "../lib/file.ts";
 
 // Tier 1: Oracle's upgrade skill, `references/conversion-guide.md` ("Step 7: Error
 // Handling Conversion", "Property Mapping"): "`e instanceof nlobjError` |

@@ -1,6 +1,6 @@
 import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calleeText, isFunction } from "../lib/ast.ts";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { calledMember, calleeText, isFunction } from "../lib/ast.ts";
 import {
   bareValue,
   isCaughtValue,
@@ -11,6 +11,7 @@ import {
 } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { isEntryPoint } from "../lib/entry-point-lookup.ts";
+import { defineRule } from "../lib/file.ts";
 import { mayLog } from "../lib/log.ts";
 import { callArguments } from "../lib/options.ts";
 
@@ -50,6 +51,7 @@ function isReturnedFrom(
 /** Whether `node` is `JSON.stringify(e)` of a caught value `e`. */
 function isSerialisedError(node: AnyJsAstNode): boolean {
   if (node.kind !== "JS_CALL_EXPRESSION") return false;
+  if (calledMember(node) !== "stringify") return false;
   if (calleeText(node) !== "JSON.stringify") return false;
   const first = callArguments(node)[0];
   return (

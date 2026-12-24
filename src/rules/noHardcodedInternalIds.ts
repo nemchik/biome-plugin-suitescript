@@ -1,9 +1,9 @@
 import {
   type AnyJsAstNode,
   ast,
-  defineRule,
   registerDiagnostic,
 } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 import { moduleCall } from "../lib/module-calls.ts";
 import { callArguments, optionsObject, propertyValue } from "../lib/options.ts";
 

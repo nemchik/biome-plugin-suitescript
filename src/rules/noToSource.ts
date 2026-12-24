@@ -1,4 +1,5 @@
-import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { defineRule } from "../lib/file.ts";
 
 // Tier 3 (Oracle help, "The toSource Method", subsect_159526567170, under "Differences
 // Between SuiteScript 2.0 and SuiteScript 2.1"): "In SuiteScript 2.0, a script that
