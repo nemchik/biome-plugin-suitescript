@@ -1,7 +1,7 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { oneLine } from "../lib/ast.ts";
-import { classify } from "../lib/classify.ts";
+import { classify, fileReturnedNames } from "../lib/classify.ts";
 import {
   entryPointsOf,
   mayGetSecondArgument,
@@ -10,9 +10,10 @@ import { defineRule } from "../lib/file.ts";
 import { isAtModuleLevel } from "../lib/module-functions.ts";
 import { parametersOf } from "../lib/parameters.ts";
 
-/** Whether `parameter` has a default (`logger = log`), so it is not undefined. */
-const hasDefault = (parameter: AnyJsAstNode): boolean =>
-  parameter.children().some((c) => c.kind === "JS_INITIALIZER_CLAUSE");
+/** Whether `parameter` is undefined when it gets no argument: not `logger = log`, nor `...rest`. */
+const isUndefinedAlone = (parameter: AnyJsAstNode): boolean =>
+  parameter.kind !== "JS_REST_PARAMETER" &&
+  !parameter.children().some((c) => c.kind === "JS_INITIALIZER_CLAUSE");
 
 // Tier 1, Oracle's upgrade skill. references/conversion-guide.md, "Step 6: Entry
 // Point Migration": "All entry points receive a context object: Not individual
@@ -29,10 +30,12 @@ const hasDefault = (parameter: AnyJsAstNode): boolean =>
 // at module level: a property of the returned object, or a function declared beside
 // it; or a function the module returns, exports or sets on `exports` under that name,
 // `entryPointsOf`) with two or more parameters. That NetSuite reads `exports` is unverified
-// for client scripts. Not a parameter with a default, which is not undefined. Not a function
-// that only has the name, when the returned names can be read and leave it out: here the name
-// is the whole claim. Not one the script itself may give a second argument, which the
-// parameter can then have (`mayGetSecondArgument`). Not one in a later `define`: NetSuite runs the first
+// for client scripts. Not a parameter with a default, nor a rest
+// parameter: neither is undefined, and an empty array breaks nothing by itself. Not a function
+// that only has the name, inside the `define` or beside it, when the returned names can be
+// read and leave it out: here the name is the whole claim. Not one the script itself may give
+// a second argument, which the parameter can then have (`mayGetSecondArgument`): also through
+// `this`, a destructured copy, or a function that gets the whole object. Not one in a later `define`: NetSuite runs the first
 // (docs/verification/results/unrunnable-entry-scripts.md). An untagged file gets
 // nothing: its type would be inferred from the same names, a guess (ADR 0005). Every
 // 2.x entry point takes one argument, so the second parameter is reported whatever the
@@ -46,9 +49,7 @@ export const noEntryPointPositionalParams = defineRule({
     { semantic: true },
   ),
   run(node, { model }) {
-    const extra = parametersOf(node)
-      .slice(1)
-      .find((parameter) => !hasDefault(parameter));
+    const extra = parametersOf(node).slice(1).find(isUndefinedAlone);
     if (!extra) return;
     const type = classify(node).declaredType;
     if (!type) return;
@@ -56,8 +57,9 @@ export const noEntryPointPositionalParams = defineRule({
       node,
       model,
       (name) => type.entryPoints.includes(name),
-      (name, { returnedNames }) =>
-        isAtModuleLevel(node) && returnedNames?.includes(name) !== false,
+      (name) =>
+        isAtModuleLevel(node) &&
+        fileReturnedNames(node)?.includes(name) !== false,
     );
     if (!entryPoint || mayGetSecondArgument(node, model)) return;
     registerDiagnostic(

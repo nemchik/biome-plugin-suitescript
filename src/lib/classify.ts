@@ -326,6 +326,17 @@ function moduleReturnedNames(
   return readByExports(node) ? exportNames(node) : OUTSIDE;
 }
 
+/**
+ * The names the module NetSuite uses returns, wherever in the file a node is: also for a
+ * top-level function beside the `define`, which has no `returnedNames`. Undefined when they
+ * cannot be read.
+ */
+export const fileReturnedNames = perFile((root) => {
+  if (readByExports(root)) return exportNames(root);
+  const named = namedFactoryOf(root);
+  return named ? named.returned : firstReturnedNames(root);
+});
+
 /** What the file around `node` is, and what the module around `node` returns. */
 export function classify(node: AnyJsAstNode): Classification {
   const moduleNames = lazy(() => moduleReturnedNames(node));

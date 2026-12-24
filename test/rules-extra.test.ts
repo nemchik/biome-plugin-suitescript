@@ -95,6 +95,24 @@ describe("concurrent", { concurrency: true }, () => {
       );
   });
 
+  test("noEntryPointPositionalParams reports only the entry points the script never gives a second argument (#385)", async () => {
+    for (const [shape, line] of [
+      ["destructured", 9],
+      ["outside", 10],
+      ["rest", 9],
+      ["this", 16],
+    ] as const)
+      assert.deepEqual(
+        (
+          await lint(
+            rule("noEntryPointPositionalParams"),
+            `noEntryPointPositionalParams-${shape}.js`,
+          )
+        ).map((d) => d.line),
+        [line],
+      );
+  });
+
   test("noSensitiveLog leaves a value that is only tested", async () => {
     const out = await lint(rule("noSensitiveLog"), "noSensitiveLog-tested.js");
     assert.deepEqual(
