@@ -308,7 +308,7 @@ function holdersAfterCall(
 }
 
 /** Statements and operators that only test or compare what they get. */
-const TESTS = [
+const TESTING_KINDS = [
   "JS_BINARY_EXPRESSION",
   "JS_IF_STATEMENT",
   "JS_IN_EXPRESSION",
@@ -369,7 +369,7 @@ function canGetMoreThrough(
   if (held.kind === "TS_TYPEOF_TYPE") return false; // only names its type
   const value = withWrappers(held);
   const { parent } = value;
-  if (TESTS.includes(parent?.kind ?? "")) return false;
+  if (TESTING_KINDS.includes(parent?.kind ?? "")) return false;
   const follow = (next: AnyJsAstNode | undefined): boolean =>
     canGetMoreThrough(next, name, model, depth + 1);
   switch (parent?.kind) {
@@ -414,7 +414,7 @@ function canGetMoreThrough(
 }
 
 const THIS = nodeKinds("JS_THIS_EXPRESSION");
-const NAMES = nodeKinds(
+const EXPORTS_KINDS = nodeKinds(
   "JS_IDENTIFIER_EXPRESSION",
   "JS_STATIC_MEMBER_EXPRESSION",
 );
@@ -422,7 +422,9 @@ const NAMES = nodeKinds(
 const thisIn = perFile((root) => root.descendants(THIS));
 
 /** Each read of the `exports` or `module.exports` that `define` provides. */
-const exportsIn = perFile((root) => root.descendants(NAMES).filter(isExports));
+const exportsIn = perFile((root) =>
+  root.descendants(EXPORTS_KINDS).filter(isExports),
+);
 
 /** `value`, or the outermost call it is an argument of (`withLog(function () {})`). */
 function outermostCall(value: AnyJsAstNode): AnyJsAstNode {
@@ -481,7 +483,7 @@ function canGetMoreAt(
   const { parent } = place;
   if (place.kind === "TS_TYPEOF_TYPE") return false; // only names its type
   if (parent?.kind === "JS_EXPRESSION_STATEMENT") return false; // the end of `a = b = fn`
-  if (TESTS.includes(parent?.kind ?? "")) return false;
+  if (TESTING_KINDS.includes(parent?.kind ?? "")) return false;
   if (parent?.kind === "JS_CALL_EXPRESSION") {
     const args = callArguments(parent);
     return args.length > 1 || args[0]?.kind === "JS_SPREAD";
