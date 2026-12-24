@@ -7,9 +7,20 @@ export default {
     ["r-realworld.js", 0],
     ["own-define-search-column.js", 0],
     ["matrix-split-after-dot.js", 1],
+    ["options-untraced-no-suitescript.js", 0],
+    ["options-untraced-search.js", 0],
+    ["options-untraced-alias.js", 0],
+    ["options-untraced-values.js", 0],
+    ["options-untraced-stub.js", 0],
+    ["options-untraced-parameter.js", 0],
+    ["requireQueryOptions-traced.js", 8],
+    ["requireQueryOptions-kept-parameter.js", 1],
+    ["requireQueryOptions-imported.js", 2],
   ],
   description:
     "Required `createColumn`/`createCondition`/`createSort` options (`fieldId` or `formula`, `type` with `formula`, ...) are present",
+  details:
+    "Only calls on an object the file traces to `N/query` are checked: the module, `query.create()`, `query.load()`, a query's `root` or join, and a variable that holds only one of these. A method of the same name on any other object, such as a helper function's parameter, is not.",
   preset: "recommended",
   sources: [typings("query"), help("Query.createColumn", "section_1510780373")],
 } satisfies RuleData;

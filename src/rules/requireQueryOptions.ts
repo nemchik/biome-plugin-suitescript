@@ -1,12 +1,11 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calledMember, calledName } from "../lib/ast.ts";
-import { mayBeAnyModule } from "../lib/define.ts";
+import { calledMember } from "../lib/ast.ts";
 import { defineRule } from "../lib/file.ts";
-import { moduleOfReceiver } from "../lib/module-calls.ts";
-import { MODULES } from "../lib/modules.ts";
 import { definedOptions } from "../lib/required-options.ts";
+import { tracedObject } from "../lib/traced-object.ts";
 
 const METHODS = new Set(["createColumn", "createCondition", "createSort"]);
+const RECEIVERS = new Set(["N/query", "N/query.Component", "N/query.Query"]);
 
 // Oracle (N/query, Query.createColumn and createCondition): "options.fieldId:
 // required if options.formula is not used" and "options.type: required if
@@ -16,23 +15,14 @@ const METHODS = new Set(["createColumn", "createCondition", "createSort"]);
 // so `operator` is required only when there is no `formula`. They type `type?` as
 // optional with the formula, but their own comment says "Required if options.formula
 // is used", which agrees with the page. Only an options object literal without a
-// spread is checked. A receiver bound to another module is skipped:
-// `search.createColumn({ name })` is N/search, which takes different options. When
-// the binding cannot be resolved, a receiver named like another module's
-// conventional identifier (`search`) is skipped too, and so is one that may be any
-// module (mayBeAnyModule).
+// spread is checked, and only on N/query itself or an object traced to it (a query from
+// `query.create()` or `query.load()`, or a component): an object that is not traced may have
+// a method of the same name with other options, as N/search has (#384, ADR 0005).
 export const requireQueryOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
-    const method = calledMember(node) ?? calledName(node);
+    const method = calledMember(node);
     if (!method || !METHODS.has(method)) return;
-    const receiver = node.callee?.children()[0];
-    const module = receiver && moduleOfReceiver(receiver, model);
-    if (module ? module !== "N/query" : mayBeAnyModule(receiver, model)) return;
-    const conventional = Object.entries(MODULES).find(
-      ([, identifier]) => identifier === receiver?.text,
-    )?.[0];
-    if (!module && conventional && conventional !== "N/query") return;
     const defined = definedOptions(node);
     if (!defined) return;
     const problems: string[] = [];
@@ -50,6 +40,10 @@ export const requireQueryOptions = defineRule({
       )
         problems.push("needs the 'operator' option");
     }
+    // Traced last, since most calls have the options they need.
+    if (problems.length === 0) return;
+    const receiver = tracedObject(node.callee?.children()[0], model);
+    if (!receiver || !RECEIVERS.has(receiver)) return;
     for (const problem of problems) {
       registerDiagnostic(node, "error", `${method}() ${problem}.`);
     }

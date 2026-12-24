@@ -6,6 +6,7 @@ import {
   type JsTemplateElement,
   type JsTemplateExpression,
   nodeKinds,
+  type Scope,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { calleeText } from "./ast.ts";
@@ -249,22 +250,41 @@ const repeatedNames = perFile((root) => {
 });
 
 /** Whether nothing but its own declaration gives a variable a value: `onlyValueOf` says what can. */
-export function isGivenOnce(binding: Binding, model: SemanticModel): boolean {
-  if (binding.allWrites().length > 0) return false;
+export const isGivenOnce = (binding: Binding, model: SemanticModel): boolean =>
+  binding.allWrites().length === 0 && isDeclaredOnce(binding, model);
+
+const scopeOf = (binding: Binding, model: SemanticModel): Scope =>
+  model.scopeHoistedTo(binding.syntax()) ?? binding.scope();
+
+/**
+ * What the scope around a `var` has under the same name: the parameter it redeclares, since a
+ * function's parameters are in the scope around its body's.
+ */
+export function sameNameAround(
+  binding: Binding,
+  model: SemanticModel,
+): Binding | undefined {
+  const declaration = binding.syntax();
+  return declarationKind(declaration) === "var"
+    ? scopeOf(binding, model).parent()?.getBinding(declaration.text)
+    : undefined;
+}
+
+/** Whether no other declaration in its scope, a parameter included, has a variable's name. */
+export function isDeclaredOnce(
+  binding: Binding,
+  model: SemanticModel,
+): boolean {
   const declaration = binding.syntax();
   // Nothing can declare it again, so the scope, which can be long, is not searched.
   if (isConstOrLet(declaration)) return true;
   if (!repeatedNames(declaration).has(declaration.text)) return true;
-  const scope = model.scopeHoistedTo(declaration) ?? binding.scope();
+  const scope = scopeOf(binding, model);
   const sameName = scope
     .bindings()
     .filter((b) => b.syntax().text === declaration.text);
   if (sameName.length > 1) return false;
-  // A function's parameters are in the scope around its body's.
-  return !(
-    declarationKind(declaration) === "var" &&
-    scope.parent()?.getBinding(declaration.text)
-  );
+  return !sameNameAround(binding, model);
 }
 
 /** The initializer of the `const` an identifier expression reads. */

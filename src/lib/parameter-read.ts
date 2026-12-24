@@ -15,6 +15,8 @@ export type KeyPath = readonly (string | undefined)[];
 export interface PathRead {
   /** The keys read from `source`, or from the first parameter of `fn`. */
   path: KeyPath;
+  /** The expression the path starts from: `source`, or what reads the parameter of `fn`. */
+  start: AnyJsAstNode;
   /** The function whose first parameter the path starts from. */
   fn?: AnyJsAstNode;
   /** Where the path starts when that is no first parameter: the expression that gives the value. */
@@ -89,9 +91,13 @@ export function pathRead(
 ): PathRead | undefined {
   const path: (string | undefined)[] = [];
   const variables: { binding: Binding; after: number }[] = [];
-  const read = (start: Pick<PathRead, "fn" | "source">): PathRead => ({
-    ...start,
+  const read = (
+    start: AnyJsAstNode,
+    from: Pick<PathRead, "fn" | "source">,
+  ): PathRead => ({
+    ...from,
     path,
+    start,
     through: variables.map(({ after, binding }) => ({
       binding,
       path: path.slice(0, path.length - after),
@@ -110,16 +116,16 @@ export function pathRead(
       continue;
     }
     const binding = bindingRead(current, model);
-    if (!binding) return read({ source: current });
+    if (!binding) return read(current, { source: current });
     const { keys, whole } = destructured(binding.syntax());
     const fn = functionOfFirst(whole);
     const value: AnyJsAstNode | undefined = !fn
       ? initializerOf(whole)
       : undefined;
-    if (!fn && !value) return read({ source: current });
+    if (!fn && !value) return read(current, { source: current });
     variables.push({ after: path.length, binding });
     path.unshift(...keys);
-    if (fn) return read({ fn });
+    if (fn) return read(current, { fn });
     current = strip(value);
   }
   return undefined;

@@ -32,7 +32,13 @@ export function moduleOfReceiver(
   const reference = receiver.children()[0];
   if (reference?.kind !== "JS_REFERENCE_IDENTIFIER") return undefined;
   const declaration = model.binding(reference)?.syntax();
-  if (!declaration) return undefined;
+  return declaration && moduleOfDeclaration(declaration);
+}
+
+/** The N/ module a declared name is bound to, as `moduleOfReceiver` says. */
+export function moduleOfDeclaration(
+  declaration: AnyJsAstNode,
+): string | undefined {
   // One step at a time: a parameter of a callback in a long chain has as many ancestors as
   // the chain has levels.
   let nearest = declaration.parent;
