@@ -542,6 +542,10 @@ define(["./lib", "N/record"], (lib, record) => {
       ["noLookupInLoop", "class-members-require.js"],
       ["noLookupInLoop", "class-members-umd.js"],
       ["noConflictingClientScriptProps", "class-members-client-script.js"],
+      [
+        "noConflictingClientScriptProps",
+        "class-members-client-script-module.js",
+      ],
       ["noInsecureRandom", "class-members-random.js"],
     ] as const)
       assert.deepEqual(
