@@ -1,5 +1,48 @@
 # Changelog
 
+## [2.1.0](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v2.0.0...biome-plugin-suitescript-v2.1.0) (2026-12-24)
+
+
+### Features
+
+* **deps:** need Biome 2.6.10 or later ([#383](https://github.com/nemchik/biome-plugin-suitescript/issues/383)) ([f525b97](https://github.com/nemchik/biome-plugin-suitescript/commit/f525b97c78ecba90e1c5ec46418a718512779f98))
+* **noModuleExtensions:** report a built-in module's .js name as an error, not as an unknown module ([#366](https://github.com/nemchik/biome-plugin-suitescript/issues/366)) ([6effde0](https://github.com/nemchik/biome-plugin-suitescript/commit/6effde0ea6828fb3241ce98190fe40dad79f9753)), refs [#361](https://github.com/nemchik/biome-plugin-suitescript/issues/361)
+* **rules:** read re-exports in the 2.1-only module rules ([282c406](https://github.com/nemchik/biome-plugin-suitescript/commit/282c40689fa7cfcf5df538be88e9afdebac065e9))
+
+
+### Bug Fixes
+
+* **noRecordLoadForLookup:** leave a load that reads a field a lookup refuses ([#369](https://github.com/nemchik/biome-plugin-suitescript/issues/369)) ([adf3e7c](https://github.com/nemchik/biome-plugin-suitescript/commit/adf3e7c15e372fac508cdce2c0f051b534606c23)), refs [#363](https://github.com/nemchik/biome-plugin-suitescript/issues/363)
+* **noWrongScriptTypeModules:** allow N/http and N/https in custom tools ([#370](https://github.com/nemchik/biome-plugin-suitescript/issues/370)) ([711ce59](https://github.com/nemchik/biome-plugin-suitescript/commit/711ce59f1ea43ec1887b66715c8b544a66707b45))
+* **requireEntryPoint:** read a return inside an if or another nested statement ([#354](https://github.com/nemchik/biome-plugin-suitescript/issues/354)) ([8ec8a93](https://github.com/nemchik/biome-plugin-suitescript/commit/8ec8a93f25913f31fddff101b26c63309afb70a6)), refs [#344](https://github.com/nemchik/biome-plugin-suitescript/issues/344)
+* **requireEntryPoint:** read the names a chained assignment sets ([#365](https://github.com/nemchik/biome-plugin-suitescript/issues/365)) ([1f83509](https://github.com/nemchik/biome-plugin-suitescript/commit/1f83509684e0bdabafbf54d183c06e8ad194504f)), refs [#359](https://github.com/nemchik/biome-plugin-suitescript/issues/359)
+* **requireOptions:** do not ask for the params option of url.format ([#367](https://github.com/nemchik/biome-plugin-suitescript/issues/367)) ([be7ab71](https://github.com/nemchik/biome-plugin-suitescript/commit/be7ab7140abba5bd9c076ecd24774a06259262e4)), refs [#362](https://github.com/nemchik/biome-plugin-suitescript/issues/362)
+* **requireScriptType:** tell an untagged script from a library when a return cannot be read ([#373](https://github.com/nemchik/biome-plugin-suitescript/issues/373)) ([7d1747c](https://github.com/nemchik/biome-plugin-suitescript/commit/7d1747cd77e6b9dbda77dba53cb77fc1af8c282d)), refs [#360](https://github.com/nemchik/biome-plugin-suitescript/issues/360)
+* **rules:** check a define's named factory, and only the first of two identical defines ([#336](https://github.com/nemchik/biome-plugin-suitescript/issues/336)) ([f854797](https://github.com/nemchik/biome-plugin-suitescript/commit/f85479797e9b0ec3171fb84d3f426be603ec2aae)), refs [#286](https://github.com/nemchik/biome-plugin-suitescript/issues/286) [#287](https://github.com/nemchik/biome-plugin-suitescript/issues/287)
+* **rules:** do not crash on a long concatenation, call chain or nested expression ([#378](https://github.com/nemchik/biome-plugin-suitescript/issues/378)) ([83d2675](https://github.com/nemchik/biome-plugin-suitescript/commit/83d26756a590385294a53ff4ed45a92571208c09))
+* **rules:** do not mistake a local variable for the module whose name it reuses, or fail on calls like toString() ([#381](https://github.com/nemchik/biome-plugin-suitescript/issues/381)) ([423a68b](https://github.com/nemchik/biome-plugin-suitescript/commit/423a68b0e0ce8761f6c91af9a9d7a5512a22c385))
+* **rules:** find an entry point returned under another name, and read its parameter the same way in every rule ([#368](https://github.com/nemchik/biome-plugin-suitescript/issues/368)) ([02f01ae](https://github.com/nemchik/biome-plugin-suitescript/commit/02f01aebd37c5169e0e2849127bdc60a55c380ed)), refs [#343](https://github.com/nemchik/biome-plugin-suitescript/issues/343) [#351](https://github.com/nemchik/biome-plugin-suitescript/issues/351)
+* **rules:** leave module-scope calls that may not run and what class members hold ([#377](https://github.com/nemchik/biome-plugin-suitescript/issues/377)) ([d0d85c8](https://github.com/nemchik/biome-plugin-suitescript/commit/d0d85c857799e259d085b0340353c1317c378e29))
+* **rules:** leave what a class member returns and a value that is only tested ([#376](https://github.com/nemchik/biome-plugin-suitescript/issues/376)) ([5dae4af](https://github.com/nemchik/biome-plugin-suitescript/commit/5dae4af6ac7add0e7ac84e8bfea86cb481179d9d))
+* **rules:** lint large files several times faster ([#380](https://github.com/nemchik/biome-plugin-suitescript/issues/380)) ([43268ee](https://github.com/nemchik/biome-plugin-suitescript/commit/43268ee70d70fd50b1ab25a12b3661d964cceecf))
+* **rules:** read a default import beside type-only names as a module load ([282c406](https://github.com/nemchik/biome-plugin-suitescript/commit/282c40689fa7cfcf5df538be88e9afdebac065e9))
+* **rules:** read an ES module that only re-exports N/ modules as SuiteScript ([282c406](https://github.com/nemchik/biome-plugin-suitescript/commit/282c40689fa7cfcf5df538be88e9afdebac065e9))
+* **rules:** report a library's 2.1 syntax once, on its @NApiVersion tag ([#339](https://github.com/nemchik/biome-plugin-suitescript/issues/339)) ([27147b9](https://github.com/nemchik/biome-plugin-suitescript/commit/27147b90c7ed8cf1b0d651cd3c1a15056bdb9f8c))
+* **rules:** report calls that are split over several lines ([#342](https://github.com/nemchik/biome-plugin-suitescript/issues/342)) ([e9f7ec2](https://github.com/nemchik/biome-plugin-suitescript/commit/e9f7ec214f01393963f26835d8ecd5cf023b05bf))
+* **rules:** report module-scope calls when a name is reused elsewhere, and stop slowing down on long call chains ([#357](https://github.com/nemchik/biome-plugin-suitescript/issues/357)) ([c991a96](https://github.com/nemchik/biome-plugin-suitescript/commit/c991a964009bfa1b4b00ca9f86cb3f8f51aa0339)), refs [#346](https://github.com/nemchik/biome-plugin-suitescript/issues/346)
+* **rules:** resolve modules faster, report log beside a declared global, and survive long expressions ([#375](https://github.com/nemchik/biome-plugin-suitescript/issues/375)) ([cc48b04](https://github.com/nemchik/biome-plugin-suitescript/commit/cc48b045ca06ce8a3864430beb6bcdd39d2cd2f2))
+* **rules:** say a client-only module is only supported in client scripts ([#348](https://github.com/nemchik/biome-plugin-suitescript/issues/348)) ([a7822d9](https://github.com/nemchik/biome-plugin-suitescript/commit/a7822d9cb84cba11c3dd48bcda313c1b9987d3fa))
+* **rules:** skip a file with its own define, and answer each module form question once ([#358](https://github.com/nemchik/biome-plugin-suitescript/issues/358)) ([076dabb](https://github.com/nemchik/biome-plugin-suitescript/commit/076dabb379f59b086d51ca24a6691d135203e413)), refs [#345](https://github.com/nemchik/biome-plugin-suitescript/issues/345) [#352](https://github.com/nemchik/biome-plugin-suitescript/issues/352)
+* **rules:** skip ES module .js files in the 2.0 syntax rules ([#338](https://github.com/nemchik/biome-plugin-suitescript/issues/338)) ([e21044e](https://github.com/nemchik/biome-plugin-suitescript/commit/e21044eb566157771b207bb1f268577558554f8d))
+* **rules:** stop reading a top-level `import type` as a module load ([282c406](https://github.com/nemchik/biome-plugin-suitescript/commit/282c40689fa7cfcf5df538be88e9afdebac065e9))
+* **rules:** use the shared helpers where rules repeat them ([#355](https://github.com/nemchik/biome-plugin-suitescript/issues/355)) ([29344d3](https://github.com/nemchik/biome-plugin-suitescript/commit/29344d3751f902424b18351803cf52d902cc01a6)), refs [#350](https://github.com/nemchik/biome-plugin-suitescript/issues/350)
+
+
+### Performance Improvements
+
+* **configs:** each config loads its rules from one file, so list no preset your config already extends (configs/recommended with presets/recommended), or each finding shows twice ([1c178e0](https://github.com/nemchik/biome-plugin-suitescript/commit/1c178e0840ee6e4c7ea61bdd9a9b7ee084e35c19))
+* **configs:** start linting several times faster with the minimal, recommended and strict configs ([1c178e0](https://github.com/nemchik/biome-plugin-suitescript/commit/1c178e0840ee6e4c7ea61bdd9a9b7ee084e35c19))
+
 ## [2.0.0](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v1.1.1...biome-plugin-suitescript-v2.0.0) (2026-12-23)
 
 
