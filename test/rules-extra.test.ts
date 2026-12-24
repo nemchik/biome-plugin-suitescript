@@ -555,6 +555,55 @@ define(["./lib", "N/record"], (lib, record) => {
       );
   });
 
+  test("a local that reuses the name of a module is not the module", async () => {
+    for (const [name, fixture] of [
+      ["noInvalidEnumMember", "reused-module-names.js"],
+      ["noLookupInLoop", "reused-module-names.js"],
+      ["noLookupInLoop", "reused-module-names-import.ts"],
+      ["noLookupInLoop", "reused-module-names-require.js"],
+      ["noLookupInLoop", "reused-module-names-umd.js"],
+      ["noPositionalOptions", "reused-module-names.js"],
+      ["noPositionalOptions", "reused-module-names-import.ts"],
+      ["noPositionalOptions", "reused-module-names-parameters.ts"],
+      ["noSensitiveLog", "reused-module-names.js"],
+      ["preferLogDetails", "reused-module-names.js"],
+      ["preferLogDetails", "reused-module-names-import.ts"],
+    ] as const) {
+      const lines = marked(fixture, `reported by ${name}`);
+      assert.ok(lines.length > 0, `${name} ${fixture}`);
+      assert.deepEqual(
+        (await lint(rule(name), fixture)).map((d) => d.line),
+        lines,
+        `${name} ${fixture}`,
+      );
+    }
+  });
+
+  // Not a fixture: lintProject() throws when a rule does.
+  test("no rule fails on a method or a module named like a member of every object", async () => {
+    const members = Object.getOwnPropertyNames(Object.prototype);
+    const calls = members.map(
+      (name, i) =>
+        `x.${name}({}); response.${name}({}); record.${name}({}); record.Type.${name}; record.${name}.a; for (;;) m${i}.load({});`,
+    );
+    const source = `/**
+ * @NApiVersion 2.1
+ * @NScriptType Suitelet
+ */
+define(${JSON.stringify(["N/record", ...members])}, (record, ${members.map((_, i) => `m${i}`)}) => {
+  const onRequest = ({ response }) => {
+    ${calls.join("\n    ")}
+  };
+  return { onRequest };
+});
+`;
+    const found = await lintProject(
+      JSON.stringify({ plugins: rule(...Object.keys(RULES)) }),
+      { "members.js": source },
+    );
+    assert.deepEqual(messages(matching(found, / errored: /)), []);
+  });
+
   test("noModuleScopeInit warns on the other N/ calls at module scope", async () => {
     const found = await lint(rule("noModuleScopeInit"), "r-module-scope.js");
     assertAll(found, "warning");

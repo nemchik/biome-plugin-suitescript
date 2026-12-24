@@ -1,4 +1,5 @@
-// A function's parameters by position, and the function a binding is the first parameter of.
+// A function's parameters by position, whether a binding is one, and the function a binding is
+// the first parameter of.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { isAnyFunction, isFunction } from "./ast.ts";
 import { sameKindAndText } from "./bindings.ts";
@@ -17,6 +18,15 @@ export function parametersOf(fn: AnyJsAstNode): AnyJsAstNode[] {
     ? children.filter((c) => c.kind === "JS_IDENTIFIER_BINDING")
     : [];
 }
+
+/**
+ * Whether a declared name is itself a parameter of the function around it: not a name
+ * destructured from one, nor a local of the function, which can have a parameter's name.
+ */
+export const isParameter = (binding: AnyJsAstNode): boolean =>
+  binding.parent?.kind === "JS_FORMAL_PARAMETER" ||
+  binding.parent?.kind === "JS_REST_PARAMETER" ||
+  binding.parent?.kind === "JS_ARROW_FUNCTION_EXPRESSION"; // `event => ...`
 
 /** A function's first parameter binding: an identifier or a destructuring pattern. */
 export function firstParameter(fn: AnyJsAstNode): AnyJsAstNode | undefined {
