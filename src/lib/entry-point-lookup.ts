@@ -7,21 +7,20 @@
 import {
   type AnyJsAstNode,
   type Binding,
-  type JsCallExpression,
   nodeKinds,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { calleeText, functionName, isAnyFunction, isFunction } from "./ast.ts";
 import {
-  calleeText,
-  fileRoot,
-  functionName,
-  isAnyFunction,
-  isFunction,
-} from "./ast.ts";
-import { declarationOf, isTestedBy, TYPE_ASSERTIONS } from "./bindings.ts";
+  declarationOf,
+  isTestedBy,
+  sameKindAndText,
+  TYPE_ASSERTIONS,
+} from "./bindings.ts";
 import { type Classification, classify, findFirstDefine } from "./classify.ts";
 import { isDefineCall, parseDefine, parseNamedDefine } from "./define.ts";
 import { mayExportEntryPoints } from "./entry-points.ts";
+import { perFile } from "./file.ts";
 import {
   isAtModuleLevel,
   isFactory,
@@ -279,19 +278,42 @@ const everyReadOf = (
 ): (AnyJsAstNode | undefined)[] =>
   binding?.allReads().map((read) => read.syntax().parent) ?? [];
 
-/** The `Object` functions that call nothing in an object they get and give it back. */
+/** The `Object` functions that call nothing in an object they get, and give back their first argument. */
 const GIVES_BACK =
   /^Object\.(assign|defineProperty|defineProperties|freeze|preventExtensions|seal)$/;
 
-/** The `Object.freeze(object)` that `value` is an argument of. */
-function giverBack(value: AnyJsAstNode): AnyJsAstNode | undefined {
+/**
+ * What holds `value`, or its members, after a call of `Object` that gets it: the call, and what
+ * `Object.assign` copies the members to. None for `Object.keys`; undefined for any other call.
+ */
+function holdersAfterCall(
+  value: AnyJsAstNode,
+  model: SemanticModel,
+): (AnyJsAstNode | undefined)[] | undefined {
   const call = value.parent?.parent?.parent;
-  return value.parent?.kind === "JS_CALL_ARGUMENT_LIST" &&
-    call?.kind === "JS_CALL_EXPRESSION" &&
-    GIVES_BACK.test(calleeText(call as JsCallExpression))
-    ? call
-    : undefined;
+  if (
+    value.parent?.kind !== "JS_CALL_ARGUMENT_LIST" ||
+    call?.kind !== "JS_CALL_EXPRESSION"
+  )
+    return undefined;
+  const callee = calleeText(call);
+  if (callee === "Object.keys") return [];
+  if (!GIVES_BACK.test(callee)) return undefined;
+  const target = callArguments(call)[0];
+  const declaration = declarationOf(target, model);
+  return sameKindAndText(target, value) ||
+    declaration?.kind !== "JS_IDENTIFIER_BINDING"
+    ? [call]
+    : [call, ...everyReadOf(model.asBinding(declaration))];
 }
+
+/** Statements and operators that only test or compare what they get. */
+const TESTS = [
+  "JS_BINARY_EXPRESSION",
+  "JS_IF_STATEMENT",
+  "JS_IN_EXPRESSION",
+  "JS_UNARY_EXPRESSION",
+];
 
 /** Whether a pattern that takes the member `name` out of an object lets it get a second argument. */
 function canGetMoreFromPattern(
@@ -347,6 +369,7 @@ function canGetMoreThrough(
   if (held.kind === "TS_TYPEOF_TYPE") return false; // only names its type
   const value = withWrappers(held);
   const { parent } = value;
+  if (TESTS.includes(parent?.kind ?? "")) return false;
   const follow = (next: AnyJsAstNode | undefined): boolean =>
     canGetMoreThrough(next, name, model, depth + 1);
   switch (parent?.kind) {
@@ -387,18 +410,55 @@ function canGetMoreThrough(
         : canGetMoreFromPattern(id, name, model, depth);
     }
   }
-  const giver = giverBack(value);
-  return !giver || follow(giver);
+  return holdersAfterCall(value, model)?.some(follow) ?? true;
 }
 
 const THIS = nodeKinds("JS_THIS_EXPRESSION");
+const NAMES = nodeKinds(
+  "JS_IDENTIFIER_EXPRESSION",
+  "JS_STATIC_MEMBER_EXPRESSION",
+);
+
+const thisIn = perFile((root) => root.descendants(THIS));
+
+/** Each read of the `exports` or `module.exports` that `define` provides. */
+const exportsIn = perFile((root) => root.descendants(NAMES).filter(isExports));
+
+/** `value`, or the outermost call it is an argument of (`withLog(function () {})`). */
+function outermostCall(value: AnyJsAstNode): AnyJsAstNode {
+  let current = withWrappers(value);
+  while (current.parent?.kind === "JS_CALL_ARGUMENT_LIST")
+    current = withWrappers(current.parent.parent?.parent ?? current.parent);
+  return current;
+}
+
+/** The objects a function, also one that a wrapper gets, is set on. */
+function objectsWith(
+  fn: AnyJsAstNode,
+  model: SemanticModel,
+): { object: AnyJsAstNode; place: AnyJsAstNode }[] {
+  if (!isFunction(fn)) {
+    const isAccessor = /^JS_[GS]ETTER_OBJECT_MEMBER$/.test(fn.kind);
+    const object = isAccessor ? fn.parent?.parent : undefined;
+    return object ? [{ object, place: fn }] : [];
+  }
+  return placesOf(fn, model)
+    .flatMap((place) => {
+      const call = outermostCall(place);
+      return [place, ...(call === place ? [] : placesOf(call, model))];
+    })
+    .flatMap((place) => {
+      const { object } = nameAt(place);
+      return object ? [{ object, place }] : [];
+    });
+}
 
 /** Each `this` that is the module's object: one in a function that is set on it. */
 const thisOfModuleObject = (
   node: AnyJsAstNode,
   model: SemanticModel,
 ): AnyJsAstNode[] =>
-  [...fileRoot(node).descendants(THIS)].filter((self) => {
+  thisIn(node).filter((self) => {
     const owner = self
       .ancestors()
       .find(
@@ -406,11 +466,9 @@ const thisOfModuleObject = (
       );
     return (
       !!owner &&
-      isFunction(owner) &&
-      placesOf(owner, model).some((place) => {
-        const { object } = nameAt(place);
-        return !!object && mayBeModuleObject(object, place, model);
-      })
+      objectsWith(owner, model).some(({ object, place }) =>
+        mayBeModuleObject(object, place, model),
+      )
     );
   });
 
@@ -423,6 +481,7 @@ function canGetMoreAt(
   const { parent } = place;
   if (place.kind === "TS_TYPEOF_TYPE") return false; // only names its type
   if (parent?.kind === "JS_EXPRESSION_STATEMENT") return false; // the end of `a = b = fn`
+  if (TESTS.includes(parent?.kind ?? "")) return false;
   if (parent?.kind === "JS_CALL_EXPRESSION") {
     const args = callArguments(parent);
     return args.length > 1 || args[0]?.kind === "JS_SPREAD";
@@ -440,8 +499,22 @@ function canGetMoreAt(
     declaration?.kind === "JS_IDENTIFIER_BINDING"
       ? everyReadOf(model.asBinding(declaration))
       : [object];
-  return [...held, ...thisOfModuleObject(place, model)].some((object) =>
-    canGetMoreThrough(object, name, model, depth),
+  return [
+    ...held,
+    ...exportsIn(place),
+    ...thisOfModuleObject(place, model),
+  ].some((object) => canGetMoreThrough(object, name, model, depth));
+}
+
+/**
+ * Whether the script only calls `fn` by its name, so that nothing can return it. One that
+ * nothing reads is not: it may be exported, or a member of an object.
+ */
+export function isOnlyCalled(fn: AnyJsAstNode, model: SemanticModel): boolean {
+  const reads = readsOf(nameOf(withWrappers(fn)), model);
+  return (
+    reads.length > 0 &&
+    reads.every((read) => read.parent?.kind === "JS_CALL_EXPRESSION")
   );
 }
 

@@ -4,6 +4,7 @@ import { oneLine } from "../lib/ast.ts";
 import { classify, fileReturnedNames } from "../lib/classify.ts";
 import {
   entryPointsOf,
+  isOnlyCalled,
   mayGetSecondArgument,
 } from "../lib/entry-point-lookup.ts";
 import { defineRule } from "../lib/file.ts";
@@ -33,9 +34,10 @@ const isUndefinedAlone = (parameter: AnyJsAstNode): boolean =>
 // for client scripts. Not a parameter with a default, nor a rest
 // parameter: neither is undefined, and an empty array breaks nothing by itself. Not a function
 // that only has the name, inside the `define` or beside it, when the returned names can be
-// read and leave it out: here the name is the whole claim. Not one the script itself may give
-// a second argument, which the parameter can then have (`mayGetSecondArgument`): also through
-// `this`, a destructured copy, or a function that gets the whole object. Not one in a later `define`: NetSuite runs the first
+// read, or when the script only calls it: here the name is the whole claim. Not one the script
+// itself may give a second argument, which the parameter can then have
+// (`mayGetSecondArgument`): also through `this`, a destructured copy, or a function that gets
+// the whole object. Not one in a later `define`: NetSuite runs the first
 // (docs/verification/results/unrunnable-entry-scripts.md). An untagged file gets
 // nothing: its type would be inferred from the same names, a guess (ADR 0005). Every
 // 2.x entry point takes one argument, so the second parameter is reported whatever the
@@ -57,9 +59,14 @@ export const noEntryPointPositionalParams = defineRule({
       node,
       model,
       (name) => type.entryPoints.includes(name),
-      (name) =>
-        isAtModuleLevel(node) &&
-        fileReturnedNames(node)?.includes(name) !== false,
+      // An ES module exports a function under its own name; what an AMD module returns under a
+      // name that can be read is found by where it stands.
+      (name, { esScript }) => {
+        if (!isAtModuleLevel(node)) return false;
+        const returned = fileReturnedNames(node);
+        if (!returned) return !isOnlyCalled(node, model);
+        return esScript && returned.includes(name);
+      },
     );
     if (!entryPoint || mayGetSecondArgument(node, model)) return;
     registerDiagnostic(
