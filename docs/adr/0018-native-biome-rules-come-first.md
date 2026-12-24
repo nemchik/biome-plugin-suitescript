@@ -1,6 +1,6 @@
 # Native Biome rules come first, and our configs follow Biome's recommendations
 
-Biome keeps adding rules, and some do what ours did. Running both gives one line two findings, sometimes with opposite advice: `x instanceof Array` got Biome's `useIsArray`, which asks for `Array.isArray`, and our `preferUtilTypeChecks`, which asked for `util.isArray`. A native rule is also the better tool for a consumer, who can set its level and options, turn it off, and suppress it by name. None of that works for a plugin rule ([ADR 0013](0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)). So from release 2.0 this plugin covers only what Biome can't.
+Biome keeps adding rules, and some do what ours did. Running both gives one line two findings, sometimes with opposite advice: `x instanceof Array` got Biome's `useIsArray`, which asks for `Array.isArray`, and our `preferUtilTypeChecks`, which asked for `util.isArray`. A native rule is also the better tool for a consumer, who can set its level and options, and turn it off. None of that works for a plugin rule ([ADR 0013](0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)). So from release 2.0 this plugin covers only what Biome can't.
 
 ## Decision
 

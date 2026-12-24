@@ -82,7 +82,7 @@ Lint your **script sources**: the files you deploy to the File Cabinet, or the T
 }
 ```
 
-The native rules above are the ones `configs/recommended` sets today; compare with `node_modules/biome-plugin-suitescript/configs/recommended.json` after an upgrade. A preset listed this way loads each rule from its own file, so Biome starts up to a few seconds slower than with `configs/recommended` ([why](how-rules-work.md#how-the-configs-load-the-rules)). Use the first form if it fits. A plugin entry can also carry its own `includes`, which works for a preset as well as a single rule:
+The native rules above are the ones `configs/recommended` sets today; compare with `node_modules/biome-plugin-suitescript/configs/recommended.json` after an upgrade. A preset listed this way loads each rule from its own file, so Biome starts up to a few seconds slower than with `configs/recommended` ([why](how-rules-work.md#how-the-configs-load-the-rules)). If Biome lints only script sources, use `linter.includes` as above instead. A plugin entry can also carry its own `includes`, which works for a preset as well as a single rule:
 
 ```jsonc
 {

@@ -1,6 +1,6 @@
 // Bundles a preset's compiled rules into the one file its config loads (ADR 0020): Biome
-// starts a JavaScript engine for every plugin file, on every thread, and that took most
-// of a run's time. scripts/build-manifest.ts calls it.
+// loads every plugin file in a JavaScript realm of its own, on every thread, and that took
+// most of a run's time. scripts/build-manifest.ts calls it.
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rolldown } from "rolldown";
@@ -22,7 +22,7 @@ export async function bundle(
     // Biome provides the runtime.
     external: ["@biomejs/runtime/plugin"],
     input: ENTRY,
-    // What rolldown warns about, such as an import it cannot find, must not ship.
+    // A bundle that rolldown has anything to say about must not ship.
     onLog(_level, log) {
       throw new Error(`Bundling ${name}: ${log.message}`);
     },

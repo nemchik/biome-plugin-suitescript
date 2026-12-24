@@ -69,19 +69,15 @@ for (const name of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
     }
     group[rule.name] = rule.severity;
   }
-  const inPreset = PRESETS[name];
-  await bundle(
-    name,
-    inPreset.filter((rule) => !gritRules.has(rule)),
-  );
+  const grit = PRESETS[name].filter((rule) => gritRules.has(rule));
+  const js = PRESETS[name].filter((rule) => !gritRules.has(rule));
+  await bundle(name, js);
   const config = {
     javascript: { globals: ["define", "require", "log", "util"] },
     linter: { rules: linter },
     plugins: [
       { path: `../dist/bundles/${name}.js`, resolutionKind: "config" },
-      ...inPreset
-        .filter((rule) => gritRules.has(rule))
-        .map((rule) => `biome-plugin-suitescript/${rule}`),
+      ...grit.map((rule) => `biome-plugin-suitescript/${rule}`),
     ],
   };
   const path = fileURLToPath(new URL(`configs/${name}.json`, root));
