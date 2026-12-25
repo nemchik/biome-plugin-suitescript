@@ -1,0 +1,35 @@
+{
+  "control: no OFFSET": {
+    "reading": "same either way",
+    "rows": [1, 2, 3, 4, 5]
+  },
+  "control: OFFSET 2 ROWS": {
+    "reading": "ignored",
+    "rows": [1, 2, 3, 4, 5]
+  },
+  "control: OFFSET 2 ROWS FETCH NEXT 2 ROWS ONLY": {
+    "reading": "ignored",
+    "rows": [1, 2]
+  },
+  "control: WHERE n > ?, params [2]": {
+    "reading": "applied",
+    "rows": [3, 4, 5]
+  },
+  "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY, params [2, 2]": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS FETCH NEXT ? ROWS ONLY]: syntax error, state:904(10102) near: OFFSET(1,188, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)\nsyntax error, state:0(10102) near: FETCH(1,202, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)",
+  "OFFSET ? ROWS FETCH NEXT 2 ROWS ONLY, params [0]": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS FETCH NEXT 2 ROWS ONLY]: syntax error, state:904(10102) near: OFFSET(1,188, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)\nsyntax error, state:0(10102) near: FETCH(1,202, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)",
+  "OFFSET ? ROWS FETCH NEXT 2 ROWS ONLY, params [2]": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS FETCH NEXT 2 ROWS ONLY]: syntax error, state:904(10102) near: OFFSET(1,188, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)\nsyntax error, state:0(10102) near: FETCH(1,202, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)",
+  "OFFSET ? ROWS FETCH NEXT 2 ROWS ONLY, params [7]": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS FETCH NEXT 2 ROWS ONLY]: syntax error, state:904(10102) near: OFFSET(1,188, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)\nsyntax error, state:0(10102) near: FETCH(1,202, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)",
+  "OFFSET ? ROWS, params [0]": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS]: syntax error, state:904(10102) near: OFFSET(1,188, token code:0)",
+  "OFFSET ? ROWS, params [2]": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS]: syntax error, state:904(10102) near: OFFSET(1,188, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)",
+  "OFFSET ? ROWS, params [7]": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS]: syntax error, state:904(10102) near: OFFSET(1,188, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)",
+  "subquery: OFFSET ? ROWS FETCH NEXT 2 ROWS ONLY, params [2]": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS FETCH NEXT 2 ROWS ONLY) ORDER BY n]: syntax error, state:904(10102) near: OFFSET(1,203, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)\nsyntax error, state:0(10102) near: FETCH(1,217, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)",
+  "subquery: OFFSET ? ROWS, params [2]": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS) ORDER BY n]: syntax error, state:904(10102) near: OFFSET(1,203, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)",
+  "subquery: OFFSET 2 ROWS": {
+    "reading": "ignored",
+    "rows": [1, 2, 3, 4, 5]
+  },
+  "subquery: OFFSET 2 ROWS FETCH NEXT 2 ROWS ONLY": {
+    "reading": "ignored",
+    "rows": [1, 2]
+  }
+}
