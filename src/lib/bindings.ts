@@ -6,7 +6,6 @@ import {
   type JsTemplateElement,
   type JsTemplateExpression,
   nodeKinds,
-  type Scope,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { calleeText } from "./ast.ts";
@@ -249,49 +248,35 @@ const repeatedNames = perFile((root) => {
   return repeated;
 });
 
-/** Whether nothing but its own declaration gives a variable a value: `onlyValueOf` says what can. */
-export const isGivenOnce = (binding: Binding, model: SemanticModel): boolean =>
-  binding.allWrites().length === 0 && isDeclaredOnce(binding, model);
-
-const scopeOf = (binding: Binding, model: SemanticModel): Scope =>
-  model.scopeHoistedTo(binding.syntax()) ?? binding.scope();
-
-/** Every declaration of a variable's name in its scope, itself included: `var x` twice is two bindings. */
-export const redeclarations = (
-  binding: Binding,
-  model: SemanticModel,
-): Binding[] =>
-  scopeOf(binding, model)
-    .bindings()
-    .filter((b) => b.syntax().text === binding.syntax().text);
-
 /**
- * What the scope around a `var` has under the same name: the parameter it redeclares, since a
- * function's parameters are in the scope around its body's.
+ * Every declaration of a variable's name in its scope, its own included: `var x` twice is two
+ * bindings. For a `var`, also a parameter it has the name of.
  */
-export function sameNameAround(
+export function redeclarations(
   binding: Binding,
   model: SemanticModel,
-): Binding | undefined {
+): Binding[] {
   const declaration = binding.syntax();
-  return declarationKind(declaration) === "var"
-    ? scopeOf(binding, model).parent()?.getBinding(declaration.text)
-    : undefined;
+  const scope = model.scopeHoistedTo(declaration) ?? binding.scope();
+  // A function's parameters are in the scope around its body's.
+  const parameter =
+    declarationKind(declaration) === "var"
+      ? scope.parent()?.getBinding(declaration.text)
+      : undefined;
+  return [
+    ...scope.bindings().filter((b) => b.syntax().text === declaration.text),
+    ...(parameter ? [parameter] : []),
+  ];
 }
 
-/** Whether no other declaration in its scope, a parameter included, has a variable's name. */
-export function isDeclaredOnce(
-  binding: Binding,
-  model: SemanticModel,
-): boolean {
+/** Whether nothing but its own declaration gives a variable a value: `onlyValueOf` says what can. */
+export function isGivenOnce(binding: Binding, model: SemanticModel): boolean {
+  if (binding.allWrites().length > 0) return false;
   const declaration = binding.syntax();
   // Nothing can declare it again, so the scope, which can be long, is not searched.
   if (isConstOrLet(declaration)) return true;
   if (!repeatedNames(declaration).has(declaration.text)) return true;
-  return (
-    redeclarations(binding, model).length === 1 &&
-    !sameNameAround(binding, model)
-  );
+  return redeclarations(binding, model).length <= 1;
 }
 
 /** The initializer of the `const` an identifier expression reads. */

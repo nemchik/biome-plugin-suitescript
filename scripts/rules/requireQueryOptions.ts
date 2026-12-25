@@ -13,8 +13,9 @@ export default {
     ["options-untraced-values.js", 0],
     ["options-untraced-stub.js", 0],
     ["options-untraced-parameter.js", 0],
+    ["options-untraced-redeclared.js", 0],
+    ["options-untraced-same-name.js", 0],
     ["requireQueryOptions-traced.js", 9],
-    ["requireQueryOptions-kept-parameter.js", 1],
     ["requireQueryOptions-imported.js", 2],
   ],
   description:

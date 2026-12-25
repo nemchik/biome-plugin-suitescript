@@ -10,6 +10,8 @@ export default {
     ["options-untraced-values.js", 0],
     ["options-untraced-stub.js", 0],
     ["options-untraced-parameter.js", 0],
+    ["options-untraced-redeclared.js", 0],
+    ["options-untraced-same-name.js", 0],
     ["requireServerResponseOptions-traced.js", 4],
   ],
   description:

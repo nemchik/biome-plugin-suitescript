@@ -21,8 +21,7 @@ define(["N/query", "N/log"], (query, log) => {
 		later.createSort({}); // needs the column
 		empty = later.join({ fieldId: "salesrep" });
 		empty.createColumn({}); // needs a fieldId or a formula
-		let joined = query.create({ type: "customer" });
-		joined = joined.join({ fieldId: "salesrep" });
+		const joined = q.join({ fieldId: "salesrep" }).joinTo({ fieldId: "id" });
 		joined.createSort({}); // needs the column
 		log.debug({ title: "done" });
 	};

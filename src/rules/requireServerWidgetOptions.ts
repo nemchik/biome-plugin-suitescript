@@ -27,7 +27,8 @@ const REQUIRED: Record<string, string[]> = {
 // same for addButton without `id` in create, view and edit (same page). Only a call on
 // N/ui/serverWidget itself or an object traced to it is checked (a form, an assistant, a list
 // or a sublist, or the form of an entry point's context): an object that is not traced may
-// have a method of the same name with other options (#384, ADR 0005). Only an options object literal without a spread is checked.
+// have a method of the same name with other options (#384, ADR 0005). Only an options object
+// literal without a spread is checked.
 // ADR 0013: `error`, the missing option throws.
 export const requireServerWidgetOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
