@@ -229,13 +229,14 @@ export const ENUM_GAPS: EnumGap[] = [
       "SERBIA_AND_MONTENEGRO",
       "defaultCountry",
     ],
-    // defaultCountry holds the code of the account's default country.
+    // defaultCountry was "US" in the run; the other four are also on Oracle's page.
     module: "N/format/i18n",
     source: ENUM_ENTRIES,
   },
   {
     enum: "SortLocale",
     members: ["FI_FI", "ID_ID", "NO_NO", "VI_VN"],
+    // On Oracle's query.SortLocale page too.
     module: "N/query",
     source: ENUM_ENTRIES,
   },

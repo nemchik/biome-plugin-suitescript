@@ -140,7 +140,10 @@ test("the enum-member gaps are the names module-enum-entries recorded and the ty
       if (!typed) continue;
       compared.push(`${module} ${name}`);
       const gaps = ENUM_GAPS.filter(
-        (gap) => gap.module === module && gap.enum === name,
+        (gap) =>
+          gap.module === module &&
+          gap.enum === name &&
+          gap.source === `docs/verification/results/${slug}.md`,
       ).flatMap((gap) => gap.members);
       assert.deepEqual(
         sorted(gaps),
