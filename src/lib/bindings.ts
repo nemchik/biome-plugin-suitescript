@@ -1,12 +1,11 @@
 // Follows identifiers to what they are declared as, through Biome's semantic model.
-import {
-  type AnyJsAstNode,
-  type Binding,
-  type JsBinaryExpression,
-  type JsTemplateElement,
-  type JsTemplateExpression,
-  nodeKinds,
-  type SemanticModel,
+import type {
+  AnyJsAstNode,
+  Binding,
+  JsBinaryExpression,
+  JsTemplateElement,
+  JsTemplateExpression,
+  SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { calleeText } from "./ast.ts";
 import { hasModuleSyntax } from "./biome-modules.ts";
@@ -229,23 +228,39 @@ function isConstOrLet(binding: AnyJsAstNode): boolean {
   );
 }
 
-const DECLARED_NAMES = nodeKinds(
-  "JS_IDENTIFIER_BINDING",
-  "TS_IDENTIFIER_BINDING",
-  "TS_LITERAL_ENUM_MEMBER_NAME",
-  "TS_TYPE_PARAMETER_NAME",
-);
+/** What `isRepeated` works out once for a file: it needs the model, which `perFile` has not. */
+const repeatedInFile = perFile((): { names?: Set<string> } => ({}));
 
-/** The names the file around a node declares more than once, in whatever scopes. */
-const repeatedNames = perFile((root) => {
-  const seen = new Set<string>();
-  const repeated = new Set<string>();
-  for (const { text } of root.descendants(DECLARED_NAMES)) {
-    if (seen.has(text)) repeated.add(text);
-    seen.add(text);
+/**
+ * Whether any scope of the file declares `name` twice, or as a `var` that the scope around it
+ * declares too, as a parameter. `redeclarations` finds more than one of no other name.
+ */
+function isRepeated(
+  name: string,
+  node: AnyJsAstNode,
+  model: SemanticModel,
+): boolean {
+  const kept = repeatedInFile(node);
+  if (!kept.names) {
+    kept.names = new Set();
+    for (const scope of model.scopes()) {
+      const seen = new Set<string>();
+      const around = scope.parent();
+      for (const binding of scope.bindings()) {
+        const { text } = binding.syntax();
+        if (
+          seen.has(text) ||
+          (binding.declarationKind() === "hoistedValue" &&
+            // It decodes escapes, so ask for the same spelling.
+            around?.getBinding(text)?.syntax().text === text)
+        )
+          kept.names.add(text);
+        seen.add(text);
+      }
+    }
   }
-  return repeated;
-});
+  return kept.names.has(name);
+}
 
 /**
  * Every declaration of a variable's name in its scope, its own included: `var x` twice is two
@@ -274,7 +289,7 @@ export function isGivenOnce(binding: Binding, model: SemanticModel): boolean {
   const declaration = binding.syntax();
   // Nothing can declare it again, so the scope, which can be long, is not searched.
   if (isConstOrLet(declaration)) return true;
-  if (!repeatedNames(declaration).has(declaration.text)) return true;
+  if (!isRepeated(declaration.text, declaration, model)) return true;
   return redeclarations(binding, model).length <= 1;
 }
 

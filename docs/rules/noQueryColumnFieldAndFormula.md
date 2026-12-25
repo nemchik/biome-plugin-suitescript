@@ -24,7 +24,7 @@ Reported as error: A query column cannot set both fieldId and formula. (`pages-b
 
 ## Details
 
-Oracle says the two cannot be set at the same time. A column that sets both throws `MUTUALLY_EXCLUSIVE_ARGUMENTS` when it is created (verified in a RESTlet).
+Oracle says the two cannot be set at the same time. A column that sets both throws `MUTUALLY_EXCLUSIVE_ARGUMENTS` when it is created (verified in a RESTlet). Checked in the `columns` of `query.create()`, and in `createColumn()` on a query the file traces to `N/query`, not in other objects with `columns`.
 
 ## Rule source
 

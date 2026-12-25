@@ -597,6 +597,49 @@ define(["./lib", "N/record"], (lib, record) => {
     }
   });
 
+  test("a define parameter is its module until it is given another value (#386)", async () => {
+    const fixture = "matrix-reassigned-parameters.js";
+    const found = await lint(rule("requireOptions"), fixture);
+    assert.deepEqual(
+      [...new Set(found.map((d) => d.line))],
+      marked(fixture, "reported"),
+    );
+    // Its log is still taken for a log.
+    assert.deepEqual(await lint(rule("noStackInResponse"), fixture), []);
+
+    // A parameter that only shares its name with variables given other values, and a `log`
+    // from a `require` that is given another one.
+    const locals = "{ let record; record = 1; }\n".repeat(200);
+    const project = await lintProject(
+      JSON.stringify({
+        linter: { rules: { preset: "none" } },
+        plugins: rule("noStackInResponse", "requireOptions"),
+      }),
+      {
+        "locals.js": `define(["N/record"], (record) => {
+${locals}record.load({ type: "customer" });
+});
+`,
+        "require.js": `/**
+ * @NApiVersion 2.1
+ * @NScriptType Restlet
+ */
+define(["require", "N/log"], (require, log) => {
+  require = globalThis.require;
+  const post = () => {
+    const log = require("N/log");
+    try { return 1; } catch (e) { return log.error("x", String(e)); }
+  };
+  return { post };
+});
+`,
+      },
+    );
+    assert.deepEqual(messages(project), [
+      "record.load() needs the 'id' option.",
+    ]);
+  });
+
   // Not a fixture: lintProject() throws when a rule does.
   test("no rule fails on a method or a module named like a member of every object", async () => {
     const members = Object.getOwnPropertyNames(Object.prototype);

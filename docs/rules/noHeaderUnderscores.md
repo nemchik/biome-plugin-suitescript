@@ -22,6 +22,10 @@ https.get({ url: 'http://example.com', headers: { X_Custom: '1', 'X-Fine': '2' }
 
 Reported as warning: Header names must not contain underscores. (`pages-bad.js`, line 7).
 
+## Details
+
+Only an `https` that the file traces to `N/https` is checked, not Node's own or a helper function's parameter of that name.
+
 ## Rule source
 
 - Tier 3: [Oracle help: N/https](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4418229131.html)

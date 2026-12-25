@@ -74,8 +74,9 @@ export function isFunction(node: AnyJsAstNode): node is FunctionNode {
   return FUNCTION_KINDS.includes(node.kind);
 }
 
-/** What else has a body of its own, whose `return` leaves only that body. */
-const OTHER_FUNCTION_KINDS = [
+/** The kinds of `isFunction`, and what else has a body of its own, whose `return` leaves only that body. */
+export const ANY_FUNCTION_KINDS = [
+  ...FUNCTION_KINDS,
   "JS_FUNCTION_EXPORT_DEFAULT_DECLARATION",
   "JS_METHOD_CLASS_MEMBER",
   "JS_CONSTRUCTOR_CLASS_MEMBER",
@@ -91,7 +92,7 @@ const OTHER_FUNCTION_KINDS = [
  * leaves needs it, or it goes past those to the function around them.
  */
 export const isAnyFunction = (node: AnyJsAstNode): boolean =>
-  isFunction(node) || OTHER_FUNCTION_KINDS.includes(node.kind);
+  ANY_FUNCTION_KINDS.includes(node.kind);
 
 /**
  * The name a call calls by itself (`define` in `define(...)`); undefined when it calls

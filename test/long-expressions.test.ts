@@ -15,7 +15,7 @@ const nested = (depth: number, open: string, inner: string, close: string) =>
   open.repeat(depth) + inner + close.repeat(depth);
 
 // The long ones have more than 512 levels: a chained call and an `else if` are two each. The
-// nested ones are as deep as a real file may be. Biome's parser itself refuses more than 3,072
+// nested ones are as deep as a real file may be, but for the last. Biome's parser itself refuses more than 3,072
 // levels ("Syntax nesting exceeds maximum depth"), so no file has more.
 const SHAPES: [name: string, expression: string][] = [
   [
@@ -45,6 +45,19 @@ const SHAPES: [name: string, expression: string][] = [
     `function () { ${nested(100, "if (a) { ", "return true;", " }")} }`,
   ],
   ["100 nested template literals", nested(100, "`a${", "b", "}`")],
+  // Deeper than any real file: a rule that called itself for each level failed on 168 (#386).
+  ...(
+    [
+      ["if", "if (a) { ", " }"],
+      ["for", "for (;;) { ", " }"],
+      ["try", "try { ", " } finally { f(); }"],
+      ["switch", "switch (a) { default: ", " }"],
+      ["do", "do { ", " } while (b);"],
+    ] as const
+  ).map(([name, open, close]): [string, string] => [
+    `600 nested ${name} statements`,
+    `function () { ${nested(600, open, "return true;", close)} }`,
+  ]),
 ];
 
 const suitelet = (value: string) => `/**
@@ -87,6 +100,19 @@ define(["N/record"], function (record) {
 });
 `;
 
+const restlet20 = (value: string) => `/**
+ * @NApiVersion 2.0
+ * @NScriptType Restlet
+ */
+define(["N/log"], function (log) {
+  log.debug("title", "at module scope");
+  function get() {
+    return ${value};
+  }
+  return { get: get };
+});
+`;
+
 /** Lints `shapes` in each kind of file, and checks that no rule failed on one. */
 function reads(
   plugins: string[],
@@ -125,6 +151,13 @@ describe("concurrent", { concurrency: true }, () => {
   test(
     "every rule reads long and deeply nested expressions",
     reads(rule(...Object.keys(RULES)), { client, library20, suitelet }),
+  );
+
+  test(
+    "every rule reads what a RESTlet returns in 600 parentheses",
+    reads(rule(...Object.keys(RULES)), { restlet20 }, [
+      ["600 nested parentheses", nested(600, "(", "a", ")")],
+    ]),
   );
 
   // The presets hold the same rules, so one shape shows that they run.
