@@ -50,7 +50,7 @@ export interface LintOptions {
   /**
    * The folder of the built package to lint with. Default: this checkout. The fixtures
    * and Biome itself always come from this checkout. Only this checkout's build is
-   * checked against its src/: a caller that names another folder has built or installed it.
+   * checked against its sources: a caller that names another folder has built or installed it.
    */
   packageRoot?: string;
 }
@@ -67,8 +67,8 @@ const inTurn = pool(availableParallelism());
  * `plugins` are plugin paths as a consumer's biome.json lists them. Returns every
  * diagnostic in the order {@link sortDiagnostics} gives, never Biome's own. Throws
  * when Biome does not run, writes no report or lints nothing, so a broken run never
- * reads as "nothing reported", and when this checkout's dist/ is missing or older than
- * its src/ (scripts/built.ts).
+ * reads as "nothing reported", and when this checkout's dist/ is missing, unfinished
+ * or older than its sources (scripts/built.ts).
  */
 export async function lint(
   plugins: string[],

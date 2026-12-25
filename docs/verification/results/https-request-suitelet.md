@@ -6,7 +6,7 @@
 - **Method:** deployed RESTlet (the suitescript-verify runner; from 3.0.0, its RESTlet host under the probe's execution role)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/https-request-suitelet.js](../../../verification/probes/https-request-suitelet.js)
-- **Contradictions settled:** C-016 (option names only; see Decision)
+- **Contradictions settled:** C-016 (the options, from a RESTlet; [https-blocked-headers](https-blocked-headers.md) shows a Suitelet answering; see Decision)
 - **Issue:** [#130](https://github.com/nemchik/biome-plugin-suitescript/issues/130)
 
 ## Test
@@ -129,7 +129,7 @@ No Suitelet was called, so this page says what the method accepts and rejects, n
 
 ## Decision
 
-No rule depended on this when it ran (see the last paragraph). C-016 is marked verified for the option names only: `scriptId`, `deploymentId` and `urlParams` are the accepted options, and neither the SAFE guide's `params` nor the type definitions' `external` works. Whether a Suitelet answers a RESTlet's call was untested here, so Suitelet support stayed out of v1 as #130 said. suitescript-verify 2.0 since reaches its Suitelet host from the runner with `requestSuitelet` (`doctor`'s self-check passes through it in this sandbox; [ADR 0010](../../adr/0010-suitescript-verify-2-writes-the-runner-role-and-hosts-suitelet-probes.md)). The returned-object result for a RESTlet script id needs a follow-up probe that inspects the object before it is used as evidence.
+No rule depended on this when it ran (see the last paragraph). This page settles C-016 for the options, from a RESTlet: `scriptId`, `deploymentId` and `urlParams` are the accepted options, and neither the SAFE guide's `params` nor the type definitions' `external` works. [https-blocked-headers](https-blocked-headers.md) has since shown a Suitelet answering a call from a Suitelet. Whether a Suitelet answers a RESTlet's call was untested here, so Suitelet support stayed out of v1 as #130 said. suitescript-verify 2.0 since reaches its Suitelet host from the runner with `requestSuitelet` (`doctor`'s self-check passes through it in this sandbox; [ADR 0010](../../adr/0010-suitescript-verify-2-writes-the-runner-role-and-hosts-suitelet-probes.md)). The returned-object result for a RESTlet script id needs a follow-up probe that inspects the object before it is used as evidence.
 
 The type definitions have since marked `external` deprecated, saying it "was removed in NetSuite 2024.1" ([commit `bdef5d5`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/bdef5d5ff1422f4e4808f1081d5ea9db735ba2f2/N/https.d.ts#L112)), which matches the `REQUEST_SUITELET_NO_LONGER_SUPPORTS_EXTERNAL_PARAMETER` result above. The method's own comment there still says it is supported only with `external: true`.
 
