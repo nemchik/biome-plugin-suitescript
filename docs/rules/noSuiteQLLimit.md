@@ -30,5 +30,6 @@ A `FETCH FIRST` directly after a top-level `UNION`, `UNION ALL`, `INTERSECT` or 
 
 - Tier 1: [SAFE guide: SuiteQL syntax reminders](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/references/appendices/appendix-perf-queries.md)
 - Verified: [suiteql-syntax](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suiteql-syntax.md)
+- Verified: [suiteql-fetch-union](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suiteql-fetch-union.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteQLLimit"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

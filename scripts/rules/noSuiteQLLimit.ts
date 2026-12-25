@@ -17,5 +17,5 @@ export default {
       "references/appendices/appendix-perf-queries.md",
     ),
   ],
-  verifications: ["suiteql-syntax"],
+  verifications: ["suiteql-syntax", "suiteql-fetch-union"],
 } satisfies RuleData;
