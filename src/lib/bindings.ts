@@ -3,7 +3,6 @@ import {
   type AnyJsAstNode,
   type Binding,
   type JsBinaryExpression,
-  type JsCallExpression,
   type JsTemplateElement,
   type JsTemplateExpression,
   nodeKinds,
@@ -175,7 +174,7 @@ export function callOrBoundCall(
   expression: AnyJsAstNode | undefined,
   callee: RegExp,
   model: SemanticModel,
-): JsCallExpression | undefined {
+) {
   const node = unwrap(expression);
   const call =
     node?.kind === "JS_IDENTIFIER_EXPRESSION"

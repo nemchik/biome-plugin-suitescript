@@ -51,7 +51,8 @@ export const noUnsupportedServerWidgetFieldType = defineRule({
         ? member === "DATETIME"
         : COLUMN_UNSUPPORTED.has(member);
     // Traced last, since most types are supported.
-    if (!unsupported || tracedObject(type.object, model) !== FIELD_TYPE) return;
+    if (!unsupported || tracedObject(type.object, model, true) !== FIELD_TYPE)
+      return;
     if (isOwnObject(node.callee?.children()[0], model)) return;
     registerDiagnostic(
       type,

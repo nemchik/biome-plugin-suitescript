@@ -29,7 +29,7 @@ const LINE_COUNT = /\.getLineCount$/;
 // test is `i <= <line count>` (a `getLineCount` call, or a variable declared from one and
 // never reassigned), and the body passes the counter as `line: i`. A count from one of the
 // project's own objects is left out (#390). A helper function's parameter is taken for a
-// record: only SuiteScript has a method of this name (ADR 0005).
+// record, since only SuiteScript code is checked (ADR 0005).
 export const noOneBasedSublistLoop = defineRule({
   query: ast("JS_FOR_STATEMENT", { semantic: true }),
   run(node, { model }) {

@@ -7,6 +7,8 @@ export default {
     ["matrix-split-after-dot.js", 1],
     ["own-object-no-suitescript.js", 0],
     ["own-object-suitelet.js", 0],
+    ["own-object-named-factory.js", 0],
+    ["own-object-destructured.js", 0],
     ["own-object-library.js", 1],
     ["own-object-helpers.js", 1],
   ],

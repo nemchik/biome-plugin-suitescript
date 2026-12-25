@@ -5,6 +5,8 @@ export default {
     ["noOneBasedSublistLoop.js", 3],
     ["matrix-split-after-dot.js", 1],
     ["own-object-suitelet.js", 0],
+    ["own-object-named-factory.js", 0],
+    ["own-object-destructured.js", 0],
     ["own-object-helpers.js", 1],
   ],
   description:

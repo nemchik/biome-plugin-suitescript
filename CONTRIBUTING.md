@@ -84,7 +84,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `suitescript-21-only.ts`: the `define` dependencies, imports and re-exports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
 - `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file (`fileComments`; `commentsIn` reads those below one node), its top-level items (`rootItems`), and the line of the first node that matches (`firstLine`); escape text for a regular expression (`escapeRegExp`).
-- `traced-object.ts`: what an expression holds, traced to its `N/` module: the module, an object its functions return (`query.create()`), or one an entry point's context holds (`context.form`). Ask it before a rule matches a method by its name. `isOwnObject` says when an object is surely the project's own, for a name only SuiteScript has on an object that scripts pass to helpers.
+- `traced-object.ts`: what an expression holds, traced to its `N/` module: the module, an object its functions return (`query.create()`), or one an entry point's context holds (`context.form`). Ask it before a rule matches a method by its name. `isOwnObject` says when an object is surely the project's own, for a rule that checks SuiteScript code only, on an object that scripts pass to helpers.
 - `transaction-types.ts`: which record types are transactions.
 - `typescript-source.ts`: whether the linted file is a TypeScript source.
 - `typings.ts`, `typings-data.ts`: the shape of the type-definition data, and the data itself (generated; `npm run sync-typings`).

@@ -8,6 +8,8 @@ export default {
     ["requireEachReturn-spaced.js", 2],
     ["own-object-no-suitescript.js", 0],
     ["own-object-suitelet.js", 0],
+    ["own-object-named-factory.js", 1],
+    ["own-object-destructured.js", 1],
     ["own-object-imported.js", 0],
     ["own-object-library.js", 1],
     ["own-object-helpers.js", 4],
