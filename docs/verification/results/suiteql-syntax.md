@@ -85,13 +85,13 @@ define(["N/query"], (query) => ({
 
 ### `OFFSET` through the AI connector
 
-Not a runner probe. Each query was run with the connector's `ns_runCustomSuiteQL` tool. `three` stands for the same three-row subquery the probe uses.
+Not a runner probe. Each query was run with the connector's `ns_runCustomSuiteQL` tool.
 
 ```sql
-SELECT n FROM (three) ORDER BY n;
-SELECT n FROM (three) ORDER BY n OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY;
-SELECT n FROM (three) ORDER BY n DESC OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY;
-SELECT n FROM (three) ORDER BY n OFFSET 2 ROWS;
+SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL) ORDER BY n;
+SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL) ORDER BY n OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY;
+SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL) ORDER BY n DESC OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY;
+SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL) ORDER BY n OFFSET 2 ROWS;
 ```
 
 ## Results
@@ -200,7 +200,7 @@ Usage (governance units remaining before and after the run; information only, ne
 
 - `LIMIT 2` fails to parse: `SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [...] syntax error`. The SAFE guide's SuiteQL syntax reminders (`references/appendices/appendix-perf-queries.md`) are right: "not `LIMIT`".
 - `TOP 2`, `FETCH FIRST 2 ROWS ONLY` and `ROWNUM <= 2` run and limit the rows. The SAFE guide's "Use `FETCH FIRST N ROWS ONLY`" is right, and the AI connector skill's "No OFFSET/FETCH" is wrong about `FETCH` (C-042).
-- `OFFSET` runs but is ignored, without an error. In the probe, `ORDER BY n OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY` returned `1`, not `2`. The connector gave the same result, and its descending query returned `3`, so the order is applied and only the offset is not. A script that pages with `OFFSET` reads the first rows again on every page. The AI connector skill is right to avoid it, and the SAFE guide's pitfall 46 ("SuiteQL with OFFSET") is wrong. Until 2026-12-25 this page said the row was `1` because the query had no `ORDER BY`; it has one.
+- `OFFSET` runs but is ignored, without an error. In the probe, `ORDER BY n OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY` returned `1`, not `2`. The connector gave the same result, and its descending query returned `3`, so the order is applied and only the offset is not. So a script that pages with a literal `OFFSET` would read the first rows again on every page (inferred from these queries). `N/query` ran only the `OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY` form; a bound offset (`OFFSET ? ROWS`) was not tested. The AI connector skill is right to avoid it, and the SAFE guide's pitfall 46 ("SuiteQL with OFFSET") is wrong. Until 2026-12-25 this page said the row was `1` because the query had no `ORDER BY`; it has one.
 - A `WITH` CTE and two CTEs run. The SAFE guide ("No CTEs: `WITH` clauses are not supported") and the AI connector skill ("No WITH/CTE") are both wrong here.
 - Column aliases come back in lower case whatever the case or quoting: `myValue`, `MYVALUE` and `"myValue"` all give the key `myvalue`. That is what the SAFE quick reference (pitfall 37) says. The query runs; only a read of `row.myValue` afterwards misses.
 - `runSuiteQLPaged` with `pageSize` 5 over three rows gave a count of 3 on one page.
