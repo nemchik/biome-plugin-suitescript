@@ -1,21 +1,19 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calleeText, isAnyFunction } from "../lib/ast.ts";
+import { unwrap } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { isEntryPoint } from "../lib/entry-point-lookup.ts";
 import { defineRule } from "../lib/file.ts";
 import { fileComments, suiteScript20Tag } from "../lib/tags.ts";
 
 /** Whether `node` is an expression that is a string: a literal, an untagged template or `JSON.stringify(...)`. */
-function isString(node: AnyJsAstNode): boolean {
-  if (node.kind === "JS_STRING_LITERAL_EXPRESSION") return true;
-  if (node.kind === "JS_TEMPLATE_EXPRESSION") return node.text.startsWith("`");
-  if (node.kind === "JS_PARENTHESIZED_EXPRESSION") {
-    const inner = node.children().find((c) => c.kind.endsWith("EXPRESSION"));
-    return !!inner && isString(inner);
-  }
+function isString(value: AnyJsAstNode): boolean {
+  const node = unwrap(value);
+  if (node?.kind === "JS_STRING_LITERAL_EXPRESSION") return true;
+  if (node?.kind === "JS_TEMPLATE_EXPRESSION") return node.text.startsWith("`");
   return (
-    node.kind === "JS_CALL_EXPRESSION" && calleeText(node) === "JSON.stringify"
+    node?.kind === "JS_CALL_EXPRESSION" && calleeText(node) === "JSON.stringify"
   );
 }
 

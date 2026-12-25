@@ -100,6 +100,19 @@ define(["N/record"], function (record) {
 });
 `;
 
+const restlet20 = (value: string) => `/**
+ * @NApiVersion 2.0
+ * @NScriptType Restlet
+ */
+define(["N/log"], function (log) {
+  log.debug("title", "at module scope");
+  function get() {
+    return ${value};
+  }
+  return { get: get };
+});
+`;
+
 /** Lints `shapes` in each kind of file, and checks that no rule failed on one. */
 function reads(
   plugins: string[],
@@ -138,6 +151,13 @@ describe("concurrent", { concurrency: true }, () => {
   test(
     "every rule reads long and deeply nested expressions",
     reads(rule(...Object.keys(RULES)), { client, library20, suitelet }),
+  );
+
+  test(
+    "every rule reads what a RESTlet returns in 600 parentheses",
+    reads(rule(...Object.keys(RULES)), { restlet20 }, [
+      ["600 nested parentheses", nested(600, "(", "a", ")")],
+    ]),
   );
 
   // The presets hold the same rules, so one shape shows that they run.
