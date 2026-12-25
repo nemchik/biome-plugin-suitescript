@@ -1,59 +1,84 @@
 /**
  * Does a dynamic-mode address subrecord need `commit()` before its line is
- * committed and the customer saved? The upgrade skill says subrecords have no
+ * committed and the record saved? The upgrade skill says subrecords have no
  * `commit` in SuiteScript 2.1; suitescript-1-methods showed a dynamic-mode one
  * has it, and not what it does. Oracle's pages and the type definitions
  * document neither.
  *
- * WRITES. One run creates ONE customer with one address, runs the cases on it
- * and deletes it in a `finally`, its addresses with it. It changes no record but
- * its own: a customer has a subsidiary, which it only names, and has no e-mail
- * address or login, so nothing is mailed. User event scripts and workflows on
- * customers run as for any save, and the account's customer numbering may use up
- * a number.
+ * TYPE. `--param type=contact`, `vendor` or `partner`: one run uses one. A
+ * customer cannot be used, since a workflow in the sandbox locks a new one
+ * against loading and saving (governance-customer-writes).
  *
- * FINDING A LEFTOVER. The company name holds "suitescript-verify probe, delete
- * me", and the customer has a fixed external id, which NetSuite keeps unique, so
- * two leftovers cannot exist. The probe looks for it first and creates nothing
- * when it finds one or cannot look. It deletes only the customer whose id its own
- * save returned or, when that save threw, the one whose company name holds this
- * run's prefix.
+ * WRITES. One run creates ONE record of that type with one address, runs the
+ * cases on it and deletes it in a `finally`, its addresses with it. It changes no
+ * record but its own: the record has a subsidiary, which it only names, belongs
+ * to no company, and has no e-mail address or login. User event scripts and
+ * workflows on the type run as for any save, and the account's numbering may use
+ * up a number.
  *
- * CASES. Each loads the customer in dynamic mode, sets an address, saves, loads
- * it again and compares the address with what was set. Cases 0 and 1 add a line
- * without and with `commit()`; 2 and 3 edit the first address the same two ways.
- * Controls: the first address is set in standard mode, which has no `commit`, and
- * case 4 calls `commit()` but not `commitLine`. No case starts after 27 s;
- * `next from` gives the number to run again with, `--param from=<number>` (0 the
- * first time), so a slow run costs no deploy.
+ * FINDING A LEFTOVER. The company name (a contact's name) holds
+ * "suitescript-verify probe, delete me", and the record has a fixed external id
+ * for its type, which NetSuite keeps unique, so two leftovers of a type cannot
+ * exist. The probe looks for it first and creates nothing when it finds one or
+ * cannot look. It deletes only the record whose id its own save returned or, when
+ * that save threw, the one whose name holds this run's prefix.
  *
- * It prints counts, booleans and its own made-up address texts, never an id.
- * Digits, quoted text and subsidiary names in an error are masked, but a
+ * CASES. `--param from=control` the first time: it loads the new record, changes
+ * its comments and saves it, with no address touched. When that is refused, no
+ * case could answer, so none runs and another type is needed. Each case then
+ * loads the record in dynamic mode, sets an address, saves, loads it again and
+ * compares the address with what was set. Cases 0 and 1 add a line without and
+ * with `commit()`; 2 and 3 edit the first address the same two ways. Controls:
+ * the first address is set in standard mode, which has no `commit`, and case 4
+ * calls `commit()` but not `commitLine`.
+ *
+ * TIME. The first case starts within 26 s, and another only when it would leave
+ * time to delete the record, going by the slowest one so far. `next from` gives
+ * the value for `--param from=` in the next run, so a slow run costs no deploy;
+ * a number leaves the control out.
+ *
+ * It prints counts, booleans, seconds and its own made-up address texts, never an
+ * id. Digits, quoted text and subsidiary names in an error are masked, but a
  * script's error can say anything: read the output before it goes on a page.
  *
  * @NApiVersion 2.1
  * @scriptType Restlet
  * @writes
- * @param from ^[0-4]$
+ * @param type ^(contact|vendor|partner)$
+ * @param from ^(control|[0-4])$
  * @rule noSubrecordCommit
- * @permission LIST_CUSTJOB FULL
+ * @permission LIST_CONTACT FULL
+ * @permission LIST_VENDOR FULL
+ * @permission LIST_PARTNER FULL
  * @permission LIST_SUBSIDIARY VIEW
  * @timeout 45
  */
 define(["N/query", "N/record", "N/search"], (query, record, search) => ({
-  run({ from }, { scratch }) {
+  run({ from, type }, { scratch }) {
     const started = Date.now();
     const CREATE_MS = 15000;
-    const CASES_MS = 27000;
+    const CASES_MS = 26000;
+    const END_MS = 36000;
     const late = (limit) => Date.now() - started > limit;
-    const type = "customer";
+    // A contact has no company name of its own.
+    const nameField = type === "contact" ? "entityid" : "companyname";
     const sublistId = "addressbook";
     const SUBRECORD = { fieldId: "addressbookaddress", sublistId };
     const MARK = "suitescript-verify probe, delete me";
-    const FIND_IT = `search customers for a company name containing "${MARK}"`;
-    const EXTERNAL_ID = "suitescript-verify-address-commit";
-    const companyname = `${scratch.prefix}${MARK}`;
+    const FIND_IT = `search ${type}s for a ${nameField} containing "${MARK}"`;
+    const EXTERNAL_ID = `suitescript-verify-address-commit-${type}`;
+    const name = `${scratch.prefix}${MARK}`;
     const result = {};
+    const seconds = {};
+    /** Runs one step and notes how long it took, also when it throws. */
+    const timed = (key, fn) => {
+      const at = Date.now();
+      try {
+        return fn();
+      } finally {
+        seconds[key] = Math.round((Date.now() - at) / 100) / 10;
+      }
+    };
     const refusal = (e) =>
       `THROWS: ${e?.name}: ${String(e?.message)
         .split(scratch.prefix)
@@ -71,11 +96,11 @@ define(["N/query", "N/record", "N/search"], (query, record, search) => ({
         .runSuiteQL({ params, query: sql })
         .asMappedResults()
         .map((row) => row.id);
-    /** The customers with this probe's external id: none, or one. */
-    const ownCustomers = () => {
+    /** The records with this probe's external id: none, or one. */
+    const ownRecords = () => {
       try {
         return idsOf(
-          "SELECT c.id AS id FROM customer c WHERE c.externalid = ?",
+          `SELECT e.id AS id FROM ${type} e WHERE e.externalid = ?`,
           [EXTERNAL_ID],
         );
       } catch {
@@ -92,9 +117,9 @@ define(["N/query", "N/record", "N/search"], (query, record, search) => ({
     };
 
     try {
-      if (ownCustomers().length > 0) {
+      if (ownRecords().length > 0) {
         result["not run"] =
-          `nothing was created: a customer of an earlier run is still there. Delete it by hand (${FIND_IT}), then run again.`;
+          `nothing was created: a ${type} of an earlier run is still there. Delete it by hand (${FIND_IT}), then run again.`;
         return result;
       }
     } catch (e) {
@@ -124,8 +149,8 @@ define(["N/query", "N/record", "N/search"], (query, record, search) => ({
     /** True from the moment a save starts until it is known to have stored nothing. */
     let mayExist = false;
 
-    /** Builds the customer without saving it. Throws when it should not be saved. */
-    const build = ({ named, subsidiary }) => {
+    /** Builds the record without saving it. Throws when it should not be saved. */
+    const build = ({ address = true, named, subsidiary }) => {
       const rec = record.create({ type });
       const optional = (fieldId, value) => {
         try {
@@ -134,59 +159,68 @@ define(["N/query", "N/record", "N/search"], (query, record, search) => ({
           result[`optional ${fieldId}`] = refusal(e);
         }
       };
-      rec.setValue({ fieldId: "isperson", value: "F" });
-      rec.setValue({ fieldId: "companyname", value: companyname });
+      if (type !== "contact") {
+        rec.setValue({ fieldId: "isperson", value: "F" });
+      } else if (!named) {
+        optional("firstname", "ssv probe");
+        optional("lastname", "delete me");
+      }
+      rec.setValue({ fieldId: nameField, value: name });
       rec.setValue({ fieldId: "externalid", value: EXTERNAL_ID });
-      if (named) {
+      if (named && type !== "contact") {
         // Names it itself, so the account's numbering is left alone if it can be.
         optional("autoname", false);
-        optional("entityid", companyname);
+        optional("entityid", name);
       }
       if (!isEmpty(subsidiary)) optional("subsidiary", subsidiary);
-      rec.setSublistValue({
-        fieldId: "label",
-        line: 0,
-        sublistId,
-        value: "ssv first",
-      });
-      setAddress(rec.getSublistSubrecord({ ...SUBRECORD, line: 0 }), {
-        country: "US",
-        ...FIRST,
-      });
-      if (rec.getValue({ fieldId: "companyname" }) !== companyname) {
-        throw new Error("the company name did not hold, nothing was saved");
+      if (address) {
+        rec.setSublistValue({
+          fieldId: "label",
+          line: 0,
+          sublistId,
+          value: "ssv first",
+        });
+        setAddress(rec.getSublistSubrecord({ ...SUBRECORD, line: 0 }), {
+          country: "US",
+          ...FIRST,
+        });
+      }
+      if (rec.getValue({ fieldId: nameField }) !== name) {
+        throw new Error("the name did not hold, nothing was saved");
       }
       if (!isEmpty(rec.getValue({ fieldId: "email" }))) {
         throw new Error("an e-mail address was filled in, nothing was saved");
       }
-      if ([true, "T"].includes(rec.getValue({ fieldId: "giveaccess" }))) {
+      if (
+        type !== "contact" &&
+        [true, "T"].includes(rec.getValue({ fieldId: "giveaccess" }))
+      ) {
         throw new Error("a login was switched on, nothing was saved");
       }
       return rec;
     };
 
-    /** This run's customer when its save threw, which a script can cause after it was stored. */
+    /** This run's record when its save threw, which a script can cause after it was stored. */
     const savedAnyway = () => {
-      const [found] = ownCustomers();
+      const [found] = ownRecords();
       if (found === undefined) {
         // By the exact name too, in case the external id was not stored.
         return idsOf(
-          "SELECT c.id AS id FROM customer c WHERE c.companyname = ? AND ROWNUM <= 1",
-          [companyname],
+          `SELECT e.id AS id FROM ${type} e WHERE e.${nameField} = ? AND ROWNUM <= 1`,
+          [name],
         )[0];
       }
       const held = search.lookupFields({
-        columns: ["companyname"],
+        columns: [nameField],
         id: found,
         type,
-      })?.companyname;
+      })?.[nameField];
       if (String(held).includes(scratch.prefix)) return found;
-      throw new Error("a customer with the external id has another name");
+      throw new Error("a record with the external id has another name");
     };
 
-    /** Every address as saved, read from a fresh standard-mode load. */
-    const saved = () => {
-      const rec = record.load({ id, type });
+    /** Every address of a record open in standard mode. */
+    const addressesOf = (rec) => {
       const count = rec.getLineCount({ sublistId });
       return Array.from({ length: count }, (_, line) => {
         const address = rec.getSublistSubrecord({ ...SUBRECORD, line });
@@ -195,6 +229,34 @@ define(["N/query", "N/record", "N/search"], (query, record, search) => ({
           city: address.getValue({ fieldId: "city" }) || "empty",
         };
       });
+    };
+
+    const saved = () => addressesOf(record.load({ id, type }));
+    /** What the last case left, so the next one need not load it again. */
+    let known;
+
+    /**
+     * Loads the record and saves it with no address touched. Says whether that
+     * worked, since no case can answer on a type a workflow or script locks.
+     */
+    const plainSave = () => {
+      const out = {};
+      result["plain load and save (control)"] = out;
+      let at = "load";
+      try {
+        const rec = record.load({ id, type });
+        out[at] = "worked";
+        at = "set comments";
+        rec.setValue({ fieldId: "comments", value: "ssv plain save" });
+        out[at] = "worked";
+        at = "save";
+        rec.save({ ignoreMandatoryFields: true });
+        out[at] = "worked";
+        return true;
+      } catch (e) {
+        out[at] = refusal(e);
+        return false;
+      }
     };
 
     const CASES = [
@@ -214,7 +276,8 @@ define(["N/query", "N/record", "N/search"], (query, record, search) => ({
         addr1: `ssv street of case ${number}`,
         city: `ssv city of case ${number}`,
       };
-      const before = saved();
+      const before = known ?? saved();
+      known = undefined;
       // The first address is told by its position, since a case changes its texts.
       const rec = record.load({ id, isDynamic: true, type });
       if (edit) rec.selectLine({ line: 0, sublistId });
@@ -229,61 +292,75 @@ define(["N/query", "N/record", "N/search"], (query, record, search) => ({
       if (!noLine) rec.commitLine({ sublistId });
       rec.save({ ignoreMandatoryFields: true });
       const after = saved();
+      known = after;
       out["lines before and after"] = [before.length, after.length];
       out["address saved"] = after.some(
         (line) => line.addr1 === wanted.addr1 && line.city === wanted.city,
       );
-      // Only this probe's customer is read, so these are the texts it set.
+      // Only this probe's record is read, so these are the texts it set.
       out["addresses after"] = after;
       return out;
     };
 
     const runCases = () => {
-      try {
-        const lines = saved();
-        result["first address saved in standard mode (control)"] =
-          lines.length === 1 &&
-          lines[0].addr1 === FIRST.addr1 &&
-          lines[0].city === FIRST.city;
-      } catch (e) {
-        result["first address saved in standard mode (control)"] = refusal(e);
+      if (from === "control" && !timed("control", plainSave)) {
+        result["next from"] =
+          `none: a ${type} cannot be loaded and saved here, so no case ran. Try another --param type.`;
+        return;
       }
-      for (let number = Number(from); number < CASES.length; number += 1) {
-        if (late(CASES_MS)) {
-          result["next from"] = number;
+      const first = from === "control" ? 0 : Number(from);
+      let slowest = 0;
+      for (let number = first; number < CASES.length; number += 1) {
+        const ends = Date.now() - started + slowest;
+        if (late(CASES_MS) || (slowest > 0 && ends > END_MS)) {
+          result["next from"] = String(number);
           return;
         }
         const { key } = CASES[number];
+        const at = Date.now();
         try {
-          result[key] = runCase(CASES[number], number);
+          if (known === undefined) {
+            known = saved();
+            if (number === first) {
+              // The lines before any case touched them.
+              result["first address saved in standard mode (control)"] =
+                known.length === 1 &&
+                known[0].addr1 === FIRST.addr1 &&
+                known[0].city === FIRST.city;
+            }
+          }
+          result[key] = timed(key, () => runCase(CASES[number], number));
         } catch (e) {
           result[key] = refusal(e);
         }
+        // Deleting takes time too, so one second is added.
+        slowest = Math.max(slowest, Date.now() - at + 1000);
       }
       result["next from"] = "none, every case ran";
     };
 
-    /** Deletes this run's customer. Never throws, and never deletes another. */
+    /** Deletes this run's record. Never throws, and never deletes another. */
     const cleanUp = () => {
       const byHand = `delete it by hand: ${FIND_IT}`;
-      const KEY = "customer deleted";
+      const KEY = `${type} deleted`;
+      const LEFT = `leftover ${type}s after`;
       if (id === undefined && mayExist) {
         try {
           id = savedAnyway();
         } catch (e) {
           result[KEY] =
-            `UNKNOWN, a save threw and it could not be checked. If there is a customer, ${byHand}. ${refusal(e)}`;
+            `UNKNOWN, a save threw and it could not be checked. If there is a ${type}, ${byHand}. ${refusal(e)}`;
           return;
         }
       }
       if (id === undefined) {
-        result[KEY] = "nothing to delete, no customer was stored";
+        result[KEY] = `nothing to delete, no ${type} was stored`;
         return;
       }
       const failures = [];
       for (let attempt = 0; attempt < 2; attempt += 1) {
         try {
-          record.delete({ id, type });
+          timed("delete", () => record.delete({ id, type }));
           break;
         } catch (e) {
           failures.push(refusal(e));
@@ -292,11 +369,11 @@ define(["N/query", "N/record", "N/search"], (query, record, search) => ({
       if (failures.length > 0) result["refused deletes"] = failures;
       result[KEY] = failures.length < 2 ? true : `NO, ${byHand}`;
       try {
-        const left = ownCustomers().length;
-        result["leftover customers after"] = left;
+        const left = ownRecords().length;
+        result[LEFT] = left;
         if (left > 0) result[KEY] = `NO, ${byHand}`;
       } catch (e) {
-        result["leftover customers after"] = refusal(e);
+        result[LEFT] = refusal(e);
       }
     };
 
@@ -308,25 +385,30 @@ define(["N/query", "N/record", "N/search"], (query, record, search) => ({
         { named: false, subsidiary: first },
       ];
       if (second !== undefined) plans.push({ named: true, subsidiary: second });
+      // Without the first address cases 0, 1 and 4 can still answer.
+      plans.push({ address: false, named: true, subsidiary: first });
       for (const plan of plans) {
         if (late(CREATE_MS)) break;
         try {
-          const rec = build(plan);
+          const rec = timed("create", () => build(plan));
           mayExist = true;
-          id = rec.save({ ignoreMandatoryFields: true }) || undefined;
+          id =
+            timed("save of the new record", () =>
+              rec.save({ ignoreMandatoryFields: true }),
+            ) || undefined;
           if (id === undefined) throw new Error("the save returned no id");
         } catch (e) {
           refused.push(refusal(e));
-          // If this throws, no other customer is begun and cleanUp looks again.
+          // If this throws, no other record is begun and cleanUp looks again.
           if (mayExist) id = savedAnyway();
           mayExist = id !== undefined;
         }
         if (id !== undefined) break;
       }
-      result["customer created"] = id !== undefined;
+      result[`${type} created`] = id !== undefined;
       if (id !== undefined) {
         try {
-          result["found by its external id"] = ownCustomers().length === 1;
+          result["found by its external id"] = ownRecords().length === 1;
         } catch (e) {
           result["found by its external id"] = refusal(e);
         }
@@ -338,7 +420,8 @@ define(["N/query", "N/record", "N/search"], (query, record, search) => ({
       if (refused.length > 0) result["refused attempts to create"] = refused;
       cleanUp();
     }
-    result.seconds = Math.round((Date.now() - started) / 1000);
+    seconds.total = Math.round((Date.now() - started) / 100) / 10;
+    result.seconds = seconds;
     return result;
   },
 }));

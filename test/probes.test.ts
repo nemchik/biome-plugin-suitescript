@@ -3525,41 +3525,114 @@ test("get-permission-record-type names each level and a throw", () => {
   assert.equal(result["control: the role can search customers"], true);
 });
 
-test("governance-load-transaction reports units per type and never an id", () => {
+/**
+ * Runs governance-load-transaction over ten stub records whose loads take
+ * `loadMs` of a clock the stubs move, and lists the calls that were made.
+ */
+function loadTransaction(
+  params: { steps: string; type: string },
+  { loadMs = 1000, refuse = false } = {},
+) {
   let units = 1000;
-  const spend = (cost: number) => {
+  let now = 0;
+  const calls: string[] = [];
+  const spend = (name: string, cost: number, ms = 100) => {
+    calls.push(name);
     units -= cost;
+    now += ms;
   };
-  const result = runProbe("governance-load-transaction", {
-    "N/record": {
-      load({ type }: { type: string }) {
-        if (type === "invoice") throw nsError("NO_RECORD", "no record 987654");
-        spend(type === "customer" ? 5 : 10);
-      },
-    },
-    "N/runtime": {
-      getCurrentScript: () => ({ getRemainingUsage: () => units }),
-    },
-    "N/search": {
-      create: () => ({
-        run: () => ({
-          getRange() {
-            spend(10);
-            return [{ id: "987654" }];
+  const result = runProbe(
+    "governance-load-transaction",
+    {
+      "N/query": {
+        runSuiteQL: ({ params = [], query }: SuiteQLOptions) => ({
+          asMappedResults() {
+            spend("query", 10);
+            assert.doesNotMatch(query, /ORDER BY|MAX\(/);
+            if (!/FROM transactionline/.test(query)) {
+              assert.match(query, /ROWNUM <= 10$/);
+              return [{ id: 987651 }, { id: 987654 }];
+            }
+            assert.equal(params.length, 2);
+            return [
+              { id: 987651, n: 300 },
+              { id: 987654, n: 4 },
+            ];
           },
         }),
-      }),
-      lookupFields: () => spend(1),
+      },
+      "N/record": {
+        load({ id, type }: { id: number; type: string }) {
+          spend("load", type === "customer" ? 5 : 10, loadMs);
+          assert.equal(id, type === "customer" ? 987651 : 987654);
+          if (refuse) throw nsError("NO_RECORD", 'no "Real Name" 987654');
+        },
+      },
+      "N/runtime": {
+        getCurrentScript: () => ({ getRemainingUsage: () => units }),
+      },
+      "N/search": {
+        create: ({ filters }: { filters?: unknown[] }) => ({
+          run() {
+            assert.equal(filters?.length, 1, "ran a search with no filter");
+            return {
+              getRange() {
+                spend("getRange", 10);
+                return [{ id: "987654" }];
+              },
+            };
+          },
+        }),
+        lookupFields: () => spend("lookupFields", 1),
+      },
     },
-  }) as Record<string, Record<string, unknown>>;
-  assert.equal(result.customer?.["record.load"], 5);
-  assert.equal(result.salesorder?.["record.load"], 10);
-  assert.equal(result.salesorder?.["search.create"], 0);
+    {},
+    { Date: { now: () => now } },
+    params,
+  ) as Record<string, { error?: string; seconds?: number; units?: number }>;
+  assert.doesNotMatch(JSON.stringify(result), /98765|Real Name/);
+  return { calls, result };
+}
+
+test("governance-load-transaction measures one type, on the record with the fewest lines", () => {
+  const { result } = loadTransaction({ steps: "all", type: "salesorder" });
+  assert.deepEqual(result["record.load"], { seconds: 1, units: 10 });
+  assert.equal(result["record.load, dynamic"]?.units, 10);
+  assert.equal(result["search.create, no filter, never run"]?.units, 0);
+  assert.equal(result["getRange() of one row"]?.units, 10);
+  assert.equal(result["lines of the one used"], "20 or fewer");
+  assert.equal(result["the search found it"], true);
+  const customer = loadTransaction({ steps: "all", type: "customer" }).result;
+  assert.equal(customer["record.load"]?.units, 5);
+  const refused = loadTransaction(
+    { steps: "load", type: "invoice" },
+    { refuse: true },
+  ).result;
   assert.equal(
-    result.invoice?.["record.load"],
-    "THROWS: NO_RECORD: no record <N>",
+    refused["record.load"]?.error,
+    "THROWS: NO_RECORD: no <text> <N>",
   );
-  assert.doesNotMatch(JSON.stringify(result), /987654/);
+});
+
+test("governance-load-transaction leaves out what would run too long, and runs one group of steps", () => {
+  const slow = loadTransaction(
+    { steps: "all", type: "salesorder" },
+    { loadMs: 20000 },
+  );
+  assert.equal(slow.result["record.load"]?.seconds, 20);
+  assert.match(String(slow.result["record.load, again"]), /^not started/);
+  assert.equal(slow.calls.filter((name) => name === "load").length, 1);
+  const calls = (steps: string) =>
+    loadTransaction({ steps, type: "journalentry" }).calls;
+  assert.deepEqual(calls("create"), []);
+  assert.deepEqual(calls("find"), ["query", "query"]);
+  assert.deepEqual(calls("load"), ["query", "query", "load", "load", "load"]);
+  assert.deepEqual(calls("search"), [
+    "query",
+    "query",
+    "lookupFields",
+    "getRange",
+  ]);
 });
 
 /** A server-style `require`: it calls back before it returns, or fails for a module not given. */
@@ -3641,11 +3714,22 @@ function customerAccount(
     deleteFails?: boolean;
     failSaveAfterStoring?: boolean;
     leftover?: string;
+    locked?: boolean;
+    refuseAddress?: boolean;
     refuseNames?: boolean;
   } = {},
 ) {
   const customers = new Map<string, StubCustomer>([
-    ["111111", { lines: [], values: { companyname: "Real Customer Inc" } }],
+    [
+      "111111",
+      {
+        lines: [],
+        values: {
+          companyname: "Real Customer Inc",
+          entityid: "Real Customer Inc",
+        },
+      },
+    ],
   ]);
   if (options.leftover) {
     customers.set("222222", {
@@ -3721,9 +3805,13 @@ function customerAccount(
         current = { address: {}, index: lines.length, set: {} };
       },
       setSublistValue({ line }: { line: number }) {
+        if (options.refuseAddress) throw nsError("NO_ADDRESS", "no address");
         lines[line] ??= {};
       },
       setValue({ fieldId, value }: { fieldId: string; value: unknown }) {
+        if (id && options.locked) {
+          throw nsError("RCRD_LOCKED_BY_WF", "This record has been locked");
+        }
         values[fieldId] = value;
       },
     };
@@ -3739,7 +3827,9 @@ function customerAccount(
       }) => ({
         asMappedResults() {
           if (/FROM subsidiary/.test(query)) return [{ id: 444444 }];
-          const field = /c\.(externalid|companyname) = \?/.exec(query)?.[1];
+          const field = /[ce]\.(externalid|companyname|entityid) = \?/.exec(
+            query,
+          )?.[1];
           assert.ok(field, query);
           return [...customers]
             .filter(([, { values }]) => values[field] === params[0])
@@ -3785,16 +3875,25 @@ function customerAccount(
 }
 
 const SCRATCH = { scratch: { prefix: "ssv-run-" } };
-const CUSTOMER_PROBES: Array<[string, Record<string, string>, string]> = [
-  ["governance-customer-writes", {}, "suitescript-verify-customer-governance"],
+const CUSTOMER_PROBES: Array<[string, string, Record<string, string>, string]> =
   [
-    "address-subrecord-commit",
-    { from: "0" },
-    "suitescript-verify-address-commit",
-  ],
-];
+    [
+      "governance-customer-writes",
+      "customer",
+      {},
+      "suitescript-verify-customer-governance",
+    ],
+    ...["contact", "vendor", "partner"].map(
+      (type): [string, string, Record<string, string>, string] => [
+        "address-subrecord-commit",
+        type,
+        { from: "control", type },
+        `suitescript-verify-address-commit-${type}`,
+      ],
+    ),
+  ];
 
-for (const [slug, params, externalId] of CUSTOMER_PROBES) {
+for (const [slug, noun, params, externalId] of CUSTOMER_PROBES) {
   const run = (options: Parameters<typeof customerAccount>[0] = {}) => {
     const account = customerAccount(options);
     const result = runProbe(slug, account.modules, SCRATCH, {}, params);
@@ -3803,34 +3902,35 @@ for (const [slug, params, externalId] of CUSTOMER_PROBES) {
     return { ...account, result };
   };
 
-  test(`${slug} creates one customer, deletes it and touches no other`, () => {
+  test(`${slug} creates one ${noun}, deletes it and touches no other`, () => {
     const { created, customers, result } = run();
     assert.equal(created(), 1);
     assert.deepEqual([...customers.keys()], ["111111"]);
-    assert.equal(result["customer created"], true);
+    assert.equal(result[`${noun} created`], true);
     assert.equal(result["found by its external id"], true);
-    assert.equal(result["customer deleted"], true);
-    assert.equal(result["leftover customers after"], 0);
+    assert.equal(result[`${noun} deleted`], true);
+    assert.equal(result[`leftover ${noun}s after`], 0);
   });
 
-  test(`${slug} tries again when a name is refused, and cleans up after a save that stored and threw`, () => {
+  test(`${slug} (${noun}) tries again when a name is refused, and cleans up after a save that stored and threw`, () => {
     const renamed = run({ refuseNames: true });
-    assert.equal(renamed.result["customer deleted"], true);
+    // A contact has no other name to fall back on, so none is stored.
+    assert.equal(renamed.result[`${noun} created`], noun !== "contact");
     assert.equal(renamed.customers.size, 1);
     const stored = run({ failSaveAfterStoring: true });
     assert.equal(stored.created(), 1);
-    assert.equal(stored.result["customer deleted"], true);
+    assert.equal(stored.result[`${noun} deleted`], true);
     assert.equal(stored.customers.size, 1);
   });
 
-  test(`${slug} creates nothing beside a leftover, and says how to find one it could not delete`, () => {
+  test(`${slug} (${noun}) creates nothing beside a leftover, and says how to find one it could not delete`, () => {
     const before = run({ leftover: externalId });
     assert.equal(before.created(), 0);
     assert.match(String(before.result["not run"]), /Delete it by hand/);
     assert.ok(!before.touched.has("222222"));
     const stuck = run({ deleteFails: true });
-    assert.match(String(stuck.result["customer deleted"]), /^NO, delete it by/);
-    assert.equal(stuck.result["leftover customers after"], 1);
+    assert.match(String(stuck.result[`${noun} deleted`]), /^NO, delete it by/);
+    assert.equal(stuck.result[`leftover ${noun}s after`], 1);
   });
 }
 
@@ -3847,20 +3947,79 @@ test("governance-customer-writes measures each call and shows each write was sto
 });
 
 test("address-subrecord-commit tells a kept address from a lost one, and starts at the case asked", () => {
-  const cases = (commitNeeded: boolean, from = "0") =>
+  const ask = (
+    options: Parameters<typeof customerAccount>[0],
+    from = "control",
+  ) =>
     runProbe(
       "address-subrecord-commit",
-      customerAccount({ commitNeeded }).modules,
+      customerAccount(options).modules,
       SCRATCH,
       {},
-      { from },
+      { from, type: "vendor" },
     ) as Record<string, { "address saved"?: boolean }>;
-  const saved = (result: ReturnType<typeof cases>) =>
+  const saved = (result: ReturnType<typeof ask>) =>
     Object.entries(result)
       .filter(([key]) => /^\d: /.test(key))
       .map(([, value]) => value["address saved"]);
-  assert.deepEqual(saved(cases(false)), [true, true, true, true, false]);
-  assert.deepEqual(saved(cases(true)), [false, true, false, true, false]);
-  assert.deepEqual(saved(cases(false, "3")), [true, false]);
-  assert.equal(cases(false)["next from"], "none, every case ran");
+  const FIRST = "first address saved in standard mode (control)";
+  const kept = ask({ commitNeeded: false });
+  assert.deepEqual(saved(kept), [true, true, true, true, false]);
+  assert.equal(kept["next from"], "none, every case ran");
+  assert.equal(kept[FIRST], true);
+  assert.deepEqual(kept["plain load and save (control)"], {
+    load: "worked",
+    save: "worked",
+    "set comments": "worked",
+  });
+  const lost = ask({ commitNeeded: true });
+  assert.deepEqual(saved(lost), [false, true, false, true, false]);
+  const later = ask({}, "3");
+  assert.deepEqual(saved(later), [true, false]);
+  assert.equal(later["plain load and save (control)"], undefined);
+  // The new line cases still answer when the first address is refused.
+  const bare = ask({ refuseAddress: true });
+  assert.equal(bare[FIRST], false);
+  assert.deepEqual(saved(bare).slice(0, 2), [true, true]);
+});
+
+test("address-subrecord-commit reports a locked record, runs no case and deletes it", () => {
+  const { customers, modules } = customerAccount({ locked: true });
+  const result = runProbe(
+    "address-subrecord-commit",
+    modules,
+    SCRATCH,
+    {},
+    { from: "control", type: "contact" },
+  );
+  assert.deepEqual(result["plain load and save (control)"], {
+    load: "worked",
+    "set comments": "THROWS: RCRD_LOCKED_BY_WF: This record has been locked",
+  });
+  assert.match(String(result["next from"]), /^none: a contact cannot be/);
+  assert.ok(!Object.keys(result).some((key) => /^\d: /.test(key)));
+  assert.equal(result["contact deleted"], true);
+  assert.deepEqual([...customers.keys()], ["111111"]);
+});
+
+test("address-subrecord-commit starts no case that could not end in time, and names the next one", () => {
+  const { created, customers, modules } = customerAccount();
+  let now = 0;
+  const { load } = modules["N/record"];
+  modules["N/record"].load = (options) => {
+    now += 5000;
+    return load(options);
+  };
+  const result = runProbe(
+    "address-subrecord-commit",
+    modules,
+    SCRATCH,
+    { Date: { now: () => now } },
+    { from: "control", type: "contact" },
+  );
+  // Control 5 s, case 0 15 s, then 10 s each: 30 s gone, and case 2 has no room.
+  assert.equal(result["next from"], "2");
+  assert.equal(created(), 1);
+  assert.deepEqual([...customers.keys()], ["111111"]);
+  assert.ok(now <= 36000);
 });
