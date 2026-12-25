@@ -1,0 +1,39 @@
+{
+  "control: a plain ROWNUM > 2": {
+    "asExpected": true,
+    "rows": []
+  },
+  "control: no paging": {
+    "asExpected": true,
+    "rows": [1, 2, 3, 4, 5]
+  },
+  "inner x.*, outer *": {
+    "asExpected": true,
+    "rows": [3, 4]
+  },
+  "inner x.*, outer named column": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Unknown identifier 'n'. Available identifiers are: {=SELECT [2x] FROM [1x] WHERE}",
+  "literals, descending, rows 3 and 4": {
+    "asExpected": true,
+    "rows": [3, 2]
+  },
+  "literals, rows 3 and 4": {
+    "asExpected": true,
+    "rows": [3, 4]
+  },
+  "params [4, 2]": {
+    "asExpected": true,
+    "rows": [3, 4]
+  },
+  "params [4, 2], descending": {
+    "asExpected": true,
+    "rows": [3, 2]
+  },
+  "rn BETWEEN ? AND ?, params [3, 4]": {
+    "asExpected": true,
+    "rows": [3, 4]
+  },
+  "walk, two rows a page, with params": {
+    "asExpected": true,
+    "pages": [[1, 2], [3, 4], [5], []]
+  }
+}

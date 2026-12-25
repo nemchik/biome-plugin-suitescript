@@ -1,0 +1,22 @@
+{
+  "N/action": {
+    "ALL_QUALIFIED_INSTANCES": {},
+    "loaded": "success"
+  },
+  "N/sftp": {
+    "DEFAULT_PORT_NUMBER": 22,
+    "loaded": "success",
+    "MAX_CONNECT_TIMEOUT": 20,
+    "MAX_PORT_NUMBER": 65535,
+    "MIN_CONNECT_TIMEOUT": 1,
+    "MIN_PORT_NUMBER": 0,
+    "Sort": {
+      "DATE": "DATE",
+      "DATE_DESC": "DATE_DESC",
+      "NAME": "NAME",
+      "NAME_DESC": "NAME_DESC",
+      "SIZE": "SIZE",
+      "SIZE_DESC": "SIZE_DESC"
+    }
+  }
+}

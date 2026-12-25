@@ -1,0 +1,73 @@
+{
+  "encodeURIComponent": {
+    "asInNode": true,
+    "encoded": "a%20b%26c%3Dd%2Be%2F%25"
+  },
+  "every host as in Node": true,
+  "hosts": {
+    "a path": {
+      "asInNode": true,
+      "host": "api.example.com"
+    },
+    "allowed host as a prefix": {
+      "asInNode": true,
+      "host": "api.example.com.evil.test"
+    },
+    "allowed URL in the path": {
+      "asInNode": true,
+      "host": "evil.test"
+    },
+    "at sign in the fragment": {
+      "asInNode": true,
+      "host": "api.example.com"
+    },
+    "backslash": {
+      "asInNode": true,
+      "host": null
+    },
+    "http scheme": {
+      "asInNode": true,
+      "host": null
+    },
+    "IPv6 literal": {
+      "asInNode": true,
+      "host": null
+    },
+    "leading space": {
+      "asInNode": true,
+      "host": null
+    },
+    "newline": {
+      "asInNode": true,
+      "host": null
+    },
+    "no path": {
+      "asInNode": true,
+      "host": "api.example.com"
+    },
+    "no scheme": {
+      "asInNode": true,
+      "host": null
+    },
+    "null, not a string": {
+      "asInNode": true,
+      "host": null
+    },
+    "one slash": {
+      "asInNode": true,
+      "host": null
+    },
+    "upper case, port, query": {
+      "asInNode": true,
+      "host": "api.example.com"
+    },
+    "user info": {
+      "asInNode": true,
+      "host": null
+    },
+    "user info, password": {
+      "asInNode": true,
+      "host": null
+    }
+  }
+}

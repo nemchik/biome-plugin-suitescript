@@ -12,7 +12,9 @@ import { moduleOfGlobal } from "../lib/module-globals.ts";
 // server-globals-browser-node-suitelet.md); test/probes.test.ts keeps the list equal to
 // the recorded one. The other server script types are untested: that they lack the same
 // names is unverified. Using a missing name throws a ReferenceError, verified for
-// `console` and `fetch` (server-console.md, server-alert-call.md) and inferred for the rest.
+// `console` and `fetch` (server-console.md, server-alert-call.md) and for `URL` and
+// `URLSearchParams` (url-constructors.md, url-constructors-suitelet.md, C-058), and inferred
+// for the rest.
 // `alert`, `confirm`, `prompt` and `print` exist and do not throw, so they are not listed.
 //
 // `console` is also Tier 1 (SAFE guide, quick-reference.md, pitfall 107): "Use
