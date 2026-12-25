@@ -6,6 +6,7 @@ import {
 import { defineRule } from "../lib/file.ts";
 import { moduleCall } from "../lib/module-calls.ts";
 import { callArguments, optionsObject, propertyValue } from "../lib/options.ts";
+import { tracedReceiver } from "../lib/traced-object.ts";
 
 /** Module function -> the option holding the id, and what to use instead. */
 const LOADERS: Record<string, { option: string; instead: string }> = {
@@ -50,7 +51,8 @@ function isNumericId(node: AnyJsAstNode | undefined): boolean {
 // checklist item, so `recommended` (docs/rule-priority.md). Only a non-negative
 // integer literal (or a string of digits) passed as the id of N/search `load`,
 // N/record `load`, N/file `load` (options or positional), N/render `mergeEmail`'s
-// `templateId` and a template renderer's `setTemplateById` is reported. Negative ids
+// `templateId` and the `setTemplateById` of a renderer traced to N/render's `create()` (an
+// object of the project's can have a method of that name: #390, ADR 0005) is reported. Negative ids
 // are system records, the same in every account. A constant holding the id is not
 // followed. `setTemplateByScriptId` (the type definitions, Tier 2) and a saved search's
 // script id are the account-independent forms.
@@ -64,7 +66,10 @@ export const noHardcodedInternalIds = defineRule({
     ) {
       const options = optionsObject(node);
       const value = options && propertyValue(options, "id");
-      if (isNumericId(value)) {
+      if (
+        isNumericId(value) &&
+        tracedReceiver(node, model) === "N/render.TemplateRenderer"
+      ) {
         report(
           value,
           "setTemplateById()",

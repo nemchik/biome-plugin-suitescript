@@ -12,6 +12,8 @@ import { callsSuiteql, staticSuiteql } from "../lib/suiteql.ts";
 // mixed-case `AS` aliases run, so neither has a rule (spec #192, user story 82).
 // Only a query built from literals is seen, inline or in a same-file `const` (#42):
 // that misses queries but never guesses. `LIMIT` inside a quoted SQL string is ignored.
+// A `runSuiteQL` on any object is checked, a project's wrapper included: that SuiteQL has no
+// LIMIT is true whatever runs the query, so nothing is guessed (#390, ADR 0005).
 export const noSuiteQLLimit = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {

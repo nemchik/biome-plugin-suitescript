@@ -24,7 +24,7 @@ Reported as error: NetSuite discards the Host header set in an N/https request. 
 
 ## Details
 
-Verified for `https.requestSuitelet`, `get`, `request`, `post`, `put` and `delete`; the other methods and the `.promise` forms are unverified. `JSESSIONID`, which Oracle lists, passed through and is not reported.
+Verified for `https.requestSuitelet`, `get`, `request`, `post`, `put` and `delete`; the other methods and the `.promise` forms are unverified. `JSESSIONID`, which Oracle lists, passed through and is not reported. Only an `https` that the file traces to `N/https` is checked, not Node's own or a helper function's parameter of that name.
 
 ## Rule source
 
