@@ -71,7 +71,6 @@ for (const name of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
   }
   const grit = PRESETS[name].filter((rule) => gritRules.has(rule));
   const js = PRESETS[name].filter((rule) => !gritRules.has(rule));
-  await bundle(name, js);
   const config = {
     javascript: { globals: ["define", "require", "log", "util"] },
     linter: { rules: linter },
@@ -83,6 +82,8 @@ for (const name of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
   const path = fileURLToPath(new URL(`configs/${name}.json`, root));
   writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`);
   formatWithBiome(path);
+  // Last: scripts/built.ts takes a preset's bundle as the sign that its build finished.
+  await bundle(name, js);
 }
 
 console.log(`Manifest: ${rules.length} rules`);
