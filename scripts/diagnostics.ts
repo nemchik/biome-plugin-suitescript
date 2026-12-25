@@ -15,6 +15,7 @@ import {
 import { availableParallelism, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { requireBuild } from "./built.ts";
 import { pool } from "./pool.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -48,7 +49,8 @@ export interface LintOptions {
   pluginsOnly?: boolean;
   /**
    * The folder of the built package to lint with. Default: this checkout. The fixtures
-   * and Biome itself always come from this checkout.
+   * and Biome itself always come from this checkout. Only this checkout's build is
+   * checked against its src/: a caller that names another folder has built or installed it.
    */
   packageRoot?: string;
 }
@@ -65,7 +67,8 @@ const inTurn = pool(availableParallelism());
  * `plugins` are plugin paths as a consumer's biome.json lists them. Returns every
  * diagnostic in the order {@link sortDiagnostics} gives, never Biome's own. Throws
  * when Biome does not run, writes no report or lints nothing, so a broken run never
- * reads as "nothing reported".
+ * reads as "nothing reported", and when this checkout's dist/ is missing or older than
+ * its src/ (scripts/built.ts).
  */
 export async function lint(
   plugins: string[],
@@ -152,6 +155,7 @@ function consumerProject(
   packageRoot: string,
   files: readonly string[],
 ): string {
+  if (packageRoot === root) requireBuild();
   // The folder is left behind: it holds junctions into this checkout, and removing
   // it is not worth the risk of a delete that follows one.
   const dir = mkdtempSync(join(tmpdir(), "bps-"));

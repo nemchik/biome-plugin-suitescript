@@ -24,7 +24,7 @@ Git hooks (lefthook) run Biome on staged files before each commit and reinstall 
 The source is TypeScript in `src/`, compiled by `tsc` to `dist/`, the only code that is published. The build then bundles each preset's rules with rolldown into `dist/bundles/`, one file for each config ([ADR 0020](docs/adr/0020-each-config-loads-one-bundled-file.md), `scripts/bundle.ts`). A rule listed by name still loads its own file in `dist/rules/`, so a rule must work both ways: in a bundle, the rules run in one walk of the file and share the state a `src/lib/` module keeps, and a rule loaded from its own file has its own copy. Scripts and tests are TypeScript too and run directly on Node.
 
 ```sh
-npm run build          # compiles src/ to dist/, copies GritQL rules, bundles each preset's rules, writes biome-manifest.json and configs/
+npm run build          # compiles src/ to dist/, copies GritQL rules, bundles each preset's rules, writes biome-manifest.json and the preset configs
 npm run typecheck      # type-checks src, scripts and tests
 npm run check          # biome check
 npm run format         # applies Biome's fixes, after a type-check
@@ -109,14 +109,14 @@ In PowerShell, quote the separator (`npm run new-rule '--' noFooBar --tier 3`), 
 4. Verify each claim about what the platform does, as [docs/verification/README.md](docs/verification/README.md) describes. In the rule's comment, cite the results page for each claim or mark it "unverified", and cite the contradiction id when sources disagree. List the results page in `verifications` in the data file too, which puts it on the rule's page.
 5. Run `npm run build` and `npm run docs`, and commit the results.
 
-While you work, run a subset of the tests with `node --test --test-name-pattern=<text> test/rules-extra.test.ts`. The pattern matches test titles. The case-table tests in `rules-extra.test.ts` start with the rule name, so `<text>` can be the rule. The tests in `test/rules.test.ts` have descriptive titles, so pick a word from the title. The full `npm test` takes a few minutes, so run it once at the end. It runs every test file in one process, so the files share one limit on how many Biome processes run at once, and a test must undo any global state it changes.
+While you work, build and run a subset of the tests with `npm run build && node --test --test-name-pattern=<text> test/rules-extra.test.ts`. The tests and `npm run docs` run the built rules, so they stop when `dist/` is missing or older than `src/`. `npm run build`, `npm test` and `npm run compare` each rewrite `dist/`, so run one at a time in a worktree. The pattern matches test titles. The case-table tests in `rules-extra.test.ts` start with the rule name, so `<text>` can be the rule. The tests in `test/rules.test.ts` have descriptive titles, so pick a word from the title. The full `npm test` takes a few minutes, so run it once at the end. It runs every test file in one process, so the files share one limit on how many Biome processes run at once, and a test must undo any global state it changes.
 
-Generated files (`biome-manifest.json`, `configs/`, `src/lib/modules.ts`, `src/lib/typings-data.ts`, `docs/rules/`, the table in `docs/migrating-from-eslint.md`) come from scripts. Change the source and regenerate; do not edit them by hand. [GLOSSARY.md](GLOSSARY.md) defines the terms used across the code, and [docs/adr/](docs/adr/) records the decisions that override a source.
+Generated files (`biome-manifest.json`, the preset configs `configs/minimal.json`, `configs/recommended.json` and `configs/strict.json`, `src/lib/modules.ts`, `src/lib/typings-data.ts`, `docs/rules/`, the table in `docs/migrating-from-eslint.md`) come from scripts. Change the source and regenerate; do not edit them by hand. `configs/suitescript2.json` is written by hand. [GLOSSARY.md](GLOSSARY.md) defines the terms used across the code, and [docs/adr/](docs/adr/) records the decisions that override a source.
 
 ## Pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `ci:`...); release-please builds the changelog and versions from them. Versions follow the policy in [ADR 0012](docs/adr/0012-1-0-means-a-stable-surface-adoptable-by-a-legacy-project.md), so pick the type that matches it (removing or renaming a rule, config or preset is breaking). The pull request title must follow them too, and the `PR title` check enforces it ([#48](https://github.com/nemchik/biome-plugin-suitescript/issues/48)). The squash commit always takes the pull request title, so the title decides the type and the `!`, also when the branch has one commit. A branch with several breaking commits may also need an override block in the pull request's text, which the `Breaking notes` check tells you ([docs/maintaining.md](docs/maintaining.md#breaking-notes)).
-- Run `npm run format` and `npm test` before pushing. CI runs `biome ci --error-on-warnings`, `tsc` and the tests against the pinned and the latest Biome.
+- Run `npm run format` and `npm test` before pushing. CI runs `biome ci --error-on-warnings`, `tsc` and the tests against the oldest supported, the locked and the latest Biome.
 - Keep a pull request to one concern, and link the issue it closes.
 - Map every acceptance criterion to its evidence, as the next section describes.
 

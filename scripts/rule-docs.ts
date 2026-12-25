@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { requireBuild } from "./built.ts";
 import { renderIndex } from "./rule-index.ts";
 import { caseDiagnostics, severityOf } from "./rule-runs.ts";
 import {
@@ -134,6 +135,8 @@ export async function pages(): Promise<Record<string, string>> {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // Before the pages are deleted: a stale build must leave them as they are.
+  requireBuild();
   const dir = new URL("docs/rules/", root);
   rmSync(dir, { force: true, recursive: true });
   mkdirSync(dir, { recursive: true });
