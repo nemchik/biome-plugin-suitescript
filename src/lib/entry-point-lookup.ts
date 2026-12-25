@@ -385,6 +385,7 @@ function canGetMoreThrough(
     case "JS_STATIC_MEMBER_ASSIGNMENT":
     case "JS_COMPUTED_MEMBER_ASSIGNMENT":
     case "JS_EXPRESSION_STATEMENT":
+    case "TS_EXPORT_ASSIGNMENT_CLAUSE": // `export = handlers`
       return false;
     case "JS_ARROW_FUNCTION_EXPRESSION":
     case "JS_RETURN_STATEMENT":
@@ -455,24 +456,18 @@ function objectsWith(
     });
 }
 
-/** Each `this` that is the module's object: one in a function that is set on it. */
-const thisOfModuleObject = (
-  node: AnyJsAstNode,
-  model: SemanticModel,
-): AnyJsAstNode[] =>
-  thisIn(node).filter((self) => {
-    const owner = self
-      .ancestors()
-      .find(
-        (a) => isAnyFunction(a) && a.kind !== "JS_ARROW_FUNCTION_EXPRESSION",
-      );
-    return (
-      !!owner &&
-      objectsWith(owner, model).some(({ object, place }) =>
-        mayBeModuleObject(object, place, model),
-      )
-    );
-  });
+/** Whether `self`, a `this`, is the module's object: it is in a function that is set on it. */
+function isThisOfModule(self: AnyJsAstNode, model: SemanticModel): boolean {
+  const owner = self
+    .ancestors()
+    .find((a) => isAnyFunction(a) && a.kind !== "JS_ARROW_FUNCTION_EXPRESSION");
+  return (
+    !!owner &&
+    objectsWith(owner, model).some(({ object, place }) =>
+      mayBeModuleObject(object, place, model),
+    )
+  );
+}
 
 /** Whether the function at `place`, itself or a read of it, can get a second argument there. */
 function canGetMoreAt(
@@ -501,11 +496,15 @@ function canGetMoreAt(
     declaration?.kind === "JS_IDENTIFIER_BINDING"
       ? everyReadOf(model.asBinding(declaration))
       : [object];
-  return [
-    ...held,
-    ...exportsIn(place),
-    ...thisOfModuleObject(place, model),
-  ].some((object) => canGetMoreThrough(object, name, model, depth));
+  const canGetMore = (object: AnyJsAstNode | undefined): boolean =>
+    canGetMoreThrough(object, name, model, depth);
+  return (
+    [...held, ...exportsIn(place)].some(canGetMore) ||
+    // Whose `this` it is takes longer to say, and most only read another member.
+    thisIn(place).some(
+      (self) => canGetMore(self) && isThisOfModule(self, model),
+    )
+  );
 }
 
 /**

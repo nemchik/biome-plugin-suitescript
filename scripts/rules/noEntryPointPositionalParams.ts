@@ -44,6 +44,8 @@ export default {
     ["noEntryPointPositionalParams-tested.js", 1],
     ["noEntryPointPositionalParams-exported.js", 2],
     ["noEntryPointPositionalParams-frozen.js", 1],
+    ["noEntryPointPositionalParams-export-assign.ts", 1],
+    ["noEntryPointPositionalParams-export-assign-variable.ts", 1],
     ["noEntryPointPositionalParams-outside.js", 1],
     ["noEntryPointPositionalParams-outside-named-factory.js", 0],
     ["noEntryPointPositionalParams-outside-unreadable.js", 1],
