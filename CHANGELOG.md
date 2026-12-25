@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.3](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v2.1.2...biome-plugin-suitescript-v2.1.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* **rules:** say that a UNION must go in a subquery before its rows can be limited ([#407](https://github.com/nemchik/biome-plugin-suitescript/issues/407)) ([605037f](https://github.com/nemchik/biome-plugin-suitescript/commit/605037ff728e2bc521eaaf71da187e4660b124ab)), refs [#403](https://github.com/nemchik/biome-plugin-suitescript/issues/403)
+* **rules:** stop noInvalidEnumMember reporting 71 enum names that exist ([#409](https://github.com/nemchik/biome-plugin-suitescript/issues/409)) ([e5f64ec](https://github.com/nemchik/biome-plugin-suitescript/commit/e5f64ecd2ad5d75a2e2b06b6a9fcbfbfe927d3ba)), refs [#406](https://github.com/nemchik/biome-plugin-suitescript/issues/406)
+
 ## [2.1.2](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v2.1.1...biome-plugin-suitescript-v2.1.2) (2026-12-25)
 
 
