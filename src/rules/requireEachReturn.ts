@@ -1,8 +1,14 @@
-import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calledFunction, calleeText, isFunction } from "../lib/ast.ts";
+import {
+  calledFunction,
+  calleeText,
+  isFunction,
+  withoutPromise,
+} from "../lib/ast.ts";
 import { defineRule } from "../lib/file.ts";
 import { callArguments } from "../lib/options.ts";
+import { isOwnObject, isSuiteScriptSource } from "../lib/traced-object.ts";
 
 const EACH = /\.(run|iterator)\(\)\.each(\.promise)?$/;
 
@@ -17,6 +23,14 @@ function returnsValue(node: AnyJsAstNode): boolean {
   return false;
 }
 
+/** What `run()` or `iterator()` is called on in `x.run().each()`: `x`. */
+function resultsOf(each: JsCallExpression): AnyJsAstNode | undefined {
+  const run = withoutPromise(each.callee)?.children()[0];
+  return run?.kind === "JS_CALL_EXPRESSION"
+    ? run.callee?.children()[0]
+    : undefined;
+}
+
 // Oracle's upgrade skill: "`.each()` callback must return `true` to continue
 // (stops on `false`)". A callback that never returns a value stops after the first
 // row without an error. Only `.run().each` and `.iterator().each` are checked, and
@@ -27,9 +41,13 @@ function returnsValue(node: AnyJsAstNode): boolean {
 // `ids.push(id)`) returns whatever the call does, which is not `true`.
 // ADR 0013: `error`, because an `each` that stops after one result is a silent
 // wrong result.
+// Only SuiteScript is checked, and not a `run()` of one of the project's own objects: others have
+// methods of these names (#390). In SuiteScript, a parameter or what a function returns is taken
+// for a search, a query or a map/reduce summary, since scripts often pass those to helpers
+// (ADR 0005).
 export const requireEachReturn = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
+  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  run(node, { model }) {
     if (calledFunction(node) !== "each") return;
     if (!EACH.test(calleeText(node))) return;
     const callback = callArguments(node)[0];
@@ -38,12 +56,12 @@ export const requireEachReturn = defineRule({
     const flagged = body
       ? !returnsValue(body)
       : callback.children().at(-1)?.kind === "JS_CALL_EXPRESSION";
-    if (flagged) {
-      registerDiagnostic(
-        callback,
-        "error",
-        "The each() callback must return true to continue to the next row.",
-      );
-    }
+    if (!flagged || !isSuiteScriptSource(node)) return;
+    if (isOwnObject(resultsOf(node), model)) return;
+    registerDiagnostic(
+      callback,
+      "error",
+      "The each() callback must return true to continue to the next row.",
+    );
   },
 });

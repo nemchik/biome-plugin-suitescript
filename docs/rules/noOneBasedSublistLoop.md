@@ -22,6 +22,10 @@ for (let i = 1; i <= lineCount; i++) {
 
 Reported as error: Sublist lines start at 0 in SuiteScript 2.1: this loop skips the first line and goes one past the last. Start i at 0 and loop while i < the line count. (`noOneBasedSublistLoop.js`, line 11).
 
+## Details
+
+A line count from one of the project's own modules or objects (`own.getLineCount()`, `this`, a `new` one) is not checked. One from a helper function's parameter is.
+
 ## Rule source
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/breaking-changes.md)

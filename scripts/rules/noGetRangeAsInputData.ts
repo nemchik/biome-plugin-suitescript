@@ -13,11 +13,13 @@ export default {
     // Missed: an arrow function that returns without `return`.
     ["noGetRangeAsInputData-forms.js", 5],
     ["class-members-map-reduce.js", 1],
+    ["own-object-imported.js", 0],
+    ["own-object-map-reduce.js", 1],
   ],
   description:
     "`getInputData` returns the search object, not `getRange()` results",
   details:
-    "Oracle says a search run in `getInputData` is more likely to time out than one NetSuite runs from the search object. That is unverified.",
+    "Oracle says a search run in `getInputData` is more likely to time out than one NetSuite runs from the search object. That is unverified. A `getRange()` of one of the project's own modules or objects is not reported.",
   example: "mr-search.js",
   preset: "recommended",
   sources: [help("map/reduce best practices", "section_0801064715")],

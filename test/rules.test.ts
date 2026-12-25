@@ -207,7 +207,8 @@ describe("concurrent", { concurrency: true }, () => {
 
   test("rules from the script type and module pages report what they should", async () => {
     const out = await lint(STRICT, "pages-bad.js");
-    assert.equal(matching(out, /must start with 'custpage'/).length, 1);
+    // A Suitelet gets no `context.form`: only the scripts of an existing page do.
+    assertNotReports(out, /must start with 'custpage'/);
     assertReports(out, /N\/https does not allow http:\/\/ URLs/);
     assert.equal(matching(out, /Header names must not contain/).length, 1);
     assert.equal(

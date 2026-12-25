@@ -24,7 +24,7 @@ Reported as warning: Return the search object from getInputData instead of its r
 
 ## Details
 
-Oracle says a search run in `getInputData` is more likely to time out than one NetSuite runs from the search object. That is unverified.
+Oracle says a search run in `getInputData` is more likely to time out than one NetSuite runs from the search object. That is unverified. A `getRange()` of one of the project's own modules or objects is not reported.
 
 ## Rule source
 

@@ -22,6 +22,10 @@ context.response.setHeader({ name: 'Location', value: target });
 
 Reported as error: A Suitelet cannot set the location header; NetSuite throws SSS_INVALID_HEADER. (`r-server.js`, line 7).
 
+## Details
+
+Checked in SuiteScript only, on anything named like a response, a helper function's parameter included, but not on one of the project's own modules (`own.response`) or objects.
+
 ## Rule source
 
 - Tier 3: [Oracle help: N/https](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4418229131.html)

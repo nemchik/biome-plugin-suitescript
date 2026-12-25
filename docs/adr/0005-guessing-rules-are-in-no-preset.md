@@ -4,6 +4,8 @@ A rule that guesses (a heuristic: the claim it reports may itself be false for t
 
 A rule whose claim is always true, but whose consequence depends on intent, does not guess. `noErrorInstanceof` is the example: a SuiteScriptError always fails `instanceof Error`, and only whether the code meant to catch one is uncertain, so it may sit in a preset.
 
+A rule does not guess when it matches a name that only SuiteScript has, such as `findSublistLineWithValue` or `run().each()` in SuiteScript code, on an object it cannot trace. Scripts pass records, searches and responses to helper functions, so reporting only traced objects would lose most of what such a rule finds. It stays in its preset when it checks SuiteScript code only and leaves out the project's own modules, what is read from them, and the objects a file makes (`isOwnObject`, #390). `requireCustpagePrefix` asks the script type instead, since `form` is no such name.
+
 ## Consequences
 
 A consumer enables each of these rules by name. Such a rule may still be written when its source is clear, but not when its sources contradict themselves or when it needs information a static AST cannot provide.

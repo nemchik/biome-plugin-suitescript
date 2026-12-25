@@ -22,6 +22,10 @@ if (rec.findSublistLineWithValue(options) > 0) log.debug({ title: 'found', detai
 
 Reported as error: findSublistLineWithValue() returns 0 for the first line and -1 when nothing matches: compare with `>= 0` instead. (`noFindLineGreaterThanZero.js`, line 11).
 
+## Details
+
+A call on one of the project's own modules or objects (`own.findSublistLineWithValue()`, `this`, a `new` one) is not checked. One on a helper function's parameter is.
+
 ## Rule source
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/conversion-guide.md)
