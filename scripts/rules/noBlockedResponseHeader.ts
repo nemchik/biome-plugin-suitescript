@@ -10,6 +10,7 @@ export default {
     ["own-object-named-factory.js", 0],
     ["own-object-destructured.js", 0],
     ["own-object-library.js", 1],
+    ["own-object-empty-tag.js", 1],
     ["own-object-helpers.js", 1],
   ],
   description:

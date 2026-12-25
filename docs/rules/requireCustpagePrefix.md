@@ -24,7 +24,7 @@ Reported as error: The id of a UI object added to an existing page must start wi
 
 ## Details
 
-Checked in a user event or workflow action script, on the `form` of anything but the project's own modules, helper functions included. A form that `serverWidget.createForm()` makes accepts any id, so other script types are not checked, nor is a library with no `@NScriptType`.
+Checked in a user event or workflow action script, and in SuiteScript of no known script type, such as a library: the form a helper function gets may be an existing page's. Not checked in any other script type, on the project's own modules, or, in a library, on a form that `serverWidget.createForm()` visibly makes (`const page = { form: serverWidget.createForm({ title }) }`): such a form accepts any id.
 
 ## Rule source
 

@@ -12,6 +12,7 @@ export default {
     ["own-object-destructured.js", 1],
     ["own-object-imported.js", 0],
     ["own-object-library.js", 1],
+    ["own-object-empty-tag.js", 1],
     ["own-object-helpers.js", 4],
     ["own-object-map-reduce.js", 1],
   ],
