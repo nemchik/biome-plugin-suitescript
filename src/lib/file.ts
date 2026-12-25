@@ -112,7 +112,7 @@ export function perFile<T>(
 
 /**
  * `compute` for a node, remembered until a rule asks about another one: the rules of a
- * bundle get the same node object one after the other (src/lib/walk.ts), and many ask the
+ * bundle get the same node object one after the other (src/lib/walk.ts), and several ask the
  * same about it. Only the node is compared, so the other arguments must follow from it.
  */
 export function perNode<N extends object, A extends unknown[], T>(

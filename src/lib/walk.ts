@@ -11,7 +11,6 @@ import {
   type JsNodeByKind,
   nodeKinds,
   type Rule,
-  type RuleContext,
   type SemanticRuleContext,
 } from "@biomejs/runtime/plugin";
 import { asWritten, ROOTS, startFile } from "./file.ts";
@@ -36,25 +35,12 @@ interface Found {
 }
 
 /**
- * All that a rule's findings on a root depend on. Biome gives a new object for the same root
- * on each call, so this tells one root from another. Biome's own answer (`isIn`) is not
- * enough: it documents that a model takes only its own nodes, not that it refuses others.
+ * Whether `root` is the root `context` is about. Biome gives a new object for the same root on
+ * each call, but its model refuses a node of any other root. Two roots of one file with the same
+ * short text can count as one, and the rules find the same on both. Biome documents only that
+ * a node must be the model's own: that it refuses others was read in its source (2.6.10 to
+ * 2.6.12), and test/shared-walk.test.ts fails when it stops.
  */
-const textOf = (root: AnyJsAstNode, context: RuleContext): string =>
-  [
-    context.filePath,
-    JSON.stringify(context.sourceType),
-    root.kind,
-    // A node's text leaves out the comments and spaces around it.
-    ...[
-      root.leadingTrivia(),
-      root.childrenWithTokens().at(-1)?.leadingTrivia() ?? [],
-      root.trailingTrivia(),
-    ].map((trivia) => trivia.map(({ text }) => text).join("")),
-    root.text,
-  ].join("\0");
-
-/** Whether Biome says that `root` is in the source `context` is about: it refuses a fix from another. */
 const isIn = (root: AnyJsAstNode, { model }: SemanticRuleContext): boolean => {
   try {
     model.scope(root);
@@ -68,7 +54,6 @@ const isIn = (root: AnyJsAstNode, { model }: SemanticRuleContext): boolean => {
 interface Walked {
   found: (Found | undefined)[];
   root: AnyJsAstNode;
-  text: string;
 }
 
 /**
@@ -115,7 +100,7 @@ export function together(
       }
       // Never reached when a rule nests too many calls: Biome then ends the whole call, and no
       // `catch` or `finally` sees that. So each rule walks this root itself.
-      walked = { found, root, text: textOf(root, context) };
+      walked = { found, root };
     },
   });
 
@@ -127,11 +112,7 @@ export function together(
         registerDiagnostic = biomeRegisterDiagnostic;
         let error: unknown;
         const kept =
-          walked &&
-          isIn(walked.root, context) &&
-          walked.text === textOf(root, context)
-            ? walked.found[i]
-            : undefined;
+          walked && isIn(walked.root, context) ? walked.found[i] : undefined;
         if (walked && kept) {
           // Once only: Biome refuses to take the same code fix again.
           delete walked.found[i];
