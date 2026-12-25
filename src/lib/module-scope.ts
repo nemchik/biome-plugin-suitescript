@@ -273,7 +273,7 @@ const MAYBE = [
   "JS_ARRAY_ASSIGNMENT_PATTERN_ELEMENT",
 ];
 
-/** The links of a call chain, each the first child of the next. */
+/** The links that mayStopAfterFirst follows down a call chain, each the first child of the next. */
 const CHAIN_LINKS = [
   "JS_CALL_EXPRESSION",
   "JS_COMPUTED_MEMBER_EXPRESSION",
@@ -400,7 +400,7 @@ function walkLoading(
       : outer;
     let inside = always && !MAYBE.includes(n.kind);
     const firstOnly = inside && !unbroken && mayStopAfterFirst(n);
-    // A member's own `?.` is the next call's or key's to ask about.
+    // Only a call and a computed key ask, so not a member: its own `?.` is still unread.
     const isRead =
       unbroken ||
       (inside &&

@@ -15,7 +15,7 @@ const nested = (depth: number, open: string, inner: string, close: string) =>
   open.repeat(depth) + inner + close.repeat(depth);
 
 // The long ones have more than 512 levels: a chained call and an `else if` are two each. The
-// nested ones are as deep as a real file may be. Biome's parser itself refuses more than 3,072
+// nested ones are as deep as a real file may be, but for the last. Biome's parser itself refuses more than 3,072
 // levels ("Syntax nesting exceeds maximum depth"), so no file has more.
 const SHAPES: [name: string, expression: string][] = [
   [

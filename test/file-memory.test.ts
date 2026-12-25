@@ -185,7 +185,10 @@ window.addEventListener("message", onMessage${i});
 const steps = (count: number) =>
   Array.from({ length: count }, (_, i) => step(i)).join("");
 
-/** The shapes of file whose module and script type the rules find in different ways. */
+/**
+ * The shapes of file whose module and script type the rules find in different ways, and two
+ * that repeat a name or a `return`.
+ */
 const SHAPES: Record<string, (count: number) => string> = {
   amd: (count) => `/** @NApiVersion 2.1\n * @NScriptType UserEventScript */
 define(["N/log", "N/record", "N/search", "./helper"], (log, record, search, helper) => {

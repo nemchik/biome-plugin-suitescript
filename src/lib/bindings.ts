@@ -230,15 +230,18 @@ function isConstOrLet(binding: AnyJsAstNode): boolean {
 }
 
 /** What `isRepeated` works out once for a file: it needs the model, which `perFile` has not. */
-const repeatedNames = perFile((): { names?: Set<string> } => ({}));
+const repeatedInFile = perFile((): { names?: Set<string> } => ({}));
 
-/** Whether any scope of the file declares `name` twice, or as a `var` and a parameter. */
+/**
+ * Whether any scope of the file declares `name` twice, or as a `var` that the scope around it
+ * declares too, as a parameter. `redeclarations` finds more than one of no other name.
+ */
 function isRepeated(
   name: string,
   node: AnyJsAstNode,
   model: SemanticModel,
 ): boolean {
-  const kept = repeatedNames(node);
+  const kept = repeatedInFile(node);
   if (!kept.names) {
     kept.names = new Set();
     for (const scope of model.scopes()) {
@@ -249,7 +252,8 @@ function isRepeated(
         if (
           seen.has(text) ||
           (binding.declarationKind() === "hoistedValue" &&
-            around?.getBinding(text))
+            // It decodes escapes, so ask for the same spelling.
+            around?.getBinding(text)?.syntax().text === text)
         )
           kept.names.add(text);
         seen.add(text);
