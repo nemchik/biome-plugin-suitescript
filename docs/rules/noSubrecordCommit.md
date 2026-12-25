@@ -24,12 +24,13 @@ Reported as error: A subrecord of a standard-mode record has no 'commit()' (it t
 
 ## Details
 
-A dynamic-mode subrecord has both.
+A dynamic-mode subrecord has both, so the rule leaves it alone. On a contact's address `commit()` made no difference there: the address was saved with and without it, but a new line only after `commitLine()` on the record (verified; other record types and subrecords were not tested).
 
 ## Rule source
 
 - Tier 1: [upgrade skill](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-suitescript-upgrade/references/breaking-changes.md)
 - Tier 2: [headintheclouddev `N/record`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/record.d.ts)
 - Verified: [suitescript-1-methods](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suitescript-1-methods.md)
+- Verified: [address-subrecord-commit](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/address-subrecord-commit.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noSubrecordCommit"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

@@ -317,7 +317,7 @@ None of the 1.0 method names checked exists on the 2.1 objects: 27 on a Record, 
 Subrecords differ by mode:
 
 - A standard-mode subrecord (`getSublistSubrecord`) has no `commit` or `cancel`; each call throws `TypeError: sub.commit is not a function` (and `cancel`).
-- A dynamic-mode subrecord (`getCurrentSublistSubrecord` on the `addressbookaddress` field) has both as functions, and each returned `null` without an error. What they do there (whether `commit` saves anything) was not tested.
+- A dynamic-mode subrecord (`getCurrentSublistSubrecord` on the `addressbookaddress` field) has both as functions, and each returned `null` without an error. What they do there (whether `commit` saves anything) was not tested here. [address-subrecord-commit](address-subrecord-commit.md) later showed that a contact's address is saved with or without `commit`.
 
 The upgrade skill (`references/breaking-changes.md`, "13. Subrecord Scripting": "No cancel/commit") and the type definitions (no such members) are right for standard mode and wrong for dynamic mode.
 

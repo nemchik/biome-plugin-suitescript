@@ -155,7 +155,7 @@ Usage (governance units remaining before and after the run; information only, ne
 
 On a customer, `search.lookupFields` cost 1 unit and `record.load` 5. On the scratch custom record, `submitFields` cost 2, `lookupFields` 1 and `load` 2; creating and saving it cost 6 together and deleting it 4.
 
-That matches the SAFE guide throughout: 1 for `lookupFields`, and for `load` and `submitFields` 2 on a custom record and 5 on a non-transaction record. Oracle's `search.lookupFields` page (1) agrees. The upgrade skill's breaking-changes reference (`lookupFields` 5, `load` 10, `submitFields` 10) is wrong for every call measured. `submitFields` was measured on a custom record only; its price on a customer (the SAFE guide's governance reference says 4) and on a transaction, and `load` on a transaction, were not measured here. [governance-customer-writes](governance-customer-writes.md) later measured `submitFields` on a customer: 5.
+That matches the SAFE guide throughout: 1 for `lookupFields`, and for `load` and `submitFields` 2 on a custom record and 5 on a non-transaction record. Oracle's `search.lookupFields` page (1) agrees. The upgrade skill's breaking-changes reference (`lookupFields` 5, `load` 10, `submitFields` 10) is wrong for every call measured. `submitFields` was measured on a custom record only; its price on a customer (the SAFE guide's governance reference says 4) and on a transaction, and `load` on a transaction, were not measured here. [governance-customer-writes](governance-customer-writes.md) later measured `submitFields` on a customer: 5, and [governance-load-transaction](governance-load-transaction.md) `load` on three transaction types: 10.
 
 ## Decision
 

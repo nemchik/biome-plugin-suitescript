@@ -30,6 +30,8 @@ Oracle's [records reference](https://github.com/nemchik/biome-plugin-suitescript
 
 - Tier 1: [SAFE guide, governance best practices](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
 - Verified: [governance-lookup-fields](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-lookup-fields.md)
+- Verified: [governance-customer-writes](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-customer-writes.md)
+- Verified: [governance-load-transaction](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-load-transaction.md)
 - Verified: [submit-fields-transaction-body](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/submit-fields-transaction-body.md)
 - Verified: [submit-fields-orders](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/submit-fields-orders.md)
 

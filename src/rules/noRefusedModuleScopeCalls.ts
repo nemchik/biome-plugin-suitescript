@@ -17,7 +17,9 @@ import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 // it worked in a 2.x script, whatever the account's 2.x preference: eighth round; Tier 0,
 // ADR 0004 names this rule among the `minimal` rules that read the tag only to stay within
 // what was verified) or in any library, while `runtime.getCurrentScript()`,
-// `search.createColumn()`, `error.create()` and the other enums tested work. Every
+// `search.createColumn()`, `error.create()` and the other enums tested work.
+// `cache.getCache()` and `runtime.getCurrentScript().getParameter()` were refused later
+// (module-scope-parameter-and-cache.md); noModuleScopeInit reports them, not this rule. Every
 // governed call is reported, not only the seven tried (one from each of seven modules):
 // each was refused with the same SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE, whichever
 // module, so the refusal comes from one mechanism, NetSuite's guard on API use while

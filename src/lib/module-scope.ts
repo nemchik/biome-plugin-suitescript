@@ -652,7 +652,10 @@ export function isGoverned(call: ModuleScopeCall): boolean {
 // record creation (SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE, verified 2026.2:
 // docs/verification/results/unrunnable-entry-scripts.md). `runtime.getCurrentScript()`
 // and `search.createColumn()` were accepted, as was `error.create()` in a library (fifth
-// round); the refused `log` calls are refusedUsesInDefine's.
+// round); the refused `log` calls are refusedUsesInDefine's. `cache.getCache()` and
+// `getCurrentScript().getParameter()` were refused too
+// (docs/verification/results/module-scope-parameter-and-cache.md) and are not listed here, so
+// noModuleScopeInit reports them.
 const REFUSED_CALLS: Record<string, string[]> = {
   "N/format": ["format"],
   "N/runtime": ["getCurrentUser"],

@@ -409,7 +409,7 @@ The two controls are what [governance-lookup-fields](governance-lookup-fields.md
 
 `save` of a loaded customer has no figure, because the probe never reached it. A workflow in this sandbox had locked the new customer, and the step before the save, `record.load` or the `setValue` after it, was refused with `RCRD_LOCKED_BY_WF`. The probe notes the cost of a call that throws too, so the 5 units may be those of a refused load; they equal the earlier figure for a load that worked. `submitFields` on the same customer was stored both times, which the read after each one shows.
 
-Not measured: any transaction. [governance-load-transaction](../../../verification/probes/governance-load-transaction.js) was written for `record.load` of a sales order and an invoice and for `search.create`. It was run twice on 2026-12-25 and timed out both times, so it has no results page.
+This run measured no transaction. [governance-load-transaction](governance-load-transaction.md) has `record.load` of a sales order, an invoice and a journal entry (10 each) and `search.create` (0). `create`, `save`, `submitFields` and `delete` on a transaction have not been measured.
 
 ## Decision
 

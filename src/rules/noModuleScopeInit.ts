@@ -32,7 +32,11 @@ const FINE: Record<string, string> = {
 // `format.format`) is noRefusedModuleScopeCalls' when it always runs in a script with
 // `@NScriptType` or a library (#257). Where it may not run (a condition, a loop, after an early return, ...)
 // it stays here as `warn`, as before #257 (C-011), although it fails if it runs while
-// NetSuite creates the record.
+// NetSuite creates the record. `cache.getCache()` and
+// `runtime.getCurrentScript().getParameter()` stay here too, the second for its
+// `getCurrentScript()`: NetSuite refuses a new Suitelet's script record for either, and both
+// work when the file replaces that of an existing one
+// (docs/verification/results/module-scope-parameter-and-cache.md).
 export const noModuleScopeInit = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

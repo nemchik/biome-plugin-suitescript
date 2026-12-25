@@ -28,10 +28,13 @@ Reported as warning: runtime.getCurrentScript() runs at module scope; initialize
 
 An ungoverned call NetSuite refuses at a server script's record creation (`search.create`, `runtime.getCurrentUser()`, `format.format`) is `noRefusedModuleScopeCalls`' when it always runs in a script with `@NScriptType` or a library.
 
+This rule also reports `cache.getCache()`, and the `getCurrentScript()` in `runtime.getCurrentScript().getParameter()`. NetSuite refuses to create a Suitelet's script record from a file that makes either call at module scope, but both work when the file replaces that of an existing script record (verified; other script types were not tested).
+
 ## Rule source
 
 - Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
 - Verified: [module-scope-runtime-calls](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-runtime-calls.md)
 - Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
+- Verified: [module-scope-parameter-and-cache](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-parameter-and-cache.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noModuleScopeInit"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

@@ -17,6 +17,11 @@ import { modeOf, recordCall } from "../lib/record-mode.ts";
 // has both, and each returns null without an error. So the skill and the type
 // definitions are right only for standard mode, and only that is reported: `error`,
 // in `recommended` (ADR 0013).
+// Verified on a contact's address (2026.2,
+// docs/verification/results/address-subrecord-commit.md): one set in standard mode is
+// saved with its record, as the message says. In dynamic mode the address is saved with
+// or without `commit()`, once `commitLine` is called, so the call is not needed there but
+// does no harm, and it is not reported. Other record types and subrecords are unverified.
 // Detection: `.commit()` or `.cancel()` on a `getSubrecord` or `getSublistSubrecord`
 // call, chained or through a never-reassigned variable, whose record an N/record
 // `create`, `load`, `copy` or `transform` returns in standard mode (`isDynamic`
