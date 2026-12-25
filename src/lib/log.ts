@@ -5,7 +5,7 @@ import type {
 } from "@biomejs/runtime/plugin";
 import { dependencies } from "./biome-modules.ts";
 import { mayBeAnyModule } from "./define.ts";
-import { perFile } from "./file.ts";
+import { perFile, perNode } from "./file.ts";
 import { moduleOfReceiver } from "./module-calls.ts";
 import { callArguments } from "./options.ts";
 import { requiredModule } from "./require-calls.ts";
@@ -46,7 +46,7 @@ export interface LogCall {
  * the N/log binding or, when N/log is not loaded, on the global `log`. A local
  * binding named `log` (a library logger) is not the global, so it is skipped.
  */
-export function logCall(
+function computeLogCall(
   call: JsCallExpression,
   model: SemanticModel,
 ): LogCall | undefined {
@@ -76,6 +76,7 @@ export function logCall(
   if (!firstArg) return undefined;
   return { args, firstArg, prop: member.text };
 }
+export const logCall = perNode(computeLogCall);
 
 /** Whether `call` is a `log` call (logCall), or may be one on a name that may hold N/log (mayBeAnyModule). */
 export function mayLog(call: JsCallExpression, model: SemanticModel): boolean {

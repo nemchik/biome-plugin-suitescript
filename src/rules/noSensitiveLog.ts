@@ -13,7 +13,7 @@ import {
   unwrap,
 } from "../lib/bindings.ts";
 import { isEntryPoint } from "../lib/entry-point-lookup.ts";
-import { defineRule } from "../lib/file.ts";
+import { defineRule, perFile } from "../lib/file.ts";
 import { ALL_ENTRY_POINTS } from "../lib/inference.ts";
 import { logCall } from "../lib/log.ts";
 import { moduleOfReceiver } from "../lib/module-calls.ts";
@@ -137,10 +137,15 @@ const isValue = (node: AnyJsAstNode): boolean =>
   // `{ headers }`
   node.parent?.kind === "JS_SHORTHAND_PROPERTY_OBJECT_MEMBER";
 
+/** Whether the file around a node has the word `headers`: without it nothing reads any. */
+const namesHeaders = perFile((root) => root.text.includes("headers"));
+
 /** Whether `node` is `context.request.headers`, where `context` is an entry point's parameter. */
 function isRequestHeaders(node: AnyJsAstNode, model: SemanticModel): boolean {
   const fn =
-    isValue(node) && readsFromParameter(node, model, "request", "headers");
+    namesHeaders(node) &&
+    isValue(node) &&
+    readsFromParameter(node, model, "request", "headers");
   return !!fn && isEntryPoint(fn, model, (name) => ALL_ENTRY_POINTS.has(name));
 }
 

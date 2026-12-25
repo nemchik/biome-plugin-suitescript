@@ -42,14 +42,13 @@ define(["N/https"], (https) => {
   );
 }
 
-test("a module-scope call chain four times as long is not cubic work", async (t) => {
+test("a module-scope call chain four times as long is four times the work", async (t) => {
   const [short, long] = await Promise.all([work(8), work(32)]);
   for (const name of ["moduleScopeApiFindings", "moduleScopeCalls"]) {
     const [a = 0, b = 0] = [short[name], long[name]];
     t.diagnostic(`${name} reads ${a} nodes, then ${b}`);
-    // Four times the calls are 4 times the work when it is linear, 16 when it is
-    // quadratic and 64 when it is cubic.
-    assert.ok(a > 0 && b < 16 * a, `${name} reads ${a} nodes, then ${b}`);
+    // Four times the calls are 4 times the work when it is linear, 16 when it is quadratic.
+    assert.ok(a > 0 && b < 5 * a, `${name} reads ${a} nodes, then ${b}`);
   }
 });
 

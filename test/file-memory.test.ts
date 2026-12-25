@@ -83,7 +83,7 @@ test("an answer about one script of a .vue file is not used for its other script
 });
 
 interface Work {
-  /** Nodes and tokens read with `children()`, `childrenWithTokens()`, `ancestors()` and `descendants()`. */
+  /** Nodes and tokens read with `children()`, `childrenWithTokens()`, `ancestors()` and `descendants()`, and the bindings of a scope. */
   nodes: number;
   /** The length of every text read from the nodes given, or read that way. */
   characters: number;
@@ -110,8 +110,14 @@ const watched = (node) => {
   });
 };
 let patched = false;
-const patch = (base) => {
+const patch = (base, scope) => {
   patched = true;
+  const { bindings } = scope;
+  scope.bindings = function () {
+    const found = bindings.call(this);
+    work.nodes += found.length;
+    return found;
+  };
   for (const name of ["ancestors", "children", "childrenWithTokens", "descendants"]) {
     const read = base[name];
     base[name] = function (...args) {
@@ -126,7 +132,7 @@ const kinds = [...new Set(Object.values(rules).flatMap((rule) => rule.query.kind
 export const counter = defineRule({
   query: ast(...kinds, { semantic: true }),
   run(node, context) {
-    if (!patched) patch(baseOf(node));
+    if (!patched) patch(baseOf(node), Object.getPrototypeOf(context.model.globalScope()));
     if (node.kind === "JS_CALL_EXPRESSION" && node.callee?.text === "LAST") {
       registerDiagnostic(node, "information", "read " + JSON.stringify(total));
       return;
@@ -210,8 +216,29 @@ ${steps(count)}
   return { step0 };
 });
 `,
+  // Two functions that declare the same `var` names (#386).
+  names: (count) => {
+    const body = Array.from(
+      { length: count * 5 },
+      (_, i) => `var t${i} = context.type; if (t${i} === "create") f(${i});`,
+    ).join("\n");
+    return `/** @NApiVersion 2.1\n * @NScriptType UserEventScript */
+define([], () => ({
+  beforeLoad: (context) => { ${body} },
+  afterSubmit: (context) => { ${body} },
+}));
+`;
+  },
   // No module at all, and `log`, `record` and `search` are globals.
   plain: (count) => `/** @NApiVersion 2.0 */\n${steps(count)}`,
+  // A `define` callback that returns the same object from many places (#386).
+  returns: (count) => `/** @NApiVersion 2.1\n * @NScriptType UserEventScript */
+define(["./helper"], (helper) => {
+  const api = { afterSubmit: () => {} };
+${Array.from({ length: count * 5 }, (_, i) => `  if (helper.a${i}) return api;`).join("\n")}
+  return api;
+});
+`,
 };
 
 async function read(source: string): Promise<Record<string, Work>> {

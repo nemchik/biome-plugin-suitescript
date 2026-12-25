@@ -102,13 +102,18 @@ function returnedNames(def: Pick<ParsedDefine, "body">): ReturnedName[] {
   );
   const reached =
     firstReturn < 0 ? statements : statements.slice(0, firstReturn + 1);
-  return reached
-    .flatMap(returnsIn)
-    .flatMap((statement) =>
-      returnsInnerVariable(statement)
-        ? [UNREADABLE]
-        : namesOf(statement.children()[0], statements),
-    );
+  // Each `return o` gives the same names, and finding them reads every statement.
+  const ofVariables = new Map<string, ReturnedName[]>();
+  const namesIn = (statement: AnyJsAstNode): ReturnedName[] => {
+    const value = unwrap(statement.children()[0]);
+    if (value?.kind !== "JS_IDENTIFIER_EXPRESSION")
+      return namesOf(value, statements);
+    if (returnsInnerVariable(statement)) return [UNREADABLE];
+    const names = ofVariables.get(value.text) ?? namesOf(value, statements);
+    ofVariables.set(value.text, names);
+    return names;
+  };
+  return reached.flatMap(returnsIn).flatMap(namesIn);
 }
 
 /** The names a define() callback returns. Undefined when one of them cannot be read. */

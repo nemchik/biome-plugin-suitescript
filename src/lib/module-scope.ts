@@ -273,6 +273,14 @@ const MAYBE = [
   "JS_ARRAY_ASSIGNMENT_PATTERN_ELEMENT",
 ];
 
+/** The links of a call chain, each the first child of the next. */
+const CHAIN_LINKS = [
+  "JS_CALL_EXPRESSION",
+  "JS_COMPUTED_MEMBER_EXPRESSION",
+  "JS_STATIC_MEMBER_EXPRESSION",
+  "TS_NON_NULL_ASSERTION_EXPRESSION",
+];
+
 /**
  * Whether only the first part of `node` is sure to run: the object of an optional chain, whose
  * arguments and computed keys after a `?.` may not (`lib.hook?.on(...)`), or the left side of
@@ -370,11 +378,18 @@ function walkLoading(
     n: AnyJsAstNode;
     always: boolean;
     outer: ReadonlySet<string>;
+    /** Whether `n` is in a chain read to its start already, which has no `?.`. */
+    unbroken: boolean;
   }[] = [
-    { always: !isAsyncOrGenerator(body.parent), n: body, outer: new Set() },
+    {
+      always: !isAsyncOrGenerator(body.parent),
+      n: body,
+      outer: new Set(),
+      unbroken: false,
+    },
   ];
   for (let next = left.pop(); next; next = left.pop()) {
-    const { always, n, outer } = next;
+    const { always, n, outer, unbroken } = next;
     if (deferred(n)) continue;
     if (n.kind === "JS_IDENTIFIER_ASSIGNMENT" && !outer.has(n.text)) {
       assigned.add(n.text);
@@ -384,10 +399,22 @@ function walkLoading(
       ? new Set([...outer, ...declaredNames(n)])
       : outer;
     let inside = always && !MAYBE.includes(n.kind);
-    const firstOnly = inside && mayStopAfterFirst(n);
+    const firstOnly = inside && !unbroken && mayStopAfterFirst(n);
+    // A member's own `?.` is the next call's or key's to ask about.
+    const isRead =
+      unbroken ||
+      (inside &&
+        !firstOnly &&
+        (n.kind === "JS_CALL_EXPRESSION" ||
+          n.kind === "JS_COMPUTED_MEMBER_EXPRESSION"));
     const children = n.children().map((child, i) => {
       const runs = inside && (!firstOnly || i === 0);
-      const entry = { always: runs, n: child, outer: hidden };
+      const entry = {
+        always: runs,
+        n: child,
+        outer: hidden,
+        unbroken: i === 0 && isRead && CHAIN_LINKS.includes(n.kind),
+      };
       if (inside && n.kind.endsWith("_LIST") && mayExit(child)) inside = false;
       return entry;
     });
@@ -399,16 +426,26 @@ function walkLoading(
   return assigned;
 }
 
-/** The identifier a member or call chain starts from (`search` in `search.create().run()`). */
-function chainRoot(node: AnyJsAstNode | undefined): AnyJsAstNode | undefined {
+/**
+ * The identifier a member or call chain starts from (`search` in `search.create().run()`), and
+ * how many calls the chain has.
+ */
+function chainStart(node: AnyJsAstNode | undefined): {
+  calls: number;
+  root: AnyJsAstNode | undefined;
+} {
   let current = node;
+  let calls = 0;
   while (
     current?.kind === "JS_CALL_EXPRESSION" ||
     current?.kind === "JS_STATIC_MEMBER_EXPRESSION"
   ) {
+    if (current.kind === "JS_CALL_EXPRESSION") calls++;
     current = current.children()[0];
   }
-  return current?.kind === "JS_IDENTIFIER_EXPRESSION" ? current : undefined;
+  const root =
+    current?.kind === "JS_IDENTIFIER_EXPRESSION" ? current : undefined;
+  return { calls, root };
 }
 
 /** What a call's message names for a named import: `create() from N/record`. */
@@ -440,8 +477,13 @@ function computeModuleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
     return isApiModule(module) ? module : undefined;
   };
   const found: ModuleScopeCall[] = [];
+  // The start of the last chain read, and how many of its calls are still to come: they are
+  // the next ones visited, so a long chain is read once and not once for each call.
+  let chain: ReturnType<typeof chainStart> = { calls: 0, root: undefined };
   walkLoading(factory.body, (n, always, hidden) => {
     if (n.kind === "JS_CALL_EXPRESSION") {
+      const isInChain = chain.calls > 0;
+      if (isInChain) chain.calls--;
       const called = n.children()[0];
       const callee = withoutPromise(called);
       const named =
@@ -459,7 +501,8 @@ function computeModuleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
         });
       } else if (callee?.kind === "JS_STATIC_MEMBER_EXPRESSION") {
         const [object, member] = callee.children();
-        const root = chainRoot(object);
+        if (!isInChain) chain = chainStart(object);
+        const { root } = chain;
         const module =
           root && !hidden(root.text) ? moduleOf(root.text) : undefined;
         if (module && member) {

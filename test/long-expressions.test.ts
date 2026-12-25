@@ -45,6 +45,19 @@ const SHAPES: [name: string, expression: string][] = [
     `function () { ${nested(100, "if (a) { ", "return true;", " }")} }`,
   ],
   ["100 nested template literals", nested(100, "`a${", "b", "}`")],
+  // Deeper than any real file: a rule that called itself for each level failed on 168 (#386).
+  ...(
+    [
+      ["if", "if (a) { ", " }"],
+      ["for", "for (;;) { ", " }"],
+      ["try", "try { ", " } finally { f(); }"],
+      ["switch", "switch (a) { default: ", " }"],
+      ["do", "do { ", " } while (b);"],
+    ] as const
+  ).map(([name, open, close]): [string, string] => [
+    `600 nested ${name} statements`,
+    `function () { ${nested(600, open, "return true;", close)} }`,
+  ]),
 ];
 
 const suitelet = (value: string) => `/**
