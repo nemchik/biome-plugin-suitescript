@@ -24,7 +24,7 @@ Reported as error: Set either clientScriptFileId or clientScriptModulePath on fo
 
 ## Details
 
-Oracle says setting the second one throws `PROPERTY_VALUE_CONFLICT`. That is unverified.
+Oracle says setting the second one throws `PROPERTY_VALUE_CONFLICT`. That is unverified. Reported when one run of the code can set both, so not in the two branches of an `if`, also inside a loop, or when a `return` stands between them. Two conditions are not compared: `if (a)` and then `if (!a)` is reported. Checked in SuiteScript only, and not on one of the project's own modules or objects.
 
 ## Rule source
 

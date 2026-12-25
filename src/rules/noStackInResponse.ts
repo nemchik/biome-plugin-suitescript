@@ -1,6 +1,11 @@
-import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
-import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calledMember, calleeText, isAnyFunction } from "../lib/ast.ts";
+import type {
+  AnyJsAstNode,
+  JsCallExpression,
+  JsNodeByKind,
+  SemanticModel,
+} from "@biomejs/runtime/plugin";
+import { ast, nodeKinds, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { ANY_FUNCTION_KINDS, calledMember, calleeText } from "../lib/ast.ts";
 import {
   bareValue,
   isCaughtValue,
@@ -14,37 +19,73 @@ import { isEntryPoint } from "../lib/entry-point-lookup.ts";
 import { defineRule } from "../lib/file.ts";
 import { mayLog } from "../lib/log.ts";
 import { callArguments } from "../lib/options.ts";
+import { FILE_ROOTS } from "../lib/tags.ts";
+import { isOwnObject } from "../lib/traced-object.ts";
 
 const WRITE = /response\.(write|writeLine)$/i;
+/** The methods of a `log` or a response. */
+const LOGS_OR_WRITES = /^(audit|debug|emergency|error|write|writeline)$/i;
 
-/** Whether `node` is inside the arguments of a `response.write`/`writeLine` call. */
-const isWritten = (node: AnyJsAstNode) =>
-  node
-    .ancestors()
-    .some((a) => a.kind === "JS_CALL_EXPRESSION" && WRITE.test(calleeText(a)));
+/** What can make a text (`isSerialisedError`, `isStringifiedError`, `.stack`). */
+const TEXTS = nodeKinds(
+  "JS_BINARY_EXPRESSION",
+  "JS_CALL_EXPRESSION",
+  "JS_STATIC_MEMBER_EXPRESSION",
+  "JS_TEMPLATE_ELEMENT",
+);
+const TEXTS_AND_AROUND = TEXTS.union(
+  nodeKinds(
+    "JS_RETURN_STATEMENT",
+    ...(ANY_FUNCTION_KINDS as (keyof JsNodeByKind)[]),
+  ),
+);
+
+/** Whether `call` writes to something named like a response, but not one of the project's own objects. */
+const writesResponse = (
+  call: JsCallExpression,
+  model: SemanticModel,
+): boolean =>
+  WRITE.test(calleeText(call)) &&
+  !isOwnObject(call.callee?.children()[0], model);
+
+/** Whether `node` says if what is inside it is sent: a function, a `return`, or a call that may log or write. */
+const saysIfSent = (node: AnyJsAstNode): boolean =>
+  node.kind === "JS_CALL_EXPRESSION"
+    ? LOGS_OR_WRITES.test(calledMember(node) ?? "")
+    : !TEXTS.has(node);
 
 /**
- * Whether `node` is returned from a RESTlet entry point: inside a `return` (or a
- * concise arrow body) of a function that has the name of one of `entryPoints` (`get`,
- * `post`, `put`, `delete`) or is returned under it, not of a function or a class
- * member nested in it.
+ * Whether what is inside `around`, the nodes that say it (`saysIfSent`), outermost first, is sent
+ * to the client: it is inside the arguments of a call that writes the response
+ * (`writesResponse`), or returned from a RESTlet entry point, that is inside a `return` (or a
+ * concise arrow body) of a function that has the name of one of `entryPoints` (`get`, `post`,
+ * `put`, `delete`) or is returned under it, not of a function or a class member nested in it. What
+ * is given to a `log` call, or to what may be one, is not sent.
  */
-function isReturnedFrom(
-  node: AnyJsAstNode,
+function isSent(
+  around: readonly AnyJsAstNode[],
   entryPoints: string[],
   model: SemanticModel,
 ): boolean {
+  if (around.some((a) => a.kind === "JS_CALL_EXPRESSION" && mayLog(a, model)))
+    return false;
   let returned = false;
-  for (const ancestor of node.ancestors()) {
-    if (ancestor.kind === "JS_RETURN_STATEMENT") returned = true;
-    if (!isAnyFunction(ancestor)) continue;
-    const concise =
-      ancestor.kind === "JS_ARROW_FUNCTION_EXPRESSION" &&
-      ancestor.children().at(-1)?.kind !== "JS_FUNCTION_BODY";
-    return (
-      (returned || concise) &&
-      isEntryPoint(ancestor, model, (name) => entryPoints.includes(name))
-    );
+  let inner = false;
+  for (const node of around.toReversed()) {
+    if (node.kind === "JS_CALL_EXPRESSION") {
+      if (writesResponse(node, model)) return true;
+    } else if (node.kind === "JS_RETURN_STATEMENT") returned = true;
+    else if (!inner) {
+      inner = true;
+      const concise =
+        node.kind === "JS_ARROW_FUNCTION_EXPRESSION" &&
+        node.children().at(-1)?.kind !== "JS_FUNCTION_BODY";
+      if (
+        (returned || concise) &&
+        isEntryPoint(node, model, (name) => entryPoints.includes(name))
+      )
+        return true;
+    }
   }
   return false;
 }
@@ -94,6 +135,18 @@ function isStringifiedError(node: AnyJsAstNode): boolean {
   return false;
 }
 
+/** What to report when `node` is sent; undefined when it holds no stack. */
+function messageFor(node: AnyJsAstNode): string | undefined {
+  if (isSerialisedError(node))
+    return "A serialised NetSuite error carries its stack trace: send only the message (e.message).";
+  if (isStringifiedError(node))
+    return "A caught error turned into a string may carry its stack, as a NetSuite error's does: send only the message (e.message).";
+  return node.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
+    node.member?.text === "stack"
+    ? "Do not send a stack trace to the client."
+    : undefined;
+}
+
 /** The string methods that only test the text: their result holds none of it. */
 const TESTS = [
   "charCodeAt",
@@ -133,7 +186,7 @@ function isTestCall(
 }
 
 /**
- * Whether the string `node` makes is only tested, so its text is not in the result: it is
+ * Whether the text `node` gives is only tested, so its text is not in the result: it is
  * compared (`=== "x"`), measured (`.length`), given to a method in TESTS, a regex's
  * `test` or `Boolean`, tested by an operator (`isTestedBy`), or a key (`MESSAGES[text]`). Any
  * other method (`.trim()`), a `+` and a template are followed to what is done with their
@@ -162,12 +215,6 @@ function isOnlyTested(node: AnyJsAstNode, model: SemanticModel): boolean {
   return false;
 }
 
-/** Whether `node` is inside the arguments of a `log` call, or of what may be one. */
-const isLogged = (node: AnyJsAstNode, model: SemanticModel): boolean =>
-  node
-    .ancestors()
-    .some((a) => a.kind === "JS_CALL_EXPRESSION" && mayLog(a, model));
-
 // Tier 0: docs/adr/0005-guessing-rules-are-in-no-preset.md.
 // Oracle's OWASP skill: "Returning stack traces, internal IDs, script file paths,
 // or record structure details in error responses gives attackers a map of the
@@ -187,44 +234,40 @@ const isLogged = (node: AnyJsAstNode, model: SemanticModel): boolean =>
 // is its name and message (docs/verification/results/suitelet-write-error.md,
 // error-string-forms.md). The rule can't tell which was caught, so the message says the
 // text "may" carry the stack. The maintainer decided to report the returned ones (#305).
-// Text that is only tested (isOnlyTested) or logged is not sent, so it is not reported.
+// Text that is only tested (isOnlyTested) or logged is not sent, so it is not reported, a `.stack`
+// and a serialised error included (#323, #386).
 // Every other use is, known or not: `String(e).trim()`, `String(e).split("\n")[0]` (#305).
 // A bare error passed to `write` (as `options` or as `output`) is not reported: `write`
 // throws WRONG_PARAMETER_TYPE, so nothing reaches the client (suitelet-write-error.md).
 // Logging `e.stack` is allowed (C-024, not testable), so a logged stack is not reported.
+// `response` goes by its name, since scripts often write errors in a helper that gets it as a
+// parameter, but not on one of the project's own modules or objects (#390).
 // ADR 0013: `warn`, at the OWASP skill's level for verbose errors (OSCP-021,
 // Medium). Its quick reference rates stack traces High (P32); `SKILL.md` outranks it:
 // docs/verification/contradictions.md, C-035 (not testable).
 export const noStackInResponse = defineRule({
-  query: ast(
-    "JS_STATIC_MEMBER_EXPRESSION",
-    "JS_CALL_EXPRESSION",
-    "JS_TEMPLATE_ELEMENT",
-    "JS_BINARY_EXPRESSION",
-    { semantic: true },
-  ),
-  run(node, { model }) {
-    const serialised = isSerialisedError(node);
-    const stringified = !serialised && isStringifiedError(node);
-    const stack =
-      node.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
-      node.children()[1]?.text === "stack";
-    if (!serialised && !stringified && !stack) return;
-    const type = classify(node).declaredType;
+  query: ast(...FILE_ROOTS, { semantic: true }),
+  run(root, { model }) {
+    const type = classify(root).declaredType;
     if (type?.name !== "Suitelet" && type?.name !== "Restlet") return;
-    const restletReturn =
-      type.name === "Restlet" && isReturnedFrom(node, type.entryPoints, model);
-    if (!isWritten(node) && !restletReturn) return;
-    if (stringified && (isOnlyTested(node, model) || isLogged(node, model)))
-      return;
-    registerDiagnostic(
-      node,
-      "warning",
-      serialised
-        ? "A serialised NetSuite error carries its stack trace: send only the message (e.message)."
-        : stringified
-          ? "A caught error turned into a string may carry its stack, as a NetSuite error's does: send only the message (e.message)."
-          : "Do not send a stack trace to the client.",
+    const returnedBy = type.name === "Restlet" ? type.entryPoints : [];
+    // Kept on the way down: looking up from each text takes as long as the chain it is in.
+    const around: AnyJsAstNode[] = [];
+    root.walk(
+      TEXTS_AND_AROUND,
+      (node) => {
+        const message = TEXTS.has(node) && messageFor(node);
+        if (
+          message &&
+          isSent(around, returnedBy, model) &&
+          !isOnlyTested(node, model)
+        )
+          registerDiagnostic(node, "warning", message);
+        if (saysIfSent(node)) around.push(node);
+      },
+      (node) => {
+        if (saysIfSent(node)) around.pop();
+      },
     );
   },
 });

@@ -16,6 +16,8 @@ import {
   isGivenOnce,
   redeclarations,
 } from "./bindings.ts";
+import { moduleSource } from "./biome-modules.ts";
+import { classify } from "./classify.ts";
 import { entryPointsOf } from "./entry-point-lookup.ts";
 import { perFile } from "./file.ts";
 import { moduleOfReceiver } from "./module-calls.ts";
@@ -23,6 +25,7 @@ import { isAtModuleLevel } from "./module-functions.ts";
 import { callArguments, stringValue } from "./options.ts";
 import { type PathRead, pathRead } from "./parameter-read.ts";
 import { isModuleRequire, requiredModule } from "./require-calls.ts";
+import { fileComments, findTag } from "./tags.ts";
 
 type Members = Readonly<Record<string, string>>;
 
@@ -123,21 +126,29 @@ const isEmptyDeclaration = (declaration: AnyJsAstNode | undefined): boolean =>
   !!declarationKind(declaration) &&
   declaration?.parent?.parent?.kind === "JS_VARIABLE_DECLARATOR_LIST";
 
+/** The module that `start`, the expression a path starts from, holds. */
+function moduleAt(
+  start: AnyJsAstNode,
+  model: SemanticModel,
+): string | undefined {
+  if (start.kind === "JS_IDENTIFIER_EXPRESSION")
+    return moduleOfReceiver(start, model) ?? requiredModule(start, model);
+  return start.kind === "JS_CALL_EXPRESSION" && isModuleRequire(start, model)
+    ? stringValue(callArguments(start)[0])
+    : undefined;
+}
+
 /** What the expression that a path starts from holds. */
 function typeAtStart(
   { fn, start }: PathRead,
   model: SemanticModel,
   depth: number,
 ): string | undefined {
+  const module = moduleAt(start, model);
+  if (module) return module;
   if (start.kind === "JS_IDENTIFIER_EXPRESSION")
-    return (
-      moduleOfReceiver(start, model) ??
-      requiredModule(start, model) ??
-      (fn && contextOf(fn, model))
-    );
+    return fn && contextOf(fn, model);
   if (start.kind !== "JS_CALL_EXPRESSION") return undefined;
-  if (isModuleRequire(start, model))
-    return stringValue(callArguments(start)[0]);
   const { callee } = start;
   return callee?.kind === "JS_STATIC_MEMBER_EXPRESSION"
     ? lookUp(RETURNS, typeOf(callee.object, model, depth), calledMember(start))
@@ -226,3 +237,58 @@ export const tracedObject = (
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
 ): string | undefined => typeOf(node, model, 0);
+
+/** What a script makes itself: SuiteScript 2.1 has nothing to call with `new`. */
+const MADE_HERE = [
+  "JS_NEW_EXPRESSION",
+  "JS_OBJECT_EXPRESSION",
+  "JS_THIS_EXPRESSION",
+];
+
+/** The module an `import` takes the name `declaration` from. */
+function importedFrom(
+  declaration: AnyJsAstNode | undefined,
+): string | undefined {
+  const item = declaration?.ancestors().find((a) => a.kind === "JS_IMPORT");
+  return item && moduleSource(item)?.name;
+}
+
+/**
+ * Whether `node` is one of the project's own objects and not NetSuite's: a module that is not
+ * an `N/` one, anything read from it (`own.response`, by decision: it may hold one of
+ * NetSuite's, but rarely does), `this`, or what `new` or `{}` makes. For a rule that matches a
+ * name only SuiteScript has, on an object most scripts pass to helper functions: false for a
+ * parameter or a call's result, which may be either, so such a rule still reports those.
+ */
+export function isOwnObject(
+  node: AnyJsAstNode | undefined,
+  model: SemanticModel,
+): boolean {
+  const read = pathRead(node, model, bareValue);
+  if (!read) return false;
+  const { path, start, through } = read;
+  const binding = bindingOf(start, model);
+  const module = moduleAt(start, model) ?? importedFrom(binding?.syntax());
+  const own = module
+    ? !/^N(\/|$)/.test(module)
+    : path.length === 0 && MADE_HERE.includes(start.kind);
+  // Asked last, since it can search a whole scope.
+  return (
+    own &&
+    [...through.map((t) => t.binding), ...(binding ? [binding] : [])].every(
+      (b) => isGivenOnce(b, model),
+    )
+  );
+}
+
+const hasApiVersion = perFile(
+  (root) => !!findTag(fileComments(root), "NApiVersion"),
+);
+
+/**
+ * Whether `node` is in SuiteScript, for a rule that matches a name on an object it cannot trace:
+ * `isSuiteScript`, or any file with an `@NApiVersion` tag, such as a library that imports no
+ * `N/` module.
+ */
+export const isSuiteScriptSource = (node: AnyJsAstNode): boolean =>
+  classify(node).isSuiteScript || hasApiVersion(node);
