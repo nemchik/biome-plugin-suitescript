@@ -18,7 +18,9 @@ const ALLOWED = ["setValue", "save"];
 // it quiet. Every source's own cost table makes `submitFields` cheaper than `load`
 // plus `save`, though they disagree on the unit counts (C-037), so the message states none.
 // Measured (2026.2, docs/verification/results/governance-lookup-fields.md): on a custom
-// record `submitFields` cost 2 units and `load` 2, as the SAFE guide says.
+// record `submitFields` cost 2 units and `load` 2, as the SAFE guide says; on a customer 5
+// and 5 (governance-customer-writes.md). On a transaction `load` cost 10
+// (governance-load-transaction.md); `submitFields` there is unverified, 10 in the SAFE guide.
 // Oracle's records reference marks a transaction's `trandate` and `shippingcost`
 // `nlapiSubmitField: false`, but `submitFields` saves both, verified on an estimate (C-052,
 // docs/verification/results/submit-fields-transaction-body.md). It saves 13 fields marked that way

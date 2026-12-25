@@ -10,6 +10,8 @@ export default {
   sources: [safe("SAFE guide, governance best practices")],
   verifications: [
     "governance-lookup-fields",
+    "governance-customer-writes",
+    "governance-load-transaction",
     "submit-fields-transaction-body",
     "submit-fields-orders",
   ],

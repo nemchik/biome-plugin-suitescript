@@ -120,8 +120,9 @@ function loadedType(
 // and Oracle's `search.lookupFields` page say 1 unit, the upgrade skill's
 // `references/breaking-changes.md` says 5. Verified on a customer
 // (docs/verification/results/governance-lookup-fields.md): `lookupFields` cost 1 unit
-// and `record.load` 5, as the SAFE guide says. The message still states no unit counts,
-// since `load` costs more on a transaction.
+// and `record.load` 5, and on a sales order, an invoice and a journal entry 1 and 10
+// (docs/verification/results/governance-load-transaction.md), as the SAFE guide says. The
+// message states no unit counts, since the cost of `load` depends on the record type.
 export const noRecordLoadForLookup = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {

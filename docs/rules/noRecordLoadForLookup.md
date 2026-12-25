@@ -36,6 +36,7 @@ A lookup on a transaction also refuses `createddate` (verified on the same types
 - Tier 1: [SAFE guide, pitfall 47](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)
 - Tier 3: [Oracle help: search.lookupFields](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4345776651.html)
 - Verified: [governance-lookup-fields](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-lookup-fields.md)
+- Verified: [governance-load-transaction](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/governance-load-transaction.md)
 - Verified: [lookup-fields-transaction-columns](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/lookup-fields-transaction-columns.md)
 - Verified: [lookup-fields-transaction-types](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/lookup-fields-transaction-types.md)
 

@@ -1,7 +1,2 @@
 # Probes written for a deploy that has not run yet, one slug per line, sorted.
 # A results page comes with each probe's first run; delete its line then.
-# address-subrecord-commit: not run, a workflow locks the customer it needs (lesson 42 in
-# docs/verification/automation.md).
-# governance-load-transaction: ran twice and timed out, so it has no result (lesson 41).
-address-subrecord-commit
-governance-load-transaction

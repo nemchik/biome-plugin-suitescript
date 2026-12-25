@@ -19,6 +19,7 @@ export default {
   ],
   verifications: [
     "governance-lookup-fields",
+    "governance-load-transaction",
     "lookup-fields-transaction-columns",
     "lookup-fields-transaction-types",
   ],
