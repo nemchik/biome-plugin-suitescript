@@ -1,6 +1,6 @@
 {
   "name": "biome-plugin-suitescript",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Biome lint rules for NetSuite SuiteScript",
   "keywords": [
     "biome-plugin",
