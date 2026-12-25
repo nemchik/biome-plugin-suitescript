@@ -43,7 +43,7 @@ export function bareValue(
 }
 
 /** The local binding an identifier expression (`x`) refers to. */
-function bindingOf(
+export function bindingOf(
   node: AnyJsAstNode | undefined,
   model: SemanticModel,
 ): Binding | undefined {
@@ -248,6 +248,27 @@ const repeatedNames = perFile((root) => {
   return repeated;
 });
 
+/**
+ * Every declaration of a variable's name in its scope, its own included: `var x` twice is two
+ * bindings. For a `var`, also a parameter it has the name of.
+ */
+export function redeclarations(
+  binding: Binding,
+  model: SemanticModel,
+): Binding[] {
+  const declaration = binding.syntax();
+  const scope = model.scopeHoistedTo(declaration) ?? binding.scope();
+  // A function's parameters are in the scope around its body's.
+  const parameter =
+    declarationKind(declaration) === "var"
+      ? scope.parent()?.getBinding(declaration.text)
+      : undefined;
+  return [
+    ...scope.bindings().filter((b) => b.syntax().text === declaration.text),
+    ...(parameter ? [parameter] : []),
+  ];
+}
+
 /** Whether nothing but its own declaration gives a variable a value: `onlyValueOf` says what can. */
 export function isGivenOnce(binding: Binding, model: SemanticModel): boolean {
   if (binding.allWrites().length > 0) return false;
@@ -255,16 +276,7 @@ export function isGivenOnce(binding: Binding, model: SemanticModel): boolean {
   // Nothing can declare it again, so the scope, which can be long, is not searched.
   if (isConstOrLet(declaration)) return true;
   if (!repeatedNames(declaration).has(declaration.text)) return true;
-  const scope = model.scopeHoistedTo(declaration) ?? binding.scope();
-  const sameName = scope
-    .bindings()
-    .filter((b) => b.syntax().text === declaration.text);
-  if (sameName.length > 1) return false;
-  // A function's parameters are in the scope around its body's.
-  return !(
-    declarationKind(declaration) === "var" &&
-    scope.parent()?.getBinding(declaration.text)
-  );
+  return redeclarations(binding, model).length <= 1;
 }
 
 /** The initializer of the `const` an identifier expression reads. */
