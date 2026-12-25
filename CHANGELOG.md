@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.1.2](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v2.1.1...biome-plugin-suitescript-v2.1.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **rules:** do not report client script properties or a stack that no run sets or sends ([#397](https://github.com/nemchik/biome-plugin-suitescript/issues/397)) ([d62035c](https://github.com/nemchik/biome-plugin-suitescript/commit/d62035c44d91da3a97d85136e11b0c4cb6d5f4e9))
+* **rules:** do not report the project's own objects for a method named like NetSuite's ([#396](https://github.com/nemchik/biome-plugin-suitescript/issues/396)) ([4fc080c](https://github.com/nemchik/biome-plugin-suitescript/commit/4fc080c01340d20c2808c68d79f5c0c2b6807e4b)), refs [#390](https://github.com/nemchik/biome-plugin-suitescript/issues/390)
+* **rules:** report N/https, N/crypto, N/search, N/query and N/render mistakes only on those modules ([#395](https://github.com/nemchik/biome-plugin-suitescript/issues/395)) ([614111c](https://github.com/nemchik/biome-plugin-suitescript/commit/614111c6cf2c4a6c94c4dcbcf8edfe66d42fadc3))
+* **rules:** stop checking a define parameter as its module after it is given another value ([#393](https://github.com/nemchik/biome-plugin-suitescript/issues/393)) ([4cd2632](https://github.com/nemchik/biome-plugin-suitescript/commit/4cd26320e0fcf14dd229e165d94cf9c4c3255120))
+
+
+### Performance Improvements
+
+* **rules:** lint scripts with many log calls, early returns or long call chains faster, and no longer fail on deeply nested code ([#394](https://github.com/nemchik/biome-plugin-suitescript/issues/394)) ([9604eca](https://github.com/nemchik/biome-plugin-suitescript/commit/9604ecaa1f7edc03ebfbaef041dcf7b2e60a4cf9))
+
 ## [2.1.1](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v2.1.0...biome-plugin-suitescript-v2.1.1) (2026-12-25)
 
 
