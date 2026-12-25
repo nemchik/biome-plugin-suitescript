@@ -58,7 +58,7 @@ define([
 		}
 		action.execute({}); // reported
 
-		// This one runs before the name is assigned.
+		// This one first runs before the name is assigned.
 		task = task.create({}); // reported
 		task.create({});
 		try {

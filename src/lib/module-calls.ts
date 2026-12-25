@@ -23,19 +23,13 @@ const has = (object: object, key: string): boolean =>
 
 const ASSIGNED = nodeKinds("JS_IDENTIFIER_ASSIGNMENT");
 
-/** How often the file around a node assigns to each name, in whatever scopes. */
-const timesAssigned = perFile((root) => {
-  const times = new Map<string, number>();
-  for (const { text } of root.descendants(ASSIGNED))
-    times.set(text, (times.get(text) ?? 0) + 1);
-  return times;
-});
+/** The names the file around a node assigns to, in whatever scopes. */
+const assignedNames = perFile(
+  (root) => new Set(root.descendants(ASSIGNED).map((name) => name.text)),
+);
 
-/**
- * How many assignments to one name are told apart: Biome takes longer for each, at each call. A
- * parameter with the name of more is taken to hold another value.
- */
-const MAX_WRITES = 100;
+/** A parameter with more writes is taken to hold another value: reading each takes Biome long. */
+const MAX_WRITES = 10;
 
 /**
  * Whether a write to a variable that holds a module leaves it there: `record ||= {}`, or
@@ -76,12 +70,13 @@ function isInOwnValue(receiver: AnyJsAstNode): boolean {
 /**
  * Whether the `define` parameter that `receiver` reads may hold another value than its module
  * there: the file gives it one, anywhere, since a function can run before or after any other.
- * Only the new value itself (`record = record.load()`) is sure to be read before that.
+ * Only the new value itself (`record = record.load()`) is first read before that.
  */
 function mayHoldAnother(receiver: AnyJsAstNode, model: SemanticModel): boolean {
-  const times = timesAssigned(receiver).get(receiver.text) ?? 0;
-  if (times === 0 || times > MAX_WRITES) return times > 0;
+  // Asked first: most files assign to no such name.
+  if (!assignedNames(receiver).has(receiver.text)) return false;
   const writes = bindingOf(receiver, model)?.allWrites() ?? [];
+  if (writes.length > MAX_WRITES) return true;
   const others = writes.filter((write) => !keepsModule(write)).length;
   return others > 1 || (others === 1 && !isInOwnValue(receiver));
 }

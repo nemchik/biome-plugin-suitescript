@@ -7,7 +7,7 @@ import type {
 import { isAnyFunction } from "./ast.ts";
 import { declarationOf, declaresGlobal, initializerOf } from "./bindings.ts";
 import { isDefineCall, parseFactory } from "./define.ts";
-import { moduleOfReceiver } from "./module-calls.ts";
+import { boundModule } from "./module-calls.ts";
 import { callArguments, stringValue } from "./options.ts";
 import { firstParameterOwner, isParameter } from "./parameters.ts";
 
@@ -40,7 +40,8 @@ export function isModuleRequire(
   const declaration = declarationOf(callee, model);
   if (!declaration) return callee.text === "require";
   return (
-    moduleOfReceiver(callee, model) === "require" ||
+    // Also when it is given another value: a rule leaves out what a `require` loads.
+    boundModule(callee, model) === "require" ||
     isFactoryRequire(declaration) ||
     (callee.text === "require" && declaresGlobal(declaration))
   );
