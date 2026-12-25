@@ -347,10 +347,10 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 ### C-042
 
 - **Status:** verified
-- **Contradiction:** Does SuiteQL take `FETCH`? The SAFE guide's SuiteQL syntax reminders say to limit rows with `FETCH FIRST N ROWS ONLY` or `ROWNUM`; the AI connector skill says "No OFFSET/FETCH" and to paginate with `ROWNUM`.
-- **Sources:** [SAFE guide, SuiteQL syntax reminders](../../.agents/skills/netsuite-sdf-safe-guide/references/appendices/appendix-perf-queries.md#L484) vs [AI connector skill, SuiteQL checklist](../../.agents/skills/netsuite-ai-connector-instructions/SKILL.md#L248)
+- **Contradiction:** Does SuiteQL take `FETCH` and `OFFSET`? The SAFE guide's SuiteQL syntax reminders say to limit rows with `FETCH FIRST N ROWS ONLY` or `ROWNUM`, and its pitfall 46 says to page with "SuiteQL with OFFSET"; the AI connector skill says "No OFFSET/FETCH" and to paginate with `ROWNUM`.
+- **Sources:** [SAFE guide, SuiteQL syntax reminders](../../.agents/skills/netsuite-sdf-safe-guide/references/appendices/appendix-perf-queries.md#L484) and [pitfall 46](../../.agents/skills/netsuite-sdf-safe-guide/SKILL.md#L1735) vs [AI connector skill, SuiteQL checklist](../../.agents/skills/netsuite-ai-connector-instructions/SKILL.md#L248)
 - **Results or issue:** [suiteql-syntax](results/suiteql-syntax.md)
-- **Decision:** `FETCH FIRST n ROWS ONLY` and `OFFSET n ROWS FETCH NEXT n ROWS ONLY` both run, so the SAFE guide is right. No rule reports either; `noSuiteQLLimit` suggests `FETCH FIRST` or `ROWNUM` in place of `LIMIT`, which fails to parse.
+- **Decision:** `FETCH FIRST n ROWS ONLY` works, so the SAFE guide's syntax reminders are right. A literal `OFFSET` runs but is ignored without an error, so paging with it would return the first rows each time (a bound offset was not tested): the AI connector skill is right to avoid it and pitfall 46 is wrong (reported to Oracle in [netsuite-suitecloud-sdk#1213](https://github.com/oracle/netsuite-suitecloud-sdk/issues/1213)). This entry said until 2026-12-25 that `OFFSET` works. No rule reports either; `noSuiteQLLimit` suggests `FETCH FIRST` or `ROWNUM` in place of `LIMIT`, which fails to parse.
 
 ### C-043
 
