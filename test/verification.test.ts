@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { renderEvidenceIndex, resultSlugs } from "../scripts/evidence-index.ts";
 import { RULES } from "../scripts/rule-sources.ts";
 import { movedIn2 } from "./helpers.ts";
 
@@ -11,6 +12,8 @@ const verification = join(root, "docs", "verification");
 const results = join(verification, "results");
 const read = (path: string) =>
   readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+/** The results pages, without their index (README.md). */
+const resultPages = resultSlugs().map((slug) => `${slug}.md`);
 
 /** The tags this repository registers with the suitescript-verify package. */
 const ownTags = ["contradiction", "rule", "tooling"];
@@ -130,9 +133,8 @@ test("a link to the type definitions repository is pinned to a commit", () => {
 });
 
 test("every results page has the required fields and sections", () => {
-  const pages = readdirSync(results).filter((file) => file.endsWith(".md"));
-  assert.ok(pages.length > 0);
-  for (const page of pages) {
+  assert.ok(resultPages.length > 0);
+  for (const page of resultPages) {
     const text = read(join(results, page));
     assert.match(
       text,
@@ -146,6 +148,14 @@ test("every results page has the required fields and sections", () => {
       assert.ok(text.includes(`\n## ${heading}\n`), `${page}: ## ${heading}`);
     }
   }
+});
+
+test("the index of the results pages is up to date (run npm run docs)", () => {
+  assert.equal(
+    read(join(results, "README.md")),
+    renderEvidenceIndex(),
+    "docs/verification/results/README.md is stale",
+  );
 });
 
 test("verification pages never include an account number or id", () => {
@@ -251,7 +261,7 @@ test("every probe has a results page that links back to it", () => {
 });
 
 test("a results page that names a probe names one that exists", () => {
-  for (const page of readdirSync(results).filter((f) => f.endsWith(".md"))) {
+  for (const page of resultPages) {
     const match = /\*\*Probe:\*\* \[([^\]]+)\]/.exec(read(join(results, page)));
     if (match) {
       assert.ok(
@@ -263,7 +273,7 @@ test("a results page that names a probe names one that exists", () => {
 });
 
 test("no results page still has a TODO(verify) placeholder", () => {
-  for (const page of readdirSync(results).filter((f) => f.endsWith(".md"))) {
+  for (const page of resultPages) {
     assert.doesNotMatch(
       read(join(results, page)),
       /TODO\(verify\)/,

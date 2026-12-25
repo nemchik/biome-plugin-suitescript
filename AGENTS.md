@@ -1,3 +1,10 @@
+## Where to look
+
+- `CONTRIBUTING.md`: read it before you change code, a rule or a test, or open a pull request.
+- `CODING_STANDARDS.md`: read it before you review a change.
+- `docs/verification/results/README.md`, the evidence index: what has been tested on the platform, by module and topic. Start here, not with a text search of the results pages.
+- `src/lib/README.md`: the shared helpers by the question they answer. Start here, not with a search for exports.
+
 ## Agent skills
 
 ### Issue tracker
@@ -32,7 +39,7 @@ Accepting Oracle's SuiteCloud SDK license is the maintainer's act, never an agen
 
 ## Code
 
-Source is TypeScript in `src/` and compiles to `dist/` (gitignored, published). Run `npm run format` before committing; CI runs `biome ci --error-on-warnings` and `tsc`. Never edit a generated file by hand: the manifest and the presets in `configs/` come from `npm run build`, the module and typings data from `npm run sync-modules` and `npm run sync-typings`, and the rule pages, their index (`docs/rules/README.md`) and the migration table from `npm run docs` (data in `scripts/rules/<name>.ts`, one file per rule). The file headers and the CI and tests name each generator, and fail on a hand edit.
+Source is TypeScript in `src/` and compiles to `dist/` (gitignored, published). Run `npm run format` before committing; CI runs `biome ci --error-on-warnings` and `tsc`. Never edit a generated file by hand: the manifest and `configs/` come from `npm run build` (except `configs/suitescript2.json`, which is written by hand), the module and typings data from `npm run sync-modules` and `npm run sync-typings`, and the rule pages, their index (`docs/rules/README.md`), the migration table (data in `scripts/rules/<name>.ts`, one file per rule) and the evidence index from `npm run docs`. The file headers and the CI and tests name each generator, and fail on a hand edit.
 
 ## Rules
 
@@ -42,13 +49,14 @@ Before adding or changing a rule, follow `docs/rule-priority.md`: source tiers (
 
 ## Verification
 
-Oracle's skills, the type definitions and Oracle's documentation contradict each other and sometimes the platform. A claim about what the platform does (what an API accepts or rejects, whether something fails, whether a member exists) needs a verification, or an "unverified" mark. Read `docs/verification/README.md` before adding or changing a rule, or researching how a module behaves. A verified behavior overrides a source's claim about the platform, but never a recommendation unless it proves the recommendation cannot work (`docs/rule-priority.md`, "Verified facts").
+Oracle's skills, the type definitions and Oracle's documentation contradict each other and sometimes the platform. A claim about what the platform does (what an API accepts or rejects, whether something fails, whether a member exists) needs a verification, which is a test that ran, never a guess or a paraphrase of documentation, or an "unverified" mark.
 
-- If you can run the test yourself, do. Write a probe in `verification/probes/` and run it in the sandbox with `npm run verify -- doctor`, then `npm run verify -- run <slug> --draft` (the `suitescript-verify` package: `docs/verification/automation.md`, ADR 0007, ADR 0009, ADR 0010, ADR 0011). The doctor's failing steps are the user's to do: relay each and wait. Never run the runner's real deploy or cleanup yourself: the commands refuse `--approved` without a terminal, so ask the user to run the same command in their own terminal, never accept the SuiteCloud license, create credentials or touch production for them. A write goes to a writing probe (`@writes`), never a hand-run script, unless the maintainer authorizes a sandbox hand check in that session (ADR 0015). When a probe cannot run (the doctor cannot pass, or a script type other than a RESTlet or a Suitelet), prompt the user to run the snippet and paste the output, even when no skill is asking them questions. Do not guess the result, and do not call a claim verified from a paraphrase of documentation.
-- When skills, type definitions or documentation contradict each other or themselves, add the contradiction to `docs/verification/contradictions.md`, cite its id in the rule's comment and mark the claim unverified until a test settles it.
-- The contradiction policy (what may ship, how a recommendation conflict is decided) is stated once, in `docs/rule-priority.md`, "Contradictions"; follow it.
-- Document every verification as a page in `docs/verification/results/` (the test, the NetSuite version, the results, the explanation and the decision). Never put an account number, account URL, user, token or real record id in it; that is a security risk in a public repository.
-- Read the installed package's guide (`npm run verify -- guide agents`, then `guide probes` and `guide troubleshooting`: they hold the lessons for every project) and "Lessons" in `docs/verification/automation.md` (repo-specific) before writing probes: batch them so the user deploys once, and run `doctor` after each deploy (its self-check proves the deployed runner). Declare each permission a probe needs with `@permission <permkey> VIEW`, and `@writes` for a writing module such as `N/https`; never ask for one to be added to a role by hand. When you hit a runner, deploy, probe or sandbox problem neither describes (what happened, what it cost, how to avoid it), record a repo-specific one in `automation.md` in the same pull request; for a generic one, open a pull request in the `suitescript-verify` repository and link it from yours. Correct any entry that proves wrong.
+Read `docs/verification/README.md` before you add or change a rule, research how a module behaves, meet sources that contradict each other, or write or run a probe. It holds the procedure. These limits hold for every task:
+
+- Never run the verification runner's real deploy or cleanup (`--approved`): the commands refuse it without a terminal, so ask the user to run the same command in their own terminal.
+- Never accept the SuiteCloud license or set its variable ("GitHub Actions" above), create credentials or touch production for the user.
+- A write goes to a writing probe (`@writes`), never a hand-run script, unless the maintainer authorizes a sandbox hand check in that session (ADR 0015).
+- Never put an account number, account URL, user, token or real record id in the repository: it is public, so that is a security risk.
 
 ## Releases
 
