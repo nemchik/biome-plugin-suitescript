@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.1.1](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v2.1.0...biome-plugin-suitescript-v2.1.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **noEntryPointPositionalParams:** do not call a parameter undefined when the script can give it a value ([#387](https://github.com/nemchik/biome-plugin-suitescript/issues/387)) ([3605afc](https://github.com/nemchik/biome-plugin-suitescript/commit/3605afc19fa394712be0796d2a2403650db4173e)), refs [#385](https://github.com/nemchik/biome-plugin-suitescript/issues/385)
+* **rules:** report a missing query, form or response option only on an object of that module, not on any method with the same name ([#389](https://github.com/nemchik/biome-plugin-suitescript/issues/389)) ([5000b67](https://github.com/nemchik/biome-plugin-suitescript/commit/5000b674594c6175e16407a025a26dbbc1546217)), refs [#384](https://github.com/nemchik/biome-plugin-suitescript/issues/384)
+
+
+### Performance Improvements
+
+* **configs:** lint long files about a third faster with the recommended and strict configs ([#388](https://github.com/nemchik/biome-plugin-suitescript/issues/388)) ([a0df90b](https://github.com/nemchik/biome-plugin-suitescript/commit/a0df90beca192f109a6e3188fc3773546d338097))
+
 ## [2.1.0](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v2.0.0...biome-plugin-suitescript-v2.1.0) (2026-12-24)
 
 
