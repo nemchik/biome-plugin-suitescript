@@ -17,8 +17,8 @@ const PAGED = "N/query.runSuiteQLPaged";
 // ORDER BY, a non-unique one and DISTINCT gave no duplicate or missing row in a quiet
 // sandbox, which does not rule it out.
 // Only N/query's own function is checked, also taken out of the module first
-// (`const { runSuiteQLPaged } = query`, but not `import { runSuiteQLPaged }`): a project's wrapper of the same name may add the
-// ORDER BY itself (#390, ADR 0005).
+// (`const { runSuiteQLPaged } = query`, but not `import { runSuiteQLPaged }`): a project's
+// wrapper of the same name may add the ORDER BY itself (#390, ADR 0005).
 export const requireOrderByForPagedSuiteQL = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
@@ -26,7 +26,8 @@ export const requireOrderByForPagedSuiteQL = defineRule({
       return;
     const sql = staticSuiteql(node, model);
     if (!sql || /\bORDER\s+BY\b/i.test(sql)) return;
-    if (tracedObject(withoutPromise(node.callee), model) !== PAGED) return;
+    if (tracedObject(withoutPromise(node.callee), model, true) !== PAGED)
+      return;
     registerDiagnostic(
       node,
       "error",

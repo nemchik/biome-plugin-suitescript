@@ -12,6 +12,13 @@ A consumer enables each of these rules by name. Such a rule may still be written
 
 `noStackInResponse` leaves this list in release 1.0: it reads the declared `@NScriptType` (spec #192) and reports only in a file that declares `@NScriptType Suitelet` or `Restlet` (a stack written with `response.write`/`writeLine`, or returned from a RESTlet entry point). Untagged files get nothing, so it no longer guesses and joins `recommended` (#40).
 
-A rule in a preset that matches a method by its name also asks whose object it is called on, and is silent when it is not one of NetSuite's (#384, #390). `noServerLocaleDateString` cannot ask: a date comes from no module, and only dates have the methods it reports. Three security rules in `recommended` are the exception: `noDynamicSuiteQL`, `noWildcardCors` and `noHardcodedAuthPasswords` report a call by its name on any object. A missed security problem costs more than a false report, and their advice mostly holds for other objects too, such as a project's own wrapper around `runSuiteQL` (maintainer's decision, #390).
+A rule in a preset that matches a method or a property by its name also asks whose object it is on (#384, #390), and is silent in one of two cases:
 
-`noSuiteQLLimit` goes by the name `runSuiteQL` as well, but does not guess: SuiteQL has no `LIMIT`, whatever object runs the query.
+- When the object is not traced to NetSuite (`tracedObject`). This is the default.
+- When the object is surely the project's own (`isOwnObject`): one of its modules, what is read from one, or what a script makes. This is for an object that scripts pass to helper functions, such as a record, a search, a response or a form, where the default would lose most of what the rule finds. One that cannot be traced is still reported. Some of these names only SuiteScript has, such as `findSublistLineWithValue`. Others are ordinary, such as `run().each()` or `response.setHeader()`: what makes those acceptable is that the rule checks SuiteScript code only. `requireCustpagePrefix` goes by a `form`, so it also asks for a script type that gets an existing page's.
+
+These report a name on any object:
+
+- `noDynamicSuiteQL`, `noWildcardCors` and `noHardcodedAuthPasswords`: a missed security problem costs more than a false report, and their advice mostly holds for other objects too, such as a project's own wrapper around `runSuiteQL` (maintainer's decision, #390).
+- `noSuiteQLLimit`: it does not guess, since SuiteQL has no `LIMIT`, whatever object runs the query.
+- `noServerLocaleDateString`: a date comes from no module, and only dates have the methods it reports.

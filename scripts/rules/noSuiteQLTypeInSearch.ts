@@ -5,6 +5,7 @@ export default {
     ["r-server.js", 1],
     ["matrix-split-calls.js", 1],
     ["traced-calls.js", 2],
+    ["traced-calls-named.js", 2],
     ["traced-calls-required.js", 1],
     ["traced-calls-untraced.js", 0],
     ["traced-calls-own.js", 0],

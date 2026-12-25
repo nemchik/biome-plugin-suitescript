@@ -6,6 +6,7 @@ export default {
     ["r-define-variable.js", 0],
     ["r-realworld.js", 0],
     ["own-define-search-column.js", 0],
+    ["traced-calls-named.js", 0],
     ["matrix-split-after-dot.js", 1],
     ["options-untraced-no-suitescript.js", 0],
     ["options-untraced-search.js", 0],

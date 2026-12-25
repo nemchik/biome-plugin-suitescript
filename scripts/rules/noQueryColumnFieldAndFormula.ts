@@ -4,6 +4,7 @@ export default {
   cases: [
     ["pages-bad.js", 1],
     ["traced-calls.js", 3],
+    ["traced-calls-named.js", 3],
     ["traced-calls-untraced.js", 0],
     ["traced-calls-own.js", 0],
   ],

@@ -6,6 +6,7 @@ export default {
     ["noSecretKeyGuidAndSecret.js", 2],
     ["matrix-split-calls.js", 1],
     ["traced-calls.js", 2],
+    ["traced-calls-named.js", 2],
     ["traced-calls-untraced.js", 0],
     ["traced-calls-own.js", 0],
   ],

@@ -7,6 +7,7 @@ export default {
     ["matrix-split-calls.js", 1],
     ["https-unknown-header-names.js", 1],
     ["traced-calls.js", 1],
+    ["traced-calls-named.js", 1],
     ["traced-calls-untraced.js", 0],
     ["traced-calls-own.js", 0],
     ["traced-calls-node.js", 0],
