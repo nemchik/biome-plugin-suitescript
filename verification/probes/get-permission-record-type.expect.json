@@ -1,0 +1,11 @@
+{
+  "CUSTOMER, upper case": "NONE",
+  "control: a made-up name": "NONE",
+  "control: LIST_CUSTJOB, held at VIEW": "VIEW",
+  "control: TRAN_SALESORD, not held": "NONE",
+  "control: the role can search customers": true,
+  "custjob, the key without its prefix": "NONE",
+  "customer (record.Type.CUSTOMER)": "NONE",
+  "list_custjob, the key in lower case": "VIEW",
+  "salesorder, a type not held": "NONE"
+}

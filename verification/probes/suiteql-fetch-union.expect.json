@@ -1,0 +1,126 @@
+{
+  "control: INTERSECT, no FETCH": {
+    "count": 2,
+    "reading": "not limited",
+    "rows": [3, 4]
+  },
+  "control: MINUS, no FETCH": {
+    "count": 2,
+    "reading": "not limited",
+    "rows": [1, 2]
+  },
+  "control: one branch, FETCH": {
+    "count": 1,
+    "reading": "limited the whole",
+    "rows": [1]
+  },
+  "control: UNION ALL, no FETCH": {
+    "count": 8,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 4, 6, 5, 4, 3]
+  },
+  "control: UNION, no FETCH": {
+    "count": 6,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 4, 5, 6]
+  },
+  "INTERSECT in a subquery, FETCH outside": {
+    "count": 1,
+    "reading": "limited the whole",
+    "rows": [3]
+  },
+  "INTERSECT, FETCH": {
+    "count": 2,
+    "reading": "not limited",
+    "rows": [3, 4]
+  },
+  "MINUS in a subquery, FETCH outside": {
+    "count": 1,
+    "reading": "limited the whole",
+    "rows": [1]
+  },
+  "MINUS, FETCH": {
+    "count": 2,
+    "reading": "not limited",
+    "rows": [1, 2]
+  },
+  "UNION ALL in a subquery, FETCH inside": {
+    "count": 8,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 4, 6, 5, 4, 3]
+  },
+  "UNION ALL in a subquery, FETCH outside": {
+    "count": 1,
+    "reading": "limited the whole",
+    "rows": [1]
+  },
+  "UNION ALL in a subquery, ORDER BY n and FETCH outside": {
+    "count": 1,
+    "reading": "limited the whole",
+    "rows": [1]
+  },
+  "UNION ALL in parentheses, FETCH": {
+    "count": 8,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 4, 6, 5, 4, 3]
+  },
+  "UNION ALL sorted in a subquery, ROWNUM <= 1 outside": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Unknown identifier 'n'. Available identifiers are: {}",
+  "UNION ALL, FETCH": {
+    "count": 8,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 4, 6, 5, 4, 3]
+  },
+  "UNION ALL, FETCH NEXT": {
+    "count": 8,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 4, 6, 5, 4, 3]
+  },
+  "UNION ALL, ORDER BY 1, FETCH": {
+    "count": 8,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 3, 4, 4, 5, 6]
+  },
+  "UNION ALL, ORDER BY n, FETCH": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL) UNION ALL SELECT n FROM (SELECT 6 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL) ORDER BY n FETCH FIRST 1 ROWS ONLY]: syntax error, state:0(10102) near: FETCH(1,306, token code:0)",
+  "UNION ALL, ROWNUM <= 1 in the last branch": {
+    "count": 5,
+    "reading": "limited the last branch only",
+    "rows": [1, 2, 3, 4, 6]
+  },
+  "UNION in a subquery, FETCH inside": {
+    "count": 6,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 4, 5, 6]
+  },
+  "UNION in a subquery, FETCH outside": {
+    "count": 1,
+    "reading": "limited the whole",
+    "rows": [1]
+  },
+  "UNION in a subquery, ORDER BY n and FETCH outside": {
+    "count": 1,
+    "reading": "limited the whole",
+    "rows": [1]
+  },
+  "UNION in parentheses, FETCH": {
+    "count": 6,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 4, 5, 6]
+  },
+  "UNION sorted in a subquery, ROWNUM <= 1 outside": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Unknown identifier 'n'. Available identifiers are: {}",
+  "UNION, FETCH": {
+    "count": 6,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 4, 5, 6]
+  },
+  "UNION, FETCH NEXT": {
+    "count": 6,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 4, 5, 6]
+  },
+  "UNION, ORDER BY 1, FETCH": {
+    "count": 6,
+    "reading": "not limited",
+    "rows": [1, 2, 3, 4, 5, 6]
+  },
+  "UNION, ORDER BY n, FETCH": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL) UNION SELECT n FROM (SELECT 6 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL) ORDER BY n FETCH FIRST 1 ROWS ONLY]: syntax error, state:0(10102) near: FETCH(1,302, token code:0)"
+}

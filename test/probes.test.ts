@@ -3320,3 +3320,547 @@ test("submit-fields-orders says how to find the order when the delete fails, and
   assert.equal(slower.result["order deleted"], true);
   assert.equal(slower.left, 0);
 });
+
+const WITH_SUITELET_TWIN = ["url-constructors", "url-host-regex"];
+
+test("the URL probes ask the same in a RESTlet and in a Suitelet", () => {
+  const code = (slug: string) =>
+    readFileSync(join(probesDir, `${slug}.js`), "utf8").split("*/\ndefine(")[1];
+  for (const slug of WITH_SUITELET_TWIN) {
+    assert.ok(code(slug), slug);
+    assert.equal(code(`${slug}-suitelet`), code(slug));
+  }
+});
+
+test("url-constructors tells a missing constructor from one that works", () => {
+  type Case = { isReferenceError?: boolean; name?: string; returned?: unknown };
+  const missing = runProbe("url-constructors", {}) as Record<string, Case>;
+  for (const key of [
+    "control that must fail: a made-up constructor",
+    "new URL",
+    "new URLSearchParams",
+  ]) {
+    assert.equal(missing[key]?.name, "ReferenceError", key);
+    assert.equal(missing[key]?.isReferenceError, true, key);
+  }
+  assert.equal(missing["control that must work: new Map"]?.returned, 1);
+  const there = runProbe("url-constructors", {}, {}, { URL, URLSearchParams });
+  assert.deepEqual(there["new URL"], { returned: "example.com" });
+  assert.deepEqual(there["new URLSearchParams"], { returned: "a=b" });
+});
+
+test("url-host-regex gives the recorded hosts in Node and prints no at sign", () => {
+  const result = runProbe("url-host-regex", {}) as {
+    "every host as in Node": boolean;
+    encodeURIComponent: { asInNode: boolean };
+    hosts: Record<string, { asInNode: boolean; host: string | null }>;
+  };
+  assert.equal(Object.keys(result.hosts).length, 16);
+  assert.equal(result["every host as in Node"], true);
+  assert.equal(result.encodeURIComponent.asInNode, true);
+  assert.doesNotMatch(JSON.stringify(result), /@/);
+});
+
+/** What a stub makes of an OFFSET or a FETCH: `applies` it, or `ignores` it. */
+type Clause = "applies" | "ignores";
+
+/** The rows a query over literal rows gives, with its `?` bound in order. */
+function literalRows(sql: string, params: number[], offset: Clause): number[] {
+  const bound = [...params];
+  const text = sql.replace(/\?/g, () => String(bound.shift()));
+  assert.equal(bound.length, 0, `params left over: ${sql}`);
+  let rows = [...text.matchAll(/SELECT (\d+) AS n FROM DUAL/g)].map((m) =>
+    Number(m[1]),
+  );
+  if (/ DESC\b/.test(text)) rows.reverse();
+  const number = (pattern: RegExp) => {
+    const match = pattern.exec(text);
+    return match ? Number(match[1]) : undefined;
+  };
+  const above = number(/ n > (\d+)/);
+  if (above !== undefined) rows = rows.filter((n) => n > above);
+  const skip = number(/OFFSET (\d+) ROWS/);
+  if (skip !== undefined && offset === "applies") rows = rows.slice(skip);
+  const take = number(/FETCH (?:FIRST|NEXT) (\d+) ROWS ONLY/);
+  if (take !== undefined) rows = rows.slice(0, take);
+  // ROWNUM: a plain "ROWNUM > n" is never true.
+  if (/ROWNUM > /.test(text)) return [];
+  const numbered = rows.map((n, index) => ({ n, rn: index + 1 }));
+  const to = number(/ROWNUM <= (\d+)/) ?? number(/BETWEEN \d+ AND (\d+)/);
+  const after = number(/ rn > (\d+)/);
+  const from = number(/BETWEEN (\d+) AND/);
+  return numbered
+    .filter(({ rn }) => to === undefined || rn <= to)
+    .filter(({ rn }) => after === undefined || rn > after)
+    .filter(({ rn }) => from === undefined || rn >= from)
+    .map(({ n }) => n);
+}
+
+type SuiteQLOptions = { pageSize?: number; params?: number[]; query: string };
+
+const literalQuery = (offset: Clause) => ({
+  runSuiteQL: ({ params = [], query }: SuiteQLOptions) => ({
+    asMappedResults: () =>
+      literalRows(query, params, offset).map((n) => ({ n })),
+  }),
+  runSuiteQLPaged({ pageSize = 50, params = [], query }: SuiteQLOptions) {
+    const rows = literalRows(query, params, offset);
+    const pages = Math.ceil(rows.length / pageSize);
+    return {
+      count: rows.length,
+      fetch: ({ index }: { index: number }) => ({
+        data: {
+          results: rows
+            .slice(index * pageSize, (index + 1) * pageSize)
+            .map((n) => ({ values: [n] })),
+        },
+      }),
+      pageRanges: Array.from({ length: pages }, (_, index) => ({ index })),
+    };
+  },
+});
+
+for (const slug of ["suiteql-offset-params", "suiteql-offset-paged"]) {
+  test(`${slug} tells an applied OFFSET from an ignored one`, () => {
+    for (const [mode, reading] of [
+      ["applies", "applied"],
+      ["ignores", "ignored"],
+    ] as const) {
+      const result = runProbe(slug, { "N/query": literalQuery(mode) });
+      for (const [key, value] of Object.entries(result)) {
+        const got = (value as { reading?: string }).reading;
+        const skips = /OFFSET (?!0)/.test(key) && !/params \[0\]/.test(key);
+        const wanted = skips
+          ? reading
+          : /WHERE n > \?/.test(key)
+            ? "applied"
+            : "same either way";
+        assert.equal(got, wanted, `${mode}: ${key}`);
+      }
+    }
+  });
+}
+
+test("suiteql-rownum-paging reads each page as expected and walks to an empty one", () => {
+  const result = runProbe("suiteql-rownum-paging", {
+    "N/query": literalQuery("ignores"),
+  }) as Record<string, { asExpected: boolean }>;
+  for (const [key, value] of Object.entries(result)) {
+    assert.equal(value.asExpected, true, key);
+  }
+});
+
+test("suiteql-fetch-union tells a limited set from a limited last branch and from an ignored clause", () => {
+  // Real set arithmetic over the literal rows; `scope` is what FETCH and ROWNUM limit.
+  const ask = (scope: "whole" | "last" | "nothing") => {
+    const set = (query: string) => {
+      const [left = "", operator = "", right = ""] = query.split(
+        /\) (UNION ALL|UNION|INTERSECT|MINUS) SELECT n FROM/,
+      );
+      const numbers = (sql: string) =>
+        [...sql.matchAll(/SELECT (\d) AS n FROM DUAL/g)].map((m) =>
+          Number(m[1]),
+        );
+      const limits = /FETCH|ROWNUM/.test(query);
+      const a = numbers(left);
+      const all = numbers(right);
+      const b = limits && scope === "last" ? all.slice(0, 1) : all;
+      const rows =
+        operator === "UNION ALL"
+          ? [...a, ...b]
+          : operator === "UNION"
+            ? [...new Set([...a, ...b])]
+            : operator === "INTERSECT"
+              ? a.filter((n) => b.includes(n))
+              : a.filter((n) => !b.includes(n));
+      if (/DESC/.test(query)) rows.sort((x, y) => y - x);
+      return limits && scope === "whole" ? rows.slice(0, 1) : rows;
+    };
+    return runProbe("suiteql-fetch-union", {
+      "N/query": {
+        runSuiteQL: ({ query }: SuiteQLOptions) => ({
+          asMappedResults: () => set(query).map((n) => ({ n })),
+        }),
+      },
+    }) as Record<string, { isTheHighest?: boolean; reading: string }>;
+  };
+  for (const [scope, reading] of [
+    ["whole", "limited the whole"],
+    ["last", "limited the last branch only"],
+    ["nothing", "not limited"],
+  ] as const) {
+    for (const [key, value] of Object.entries(ask(scope))) {
+      if (/one branch/.test(key)) continue;
+      const wanted = /no FETCH/.test(key) ? "not limited" : reading;
+      assert.equal(value.reading, wanted, `${scope}: ${key}`);
+    }
+  }
+  const sorted = "UNION sorted in a subquery, ROWNUM <= 1 outside";
+  assert.equal(ask("whole")[sorted]?.isTheHighest, true);
+});
+
+test("get-permission-record-type names each level and a throw", () => {
+  const result = runProbe("get-permission-record-type", {
+    "N/record": { Type: { CUSTOMER: "customer", SALES_ORDER: "salesorder" } },
+    "N/runtime": {
+      getCurrentUser: () => ({
+        getPermission({ name }: { name: string }) {
+          if (name === "custjob") throw nsError("BAD_NAME", "bad");
+          return name === "LIST_CUSTJOB" ? 1 : 0;
+        },
+      }),
+      Permission: { CREATE: 2, EDIT: 3, FULL: 4, NONE: 0, VIEW: 1 },
+    },
+    "N/search": {
+      create: () => ({ run: () => ({ getRange: () => [{ id: "7" }] }) }),
+      Type: { CUSTOMER: "customer" },
+    },
+  });
+  assert.equal(result["control: LIST_CUSTJOB, held at VIEW"], "VIEW");
+  assert.equal(result["customer (record.Type.CUSTOMER)"], "NONE");
+  assert.equal(
+    result["custjob, the key without its prefix"],
+    "THROWS: BAD_NAME: bad",
+  );
+  assert.equal(result["control: the role can search customers"], true);
+});
+
+test("governance-load-transaction reports units per type and never an id", () => {
+  let units = 1000;
+  const spend = (cost: number) => {
+    units -= cost;
+  };
+  const result = runProbe("governance-load-transaction", {
+    "N/record": {
+      load({ type }: { type: string }) {
+        if (type === "invoice") throw nsError("NO_RECORD", "no record 987654");
+        spend(type === "customer" ? 5 : 10);
+      },
+    },
+    "N/runtime": {
+      getCurrentScript: () => ({ getRemainingUsage: () => units }),
+    },
+    "N/search": {
+      create: () => ({
+        run: () => ({
+          getRange() {
+            spend(10);
+            return [{ id: "987654" }];
+          },
+        }),
+      }),
+      lookupFields: () => spend(1),
+    },
+  }) as Record<string, Record<string, unknown>>;
+  assert.equal(result.customer?.["record.load"], 5);
+  assert.equal(result.salesorder?.["record.load"], 10);
+  assert.equal(result.salesorder?.["search.create"], 0);
+  assert.equal(
+    result.invoice?.["record.load"],
+    "THROWS: NO_RECORD: no record <N>",
+  );
+  assert.doesNotMatch(JSON.stringify(result), /987654/);
+});
+
+/** A server-style `require`: it calls back before it returns, or fails for a module not given. */
+const requireOf =
+  (modules: Record<string, unknown>) =>
+  (
+    [name]: [string],
+    ok: (module: unknown) => void,
+    fail: (error: Error) => void,
+  ) =>
+    Object.hasOwn(modules, name)
+      ? ok(modules[name])
+      : fail(nsError("MODULE_DOES_NOT_EXIST", name));
+
+test("module-enum-entries prints names and values, but no currency or custom object", () => {
+  type Enum = Record<string, unknown>;
+  const result = runProbe(
+    "module-enum-entries",
+    {},
+    {},
+    {
+      require: requireOf({
+        "N/format/i18n": { Currency: { CAD: "CAD", USD: "USD" } },
+        "N/query": {
+          Operator: () => undefined,
+          RelativeDateRange: { LAST_WEEK: { end: { id: "e" }, start: "s" } },
+          SortLocale: { ARABIC: "ARABIC", THAI_M: "thai" },
+          Type: { CUSTOMER: "customer", MINE: "customrecord_secret" },
+        },
+      }),
+    },
+  ) as Record<string, Record<string, Enum>>;
+  assert.deepEqual(result["N/format/i18n"]?.Currency, {
+    count: 2,
+    namesAreThreeCapitals: true,
+    type: "object",
+    valuesAreTheNames: true,
+  });
+  const query = result["N/query"];
+  assert.equal(query?.MetadataProvider, "undefined");
+  assert.equal(query?.Operator?.type, "function");
+  assert.deepEqual(query?.SortLocale?.sameAsName, ["ARABIC"]);
+  assert.deepEqual(query?.SortLocale?.values, { THAI_M: "thai" });
+  assert.deepEqual(query?.RelativeDateRange?.values, {
+    LAST_WEEK: { end: { id: "e" }, start: "s" },
+  });
+  assert.equal(query?.Type?.customNotPrinted, 1);
+  assert.match(String(result["N/record"]?.loaded), /^error: MODULE_DOES/);
+  assert.doesNotMatch(JSON.stringify(result), /CAD|secret/);
+});
+
+test("module-enum-entries-writing prints the constants and the enum", () => {
+  const result = runProbe(
+    "module-enum-entries-writing",
+    {},
+    {},
+    {
+      require: requireOf({
+        "N/sftp": { MIN_PORT_NUMBER: 0, Sort: { A: "a" } },
+      }),
+    },
+  ) as Record<string, Record<string, unknown>>;
+  assert.equal(result["N/sftp"]?.MIN_PORT_NUMBER, 0);
+  assert.deepEqual(result["N/sftp"]?.Sort, { A: "a" });
+  assert.match(String(result["N/action"]?.loaded), /^error: MODULE_DOES/);
+});
+
+type Address = Record<string, unknown>;
+type StubCustomer = { lines: Address[]; values: Record<string, unknown> };
+
+/**
+ * N/ modules over an in-memory customer table that starts with one customer of
+ * somebody else's. `commitNeeded` is the behaviour address-subrecord-commit asks
+ * about: whether an address without `commit()` is lost.
+ */
+function customerAccount(
+  options: {
+    commitNeeded?: boolean;
+    deleteFails?: boolean;
+    failSaveAfterStoring?: boolean;
+    leftover?: string;
+    refuseNames?: boolean;
+  } = {},
+) {
+  const customers = new Map<string, StubCustomer>([
+    ["111111", { lines: [], values: { companyname: "Real Customer Inc" } }],
+  ]);
+  if (options.leftover) {
+    customers.set("222222", {
+      lines: [],
+      values: { companyname: "old", externalid: options.leftover },
+    });
+  }
+  let next = 333333;
+  let units = 5000;
+  let created = 0;
+  const touched = new Set<string>();
+  const own = (id: string) => {
+    touched.add(id);
+    const found = customers.get(id);
+    if (!found) throw nsError("RCRD_DSNT_EXIST", `no record ${id}`);
+    return found;
+  };
+  const open = (id: string | undefined, isDynamic: boolean) => {
+    const from = id ? own(id) : { lines: [], values: {} };
+    const values: Record<string, unknown> = { ...from.values };
+    const lines = from.lines.map((line) => ({ ...line }));
+    let current: { address: Address; index: number; set: Address } | undefined;
+    let committed = false;
+    const address = (target: Address) => ({
+      getValue: ({ fieldId }: { fieldId: string }) => target[fieldId],
+      setValue: ({ fieldId, value }: { fieldId: string; value: unknown }) => {
+        target[fieldId] = value;
+      },
+    });
+    return {
+      commitLine() {
+        assert.ok(current && isDynamic);
+        const kept =
+          options.commitNeeded && !committed ? {} : { ...current.set };
+        lines[current.index] = { ...current.address, ...kept };
+        current = undefined;
+      },
+      getCurrentSublistSubrecord() {
+        assert.ok(current && isDynamic);
+        return {
+          ...address(current.set),
+          commit() {
+            committed = true;
+            return null;
+          },
+        };
+      },
+      getLineCount: () => lines.length,
+      getSublistSubrecord({ line }: { line: number }) {
+        assert.ok(!isDynamic);
+        const target = lines[line];
+        assert.ok(target);
+        return address(target);
+      },
+      getValue: ({ fieldId }: { fieldId: string }) => values[fieldId] ?? "",
+      save() {
+        units -= 10;
+        if (!id && options.refuseNames && values.entityid) {
+          throw nsError("USER_ERROR", "entityid 12345 refused");
+        }
+        const key = id ?? String(next++);
+        if (!id) created += 1;
+        customers.set(key, { lines, values });
+        if (!id && options.failSaveAfterStoring) {
+          throw nsError("SCRIPT_ERROR", `a script failed on ${key}`);
+        }
+        return key;
+      },
+      selectLine({ line }: { line: number }) {
+        current = { address: lines[line] ?? {}, index: line, set: {} };
+      },
+      selectNewLine() {
+        current = { address: {}, index: lines.length, set: {} };
+      },
+      setSublistValue({ line }: { line: number }) {
+        lines[line] ??= {};
+      },
+      setValue({ fieldId, value }: { fieldId: string; value: unknown }) {
+        values[fieldId] = value;
+      },
+    };
+  };
+  const modules = {
+    "N/query": {
+      runSuiteQL: ({
+        params = [],
+        query,
+      }: {
+        params?: unknown[];
+        query: string;
+      }) => ({
+        asMappedResults() {
+          if (/FROM subsidiary/.test(query)) return [{ id: 444444 }];
+          const field = /c\.(externalid|companyname) = \?/.exec(query)?.[1];
+          assert.ok(field, query);
+          return [...customers]
+            .filter(([, { values }]) => values[field] === params[0])
+            .map(([id]) => ({ id }));
+        },
+      }),
+    },
+    "N/record": {
+      create: () => open(undefined, false),
+      delete({ id }: { id: string }) {
+        own(id);
+        if (options.deleteFails) throw nsError("NO_DELETE", `cannot ${id}`);
+        units -= 10;
+        customers.delete(id);
+      },
+      load({ id, isDynamic = false }: { id: string; isDynamic?: boolean }) {
+        units -= 5;
+        return open(id, isDynamic);
+      },
+      submitFields({
+        id,
+        values,
+      }: {
+        id: string;
+        values: Record<string, unknown>;
+      }) {
+        units -= 5;
+        Object.assign(own(id).values, values);
+      },
+    },
+    "N/runtime": {
+      getCurrentScript: () => ({ getRemainingUsage: () => units }),
+    },
+    "N/search": {
+      lookupFields({ columns, id }: { columns: string[]; id: string }) {
+        units -= 1;
+        const { values } = own(id);
+        return Object.fromEntries(columns.map((name) => [name, values[name]]));
+      },
+    },
+  };
+  return { created: () => created, customers, modules, touched };
+}
+
+const SCRATCH = { scratch: { prefix: "ssv-run-" } };
+const CUSTOMER_PROBES: Array<[string, Record<string, string>, string]> = [
+  ["governance-customer-writes", {}, "suitescript-verify-customer-governance"],
+  [
+    "address-subrecord-commit",
+    { from: "0" },
+    "suitescript-verify-address-commit",
+  ],
+];
+
+for (const [slug, params, externalId] of CUSTOMER_PROBES) {
+  const run = (options: Parameters<typeof customerAccount>[0] = {}) => {
+    const account = customerAccount(options);
+    const result = runProbe(slug, account.modules, SCRATCH, {}, params);
+    assert.doesNotMatch(JSON.stringify(result), /\d{5}|Real Customer/);
+    assert.ok(!account.touched.has("111111"), "touched another customer");
+    return { ...account, result };
+  };
+
+  test(`${slug} creates one customer, deletes it and touches no other`, () => {
+    const { created, customers, result } = run();
+    assert.equal(created(), 1);
+    assert.deepEqual([...customers.keys()], ["111111"]);
+    assert.equal(result["customer created"], true);
+    assert.equal(result["found by its external id"], true);
+    assert.equal(result["customer deleted"], true);
+    assert.equal(result["leftover customers after"], 0);
+  });
+
+  test(`${slug} tries again when a name is refused, and cleans up after a save that stored and threw`, () => {
+    const renamed = run({ refuseNames: true });
+    assert.equal(renamed.result["customer deleted"], true);
+    assert.equal(renamed.customers.size, 1);
+    const stored = run({ failSaveAfterStoring: true });
+    assert.equal(stored.created(), 1);
+    assert.equal(stored.result["customer deleted"], true);
+    assert.equal(stored.customers.size, 1);
+  });
+
+  test(`${slug} creates nothing beside a leftover, and says how to find one it could not delete`, () => {
+    const before = run({ leftover: externalId });
+    assert.equal(before.created(), 0);
+    assert.match(String(before.result["not run"]), /Delete it by hand/);
+    assert.ok(!before.touched.has("222222"));
+    const stuck = run({ deleteFails: true });
+    assert.match(String(stuck.result["customer deleted"]), /^NO, delete it by/);
+    assert.equal(stuck.result["leftover customers after"], 1);
+  });
+}
+
+test("governance-customer-writes measures each call and shows each write was stored", () => {
+  const { modules } = customerAccount();
+  const result = runProbe("governance-customer-writes", modules, SCRATCH);
+  const units = result.units as Record<string, number>;
+  assert.equal(units["record.submitFields, one field"], 5);
+  assert.equal(units["save of the loaded customer"], 10);
+  assert.equal(units["search.lookupFields (control)"], 1);
+  assert.equal(result["submitFields, one field, stored"], true);
+  assert.equal(result["submitFields, two fields, comments stored"], true);
+  assert.equal(result["save, stored"], true);
+});
+
+test("address-subrecord-commit tells a kept address from a lost one, and starts at the case asked", () => {
+  const cases = (commitNeeded: boolean, from = "0") =>
+    runProbe(
+      "address-subrecord-commit",
+      customerAccount({ commitNeeded }).modules,
+      SCRATCH,
+      {},
+      { from },
+    ) as Record<string, { "address saved"?: boolean }>;
+  const saved = (result: ReturnType<typeof cases>) =>
+    Object.entries(result)
+      .filter(([key]) => /^\d: /.test(key))
+      .map(([, value]) => value["address saved"]);
+  assert.deepEqual(saved(cases(false)), [true, true, true, true, false]);
+  assert.deepEqual(saved(cases(true)), [false, true, false, true, false]);
+  assert.deepEqual(saved(cases(false, "3")), [true, false]);
+  assert.equal(cases(false)["next from"], "none, every case ran");
+});

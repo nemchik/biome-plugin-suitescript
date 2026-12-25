@@ -1,0 +1,20 @@
+{
+  "control that must fail: a made-up constructor": {
+    "isReferenceError": true,
+    "message": "SsvNoSuchConstructor is not defined",
+    "name": "ReferenceError"
+  },
+  "control that must work: new Map": {
+    "returned": 1
+  },
+  "new URL": {
+    "isReferenceError": true,
+    "message": "URL is not defined",
+    "name": "ReferenceError"
+  },
+  "new URLSearchParams": {
+    "isReferenceError": true,
+    "message": "URLSearchParams is not defined",
+    "name": "ReferenceError"
+  }
+}

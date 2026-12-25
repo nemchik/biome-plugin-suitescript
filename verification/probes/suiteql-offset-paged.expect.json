@@ -1,0 +1,53 @@
+{
+  "control: no clause": {
+    "count": 12,
+    "countMatchesRows": true,
+    "pageRanges": 3,
+    "pages": [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [11, 12]],
+    "reading": "same either way"
+  },
+  "FETCH FIRST 7 ROWS ONLY": {
+    "count": 7,
+    "countMatchesRows": true,
+    "pageRanges": 2,
+    "pages": [[1, 2, 3, 4, 5], [6, 7]],
+    "reading": "same either way"
+  },
+  "OFFSET ? ROWS FETCH NEXT 7 ROWS ONLY, params [3]": {
+    "error": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL UNION ALL SELECT 6 AS n FROM DUAL UNION ALL SELECT 7 AS n FROM DUAL UNION ALL SELECT 8 AS n FROM DUAL UNION ALL SELECT 9 AS n FROM DUAL UNION ALL SELECT 10 AS n FROM DUAL UNION ALL SELECT 11 AS n FROM DUAL UNION ALL SELECT 12 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS FETCH NEXT 7 ROWS ONLY]: syntax error, state:904(10102) near: OFFSET(1,429, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)\nsyntax error, state:0(10102) near: FETCH(1,443, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)"
+  },
+  "OFFSET ? ROWS, params [0]": {
+    "error": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL UNION ALL SELECT 6 AS n FROM DUAL UNION ALL SELECT 7 AS n FROM DUAL UNION ALL SELECT 8 AS n FROM DUAL UNION ALL SELECT 9 AS n FROM DUAL UNION ALL SELECT 10 AS n FROM DUAL UNION ALL SELECT 11 AS n FROM DUAL UNION ALL SELECT 12 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS]: syntax error, state:904(10102) near: OFFSET(1,429, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)"
+  },
+  "OFFSET ? ROWS, params [3]": {
+    "error": "THROWS: SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL UNION ALL SELECT 3 AS n FROM DUAL UNION ALL SELECT 4 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL UNION ALL SELECT 6 AS n FROM DUAL UNION ALL SELECT 7 AS n FROM DUAL UNION ALL SELECT 8 AS n FROM DUAL UNION ALL SELECT 9 AS n FROM DUAL UNION ALL SELECT 10 AS n FROM DUAL UNION ALL SELECT 11 AS n FROM DUAL UNION ALL SELECT 12 AS n FROM DUAL) ORDER BY n OFFSET ? ROWS]: syntax error, state:904(10102) near: OFFSET(1,429, token code:0)\nno_root_node(-1000) near: no root node(0,0, token code:0)"
+  },
+  "OFFSET 0 ROWS": {
+    "count": 12,
+    "countMatchesRows": true,
+    "pageRanges": 3,
+    "pages": [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [11, 12]],
+    "reading": "same either way"
+  },
+  "OFFSET 3 ROWS": {
+    "count": 12,
+    "countMatchesRows": true,
+    "pageRanges": 3,
+    "pages": [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [11, 12]],
+    "reading": "ignored"
+  },
+  "OFFSET 3 ROWS FETCH NEXT 7 ROWS ONLY": {
+    "count": 7,
+    "countMatchesRows": true,
+    "pageRanges": 2,
+    "pages": [[1, 2, 3, 4, 5], [6, 7]],
+    "reading": "ignored"
+  },
+  "OFFSET 20 ROWS": {
+    "count": 12,
+    "countMatchesRows": true,
+    "pageRanges": 3,
+    "pages": [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [11, 12]],
+    "reading": "ignored"
+  }
+}
