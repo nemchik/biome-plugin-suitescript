@@ -8,12 +8,14 @@ import { callsSuiteql, staticSuiteql } from "../lib/suiteql.ts";
 // Verified (docs/verification/results/suiteql-syntax.md): `LIMIT 2` throws
 // `SSS_SEARCH_ERROR_OCCURRED` ("Failed to parse SQL ... syntax error"), while `TOP`,
 // `FETCH FIRST` and `ROWNUM` run. `OFFSET` runs but is ignored, so the message does not
-// suggest it (C-042). `FETCH FIRST` after a top-level `UNION`, `UNION ALL`, `INTERSECT` or
-// `MINUS` is ignored without an error, and `ROWNUM` in the last `UNION ALL` branch limits
-// only that branch, so the message says to put the set in a subquery first, where `FETCH
-// FIRST` outside it limits all the rows (C-042). A query with `LIMIT` cannot run, so the
-// rule is `error`, in `recommended` (ADR 0013). The probe also showed that `WITH` and
-// mixed-case `AS` aliases run, so neither has a rule (spec #192, user story 82).
+// suggest it (C-042). A query with `LIMIT` cannot run, so the rule is `error`, in
+// `recommended` (ADR 0013). The same probe showed `WITH` and mixed-case `AS` aliases run,
+// so neither has a rule (spec #192, user story 82).
+// Verified (probe `suiteql-fetch-union`, C-042): `FETCH FIRST` directly after a top-level
+// `UNION`, `UNION ALL`, `INTERSECT` or `MINUS` is ignored without an error, and it limits all
+// the rows when the set is in a subquery and `FETCH FIRST` is outside it. `ROWNUM` in the last
+// `UNION ALL` branch limits only that branch (unverified for the other three). So the message
+// says to put the set in a subquery first.
 // Only a query built from literals is seen, inline or in a same-file `const` (#42):
 // that misses queries but never guesses. `LIMIT` inside a quoted SQL string is ignored.
 // A `runSuiteQL` on any object is checked, a project's wrapper included: that SuiteQL has no

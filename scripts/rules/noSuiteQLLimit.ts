@@ -9,7 +9,7 @@ export default {
   description:
     "No `LIMIT` in a literal SuiteQL query, inline or in a same-file `const`: it fails to parse (verified); use `FETCH FIRST n ROWS ONLY` or `ROWNUM`",
   details:
-    "A `FETCH FIRST` after a top-level `UNION`, `UNION ALL`, `INTERSECT` or `MINUS` is ignored without an error, and `ROWNUM` in the last `UNION ALL` branch limits only that branch. Put the whole set in a subquery and the limit outside it: `SELECT n FROM (... UNION ALL ...) FETCH FIRST 10 ROWS ONLY`.",
+    "A `FETCH FIRST` directly after a top-level `UNION`, `UNION ALL`, `INTERSECT` or `MINUS` is ignored without an error, and `ROWNUM` in the last `UNION ALL` branch limits only that branch. Put the whole set in a subquery and the limit outside it: `SELECT n FROM (... UNION ALL ...) FETCH FIRST 10 ROWS ONLY`.",
   preset: "recommended",
   sources: [
     safe(

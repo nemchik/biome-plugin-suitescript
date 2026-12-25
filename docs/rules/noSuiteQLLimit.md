@@ -24,7 +24,7 @@ Reported as error: SuiteQL has no LIMIT, so this query fails to parse: use FETCH
 
 ## Details
 
-A `FETCH FIRST` after a top-level `UNION`, `UNION ALL`, `INTERSECT` or `MINUS` is ignored without an error, and `ROWNUM` in the last `UNION ALL` branch limits only that branch. Put the whole set in a subquery and the limit outside it: `SELECT n FROM (... UNION ALL ...) FETCH FIRST 10 ROWS ONLY`.
+A `FETCH FIRST` directly after a top-level `UNION`, `UNION ALL`, `INTERSECT` or `MINUS` is ignored without an error, and `ROWNUM` in the last `UNION ALL` branch limits only that branch. Put the whole set in a subquery and the limit outside it: `SELECT n FROM (... UNION ALL ...) FETCH FIRST 10 ROWS ONLY`.
 
 ## Rule source
 
