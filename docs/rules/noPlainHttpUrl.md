@@ -24,7 +24,7 @@ Reported as error: N/https does not allow http:// URLs. (`pages-bad.js`, line 7)
 
 ## Details
 
-External calls must use HTTPS. `https.get`, `post` and `request` throw `SSS_INVALID_URL` for an `http://` URL (verified in a RESTlet, [C-054](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-054)). The other methods are unverified.
+External calls must use HTTPS. `https.get`, `post` and `request` throw `SSS_INVALID_URL` for an `http://` URL (verified in a RESTlet, [C-054](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-054)). The other methods are unverified. Only an `https` that the file traces to `N/https` is checked, not Node's own or a helper function's parameter of that name.
 
 ## Rule source
 

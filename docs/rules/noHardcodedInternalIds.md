@@ -24,7 +24,7 @@ Reported as warning: Hard-coded internal id passed to search.load(); the record 
 
 ## Details
 
-The other calls are `render.mergeEmail` and `setTemplateById`.
+The other calls are `render.mergeEmail` and the `setTemplateById` of a renderer that `render.create()` gives in the same file.
 
 ## Rule source
 

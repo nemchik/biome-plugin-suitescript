@@ -22,6 +22,10 @@ https.requestRestlet({ scriptId: 'a', deploymentId: 'b', headers: { Authorizatio
 
 Reported as error: Do not set an Authorization header; NetSuite adds authentication to internal requests. (`r-server.js`, line 22).
 
+## Details
+
+Only an `https` that the file traces to `N/https` is checked, not a helper function's parameter of that name.
+
 ## Rule source
 
 - Tier 2: [headintheclouddev `N/https`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/https.d.ts)

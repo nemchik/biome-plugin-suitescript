@@ -45,7 +45,7 @@ An ES module with no `define` that declares `@NScriptType` or imports or re-expo
 
 A plain JavaScript project gets nothing from them, so five rules are generated from them: `requireOptions`, `noUnknownOptions`, `noPositionalOptions`, `noInvalidEnumMember` and `noUnknownModuleMember`. They cover functions and enums of a module you loaded: they find what `record` is in `record.load(...)` from the `define()` or `import`.
 
-Methods of an object, such as `rec.setValue` or `form.addField`, need the object's type. Only the hand-written `require...Options` rules look at those, by name.
+Methods of an object, such as `rec.setValue` or `form.addField`, need the object's type. Only hand-written rules look at those. Some follow the object to where the file gets it, such as `query.create()` or an entry point's `context.form`. Others go by the method's name, in SuiteScript code only, and leave out your own modules and objects ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)).
 
 The type definitions can lag a NetSuite release, so `noUnknownModuleMember` can report a member Oracle added recently.
 

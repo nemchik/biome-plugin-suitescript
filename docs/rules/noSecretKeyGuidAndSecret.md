@@ -22,6 +22,10 @@ https.createSecretKey({ guid: g, secret: s });
 
 Reported as error: Pass createSecretKey() either 'guid' or 'secret', not both. (`r-server.js`, line 49).
 
+## Details
+
+Only an `https` or `crypto` that the file traces to `N/https` or `N/crypto` is checked, not a helper function's parameter of that name.
+
 ## Rule source
 
 - Tier 2: [headintheclouddev `N/https`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/https.d.ts)

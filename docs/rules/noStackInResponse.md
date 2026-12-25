@@ -28,9 +28,9 @@ Reported inside `response.write`/`writeLine` arguments or returned from a RESTle
 
 Reported in the same places: a caught error turned into a string (`String(e)`, `e.toString()`, a template or `+`). For a NetSuite error that gives the same JSON, stack included; for a plain JavaScript error it gives only the name and message (verified). The rule can't tell which one was caught, so send `e.message`.
 
-Only files that declare `@NScriptType Suitelet` or `Restlet` are checked, not untagged ones.
+Only files that declare `@NScriptType Suitelet` or `Restlet` are checked, not untagged ones. One of the project's own modules or objects (`own.response`) is not taken for the response.
 
-A caught error's string form is not reported when it is only tested (`e.toString() === 'x'`, `String(e).includes('x')`, `/x/.test(String(e))`, `.length`, a condition), used as a key or passed to a `log` method. What any other method returns is, such as `String(e).trim()` or `String(e).split('\n')[0]`. `e.stack` and `JSON.stringify(e)` inside the response or the returned value are reported even when they are only logged or tested.
+None of them is reported when it is only tested (`e.toString() === 'x'`, `String(e).includes('x')`, `/x/.test(String(e))`, `.length`, a condition), used as a key or passed to a `log` method. What any other method returns is, such as `String(e).trim()` or `String(e).split('\n')[0]`.
 
 Text stored in a variable first (`const text = String(e); return { text };`) is not followed.
 

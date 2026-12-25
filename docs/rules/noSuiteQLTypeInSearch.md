@@ -22,6 +22,10 @@ search.create({ type: 'PurchOrd' });
 
 Reported as error: 'PurchOrd' is a SuiteQL abbreviation, not a search type; use search.Type. (`r-server.js`, line 20).
 
+## Details
+
+Only a `search` that the file traces to `N/search` is checked, not a helper function's parameter of that name.
+
 ## Rule source
 
 - Tier 1: [SAFE guide](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md)

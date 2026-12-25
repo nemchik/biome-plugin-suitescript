@@ -3,6 +3,7 @@ import { calledObject, calleeText } from "../lib/ast.ts";
 import { defineRule } from "../lib/file.ts";
 import { requestHeaders } from "../lib/headers.ts";
 import { propertyKeyName } from "../lib/options.ts";
+import { tracedReceiver } from "../lib/traced-object.ts";
 
 const BLOCKED = new Set([
   "connection",
@@ -29,20 +30,24 @@ const BLOCKED = new Set([
 // JSESSIONID, but our value reached the target unchanged through the first three (C-048;
 // not sent with the others), so it is not reported. The `.promise` forms and the other
 // methods are untested.
+// Only an `https` traced to N/https is checked: Node's own has the same name (#390, ADR 0005).
 export const noBlockedHttpsHeader = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
+  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  run(node, { model }) {
     if (calledObject(node) !== "https") return;
     if (!/^https\.\w+(\.promise)?$/.test(calleeText(node))) return;
-    for (const member of requestHeaders(node)) {
-      const name = propertyKeyName(member);
-      if (name && BLOCKED.has(name.toLowerCase())) {
-        registerDiagnostic(
-          member,
-          "error",
-          `NetSuite discards the ${name} header set in an N/https request.`,
-        );
-      }
+    const blocked = requestHeaders(node).filter((member) =>
+      BLOCKED.has(propertyKeyName(member)?.toLowerCase() ?? ""),
+    );
+    // Traced last, since most calls set none.
+    if (blocked.length === 0 || tracedReceiver(node, model) !== "N/https")
+      return;
+    for (const member of blocked) {
+      registerDiagnostic(
+        member,
+        "error",
+        `NetSuite discards the ${propertyKeyName(member)} header set in an N/https request.`,
+      );
     }
   },
 });
