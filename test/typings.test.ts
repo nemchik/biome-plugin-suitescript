@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { extractTypings } from "../scripts/typings-extract.ts";
 import {
@@ -100,6 +101,66 @@ test("each known enum-member gap is still a gap (remove it from scripts/typings-
       );
     }
   }
+});
+
+/** The members a results page recorded for each enum, from the first JSON block under "Results". */
+function recordedEnums(slug: string) {
+  const page = readFileSync(
+    new URL(`../docs/verification/results/${slug}.md`, import.meta.url),
+    "utf8",
+  );
+  const json = page.match(/^## Results\s+```json\r?\n([\s\S]*?)^```/m)?.[1];
+  assert.ok(json, `${slug} has a recorded result`);
+  const modules = JSON.parse(json) as Record<string, Record<string, unknown>>;
+  return Object.entries(modules).flatMap(([module, enums]) =>
+    Object.entries(enums).flatMap(([name, value]) => {
+      if (value === null || typeof value !== "object") return [];
+      if (!("count" in value)) {
+        return [{ members: Object.keys(value), module, name }];
+      }
+      // An enum recorded by its count and shape alone (Currency) has no names.
+      if (!("sameAsName" in value && "values" in value)) return [];
+      const members = [
+        ...(value.sameAsName as string[]),
+        ...Object.keys(value.values as object),
+      ];
+      return [{ members, module, name }];
+    }),
+  );
+}
+
+test("the enum-member gaps are the names module-enum-entries recorded and the type definitions lack", () => {
+  const raw = extractTypings(false);
+  const sorted = (names: string[]) => [...names].sort();
+  const compared: string[] = [];
+  for (const slug of ["module-enum-entries", "module-enum-entries-writing"]) {
+    for (const { members, module, name } of recordedEnums(slug)) {
+      const typed = raw[module]?.enums[name];
+      // noInvalidEnumMember checks only the enums the type definitions list.
+      if (!typed) continue;
+      compared.push(`${module} ${name}`);
+      const gaps = ENUM_GAPS.filter(
+        (gap) => gap.module === module && gap.enum === name,
+      ).flatMap((gap) => gap.members);
+      assert.deepEqual(
+        sorted(gaps),
+        sorted(members.filter((member) => !typed.includes(member))),
+        `${module} ${name}`,
+      );
+    }
+  }
+  assert.deepEqual(sorted(compared), [
+    "N/error Type",
+    "N/format/i18n Country",
+    "N/format/i18n PhoneNumberFormatType",
+    "N/query Operator",
+    "N/query RelativeDateRange",
+    "N/query SortLocale",
+    "N/query Type",
+    "N/recordContext ContextType",
+    "N/runtime ContextType",
+    "N/sftp Sort",
+  ]);
 });
 
 test("an enum-member gap adds the member to the module's enum", () => {
