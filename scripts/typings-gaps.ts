@@ -120,6 +120,10 @@ export interface EnumGap {
   source: string;
 }
 
+// Read at runtime on NetSuite 2026.2. test/typings.test.ts compares the gaps that cite
+// this page with the names it recorded.
+const ENUM_ENTRIES = "docs/verification/results/module-enum-entries.md";
+
 export const ENUM_GAPS: EnumGap[] = [
   {
     enum: "HashAlg",
@@ -159,5 +163,109 @@ export const ENUM_GAPS: EnumGap[] = [
     // https://github.com/headintheclouddev/typings-suitescript-2.1/issues/493
     module: "N/record",
     source: "docs/verification/results/record-type-members.md",
+  },
+  {
+    enum: "Type",
+    members: [
+      "ARRAY_1_CANNOT_BE_EMPTY",
+      "ATTEMPT_TO_CHANGE_READ_ONLY_OR_DISABLED_FIELD_1",
+      "CANNOT_RESUBMIT_SUBMITTED_ASYNC_DOCUMENT_CAPTURE_TASK",
+      "CAN_RERANK_1_DOCUMENTS_AT_MAXIMUM",
+      "COHERE_VISION_DOES_NOT_SUPPORT_TOOLING",
+      "DUPLICATE_PARAMETER_NAME",
+      "DUPLICATE_TOOL_NAME",
+      "DUPLICATE_TOOL_RESULT",
+      "FEATURES_CANNOT_BE_EMPTY",
+      "FEATURE_1_DOES_NOT_SUPPORT_LANGUAGE_2",
+      "FILE_CANNOT_BE_EMPTY",
+      "FREQUENCY_PENALTY_PARAMETER_NOT_AVAILABLE",
+      "INCOMPATIBLE_DOCUMENT_TYPE_FOR_FEATURE_1",
+      "INVALID_DIMENSIONS",
+      "INVALID_DOCUMENT_CAPTURE_RESULT",
+      "INVALID_DOCUMENT_TYPE",
+      "INVALID_EXPRESSION_1_EXPECTED_PARAMETER_TYPE_2_GOT_3",
+      "INVALID_EXPRESSION_NOT_COMPARABLE",
+      "INVALID_FIELD_VALUE_WITH_REASON",
+      "INVALID_REASONING_EFFORT",
+      "INVALID_SAFETY_MODE",
+      "INVALID_TOOL_PARAMETER_TYPE",
+      "INVALID_VERBOSITY",
+      "INVALID_WEB_SEARCH_CONTEXT",
+      "MACRO_REFERENCE_IS_NO_LONGER_VALID",
+      "MAX_TOKENS_PER_DOCUMENT_CANNOT_EXCEED_1",
+      "MAX_TOKENS_PER_DOCUMENT_MUST_BE_POSITIVE",
+      "MODEL_1_DOES_NOT_ACCEPT_RESPONSE_FORMAT",
+      "MODEL_1_DOES_NOT_ACCEPT_SAFETY_MODE",
+      "NEW_TYPES_NOT_DEFINED",
+      "NO_DOCUMENTS_TO_RERANK",
+      "NO_VALID_TOOL_AVAILABLE",
+      "PRESENCE_PENALTY_PARAMETER_NOT_AVAILABLE",
+      "REASONING_EFFORT_PARAMETER_NOT_AVAILABLE",
+      "SSS_INVALID_REDIRECT_OPERATION_ID",
+      "SSS_INVALID_VALUE_WITH_REASON",
+      "SSS_REASON_EXPECTED_TYPE",
+      "TEMPERATURE_PARAMETER_NOT_AVAILABLE",
+      "TOP_K_PARAMETER_NOT_AVAILABLE",
+      "TOP_N_CANNOT_EXCEED_NUMBER_OF_DOCUMENTS",
+      "TOP_N_MUST_BE_POSITIVE",
+      "TOP_P_PARAMETER_NOT_AVAILABLE",
+      "UNSUPPORTED_FILE_TYPE",
+      "UNSUPPORTED_FILE_TYPE_1_USE_2",
+      "UNSUPPORTED_OUTPUT_FORMAT",
+      "UNSUPPORTED_SAFETY_MODE",
+      "VERBOSITY_PARAMETER_NOT_AVAILABLE",
+      "WEB_SEARCH_CONTEXT_PARAMETER_NOT_AVAILABLE",
+      "WRITE_OPERATION_NOT_PERMITTED_ON_READ_ONLY_INSTANCE",
+    ],
+    module: "N/error",
+    source: ENUM_ENTRIES,
+  },
+  {
+    enum: "Country",
+    members: [
+      "COTE_DIVOIRE",
+      "DEMOCRATIC_REPUBLIC_OF_CONGO",
+      "NETHERLANDS_ANTILLES",
+      "SERBIA_AND_MONTENEGRO",
+      "defaultCountry",
+    ],
+    // defaultCountry was "US" in the run; the other four are also on Oracle's page.
+    module: "N/format/i18n",
+    source: ENUM_ENTRIES,
+  },
+  {
+    enum: "SortLocale",
+    members: ["FI_FI", "ID_ID", "NO_NO", "VI_VN"],
+    // On Oracle's query.SortLocale page too.
+    module: "N/query",
+    source: ENUM_ENTRIES,
+  },
+  {
+    enum: "Type",
+    members: [
+      "AGENT_CONVERSATION",
+      "AGENT_MESSAGE",
+      "COMMISSION_AUTHORIZATION_LINK",
+      "COMPANY_PREFERENCE",
+      "FLUX",
+      "RECENT_ACTIVITY",
+      "RECENT_ACTIVITY_STATUS",
+      "RECENT_ACTIVITY_TYPE",
+      "SUITE_AGENT",
+    ],
+    // The members of query.Type depend on the role, so this list is not complete.
+    module: "N/query",
+    source: ENUM_ENTRIES,
+  },
+  {
+    enum: "ContextType",
+    members: [
+      "AGENTICCOMMERCE",
+      "CUSTOMTOOL",
+      "EVENTSUBSCRIBER",
+      "SUBSCRIBERSCRIPT",
+    ],
+    module: "N/runtime",
+    source: ENUM_ENTRIES,
   },
 ];
