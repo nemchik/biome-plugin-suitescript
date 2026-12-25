@@ -21,7 +21,7 @@ Git hooks (lefthook) run Biome on staged files before each commit and reinstall 
 
 ## Development
 
-The source is TypeScript in `src/`, compiled by `tsc` to `dist/`, the only code that is published. The build then bundles each preset's rules with rolldown into `dist/bundles/`, one file for each config ([ADR 0020](docs/adr/0020-each-config-loads-one-bundled-file.md), `scripts/bundle.ts`). A rule listed by name still loads its own file in `dist/rules/`, so a rule must work both ways: in a bundle, the rules share the state a `src/lib/` module keeps, and a rule loaded from its own file has its own copy. Scripts and tests are TypeScript too and run directly on Node.
+The source is TypeScript in `src/`, compiled by `tsc` to `dist/`, the only code that is published. The build then bundles each preset's rules with rolldown into `dist/bundles/`, one file for each config ([ADR 0020](docs/adr/0020-each-config-loads-one-bundled-file.md), `scripts/bundle.ts`). A rule listed by name still loads its own file in `dist/rules/`, so a rule must work both ways: in a bundle, the rules run in one walk of the file and share the state a `src/lib/` module keeps, and a rule loaded from its own file has its own copy. Scripts and tests are TypeScript too and run directly on Node.
 
 ```sh
 npm run build          # compiles src/ to dist/, copies GritQL rules, bundles each preset's rules, writes biome-manifest.json and configs/
@@ -55,7 +55,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `entry-point-lookup.ts`: which entry points a function is, whatever its own name (`entryPointsOf`, `isEntryPoint`), and whether the script itself may give one a second argument (`mayGetSecondArgument`).
 - `entry-points.ts`: the names a module returns from its `define()`.
 - `extra-defines.ts`: the `define()` calls after a file's first, and whether one nested in a server script's factory makes the file unrunnable (a split pair's shared module).
-- `file.ts`: the `defineRule` every rule uses, and `perFile`, which works an answer about the whole file out once instead of for every node a rule visits. Biome's plugin runtime is slow, so a rule must not read the whole file for each node (`test/file-memory.test.ts` counts it).
+- `file.ts`: the `defineRule` every rule uses, and `perFile`, which works an answer about the whole file out once instead of for every node a rule visits. `perNode` remembers the answer for the last node asked about, which the rules of a bundle share. Biome's plugin runtime is slow, so a rule must not read the whole file for each node (`test/file-memory.test.ts` counts it).
 - `global-checks.ts`: whether code runs only after a check that a global exists (`typeof X`, `X && ...`, an early return, a UMD wrapper).
 - `headers.ts`: recognise a header-setting call on a request or response, and read the headers of an `N/https` request (`requestHeaders`).
 - `inference.ts`: infer a script type from returned entry-point names, and report mismatches.
@@ -90,6 +90,7 @@ Before writing a rule, know where its building blocks are. The JS plugin API typ
 - `typings.ts`, `typings-data.ts`: the shape of the type-definition data, and the data itself (generated; `npm run sync-typings`).
 - `unknown-modules.ts`: the `N/` modules a `define`, `require`, `import` or `export ... from` names that NetSuite cannot load (type-only or unknown), and which are unrunnable (a split pair's shared module).
 - `untagged-suitescript1.ts`: whether a file is an untagged SuiteScript 1.0 script, which `noUntaggedSuiteScript1` reports once and `noSuiteScript1Api` leaves alone.
+- `walk.ts`: runs the rules of a config's bundle in one walk of the file, and reports for each what it found. `scripts/bundle.ts` puts it in the bundles: a rule never imports it.
 
 Do not walk an expression with a function that calls itself for each level, unless something bounds the depth: Biome's plugin runtime refuses a few hundred nested calls, and a long `a + b + c` or `.then()` chain has more levels than that. Use `descendants`, or a loop with a list of the nodes left (`test/long-expressions.test.ts`).
 

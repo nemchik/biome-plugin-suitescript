@@ -7,11 +7,14 @@ import { rolldown } from "rolldown";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const ENTRY = "bundled-rules";
+const RUNTIME = "@biomejs/runtime/plugin";
+const WALK = join(root, "dist/lib/walk.js");
 
 /**
  * Writes `dist/bundles/<name>.js`, which exports each rule under the name Biome gives the
  * rule's own file (`biome-plugin-suitescript/<rule>`), so findings and ignore comments
- * name it the same way.
+ * name it the same way. One more export, `biome-plugin-suitescript`, is first by name: it
+ * walks the file for all of them (src/lib/walk.ts).
  */
 export async function bundle(
   name: string,
@@ -19,8 +22,6 @@ export async function bundle(
 ): Promise<void> {
   const build = await rolldown({
     cwd: root,
-    // Biome provides the runtime.
-    external: ["@biomejs/runtime/plugin"],
     input: ENTRY,
     // A bundle that rolldown has anything to say about must not ship.
     onLog(_level, log) {
@@ -30,16 +31,29 @@ export async function bundle(
       {
         load: (id) =>
           id === ENTRY
-            ? rules
-                .map(
+            ? [
+                'import { together } from "./dist/lib/walk.js";',
+                ...rules.map(
                   (rule) =>
-                    `export { ${rule} as "biome-plugin-suitescript/${rule}" } from "./dist/rules/${rule}.js";`,
-                )
-                .join("\n")
+                    `import { ${rule} } from "./dist/rules/${rule}.js";`,
+                ),
+                `const [walk, ${rules.map((rule) => `${rule}_`)}] = together([${rules}]);`,
+                'export { walk as "biome-plugin-suitescript" };',
+                ...rules.map(
+                  (rule) =>
+                    `export { ${rule}_ as "biome-plugin-suitescript/${rule}" };`,
+                ),
+              ].join("\n")
             : null,
         name: ENTRY,
-        resolveId: (id, importer) =>
-          id === ENTRY ? id : importer === ENTRY ? join(root, id) : null,
+        resolveId(id, importer) {
+          if (id === ENTRY) return id;
+          // Biome provides the runtime, and the rules get it through the walk.
+          if (id === RUNTIME) {
+            return importer === WALK ? { external: true, id } : WALK;
+          }
+          return importer === ENTRY ? join(root, id) : null;
+        },
       },
     ],
   });

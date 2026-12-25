@@ -10,6 +10,7 @@ import { declaresGlobal } from "./bindings.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { classify } from "./classify.ts";
 import { pairs, parseDefine } from "./define.ts";
+import { perNode } from "./file.ts";
 import { stringValue } from "./options.ts";
 import { parametersOf } from "./parameters.ts";
 import type { SplitFinding } from "./split.ts";
@@ -429,7 +430,7 @@ function namedLabel(
  * named import (`create()` from N/record) is a call on its module. N/log and N/util
  * are left out: they are globals (C-001), not APIs that need the script running.
  */
-export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
+function computeModuleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
   const factory = factoryOf(node);
   if (!factory) return [];
   const moduleOf = (name: string): string | undefined => {
@@ -481,6 +482,7 @@ export function moduleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
   });
   return found;
 }
+export const moduleScopeCalls = perNode(computeModuleScopeCalls);
 
 // Oracle's governance table, "SuiteScript 2.1 API Governance" (Tier 3,
 // https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157072844224.html),
@@ -749,7 +751,7 @@ export interface ModuleScopeApiFinding extends SplitFinding {
  * `return`: walkLoading), in a second `define`, or in a file whose type is only implied; it still
  * fails when it runs. noModuleScopeInit reports the ungoverned calls left over.
  */
-export function moduleScopeApiFindings(
+function computeModuleScopeApiFindings(
   node: AnyJsAstNode,
 ): ModuleScopeApiFinding[] {
   const checked = isModuleScopeChecked(node);
@@ -766,3 +768,4 @@ export function moduleScopeApiFindings(
   }
   return found;
 }
+export const moduleScopeApiFindings = perNode(computeModuleScopeApiFindings);
