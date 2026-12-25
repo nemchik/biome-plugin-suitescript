@@ -270,7 +270,7 @@ Usage (governance units remaining before and after the run; information only, ne
 
 **`ORDER BY n` directly after these unions fails.** With `FETCH` it is a syntax error near `FETCH`; without, inside the sorted subquery, it is `Unknown identifier 'n'`. An agent ran the same shape through the NetSuite AI connector on the same day and it failed the same two ways, so the cause is the query's shape and not `N/query`. The branches here select from subqueries. With branches of the form `SELECT 1 AS n FROM DUAL` the connector accepted `ORDER BY n` (#403 has that query: `FETCH` was ignored after it too). `ORDER BY 1` is accepted here.
 
-**`ROWNUM`:** `WHERE ROWNUM <= 1` at the end of a `UNION ALL` belongs to the last branch and limits only that one. `ROWNUM` around a sorted union was not shown either way, because its `ORDER BY n` failed; `ROWNUM` around an unsorted union was run only through the connector (#403), where it limited the rows.
+**`ROWNUM`:** `WHERE ROWNUM <= 1` at the end of a `UNION ALL` belongs to the last branch and limits only that one. `ROWNUM` around a sorted union was not shown either way, because its `ORDER BY n` failed; `ROWNUM` around an unsorted `UNION ALL` limits the rows: [suiteql-syntax](suiteql-syntax.md) ran `ROWNUM <= 2` outside one through `N/query`, and the connector agreed (#403).
 
 It ran in a RESTlet over literal rows from `DUAL`.
 

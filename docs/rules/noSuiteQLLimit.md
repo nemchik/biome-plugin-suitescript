@@ -20,11 +20,16 @@ Flagged when this rule alone is enabled:
 query.runSuiteQL({ query: "SELECT id FROM customer LIMIT 10" });
 ```
 
-Reported as error: SuiteQL has no LIMIT, so this query fails to parse: use FETCH FIRST n ROWS ONLY or ROWNUM <= n. (`noSuiteQLLimit.js`, line 10).
+Reported as error: SuiteQL has no LIMIT, so this query fails to parse: use FETCH FIRST n ROWS ONLY or ROWNUM <= n. Put a UNION, INTERSECT or MINUS in a subquery first, or its rows are not all limited. (`noSuiteQLLimit.js`, line 10).
+
+## Details
+
+A `FETCH FIRST` directly after a top-level `UNION`, `UNION ALL`, `INTERSECT` or `MINUS` is ignored without an error, and `ROWNUM` in the last `UNION ALL` branch limits only that branch. Put the whole set in a subquery and the limit outside it: `SELECT n FROM (... UNION ALL ...) FETCH FIRST 10 ROWS ONLY`.
 
 ## Rule source
 
 - Tier 1: [SAFE guide: SuiteQL syntax reminders](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/references/appendices/appendix-perf-queries.md)
 - Verified: [suiteql-syntax](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suiteql-syntax.md)
+- Verified: [suiteql-fetch-union](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suiteql-fetch-union.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteQLLimit"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
