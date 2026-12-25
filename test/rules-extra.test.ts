@@ -597,6 +597,17 @@ define(["./lib", "N/record"], (lib, record) => {
     }
   });
 
+  test("a define parameter is its module until it is given another value (#386)", async () => {
+    const fixture = "matrix-reassigned-parameters.js";
+    const found = await lint(rule("requireOptions"), fixture);
+    assert.deepEqual(
+      [...new Set(found.map((d) => d.line))],
+      marked(fixture, "reported"),
+    );
+    // Its log is still taken for a log.
+    assert.deepEqual(await lint(rule("noStackInResponse"), fixture), []);
+  });
+
   // Not a fixture: lintProject() throws when a rule does.
   test("no rule fails on a method or a module named like a member of every object", async () => {
     const members = Object.getOwnPropertyNames(Object.prototype);

@@ -1,15 +1,18 @@
 // Resolves `record.load(...)`-style calls and `record.Type.X` reads to the N/ module
 // the receiver is bound to by define() or import, and looks them up in the data
 // generated from the type definitions.
-import type {
-  AnyJsAstNode,
-  JsCallExpression,
-  SemanticModel,
+import {
+  type AnyJsAstNode,
+  type JsCallExpression,
+  nodeKinds,
+  type Reference,
+  type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { isAnyFunction, oneLine, withoutPromise } from "./ast.ts";
+import { bareValue, bindingOf } from "./bindings.ts";
 import { moduleSource } from "./biome-modules.ts";
 import { hasOwnDefine, parseDefineUnchecked } from "./define.ts";
-import { perNode } from "./file.ts";
+import { perFile, perNode } from "./file.ts";
 import { stringValue } from "./options.ts";
 import { isParameter } from "./parameters.ts";
 import type { Alternative, ModuleTypings } from "./typings.ts";
@@ -18,14 +21,91 @@ import { TYPINGS } from "./typings-data.ts";
 const has = (object: object, key: string): boolean =>
   Object.hasOwn(object, key);
 
+const ASSIGNED = nodeKinds("JS_IDENTIFIER_ASSIGNMENT");
+
+/** How often the file around a node assigns to each name, in whatever scopes. */
+const timesAssigned = perFile((root) => {
+  const times = new Map<string, number>();
+  for (const { text } of root.descendants(ASSIGNED))
+    times.set(text, (times.get(text) ?? 0) + 1);
+  return times;
+});
+
+/**
+ * How many assignments to one name are told apart: Biome takes longer for each, at each call. A
+ * parameter with the name of more is taken to hold another value.
+ */
+const MAX_WRITES = 100;
+
+/**
+ * Whether a write to a variable that holds a module leaves it there: `record ||= {}`, or
+ * `record = record || {}`.
+ */
+function keepsModule(write: Reference): boolean {
+  const target = write.syntax();
+  const assignment = target.parent;
+  if (assignment?.kind !== "JS_ASSIGNMENT_EXPRESSION") return false;
+  const { operatorToken, right } = assignment;
+  if (operatorToken === "||=" || operatorToken === "??=") return true;
+  if (operatorToken !== "=") return false;
+  let value = bareValue(right);
+  while (
+    value?.kind === "JS_LOGICAL_EXPRESSION" &&
+    value.operatorToken !== "&&"
+  )
+    value = bareValue(value.left);
+  return (
+    value?.kind === "JS_IDENTIFIER_EXPRESSION" && value.text === target.text
+  );
+}
+
+/** Whether `receiver` is in the value its own name is given: `record` in `record = record.load()`. */
+function isInOwnValue(receiver: AnyJsAstNode): boolean {
+  let around = receiver.parent;
+  for (; around && !isAnyFunction(around); around = around.parent) {
+    if (
+      around.kind === "JS_ASSIGNMENT_EXPRESSION" &&
+      around.left?.kind === "JS_IDENTIFIER_ASSIGNMENT" &&
+      around.left.text === receiver.text
+    )
+      return true;
+  }
+  return false;
+}
+
+/**
+ * Whether the `define` parameter that `receiver` reads may hold another value than its module
+ * there: the file gives it one, anywhere, since a function can run before or after any other.
+ * Only the new value itself (`record = record.load()`) is sure to be read before that.
+ */
+function mayHoldAnother(receiver: AnyJsAstNode, model: SemanticModel): boolean {
+  const times = timesAssigned(receiver).get(receiver.text) ?? 0;
+  if (times === 0 || times > MAX_WRITES) return times > 0;
+  const writes = bindingOf(receiver, model)?.allWrites() ?? [];
+  const others = writes.filter((write) => !keepsModule(write)).length;
+  return others > 1 || (others === 1 && !isInOwnValue(receiver));
+}
+
 /**
  * The N/ module a receiver expression (`record` in `record.load`) is bound to by a
  * define() callback parameter or an import. A local variable or parameter of the
- * same name shadows it, and a global resolves to nothing. Rules ask this of every member
- * a file reads, so it reads no text as long as the file, a function's included, before a
- * module's name is found.
+ * same name shadows it, and a global resolves to nothing, as does a parameter that may hold
+ * another value (mayHoldAnother).
  */
 export function moduleOfReceiver(
+  receiver: AnyJsAstNode,
+  model: SemanticModel,
+): string | undefined {
+  const module = boundModule(receiver, model);
+  return module && !mayHoldAnother(receiver, model) ? module : undefined;
+}
+
+/**
+ * `moduleOfReceiver`, also of a parameter that may hold another value by then: for a rule that
+ * leaves a module's calls out. Rules ask this of every member a file reads, so it reads no
+ * text as long as the file, a function's included, before a module's name is found.
+ */
+export function boundModule(
   receiver: AnyJsAstNode,
   model: SemanticModel,
 ): string | undefined {
