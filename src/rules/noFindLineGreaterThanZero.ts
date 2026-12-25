@@ -1,8 +1,9 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { isCallOrBoundCall } from "../lib/bindings.ts";
+import { callOrBoundCall } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { defineRule } from "../lib/file.ts";
+import { isOwnObject } from "../lib/traced-object.ts";
 
 const FIND_LINE = /\.findSublistLineWithValue$/;
 
@@ -33,7 +34,9 @@ const FLIPPED: Record<string, string> = {
 // first line and -1 for a missing one, in standard and dynamic mode.
 // Reported: the result (the call itself, or a variable declared from it and never reassigned)
 // compared with `> 0`, `>= 1`, `<= 0` or `< 1`, either way round. A truthiness check
-// (`if (line)`) is a different mistake and is not reported.
+// (`if (line)`) is a different mistake and is not reported. Nor is a call on one of the project's
+// own objects (#390). A helper function's parameter is taken for a record: only SuiteScript has
+// a method of this name (ADR 0005).
 export const noFindLineGreaterThanZero = defineRule({
   query: ast("JS_BINARY_EXPRESSION", { semantic: true }),
   run(node, { model }) {
@@ -57,10 +60,11 @@ function compared(
   line: AnyJsAstNode | undefined,
   operator: string,
   literal: AnyJsAstNode | undefined,
-  model: Parameters<typeof isCallOrBoundCall>[2],
+  model: Parameters<typeof callOrBoundCall>[2],
 ): string | undefined {
   if (literal?.kind !== "JS_NUMBER_LITERAL_EXPRESSION") return undefined;
   const fix = WRONG[`${operator}${literal.text}`];
-  if (!fix || !isCallOrBoundCall(line, FIND_LINE, model)) return undefined;
+  const call = fix ? callOrBoundCall(line, FIND_LINE, model) : undefined;
+  if (!call || isOwnObject(call.callee?.children()[0], model)) return undefined;
   return `\`${fix}\``;
 }

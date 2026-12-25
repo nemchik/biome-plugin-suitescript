@@ -349,14 +349,16 @@ export function isOwnObject(
   );
 }
 
-const hasApiVersion = perFile(
-  (root) => !!findTag(fileComments(root), "NApiVersion"),
+const hasSuiteScriptTag = perFile((root) =>
+  ["NApiVersion", "NScriptType"].some((tag) =>
+    findTag(fileComments(root), tag),
+  ),
 );
 
 /**
  * Whether `node` is in SuiteScript, for a rule that matches a name on an object it cannot trace:
- * `isSuiteScript`, or any file with an `@NApiVersion` tag, such as a library that imports no
- * `N/` module.
+ * `isSuiteScript`, or any file with an `@NApiVersion` or `@NScriptType` tag, whatever its value,
+ * such as a library that imports no `N/` module.
  */
 export const isSuiteScriptSource = (node: AnyJsAstNode): boolean =>
-  classify(node).isSuiteScript || hasApiVersion(node);
+  classify(node).isSuiteScript || hasSuiteScriptTag(node);

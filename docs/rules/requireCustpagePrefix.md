@@ -22,6 +22,10 @@ context.form.addField({ id: 'name', label: 'Name', type: 'text' });
 
 Reported as error: The id of a UI object added to an existing page must start with 'custpage'. (`r-form.js`, line 3).
 
+## Details
+
+Checked in a user event or workflow action script, and in SuiteScript of no known script type, such as a library: the form a helper function gets may be an existing page's. Not checked in any other script type, on the project's own modules, or, in a library, on a form that `serverWidget.createForm()` visibly makes (`const page = { form: serverWidget.createForm({ title }) }`): such a form accepts any id.
+
 ## Rule source
 
 - Tier 3: [Oracle help: N/ui/serverWidget](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4321345532.html)

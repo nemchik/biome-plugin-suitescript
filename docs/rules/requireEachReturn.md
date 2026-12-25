@@ -24,7 +24,7 @@ Reported as error: The each() callback must return true to continue to the next 
 
 ## Details
 
-To read one search row, use `getRange({ start: 0, end: 1 })` instead.
+To read one search row, use `getRange({ start: 0, end: 1 })` instead. Checked in SuiteScript only, and not on one of the project's own modules or objects (`own.run().each()`, `this`, a `new` one). A search or a summary that a helper function gets as a parameter is.
 
 ## Rule source
 

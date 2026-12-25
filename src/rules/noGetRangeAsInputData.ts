@@ -1,8 +1,14 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { isAnyFunction, oneLine } from "../lib/ast.ts";
+import {
+  calledMember,
+  descendants,
+  isAnyFunction,
+  oneLine,
+} from "../lib/ast.ts";
 import { declarationOf, initializerOf } from "../lib/bindings.ts";
 import { isEntryPoint } from "../lib/entry-point-lookup.ts";
 import { defineRule } from "../lib/file.ts";
+import { isOwnObject } from "../lib/traced-object.ts";
 
 const RESULTS = /\.getRange\(/;
 const isGetInputData = (name: string) => name === "getInputData";
@@ -15,7 +21,8 @@ const isGetInputData = (name: string) => name === "getInputData";
 // `recommended` (docs/rule-priority.md). The time-out is unverified. Detects
 // `.getRange()` results returned directly or through a variable, by getInputData itself,
 // also one with another name that the module returns, exports or sets on `exports` as getInputData (`isEntryPoint`): a
-// callback or a helper inside it returns to its own caller.
+// callback or a helper inside it returns to its own caller. A `getRange()` of one of the project's
+// own objects is left out (#390).
 export const noGetRangeAsInputData = defineRule({
   query: ast("JS_RETURN_STATEMENT", { semantic: true }),
   run(node, { model }) {
@@ -25,6 +32,13 @@ export const noGetRangeAsInputData = defineRule({
     if (!RESULTS.test(oneLine(value))) return;
     const fn = node.ancestors().find(isAnyFunction);
     if (!fn || !isEntryPoint(fn, model, isGetInputData)) return;
+    const readsResults = [value, ...descendants(value)].some(
+      (n) =>
+        n.kind === "JS_CALL_EXPRESSION" &&
+        calledMember(n) === "getRange" &&
+        !isOwnObject(n.callee?.children()[0], model),
+    );
+    if (!readsResults) return;
     registerDiagnostic(
       argument,
       "warning",

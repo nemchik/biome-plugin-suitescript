@@ -166,23 +166,22 @@ export function resolveConst(
 }
 
 /**
- * Whether `expression` is a call whose callee matches `callee`, or a variable declared
- * with such a call as its initializer and never assigned again (so its value is that call's).
+ * The call whose callee matches `callee` that `expression` is, or that a variable is declared
+ * with and never assigned again (so its value is that call's).
  */
-export function isCallOrBoundCall(
+export function callOrBoundCall(
   expression: AnyJsAstNode | undefined,
   callee: RegExp,
   model: SemanticModel,
-): boolean {
+) {
   const node = unwrap(expression);
-  if (!node) return false;
-  if (node.kind === "JS_CALL_EXPRESSION") return callee.test(calleeText(node));
-  if (node.kind !== "JS_IDENTIFIER_EXPRESSION") return false;
-  const initializer = boundInitializer(node, model);
-  return (
-    initializer?.kind === "JS_CALL_EXPRESSION" &&
-    callee.test(calleeText(initializer))
-  );
+  const call =
+    node?.kind === "JS_IDENTIFIER_EXPRESSION"
+      ? boundInitializer(node, model)
+      : node;
+  return call?.kind === "JS_CALL_EXPRESSION" && callee.test(calleeText(call))
+    ? call
+    : undefined;
 }
 
 /** The initializer of the variable an identifier expression reads, if it is never reassigned. */

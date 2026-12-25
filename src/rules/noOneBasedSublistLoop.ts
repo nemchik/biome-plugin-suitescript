@@ -1,10 +1,11 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { descendants } from "../lib/ast.ts";
-import { isCallOrBoundCall, unwrap } from "../lib/bindings.ts";
+import { callOrBoundCall, unwrap } from "../lib/bindings.ts";
 import { classify } from "../lib/classify.ts";
 import { defineRule } from "../lib/file.ts";
 import { propertyKeyName } from "../lib/options.ts";
+import { isOwnObject } from "../lib/traced-object.ts";
 
 const LINE_COUNT = /\.getLineCount$/;
 
@@ -26,7 +27,9 @@ const LINE_COUNT = /\.getLineCount$/;
 // dynamic mode.
 // Only a `for` loop is reported, and only when all three hold: the counter starts at 1, the
 // test is `i <= <line count>` (a `getLineCount` call, or a variable declared from one and
-// never reassigned), and the body passes the counter as `line: i`.
+// never reassigned), and the body passes the counter as `line: i`. A count from one of the
+// project's own objects is left out (#390). A helper function's parameter is taken for a
+// record, since only SuiteScript code is checked (ADR 0005).
 export const noOneBasedSublistLoop = defineRule({
   query: ast("JS_FOR_STATEMENT", { semantic: true }),
   run(node, { model }) {
@@ -41,8 +44,10 @@ export const noOneBasedSublistLoop = defineRule({
         : operatorToken === ">=" && isIdentifier(right, counter)
           ? left
           : undefined;
-    if (!bound || !isCallOrBoundCall(bound, LINE_COUNT, model)) return;
+    const count = callOrBoundCall(bound, LINE_COUNT, model);
+    if (!count) return;
     if (!node.body || !passesAsLine(node.body, counter)) return;
+    if (isOwnObject(count.callee?.children()[0], model)) return;
     if (!classify(node).inSuiteScriptModule) return;
     registerDiagnostic(
       test,

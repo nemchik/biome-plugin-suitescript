@@ -22,6 +22,10 @@ form.addField({ id: 'custpage_c', label: 'C', type: serverWidget.FieldType.DATET
 
 Reported as error: DATETIME is not supported by addField; use DATETIMETZ. (`r-server.js`, line 31).
 
+## Details
+
+Only a type that the file traces to `N/ui/serverWidget`'s `FieldType` is checked, and not in a call on one of the project's own modules or objects.
+
 ## Rule source
 
 - Tier 2: [headintheclouddev `N/ui/serverWidget`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/47f906986ddf44e251ca91c10fdddeb88bb54a57/N/ui/serverWidget.d.ts)

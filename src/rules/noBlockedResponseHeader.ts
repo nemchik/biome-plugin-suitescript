@@ -2,6 +2,7 @@ import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calledMember, calleeText } from "../lib/ast.ts";
 import { defineRule } from "../lib/file.ts";
 import { headerCall } from "../lib/headers.ts";
+import { isOwnObject, isSuiteScriptSource } from "../lib/traced-object.ts";
 
 const BLOCKED = new Set([
   "allow",
@@ -28,19 +29,23 @@ const BLOCKED = new Set([
 // Strict-Transport-Security on a Suitelet (C-018); a Suitelet probe (2026.2)
 // shows it throws SSS_INVALID_HEADER like `Server`, and the platform sends its
 // own HSTS header (docs/verification/results/suitelet-hsts-header.md), so it
-// stays on the list. Only calls on a receiver named like a response are checked.
+// stays on the list. Only calls on a receiver named like a response are checked, only in
+// SuiteScript, and not on one of the project's own objects (#390). A helper function's parameter
+// is: scripts often set headers in one, as the OWASP skill's own `setSecurityHeaders(response)`
+// does (ADR 0005).
 export const noBlockedResponseHeader = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
+  query: ast("JS_CALL_EXPRESSION", { semantic: true }),
+  run(node, { model }) {
     if (!calledMember(node)?.toLowerCase().endsWith("header")) return;
     if (!/response\.(setHeader|addHeader)$/i.test(calleeText(node))) return;
     const header = headerCall(node);
-    if (header && BLOCKED.has(header.name)) {
-      registerDiagnostic(
-        header.nameNode,
-        "error",
-        `A Suitelet cannot set the ${header.name} header; NetSuite throws SSS_INVALID_HEADER.`,
-      );
-    }
+    if (!header || !BLOCKED.has(header.name)) return;
+    if (!isSuiteScriptSource(node)) return;
+    if (isOwnObject(node.callee?.children()[0], model)) return;
+    registerDiagnostic(
+      header.nameNode,
+      "error",
+      `A Suitelet cannot set the ${header.name} header; NetSuite throws SSS_INVALID_HEADER.`,
+    );
   },
 });
