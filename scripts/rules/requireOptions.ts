@@ -11,6 +11,8 @@ export default {
     // A local with the name of a module.
     ["matrix-shadowed-names.js", 0],
     ["matrix-this-parameter.ts", 1],
+    ["matrix-reassigned-names.js", 0],
+    ["matrix-reassigned-parameters.js", 7],
     ["requireOptions-url-format.js", 2],
   ],
   description:

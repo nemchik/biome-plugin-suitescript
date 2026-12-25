@@ -6,7 +6,7 @@ import type {
 import { dependencies } from "./biome-modules.ts";
 import { mayBeAnyModule } from "./define.ts";
 import { perFile, perNode } from "./file.ts";
-import { moduleOfReceiver } from "./module-calls.ts";
+import { boundModule, moduleOfReceiver } from "./module-calls.ts";
 import { callArguments } from "./options.ts";
 import { requiredModule } from "./require-calls.ts";
 import { rootItems } from "./tags.ts";
@@ -78,13 +78,17 @@ function computeLogCall(
 }
 export const logCall = perNode(computeLogCall);
 
-/** Whether `call` is a `log` call (logCall), or may be one on a name that may hold N/log (mayBeAnyModule). */
+/**
+ * Whether `call` is a `log` call (logCall), or may be one: on a name that may hold any module
+ * (mayBeAnyModule), or on a parameter for N/log that may hold another value by then.
+ */
 export function mayLog(call: JsCallExpression, model: SemanticModel): boolean {
   if (logCall(call, model)) return true;
   const { callee } = call;
   return (
     callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
     LOG_MEMBERS.includes(callee.member?.text ?? "") &&
-    mayBeAnyModule(callee.object, model)
+    (mayBeAnyModule(callee.object, model) ||
+      (!!callee.object && boundModule(callee.object, model) === "N/log"))
   );
 }
