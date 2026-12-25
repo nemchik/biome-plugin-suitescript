@@ -56,11 +56,19 @@ define(["N/ui/serverWidget"], (serverWidget) => {
     }
     form.clientScriptModulePath = "./client.js";
   };
+  const hoisted = (form) => {
+    addClient();
+    form.clientScriptModulePath = "./client.js";
+    return form;
+    function addClient() {
+      form.clientScriptFileId = 1;
+    }
+  };
   const onRequest = (context) => {
     const page = { form: serverWidget.createForm({ title: "A" }) };
     page.form.clientScriptFileId = 1;
     page.form.clientScriptModulePath = "./client.js";
     context.response.writePage({ pageObject: page.form });
   };
-  return { breakOfALoop, caught, fallsThrough, inTry, onRequest, oneInBranch, returnBetween, returnInCallback };
+  return { breakOfALoop, caught, fallsThrough, hoisted, inTry, onRequest, oneInBranch, returnBetween, returnInCallback };
 });
