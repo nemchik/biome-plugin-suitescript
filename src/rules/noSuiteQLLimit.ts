@@ -7,9 +7,10 @@ import { callsSuiteql, staticSuiteql } from "../lib/suiteql.ts";
 // ROWNUM <= N` (not `LIMIT`)."
 // Verified (docs/verification/results/suiteql-syntax.md): `LIMIT 2` throws
 // `SSS_SEARCH_ERROR_OCCURRED` ("Failed to parse SQL ... syntax error"), while `TOP`,
-// `FETCH FIRST`, `OFFSET ... FETCH NEXT` and `ROWNUM` run. The query cannot run, so the
-// rule is `error`, in `recommended` (ADR 0013). The same probe showed `WITH` and
-// mixed-case `AS` aliases run, so neither has a rule (spec #192, user story 82).
+// `FETCH FIRST` and `ROWNUM` run. `OFFSET` runs but is ignored, so the message does not
+// suggest it (C-042). A query with `LIMIT` cannot run, so the rule is `error`, in
+// `recommended` (ADR 0013). The same probe showed `WITH` and mixed-case `AS` aliases run,
+// so neither has a rule (spec #192, user story 82).
 // Only a query built from literals is seen, inline or in a same-file `const` (#42):
 // that misses queries but never guesses. `LIMIT` inside a quoted SQL string is ignored.
 export const noSuiteQLLimit = defineRule({

@@ -2,11 +2,11 @@
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox
-- **Date:** 2026-12-16
-- **Method:** deployed RESTlet (the suitescript-verify runner)
+- **Date:** 2026-12-16; `OFFSET` checked again and its explanation corrected 2026-12-25
+- **Method:** deployed RESTlet (the suitescript-verify runner), and for `OFFSET` also read-only queries by an agent through the NetSuite AI connector
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/suiteql-syntax.js](../../../verification/probes/suiteql-syntax.js)
-- **Contradictions settled:** none
+- **Contradictions settled:** C-042
 - **Issue:** [#234](https://github.com/nemchik/biome-plugin-suitescript/issues/234)
 
 ## Test
@@ -81,6 +81,17 @@ define(["N/query"], (query) => ({
         return result;
     },
 }));
+```
+
+### `OFFSET` through the AI connector
+
+Not a runner probe. Each query was run with the connector's `ns_runCustomSuiteQL` tool. `three` stands for the same three-row subquery the probe uses.
+
+```sql
+SELECT n FROM (three) ORDER BY n;
+SELECT n FROM (three) ORDER BY n OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY;
+SELECT n FROM (three) ORDER BY n DESC OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY;
+SELECT n FROM (three) ORDER BY n OFFSET 2 ROWS;
 ```
 
 ## Results
@@ -176,10 +187,20 @@ Usage (governance units remaining before and after the run; information only, ne
 }
 ```
 
+### `OFFSET` through the AI connector (2026-12-25)
+
+| Query ends with                                        | If `OFFSET` worked | Returned |
+| ------------------------------------------------------ | ------------------ | -------- |
+| `ORDER BY n` (control)                                 | 1, 2, 3            | 1, 2, 3  |
+| `ORDER BY n OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY`      | 2                  | 1        |
+| `ORDER BY n DESC OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY` | 2                  | 3        |
+| `ORDER BY n OFFSET 2 ROWS`                             | 3                  | 1, 2, 3  |
+
 ## Explanation
 
 - `LIMIT 2` fails to parse: `SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [...] syntax error`. The SAFE guide's SuiteQL syntax reminders (`references/appendices/appendix-perf-queries.md`) are right: "not `LIMIT`".
-- `TOP 2`, `FETCH FIRST 2 ROWS ONLY`, `OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY` and `ROWNUM <= 2` all run. The AI connector skill's "No OFFSET/FETCH" is wrong, and the SAFE guide's "Use `FETCH FIRST N ROWS ONLY`" is right (C-042). The `OFFSET` row came back as `1` because the query has no `ORDER BY`, so the order is not defined.
+- `TOP 2`, `FETCH FIRST 2 ROWS ONLY` and `ROWNUM <= 2` run and limit the rows. The SAFE guide's "Use `FETCH FIRST N ROWS ONLY`" is right, and the AI connector skill's "No OFFSET/FETCH" is wrong about `FETCH` (C-042).
+- `OFFSET` runs but is ignored, without an error. In the probe, `ORDER BY n OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY` returned `1`, not `2`. The connector gave the same result, and its descending query returned `3`, so the order is applied and only the offset is not. A script that pages with `OFFSET` reads the first rows again on every page. The AI connector skill is right to avoid it, and the SAFE guide's pitfall 46 ("SuiteQL with OFFSET") is wrong. Until 2026-12-25 this page said the row was `1` because the query had no `ORDER BY`; it has one.
 - A `WITH` CTE and two CTEs run. The SAFE guide ("No CTEs: `WITH` clauses are not supported") and the AI connector skill ("No WITH/CTE") are both wrong here.
 - Column aliases come back in lower case whatever the case or quoting: `myValue`, `MYVALUE` and `"myValue"` all give the key `myvalue`. That is what the SAFE quick reference (pitfall 37) says. The query runs; only a read of `row.myValue` afterwards misses.
 - `runSuiteQLPaged` with `pageSize` 5 over three rows gave a count of 3 on one page.
@@ -187,3 +208,5 @@ Usage (governance units remaining before and after the run; information only, ne
 ## Decision
 
 Spec #192 (user story 82) builds a SuiteQL rule only where the probe shows the query fails. Only `LIMIT` fails, so `noSuiteQLLimit` is new: `error`, in `recommended`, for a literal query (inline or in a same-file `const`). `WITH` and mixed-case `AS` aliases run, so neither gets a rule. C-042 is added and verified.
+
+Corrected on 2026-12-25: `OFFSET` also runs, but it is ignored, so it does not page. No rule reports it.
