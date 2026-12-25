@@ -81,6 +81,23 @@ function calledBody(
   return fn.body?.kind === "JS_FUNCTION_BODY" ? fn.body : undefined;
 }
 
+/** The work of finding a completion, which yields each part whose own it needs first. */
+type Steps = Generator<Steps, Completion, Completion>;
+
+/** Runs `steps` and all they yield in a loop, for the reason `descendants` is one. */
+function run(steps: Steps): Completion {
+  const waiting = [steps];
+  let found = ends(true);
+  for (let next = waiting.at(-1); next; next = waiting.at(-1)) {
+    const { done, value } = next.next(found);
+    if (done) {
+      waiting.pop();
+      found = value;
+    } else waiting.push(value);
+  }
+  return found;
+}
+
 /**
  * How `body` can end. Every condition is taken as able to go either way (but for an
  * endless loop's), any `try` as able to throw, and a `switch` with no `default` as able
@@ -93,17 +110,17 @@ export function bodyCompletion(
   model: SemanticModel,
   depth = 0,
 ): Completion {
-  const list = (statements: readonly AnyJsStatement[]): Completion => {
+  function* list(statements: readonly AnyJsStatement[]): Steps {
     const reached: Completion[] = [];
     for (const s of statements) {
-      const completion = statement(s);
+      const completion = yield statement(s);
       reached.push(completion);
       if (!completion.end) return union(false, reached);
     }
     return union(true, reached);
-  };
+  }
 
-  const statement = (node: AnyJsStatement | undefined): Completion => {
+  function* statement(node: AnyJsStatement | undefined): Steps {
     switch (node?.kind) {
       case "JS_RETURN_STATEMENT":
         return ends(
@@ -117,9 +134,9 @@ export function bodyCompletion(
       case "JS_CONTINUE_STATEMENT":
         return jump("continue", node.label);
       case "JS_BLOCK_STATEMENT":
-        return list(node.statements);
+        return yield list(node.statements);
       case "JS_WITH_STATEMENT":
-        return statement(node.body);
+        return yield statement(node.body);
       case "JS_EXPRESSION_STATEMENT": {
         const called = calledBody(unwrap(node.expression), model);
         // Three calls deep, so functions that call each other do not go on for ever.
@@ -132,10 +149,10 @@ export function bodyCompletion(
         const branches: Completion[] = [];
         let last: AnyJsStatement | undefined = node;
         while (last?.kind === "JS_IF_STATEMENT") {
-          branches.push(statement(last.consequent));
+          branches.push(yield statement(last.consequent));
           last = last.elseClause?.alternate;
         }
-        branches.push(statement(last));
+        branches.push(yield statement(last));
         return union(
           branches.some((b) => b.end),
           branches,
@@ -143,7 +160,7 @@ export function bodyCompletion(
       }
       case "JS_LABELED_STATEMENT": {
         const label = node.label?.text.trim();
-        const inner = statement(node.body);
+        const inner = yield statement(node.body);
         return without(
           inner,
           inner.end || inner.jumps.has(`break ${label}`),
@@ -153,10 +170,10 @@ export function bodyCompletion(
       }
       case "JS_FOR_IN_STATEMENT":
       case "JS_FOR_OF_STATEMENT":
-        return without(statement(node.body), true, "break", "continue");
+        return without(yield statement(node.body), true, "break", "continue");
       case "JS_FOR_STATEMENT":
       case "JS_WHILE_STATEMENT": {
-        const inner = statement(node.body);
+        const inner = yield statement(node.body);
         return without(
           inner,
           !alwaysTrue(node.test) || inner.jumps.has("break"),
@@ -165,7 +182,7 @@ export function bodyCompletion(
         );
       }
       case "JS_DO_WHILE_STATEMENT": {
-        const inner = statement(node.body);
+        const inner = yield statement(node.body);
         const tested = inner.end || inner.jumps.has("continue");
         return without(
           inner,
@@ -175,7 +192,8 @@ export function bodyCompletion(
         );
       }
       case "JS_SWITCH_STATEMENT": {
-        const clauses = node.cases.map((c) => list(c.consequent));
+        const clauses: Completion[] = [];
+        for (const c of node.cases) clauses.push(yield list(c.consequent));
         const all = union(false, clauses);
         return without(
           all,
@@ -187,21 +205,22 @@ export function bodyCompletion(
       }
       case "JS_TRY_STATEMENT":
       case "JS_TRY_FINALLY_STATEMENT": {
-        const parts = [statement(node.body)];
-        if (node.catchClause) parts.push(statement(node.catchClause.body));
+        const parts = [yield statement(node.body)];
+        if (node.catchClause)
+          parts.push(yield statement(node.catchClause.body));
         const tried = union(
           parts.some((p) => p.end),
           parts,
         );
         if (node.kind === "JS_TRY_STATEMENT") return tried;
-        const last = statement(node.finallyClause?.body);
+        const last = yield statement(node.finallyClause?.body);
         // A finally that does not end replaces how the try and the catch did.
         return last.end ? union(tried.end, [tried, last]) : last;
       }
       default:
         return ends(true);
     }
-  };
+  }
 
-  return list(body.statements);
+  return run(list(body.statements));
 }

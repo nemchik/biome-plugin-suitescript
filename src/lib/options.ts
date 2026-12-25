@@ -2,8 +2,16 @@
 import type { AnyJsAstNode, JsCallExpression } from "@biomejs/runtime/plugin";
 
 /** A property key or string literal's text without its quotes. */
-export const unquote = (text: string): string =>
-  text.replace(/^['"]|['"]$/g, "");
+export function unquote(text: string): string {
+  const start = isQuote(text[0]) ? 1 : 0;
+  const end = text.length - (isQuote(text[text.length - 1]) ? 1 : 0);
+  return text.slice(start, end);
+}
+
+// Not a regular expression, which Biome's plugin runtime takes long over: rules ask this of
+// every key and string they read.
+const isQuote = (character: string | undefined): boolean =>
+  character === "'" || character === '"';
 
 /** The key of an object member (`a`, `'a'` or `"a"`), without quotes. */
 export function propertyKeyName(member: AnyJsAstNode): string | undefined {
