@@ -967,6 +967,16 @@ define(${JSON.stringify(["N/record", ...members])}, (record, ${members.map((_, i
     );
   });
 
+  test("noSuiteQLLimit says to put a UNION in a subquery before limiting it (#403)", async () => {
+    const message =
+      "SuiteQL has no LIMIT, so this query fails to parse: use FETCH FIRST n ROWS ONLY or ROWNUM <= n. Put a UNION, INTERSECT or MINUS in a subquery first, or its rows are not all limited.";
+    const found = await lint(rule("noSuiteQLLimit"), "noSuiteQLLimit.js");
+    assert.deepEqual(
+      found.map((d) => [d.line, d.severity, d.message]),
+      [10, 11, 13, 14].map((line) => [line, "error", message]),
+    );
+  });
+
   test("requireServerWidgetOptions fails the build on the options verified as required (C-003)", async () => {
     const found = messages(
       await lint(rule("requireServerWidgetOptions"), "r-server.js"),
