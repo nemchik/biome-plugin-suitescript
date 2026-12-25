@@ -22,6 +22,10 @@ query.runSuiteQLPaged({ query: 'SELECT id FROM customer', pageSize: 50 });
 
 Reported as error: A paged SuiteQL query needs an ORDER BY to avoid duplicate or missing results. (`r-server.js`, line 18).
 
+## Details
+
+Only `N/query`'s own function is checked: a project's wrapper with the same name may add the `ORDER BY` itself.
+
 ## Rule source
 
 - Tier 3: [Oracle help: query.runSuiteQLPaged](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157960586441.html)

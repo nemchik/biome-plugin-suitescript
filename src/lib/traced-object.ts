@@ -4,10 +4,11 @@
 import {
   type AnyJsAstNode,
   type Binding,
+  type JsCallExpression,
   nodeKinds,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { calledMember } from "./ast.ts";
+import { calledMember, withoutPromise } from "./ast.ts";
 import {
   bareValue,
   bindingOf,
@@ -41,6 +42,7 @@ const RETURNS: Readonly<Record<string, Members>> = {
     joinFrom: "N/query.Query",
     joinTo: "N/query.Query",
   },
+  "N/render": { create: "N/render.TemplateRenderer" },
   "N/ui/serverWidget": {
     createAssistant: "N/ui/serverWidget.Assistant",
     createForm: "N/ui/serverWidget.Form",
@@ -53,9 +55,12 @@ const RETURNS: Readonly<Record<string, Members>> = {
   },
 };
 
-/** What the properties of an object hold. An entry point's name stands for its context. */
+/**
+ * What the properties of an object or a module hold. An entry point's name stands for its context.
+ */
 const HOLDS: Readonly<Record<string, Members>> = {
   beforeLoad: { form: "N/ui/serverWidget.Form" },
+  "N/query": { runSuiteQLPaged: "N/query.runSuiteQLPaged" },
   "N/query.Query": { root: "N/query.Query" },
   onAction: { form: "N/ui/serverWidget.Form" },
   onRequest: { response: "N/http.ServerResponse" },
@@ -214,6 +219,17 @@ function typeOf(
   return read.path
     .slice(variable?.path.length ?? 0)
     .reduce<string | undefined>((held, key) => lookUp(HOLDS, held, key), type);
+}
+
+/** What `call` calls a method of, with or without `.promise`, as `tracedObject` names it. */
+export function tracedReceiver(
+  call: JsCallExpression,
+  model: SemanticModel,
+): string | undefined {
+  const callee = withoutPromise(call.callee);
+  return callee?.kind === "JS_STATIC_MEMBER_EXPRESSION"
+    ? tracedObject(callee.object, model)
+    : undefined;
 }
 
 /**

@@ -6,11 +6,15 @@ export default {
     ["noBlockedHttpsHeader.js", 2],
     ["matrix-split-calls.js", 1],
     ["https-unknown-header-names.js", 1],
+    ["traced-calls.js", 1],
+    ["traced-calls-untraced.js", 0],
+    ["traced-calls-own.js", 0],
+    ["traced-calls-node.js", 0],
   ],
   description:
     "No header that NetSuite discards from an `https.*` request (`Host`, `Content-Length`, ...)",
   details:
-    "Verified for `https.requestSuitelet`, `get`, `request`, `post`, `put` and `delete`; the other methods and the `.promise` forms are unverified. `JSESSIONID`, which Oracle lists, passed through and is not reported.",
+    "Verified for `https.requestSuitelet`, `get`, `request`, `post`, `put` and `delete`; the other methods and the `.promise` forms are unverified. `JSESSIONID`, which Oracle lists, passed through and is not reported. Only an `https` that the file traces to `N/https` is checked, not Node's own or a helper function's parameter of that name.",
   preset: "recommended",
   sources: [help("N/https", "section_4418229131")],
   verifications: [

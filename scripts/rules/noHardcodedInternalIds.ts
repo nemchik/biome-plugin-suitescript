@@ -4,10 +4,14 @@ export default {
   cases: [
     ["noHardcodedInternalIds.js", 7],
     ["matrix-mixed-import.ts", 2],
+    ["traced-calls.js", 2],
+    ["traced-calls-untraced.js", 0],
+    ["traced-calls-own.js", 0],
   ],
   description:
     "No numeric internal id passed to `search.load`, `record.load`, `file.load` and others; use a script parameter or a script id",
-  details: "The other calls are `render.mergeEmail` and `setTemplateById`.",
+  details:
+    "The other calls are `render.mergeEmail` and the `setTemplateById` of a renderer that `render.create()` gives in the same file.",
   preset: "recommended",
   sources: [
     owasp(
