@@ -28,7 +28,7 @@ const REQUIRED: Record<string, string[]> = {
 // N/ui/serverWidget itself or an object traced to it is checked (a form, an assistant, a list
 // or a sublist, or the form of an entry point's context): an object that is not traced may
 // have a method of the same name with other options (#384, ADR 0005). Only an options object
-// literal without a spread is checked.
+// literal without a spread or a computed key that hides an option is checked.
 // ADR 0013: `error`, the missing option throws.
 export const requireServerWidgetOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),

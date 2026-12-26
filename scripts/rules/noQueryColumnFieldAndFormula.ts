@@ -7,6 +7,7 @@ export default {
     ["traced-calls-named.js", 3],
     ["traced-calls-untraced.js", 0],
     ["traced-calls-own.js", 0],
+    ["options-computed-keys.js", 2],
   ],
   description: "A query column cannot set both `fieldId` and `formula`",
   details:

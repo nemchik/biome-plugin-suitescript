@@ -18,6 +18,7 @@ export default {
     ["requireServerWidgetOptions-many-values.js", 1],
     ["requireServerWidgetOptions-context.js", 2],
     ["requireServerWidgetOptions-workflow.js", 1],
+    ["options-computed-keys.js", 1],
   ],
   description:
     "Required `addField`/`addButton`/`addSublist`/`addColumn`/... options (`id`, `label`, `type`, ...) are present",
