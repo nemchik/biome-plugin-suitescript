@@ -58,13 +58,13 @@ What each module in this folder answers. Find your question, then reuse the help
 - `required-options.ts`: the options a call's options object defines (`definedOptions`), or undefined when there is no such object or a spread hides some.
 - `headers.ts`: recognise a header-setting call on a request or response, and read the headers of an `N/https` request (`requestHeaders`).
 - `log.ts`: recognise `log.*` calls and read their arguments.
-- `suiteql.ts`: recognise `runSuiteQL` calls and read their query.
+- `suiteql.ts`: recognise `runSuiteQL` calls and read their query: the SQL of one built only from literals (`staticSuiteql`), or the known text of any (`suiteqlText`).
 - `transaction-types.ts`: which record types are transactions.
 
 ## How do I read the syntax tree?
 
-- `ast.ts`: the file root, every node below one, a function's name, the name a value is stored under (`storedName`, `assignedProperty`), and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, the name a call calls, which rules most calls out quicker than `calleeText` (`calledMember`, `calledFunction`, `calledObject`, `calledName`), whether a name is read as a value, and whether a node is a function (`isFunction`) or one of any kind, class members and accessors included (`isAnyFunction`).
-- `strings.ts`: what makes a string at run time (literals, templates, `+`).
+- `ast.ts`: the file root, every node below one, a function's name, the name a value is stored under (`storedName`, `assignedProperty`), and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, the name a call calls, which rules most calls out quicker than `calleeText` (`calledMember`, `calledFunction`, `calledObject`, `calledOn`, `calledName`), whether a name is read as a value, and whether a node is a function (`isFunction`) or one of any kind, class members and accessors included (`isAnyFunction`).
+- `strings.ts`: what makes a string at run time (literals, templates, `+`), and a literal's text with its escapes resolved (`decodeEscapes`).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
 - `modern-syntax.ts`: recognise ECMAScript 2015+ syntax, and whether NetSuite was seen refusing it under 2.0 (a split pair's shared module).
 

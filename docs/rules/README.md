@@ -76,6 +76,7 @@ Every rule in this plugin, by name. A rule's page has an example, the details an
 | [`noStringCryptoKey`](noStringCryptoKey.md) | error | recommended | No string `key` (a literal, `encode.convert()` or a `+` with a string) for `crypto.createCipher`, `createDecipher` or `createHmac`; use a `SecretKey` |
 | [`noSubrecordCommit`](noSubrecordCommit.md) | error | recommended | No `.commit()` or `.cancel()` on a subrecord of a standard-mode record: it has neither, so the call throws (verified) |
 | [`noSuiteQLLimit`](noSuiteQLLimit.md) | error | recommended | No `LIMIT` in a literal SuiteQL query, inline or in a same-file `const`: it fails to parse (verified); use `FETCH FIRST n ROWS ONLY` or `ROWNUM` |
+| [`noSuiteQLOffset`](noSuiteQLOffset.md) | error | recommended | No `OFFSET n ROWS` in SuiteQL: NetSuite ignores it without an error (verified), so no row is skipped |
 | [`noSuiteQLSelectStar`](noSuiteQLSelectStar.md) | warn | opt-in | No `SELECT *` in a literal SuiteQL query, inline or in a same-file `const` |
 | [`noSuiteQLSystemNoteJoin`](noSuiteQLSystemNoteJoin.md) | warn | opt-in | No `JOIN SystemNote` in a literal SuiteQL query, inline or in a same-file `const` |
 | [`noSuiteQLTypeInSearch`](noSuiteQLTypeInSearch.md) | error | recommended | No SuiteQL abbreviation (`PurchOrd`) as the `type` of `search.create` |

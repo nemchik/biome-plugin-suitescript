@@ -189,4 +189,4 @@ The AI connector skill's "use ROWNUM pagination" is right. It ran in a RESTlet o
 
 ## Decision
 
-A message about `OFFSET` may suggest nested `ROWNUM` paging (#400), with the columns named at each level. C-042 cites this page. No rule changes here.
+`noSuiteQLOffset` (#400) suggests nested `ROWNUM` paging, and its page shows it with the columns named at each level. C-042 cites this page.

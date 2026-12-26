@@ -128,10 +128,16 @@ export function calledFunction(call: JsCallExpression): string | undefined {
  * `https.get()` and `https.get.promise()`. Like `calledFunction`, a quick first test.
  */
 export function calledObject(call: JsCallExpression): string | undefined {
-  const callee = withoutPromise(call.callee);
-  const object =
-    callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" ? callee.object : callee;
+  const object = calledOn(call);
   return object?.kind === "JS_IDENTIFIER_EXPRESSION" ? object.text : undefined;
+}
+
+/** The expression whose member a call calls, with or without `.promise`, or a bare callee itself. */
+export function calledOn(call: JsCallExpression): AnyJsAstNode | undefined {
+  const callee = withoutPromise(call.callee);
+  return callee?.kind === "JS_STATIC_MEMBER_EXPRESSION"
+    ? callee.object
+    : callee;
 }
 
 /** `search.lookupFields` in `search.lookupFields.promise`; any other callee unchanged. */
