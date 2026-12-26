@@ -19,6 +19,7 @@ What has been tested on the platform, one line per results page: its title, then
 - [entry-point-positional-params](entry-point-positional-params.md): Positional parameters on an entry point (noEntryPointPositionalParams)
 - [module-scope-calls-lazy-library](module-scope-calls-lazy-library.md): Governed calls at a lazily loaded library's module scope (C-011, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
 - [module-scope-parameter-and-cache](module-scope-parameter-and-cache.md): `getParameter()` and `cache.getCache()` at module scope (C-011, C-019, noModuleScopeInit, noRefusedModuleScopeCalls, module-scope.ts)
+- [module-scope-parameter-and-cache-2-0](module-scope-parameter-and-cache-2-0.md): In a new 2.0 or 2.x Suitelet, `cache.getCache()` at module scope is refused and `getParameter()` is accepted (C-011, C-019, noModuleScopeInit, noRefusedModuleScopeCalls, module-scope.ts)
 - [module-scope-record-calls](module-scope-record-calls.md): `record.create` and `record.load` at module scope (C-011, C-019, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
 - [module-scope-runtime-calls](module-scope-runtime-calls.md): `runtime` and `search.createColumn` at module scope (C-011, C-019, noModuleScopeApiCalls, noModuleScopeInit)
 - [module-scope-search-call](module-scope-search-call.md): A search at module scope (C-011, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
@@ -147,10 +148,12 @@ What has been tested on the platform, one line per results page: its title, then
 ## `N/query` and SuiteQL
 
 - [query-column-field-and-formula](query-column-field-and-formula.md): `N/query` refuses a column with both `fieldId` and `formula` (C-061, noQueryColumnFieldAndFormula, requireQueryOptions)
+- [query-condition-sort-formula-type](query-condition-sort-formula-type.md): `N/query` needs a `type` with every `formula`, and an `operator` in every condition (C-061, C-062, C-063, requireQueryOptions)
 - [query-type-members](query-type-members.md): `query.Type.SALES_ORDER` and `ORDERS_AND_RETURNS` exist, and which members `query.Type` has under 13 transaction permissions (C-032, noInvalidEnumMember)
 - [query-type-members-administrator](query-type-members-administrator.md): `query.Type` has 461 members for an Administrator in a browser, and lacks 109 that the type definitions list (C-032, noInvalidEnumMember)
 - [query-type-members-more](query-type-members-more.md): Which members `query.Type` has under 43 transaction, entity and item permissions (C-032, noInvalidEnumMember)
 - [suiteql-fetch-union](suiteql-fetch-union.md): SuiteQL `FETCH FIRST` after `UNION`, `UNION ALL`, `INTERSECT` and `MINUS` (C-042, noSuiteQLFetchAfterUnion, noSuiteQLLimit)
+- [suiteql-fetch-union-more](suiteql-fetch-union-more.md): SuiteQL `FETCH FIRST` after a set operator: `WITH`, parentheses, `ORDER BY`, paged and other forms (C-042, noSuiteQLFetchAfterUnion)
 - [suiteql-offset-paged](suiteql-offset-paged.md): SuiteQL `OFFSET` in `query.runSuiteQLPaged` (C-042, noSuiteQLOffset)
 - [suiteql-offset-params](suiteql-offset-params.md): SuiteQL `OFFSET` in `query.runSuiteQL`: bound, and in a subquery (C-042, noSuiteQLOffset)
 - [suiteql-paged-order-by](suiteql-paged-order-by.md): `query.runSuiteQLPaged` without a unique `ORDER BY`: duplicate or missing rows (requireOrderByForPagedSuiteQL)

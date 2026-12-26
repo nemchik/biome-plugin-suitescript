@@ -34,18 +34,22 @@ SELECT id FROM (
 
 It reports `FETCH FIRST n ROWS ONLY` and `FETCH NEXT n ROWS ONLY`:
 
-- directly after `UNION`, `UNION ALL`, `INTERSECT` or `MINUS`, and for the two unions also after `ORDER BY 1`. With a column name in the `ORDER BY` the tested unions failed to parse instead; a simpler one was seen to return every row, through the AI connector only. Both are reported, and the query above fixes both.
+- directly after `UNION`, `UNION ALL`, `INTERSECT` or `MINUS`, and for the two unions also after `ORDER BY 1`. With a column name in the `ORDER BY`, unions whose branches read a subquery failed to parse instead, and simpler ones returned every row (both verified). Both are reported, and the query above fixes both.
 - after a union in parentheses: `(... UNION ...) FETCH FIRST 10 ROWS ONLY`.
 - in the subquery that holds the union: `SELECT id FROM (... UNION ... FETCH FIRST 10 ROWS ONLY)`.
 
-These were tested with `query.runSuiteQL`, as `FETCH FIRST 1 ROWS ONLY` over literal rows. Unverified, and reported too: other queries and counts, `runSuiteQLPaged`, the `.promise` forms, lower case, `FETCH NEXT` after `INTERSECT` or `MINUS`, a set with different operators, and an `ORDER BY` in the parentheses with the union, before the `FETCH` in them or after them.
+These were tested with `query.runSuiteQL`, asking for one row over literal rows. Also verified, and reported: `runSuiteQLPaged`, `runSuiteQL.promise`, lower case, `FETCH NEXT` after `INTERSECT` or `MINUS`, sets with two different operators, and an `ORDER BY 1` in the parentheses with the union, before the `FETCH` in them or after them. Unverified, and reported too: other queries and counts, and `runSuiteQLPaged.promise`.
 
-It does not report a query that was not tested, or whose answer depends on a value that is not known:
+It misses these, where NetSuite ignores the `FETCH` too (verified):
 
-- A branch in parentheses. A last one with a `FETCH` of its own was seen to limit the whole union, through the AI connector only.
-- A union in parentheses with an `ORDER BY` after them.
+- Each branch in parentheses, and a set in double parentheses.
 - `INTERSECT` and `MINUS` in parentheses, in a subquery with the `FETCH`, or with an `ORDER BY`.
-- A set with a `WITH` or an `OFFSET`, one with the `FETCH` in parentheses that do not directly follow `FROM`, such as `IN (...)`, a bound `FETCH FIRST ? ROWS ONLY`, `ROW` for `ROWS`, a union in double parentheses, and a `;` at the end.
+- A set with a `WITH`, a whole query in parentheses with the `FETCH` in them, `ROW` for `ROWS`, and a `;` at the end.
+
+It does not report a query that fails or is limited, that was not tested, or whose answer depends on a value that is not known:
+
+- A last branch in parentheses with a `FETCH` of its own, which limits the whole set, and a bound `FETCH FIRST ? ROWS ONLY`, which fails to parse with or without a set (both verified).
+- Not tested: a union in parentheses with an `ORDER BY` after them, a set with an `OFFSET`, one in `IN (...)` with its `FETCH`, and `INTERSECT ALL`.
 - An interpolated or concatenated part that may hold a clause, a branch or a parenthesis, or that follows `DISTINCT`. One directly after `=`, `<`, `>`, a comma or a keyword such as `SELECT`, `FROM`, `WHERE`, `AND` or `LIKE` is fine, and so are one in quotes, one in inner parentheses and the number of rows.
 - `runSuiteQL` on an object that is surely the project's own: one of its modules, one made with `{}` or `new`, or a function or class of the file. On an object that cannot be traced, such as a helper function's parameter, it is reported.
 
@@ -55,5 +59,6 @@ The rule reads the query in the call or in a same-file `const`. It misses one gi
 
 - Tier 4: [Verification: SuiteQL `FETCH FIRST` after a set operator](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suiteql-fetch-union.md) (no Oracle source mentions it; the SAFE guide recommends `FETCH FIRST` without this exception)
 - Verified: [suiteql-fetch-union](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suiteql-fetch-union.md)
+- Verified: [suiteql-fetch-union-more](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suiteql-fetch-union-more.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteQLFetchAfterUnion"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

@@ -13,7 +13,7 @@ A named group of rules a consumer enables together (`minimal`, `recommended`, `s
 _Avoid_: Config, ruleset
 
 **Unrunnable** (file):
-A file NetSuite cannot run at all, at one of three stages: NetSuite rejects it on upload or SDF deploy; NetSuite refuses to create a script record from it; or it throws while loading (evaluating the file and running its `define()` factory or top-level code), before any entry point is called. It fails every time, whatever the input, user, record or deployment. A refusal only where an account feature is off does not make a file unrunnable. A library counts as unrunnable when it makes NetSuite refuse the script record of a 2.1 script that lists it as a dependency, although a script that loads it lazily runs it.
+A file NetSuite cannot run at all, at one of three stages: NetSuite rejects it on upload or SDF deploy; NetSuite refuses to create a script record from it; or it throws while loading (evaluating the file and running its `define()` factory or top-level code), before any entry point is called. It fails every time, whatever the input, user, record or deployment. A file NetSuite refuses to create a script record from is unrunnable even when it runs once uploaded over the file of an existing record. A refusal only where an account feature is off does not make a file unrunnable. A library counts as unrunnable when it makes NetSuite refuse the script record of a 2.1 script that lists it as a dependency, although a script that loads it lazily runs it.
 _Avoid_: Loud failure, broken (a broken file may fail only on some paths)
 
 **Opt-in rule**:

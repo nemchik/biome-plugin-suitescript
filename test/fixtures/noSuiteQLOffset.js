@@ -83,6 +83,9 @@ define(["N/query", "./db"], (query, db) => {
 			query: `SELECT id FROM (SELECT id FROM customer ORDER BY id OFFSET ${page} ROWS FETCH NEXT 10 ROWS ONLY) WHERE id > 5`,
 		});
 		query.runSuiteQL({ query: `SELECT id FROM (SELECT id FROM customer ORDER BY id OFFSET ${page} ROWS) WHERE id > 5` });
+		// Not reported: OFFSET after a comment or a quote that does not end.
+		query.runSuiteQL({ query: "SELECT id FROM customer /* OFFSET 10 ROWS" });
+		query.runSuiteQL({ query: "SELECT id FROM customer WHERE memo = 'a OFFSET 10 ROWS" });
 		context.response.write(helper(query));
 	};
 

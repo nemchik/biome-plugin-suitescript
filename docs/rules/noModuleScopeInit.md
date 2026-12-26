@@ -26,9 +26,7 @@ Reported as warning: runtime.getCurrentScript() runs at module scope; initialize
 
 `runtime.getCurrentScript()` works there, but the SAFE guide recommends lazy initialization. `search.createColumn()` and `error.create()` are fine there and not reported.
 
-An ungoverned call NetSuite refuses at a server script's record creation (`search.create`, `runtime.getCurrentUser()`, `format.format`) is `noRefusedModuleScopeCalls`' when it always runs in a script with `@NScriptType` or a library.
-
-This rule also reports `cache.getCache()`, and the `getCurrentScript()` in `runtime.getCurrentScript().getParameter()`. NetSuite refuses to create a Suitelet's script record from a file that makes either call at module scope, but both work when the file replaces that of an existing script record (verified; other script types were not tested).
+An ungoverned call NetSuite refuses at a server script's record creation (`search.create`, `runtime.getCurrentUser()`, `format.format`, `cache.getCache()`) is `noRefusedModuleScopeCalls`' when it always runs in a script with `@NScriptType` or a library. So is a `runtime.getCurrentScript()` whose `getParameter()` that rule reports, chained or through a `const`.
 
 ## Rule source
 
@@ -36,5 +34,6 @@ This rule also reports `cache.getCache()`, and the `getCurrentScript()` in `runt
 - Verified: [module-scope-runtime-calls](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-runtime-calls.md)
 - Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 - Verified: [module-scope-parameter-and-cache](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-parameter-and-cache.md)
+- Verified: [module-scope-parameter-and-cache-2-0](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-parameter-and-cache-2-0.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noModuleScopeInit"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

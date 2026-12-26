@@ -501,6 +501,8 @@ define(["./lib", "N/record"], (lib, record) => {
     for (const fixture of [
       "noRefusedModuleScopeCalls-may-not-run.js",
       "noRefusedModuleScopeCalls-may-not-run.ts",
+      "noRefusedModuleScopeCalls-parameter-cache.js",
+      "noRefusedModuleScopeCalls-parameter-cache.ts",
       "noRefusedModuleScopeCalls-with.cjs",
     ]) {
       const [refused, left] = await Promise.all([
@@ -1000,13 +1002,17 @@ define(${JSON.stringify(["N/record", ...members])}, (record, ${members.map((_, i
     );
   });
 
-  test("noSuiteQLLimit says to put a UNION in a subquery before limiting it (#403)", async () => {
+  test("noSuiteQLLimit reports a LIMIT that is part of the query (#423), and says to put a UNION in a subquery first (#403)", async () => {
     const message =
       "SuiteQL has no LIMIT, so this query fails to parse: use FETCH FIRST n ROWS ONLY or ROWNUM <= n. Put a UNION, INTERSECT or MINUS in a subquery first, or its rows are not all limited.";
     const found = await lint(rule("noSuiteQLLimit"), "noSuiteQLLimit.js");
     assert.deepEqual(
       found.map((d) => [d.line, d.severity, d.message]),
-      [10, 11, 13, 14].map((line) => [line, "error", message]),
+      [10, 11, 13, 14, 42, 43, 44, 45, 47, 48, 50, 51, 52, 53].map((line) => [
+        line,
+        "error",
+        message,
+      ]),
     );
   });
 

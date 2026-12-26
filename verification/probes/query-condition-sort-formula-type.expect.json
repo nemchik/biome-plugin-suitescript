@@ -1,0 +1,584 @@
+{
+  "Component.createCondition: comparison {id} > 0, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: comparison {id} > 0, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: comparison {id} > 0, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Component.createCondition: comparison {id} > 0, operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "THROWS: YOUR_FORMULA_CONTAINS_A_SYNTAX_ERROR: Your formula contains a syntax error.",
+    "SuiteQL": "THROWS: YOUR_FORMULA_CONTAINS_A_SYNTAX_ERROR: Your formula contains a syntax error.",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "{id} > 0",
+      "type": "BOOLEAN"
+    }
+  },
+  "Component.createCondition: constant number, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: constant number, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: constant number, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Component.createCondition: constant number, operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE 1 = ?",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "1",
+      "type": "INTEGER"
+    }
+  },
+  "Component.createCondition: constant string, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: constant string, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: constant string, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Component.createCondition: constant string, operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE 'SSV FORMULA' = ?",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "'ssv formula'",
+      "type": "STRING"
+    }
+  },
+  "Component.createCondition: field {id}, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: field {id}, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: field {id}, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Component.createCondition: field {id}, operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE Customer.\"ID\" > ?",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "{id}",
+      "type": "INTEGER"
+    }
+  },
+  "Component.createCondition: fieldId (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE Customer.\"ID\" > ?",
+    "the object holds": {
+      "fieldId": "id",
+      "formula": "null",
+      "type": "null"
+    }
+  },
+  "Component.createCondition: function TO_CHAR({id}), no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: function TO_CHAR({id}), no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: function TO_CHAR({id}), operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Component.createCondition: function TO_CHAR({id}), operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE UPPER(TO_CHAR(Customer.\"ID\")) != ? OR TO_CHAR(Customer.\"ID\") IS NULL",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "TO_CHAR({id})",
+      "type": "STRING"
+    }
+  },
+  "Component.createCondition: function UPPER({entityid}), no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: function UPPER({entityid}), no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Component.createCondition: function UPPER({entityid}), operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Component.createCondition: function UPPER({entityid}), operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE UPPER(UPPER(Customer.entityid)) != ? OR UPPER(Customer.entityid) IS NULL",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "UPPER({entityid})",
+      "type": "STRING"
+    }
+  },
+  "condition of query.create: comparison {id} > 0, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: comparison {id} > 0, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: comparison {id} > 0, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "condition of query.create: comparison {id} > 0, operator, type (control)": {
+    "create": "accepted",
+    "run": "THROWS: YOUR_FORMULA_CONTAINS_A_SYNTAX_ERROR: Your formula contains a syntax error.",
+    "SuiteQL": "THROWS: YOUR_FORMULA_CONTAINS_A_SYNTAX_ERROR: Your formula contains a syntax error.",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "{id} > 0",
+      "type": "BOOLEAN"
+    }
+  },
+  "condition of query.create: constant number, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: constant number, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: constant number, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "condition of query.create: constant number, operator, type (control)": {
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE 1 = ?",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "1",
+      "type": "INTEGER"
+    }
+  },
+  "condition of query.create: constant string, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: constant string, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: constant string, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "condition of query.create: constant string, operator, type (control)": {
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE 'SSV FORMULA' = ?",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "'ssv formula'",
+      "type": "STRING"
+    }
+  },
+  "condition of query.create: field {id}, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: field {id}, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: field {id}, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "condition of query.create: field {id}, operator, type (control)": {
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE Customer.\"ID\" > ?",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "{id}",
+      "type": "INTEGER"
+    }
+  },
+  "condition of query.create: fieldId (control)": {
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE Customer.\"ID\" > ?",
+    "the object holds": {
+      "fieldId": "id",
+      "formula": "null",
+      "type": "null"
+    }
+  },
+  "condition of query.create: function TO_CHAR({id}), no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: function TO_CHAR({id}), no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: function TO_CHAR({id}), operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "condition of query.create: function TO_CHAR({id}), operator, type (control)": {
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE UPPER(TO_CHAR(Customer.\"ID\")) != ? OR TO_CHAR(Customer.\"ID\") IS NULL",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "TO_CHAR({id})",
+      "type": "STRING"
+    }
+  },
+  "condition of query.create: function UPPER({entityid}), no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: function UPPER({entityid}), no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "condition of query.create: function UPPER({entityid}), operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "condition of query.create: function UPPER({entityid}), operator, type (control)": {
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE UPPER(UPPER(Customer.entityid)) != ? OR UPPER(Customer.entityid) IS NULL",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "UPPER({entityid})",
+      "type": "STRING"
+    }
+  },
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "next from": "none, every case ran",
+  "Query.createColumn: constant number, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Query.createColumn: constant number, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran, first value: the constant, a number",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(1) AS \"1\" /*1*/ FROM Customer",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "1",
+      "type": "INTEGER"
+    }
+  },
+  "Query.createColumn: constant string, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Query.createColumn: constant string, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran, first value: the constant, a string",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_STRING('ssv formula') AS \"ssv formula\" /*'ssv formula'*/ FROM Customer",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "'ssv formula'",
+      "type": "STRING"
+    }
+  },
+  "Query.createColumn: field {id}, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Query.createColumn: field {id}, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran, first value: a number",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id}*/ FROM Customer",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "{id}",
+      "type": "INTEGER"
+    }
+  },
+  "Query.createColumn: fieldId (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran, first value: a number",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer",
+    "the object holds": {
+      "fieldId": "id",
+      "formula": "null",
+      "type": "null"
+    }
+  },
+  "Query.createColumn: function TO_CHAR({id}), no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Query.createColumn: function TO_CHAR({id}), type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran, first value: a string",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_STRING(TO_CHAR(Customer.\"ID\")) AS TO_CHARid /*TO_CHAR({id})*/ FROM Customer",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "TO_CHAR({id})",
+      "type": "STRING"
+    }
+  },
+  "Query.createColumn: function UPPER({entityid}), no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Query.createColumn: function UPPER({entityid}), type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran, first value: a string",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_STRING(UPPER(Customer.entityid)) AS UPPERentityid /*UPPER({entityid})*/ FROM Customer",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "UPPER({entityid})",
+      "type": "STRING"
+    }
+  },
+  "Query.createCondition: comparison {id} > 0, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: comparison {id} > 0, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: comparison {id} > 0, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Query.createCondition: comparison {id} > 0, operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "THROWS: YOUR_FORMULA_CONTAINS_A_SYNTAX_ERROR: Your formula contains a syntax error.",
+    "SuiteQL": "THROWS: YOUR_FORMULA_CONTAINS_A_SYNTAX_ERROR: Your formula contains a syntax error.",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "{id} > 0",
+      "type": "BOOLEAN"
+    }
+  },
+  "Query.createCondition: constant number, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: constant number, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: constant number, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Query.createCondition: constant number, operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE 1 = ?",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "1",
+      "type": "INTEGER"
+    }
+  },
+  "Query.createCondition: constant string, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: constant string, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: constant string, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Query.createCondition: constant string, operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE 'SSV FORMULA' = ?",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "'ssv formula'",
+      "type": "STRING"
+    }
+  },
+  "Query.createCondition: field {id}, no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: field {id}, no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: field {id}, operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Query.createCondition: field {id}, operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE Customer.\"ID\" > ?",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "{id}",
+      "type": "INTEGER"
+    }
+  },
+  "Query.createCondition: fieldId (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE Customer.\"ID\" > ?",
+    "the object holds": {
+      "fieldId": "id",
+      "formula": "null",
+      "type": "null"
+    }
+  },
+  "Query.createCondition: function TO_CHAR({id}), no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: function TO_CHAR({id}), no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: function TO_CHAR({id}), operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Query.createCondition: function TO_CHAR({id}), operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE UPPER(TO_CHAR(Customer.\"ID\")) != ? OR TO_CHAR(Customer.\"ID\") IS NULL",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "TO_CHAR({id})",
+      "type": "STRING"
+    }
+  },
+  "Query.createCondition: function UPPER({entityid}), no operator, no type": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: function UPPER({entityid}), no operator, type (control)": {
+    "create": "THROWS: SSS_MISSING_REQD_ARGUMENT: Component.createCondition: Missing a required argument: operator"
+  },
+  "Query.createCondition: function UPPER({entityid}), operator, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "Query.createCondition: function UPPER({entityid}), operator, type (control)": {
+    "assign": "accepted",
+    "create": "accepted",
+    "run": "ran",
+    "SuiteQL": "SELECT BUILTIN_RESULT.TYPE_INTEGER(Customer.\"ID\") AS \"ID\" /*{id#RAW}*/ FROM Customer WHERE UPPER(UPPER(Customer.entityid)) != ? OR UPPER(Customer.entityid) IS NULL",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "UPPER({entityid})",
+      "type": "STRING"
+    }
+  },
+  "sort of query.create, column options in `column`: constant number, no type": {
+    "create": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: fieldId, formula"
+  },
+  "sort of query.create, column options in `column`: constant number, type (control)": {
+    "create": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: fieldId, formula"
+  },
+  "sort of query.create, column options in `column`: constant string, no type": {
+    "create": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: fieldId, formula"
+  },
+  "sort of query.create, column options in `column`: constant string, type (control)": {
+    "create": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: fieldId, formula"
+  },
+  "sort of query.create, column options in `column`: field {id}, no type": {
+    "create": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: fieldId, formula"
+  },
+  "sort of query.create, column options in `column`: field {id}, type (control)": {
+    "create": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: fieldId, formula"
+  },
+  "sort of query.create, column options in `column`: fieldId (control)": {
+    "create": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: fieldId, formula"
+  },
+  "sort of query.create, column options in `column`: function TO_CHAR({id}), no type": {
+    "create": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: fieldId, formula"
+  },
+  "sort of query.create, column options in `column`: function TO_CHAR({id}), type (control)": {
+    "create": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: fieldId, formula"
+  },
+  "sort of query.create, column options in `column`: function UPPER({entityid}), no type": {
+    "create": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: fieldId, formula"
+  },
+  "sort of query.create, column options in `column`: function UPPER({entityid}), type (control)": {
+    "create": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: fieldId, formula"
+  },
+  "sort of query.create, column options in the object: constant number, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "sort of query.create, column options in the object: constant number, type (control)": {
+    "create": "accepted",
+    "run": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "SuiteQL": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "1",
+      "type": "INTEGER"
+    }
+  },
+  "sort of query.create, column options in the object: constant string, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "sort of query.create, column options in the object: constant string, type (control)": {
+    "create": "accepted",
+    "run": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "SuiteQL": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "'ssv formula'",
+      "type": "STRING"
+    }
+  },
+  "sort of query.create, column options in the object: field {id}, no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "sort of query.create, column options in the object: field {id}, type (control)": {
+    "create": "accepted",
+    "run": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "SuiteQL": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "{id}",
+      "type": "INTEGER"
+    }
+  },
+  "sort of query.create, column options in the object: fieldId (control)": {
+    "create": "accepted",
+    "run": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "SuiteQL": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "the object holds": {
+      "fieldId": "id",
+      "formula": "null",
+      "type": "null"
+    }
+  },
+  "sort of query.create, column options in the object: function TO_CHAR({id}), no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "sort of query.create, column options in the object: function TO_CHAR({id}), type (control)": {
+    "create": "accepted",
+    "run": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "SuiteQL": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "TO_CHAR({id})",
+      "type": "STRING"
+    }
+  },
+  "sort of query.create, column options in the object: function UPPER({entityid}), no type": {
+    "create": "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null"
+  },
+  "sort of query.create, column options in the object: function UPPER({entityid}), type (control)": {
+    "create": "accepted",
+    "run": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "SuiteQL": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "the object holds": {
+      "fieldId": "null",
+      "formula": "UPPER({entityid})",
+      "type": "STRING"
+    }
+  }
+}

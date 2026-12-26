@@ -36,7 +36,7 @@ define(["N/query", "N/search"], (query, search) => {
 		query.create({ type: customer, columns });
 		query.create({ type: customer, columns: more.columns });
 		query.create({ type: customer, columns: [more.column] });
-		// Not reported: other options, which no verification tested without a type.
+		// Not reported: other options, which the rule does not read (NetSuite refuses them without a type too).
 		query.create({
 			type: customer,
 			columns: [{ fieldId: "id" }],
