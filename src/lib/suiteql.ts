@@ -5,21 +5,26 @@ import type {
   JsTemplateExpression,
   SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { calledFunction, calleeText } from "./ast.ts";
+import { calledFunction, calledOn, calleeText } from "./ast.ts";
 import {
   bareValue,
+  bindingOf,
   constInitializer,
   declarationOf,
+  isGivenOnce,
   resolveConst,
 } from "./bindings.ts";
+import { perNode } from "./file.ts";
 import {
   callArguments,
   optionsObject,
   propertyValue,
   unquote,
 } from "./options.ts";
+import { pathRead } from "./parameter-read.ts";
 import { decodeEscapes, isPlus, isUntaggedTemplate } from "./strings.ts";
 import { isStaticString } from "./suitescript.ts";
+import { isOwnObject } from "./traced-object.ts";
 
 /** Matches query.runSuiteQL, runSuiteQLPaged and their .promise forms. */
 const SUITEQL = /(^|\.)runSuiteQL(Paged)?(\.promise)?$/;
@@ -100,4 +105,55 @@ export function suiteqlText(
     else text += valueText(next, model);
   }
   return text;
+}
+
+/** A quoted string or a quoted name (captured), or a comment. */
+const NOT_CODE = /('(?:[^']|'')*'|"[^"]*")|--[^\n]*|\/\*[\s\S]*?\*\//g;
+
+/**
+ * `suiteqlText` with `''` for each quoted string and quoted name and a space for each
+ * comment, so that a word or a parenthesis in one is not taken for SQL. Every rule that reads
+ * a call's SQL this way shares the answer.
+ */
+export const suiteqlCode = perNode(
+  (call: JsCallExpression, model: SemanticModel): string =>
+    suiteqlText(call, model).replace(NOT_CODE, (_, quoted) =>
+      quoted ? "''" : " ",
+    ),
+);
+
+/** A function or a class, by the kind of its node. */
+const FUNCTION_OR_CLASS = /^JS_(ARROW_FUNCTION|FUNCTION|CLASS)_/;
+
+/** Whether `node` is a function or a class of this file, by its name or through variables. */
+function isDeclaredHere(
+  node: AnyJsAstNode | undefined,
+  model: SemanticModel,
+): boolean {
+  const read = pathRead(node, model, bareValue);
+  if (!read || read.fn || read.path.length > 0) return false;
+  const declared = bindingOf(read.start, model);
+  // A parameter's name is no function, but the name of `x => ...` has the function as parent.
+  const parent = declared?.syntax().parent?.kind;
+  if (
+    !FUNCTION_OR_CLASS.test(read.start.kind) &&
+    !(parent && /^JS_(FUNCTION|CLASS)_/.test(parent))
+  )
+    return false;
+  return [
+    ...read.through.map((t) => t.binding),
+    ...(declared ? [declared] : []),
+  ].every((binding) => isGivenOnce(binding, model));
+}
+
+/**
+ * Whether a runSuiteQL call is surely of the project's own object, function or class, which
+ * may change the query or page by itself.
+ */
+export function callsOwnSuiteql(
+  call: JsCallExpression,
+  model: SemanticModel,
+): boolean {
+  const object = calledOn(call);
+  return isOwnObject(object, model) || isDeclaredHere(object, model);
 }
