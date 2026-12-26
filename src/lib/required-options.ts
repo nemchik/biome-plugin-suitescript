@@ -17,7 +17,7 @@ function definedName(member: AnyJsAstNode): string | undefined {
   if (key?.kind !== "JS_COMPUTED_MEMBER_NAME") return propertyKeyName(member);
   const value = key.children()[0];
   return value && isUntaggedTemplate(value) && templateHoles(value).length === 0
-    ? value.text.trim().slice(1, -1)
+    ? value.text.slice(1, -1)
     : stringValue(value);
 }
 

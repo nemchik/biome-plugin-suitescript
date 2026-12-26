@@ -57,11 +57,15 @@ define(["N/crypto", "N/query", "N/record", "N/ui/serverWidget"], (crypto, query,
 
 		// Reported by noSecretKeyGuidAndSecret: both are there.
 		crypto.createSecretKey({ guid: "g", ["secret"]: "custsecret_a" });
-		crypto.createSecretKey({ guid: "g", [key]: "custsecret_a" }); // not reported: only guid is known
+		crypto.createSecretKey({ guid: "g", [key]: "custsecret_a" }); // not reported: the key may be any option
 
 		// Reported by noQueryColumnFieldAndFormula, in a quoted `columns`.
 		query.create({ type: "customer", "columns": [{ fieldId: "id", formula, type }] });
 		query.create({ type: "customer", 'columns': [{ fieldId: "id", formula, type }] });
+
+		// Not reported: an object with a key that cannot be known is not checked, as with a spread.
+		crypto.createSecretKey({ guid: "g", secret: "custsecret_a", [key]: value });
+		query.create({ type: "customer", [`columns`]: [{ formula }] }); // nor a computed `columns`
 	};
 	return { onRequest };
 });

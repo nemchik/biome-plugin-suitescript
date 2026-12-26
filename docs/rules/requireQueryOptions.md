@@ -28,7 +28,7 @@ Only calls on an object the file traces to `N/query` are checked: the module, `q
 
 A column written as an object in the `columns` of `query.create()` is checked too, for a `formula` without a `type`. That throws `INVALID_FORMULA_TYPE`, as it does in `createColumn()` (verified in a RESTlet with a constant string formula; for other formulas unverified, inferred from that). The type definitions make the `type` optional, and Oracle's page says both ([C-061](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-061)). `createCondition()` with a `formula` and no `type` is reported too, although what NetSuite does with it is unverified ([C-062](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-062)).
 
-Not checked: the `condition` and `sort` options of `query.create()`, a column there that also has a `fieldId` (which [`noQueryColumnFieldAndFormula`](noQueryColumnFieldAndFormula.md) reports), a list of columns held in a variable, and an object with a spread or a computed key that is not a string.
+Not checked: the `condition` and `sort` options of `query.create()`, a column there that also has a `fieldId` (which [`noQueryColumnFieldAndFormula`](noQueryColumnFieldAndFormula.md) reports), a list of columns held in a variable or under a computed key, and an object with a spread or a computed key that is not a string literal.
 
 ## Rule source
 
