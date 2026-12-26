@@ -75,6 +75,7 @@ Every rule in this plugin, by name. A rule's page has an example, the details an
 | [`noStackInResponse`](noStackInResponse.md) | warn | recommended | No stack trace sent to the client: a caught error's `.stack`, or the error as JSON or a string, in a Suitelet or RESTlet response |
 | [`noStringCryptoKey`](noStringCryptoKey.md) | error | recommended | No string `key` (a literal, `encode.convert()` or a `+` with a string) for `crypto.createCipher`, `createDecipher` or `createHmac`; use a `SecretKey` |
 | [`noSubrecordCommit`](noSubrecordCommit.md) | error | recommended | No `.commit()` or `.cancel()` on a subrecord of a standard-mode record: it has neither, so the call throws (verified) |
+| [`noSuiteQLFetchAfterUnion`](noSuiteQLFetchAfterUnion.md) | error | recommended | No `FETCH FIRST` directly after a `UNION`, `INTERSECT` or `MINUS` in SuiteQL: NetSuite ignores it without an error (verified) |
 | [`noSuiteQLLimit`](noSuiteQLLimit.md) | error | recommended | No `LIMIT` in a literal SuiteQL query, inline or in a same-file `const`: it fails to parse (verified); use `FETCH FIRST n ROWS ONLY` or `ROWNUM` |
 | [`noSuiteQLOffset`](noSuiteQLOffset.md) | error | recommended | No `OFFSET n ROWS` in SuiteQL: NetSuite ignores it without an error (verified), so no row is skipped |
 | [`noSuiteQLSelectStar`](noSuiteQLSelectStar.md) | warn | opt-in | No `SELECT *` in a literal SuiteQL query, inline or in a same-file `const` |
