@@ -59,7 +59,7 @@ What each module in this folder answers. Find your question, then reuse the help
 - `required-options.ts`: the options a call's options object defines (`definedOptions`), or undefined when there is no such object or a spread hides some.
 - `headers.ts`: recognise a header-setting call on a request or response, and read the headers of an `N/https` request (`requestHeaders`).
 - `log.ts`: recognise `log.*` calls and read their arguments.
-- `suiteql.ts`: recognise `runSuiteQL` calls and read their query: the SQL of one built only from literals (`staticSuiteql`), or the known text of any (`suiteqlText`).
+- `suiteql.ts`: recognise `runSuiteQL` calls and read their query: the SQL of one built only from literals (`staticSuiteql`), the known text of any (`suiteqlText`), or that text without its quotes and comments (`suiteqlCode`), and whether the call is of the project's own object, function or class (`callsOwnSuiteql`).
 - `transaction-types.ts`: which record types are transactions.
 
 ## How do I read the syntax tree?
