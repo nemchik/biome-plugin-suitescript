@@ -154,7 +154,7 @@ The `log.debug()` refusal has only the message: `Fail to evaluate script: All Su
 
 ## Explanation
 
-What counts is whether the use runs while NetSuite creates the record, as [unrunnable-entry-scripts](unrunnable-entry-scripts.md) found for a call to a local function. Each stack points at the call under test, so the refusals are about it and not about the class or the condition.
+What counts is whether the use runs while NetSuite creates the record, as [unrunnable-entry-scripts](unrunnable-entry-scripts.md) found for a call to a local function. Each of the three `search.create()` stacks points at the call under test, so those refusals are about it and not about the class or the condition. The `log.debug()` refusal has no stack.
 
 Not tested: a loop, code after an early `return`, a subclass, a static field, a method called on the new object, a condition whose value differs between creation and run time, other script types, and 2.0 or 2.x.
 
@@ -163,7 +163,7 @@ Not tested: a loop, code after an early `return`, a subclass, a static field, a 
 No rule was changed with this page.
 
 - [#269](https://github.com/nemchik/biome-plugin-suitescript/issues/269): a refused use in a condition fails only when the condition is true, so it is an `error` for `recommended` and not for `minimal` ([ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md)).
-- [#267](https://github.com/nemchik/biome-plugin-suitescript/issues/267): a `new X()` that always runs at module scope, where X's constructor or instance field makes a refused call, is unrunnable, so `minimal` may report it. A class that is only declared must stay unreported.
+- [#267](https://github.com/nemchik/biome-plugin-suitescript/issues/267): a `new X()` that always runs at module scope, where X's constructor or instance field makes a refused call, is unrunnable, so `minimal` may report it. A class that is only declared must stay unreported for a call in its constructor or an instance field. A static field or block runs when the class is declared, so this does not cover them.
 
 ## Cleanup
 

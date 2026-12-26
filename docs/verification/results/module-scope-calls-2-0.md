@@ -5,7 +5,7 @@
 - **Date:** 2026-12-26
 - **Method:** hand check by an agent with the maintainer's authorization in that session ([ADR 0015](../../adr/0015-agents-run-hand-checks-only-when-the-maintainer-authorizes-them.md)), not a runner probe: `project:deploy` of a disposable SDF project with SuiteCloud CLI 4.1.1, one new script record per deploy, status Testing; each Suitelet that was created was then opened with a same-origin request in the logged-in browser
 - **Script type:** Suitelet
-- **Contradictions settled:** none
+- **Contradictions settled:** C-011 (these four uses in 2.0 and 2.x)
 - **Issue:** [#435](https://github.com/nemchik/biome-plugin-suitescript/issues/435)
 
 [unrunnable-entry-scripts](unrunnable-entry-scripts.md) shows NetSuite refusing all four in a new 2.1 Suitelet.

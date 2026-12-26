@@ -1,4 +1,4 @@
-# In `beforeSubmit`, loading the record being saved is harmless; saving, `submitFields` or deleting it there makes the save fail or loses the change
+# In `beforeSubmit` of a custom record or a task, loading the record being saved does not affect the save; saving, `submitFields` or deleting it there makes the save fail or loses the change
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox ("Execute SuiteScript 2.x Server Scripts as" 2.0, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; read before and after, not changed)
@@ -49,7 +49,7 @@ On the form in Chrome:
 
 ## Explanation
 
-Loading the record does nothing to the save. Writing to it does, in one of two ways. Where NetSuite checks for a newer version (a custom record type with `enableoptimisticlocking`), the user's own save is refused, and the inner write stays. Where it does not, the save goes through and writes the old value back over the inner change, without an error. "Lost" means that the name read back after the save was the original one, although the outer save had not touched it. The text "Record has been changed" was not seen; the `CUSTOM_RECORD_COLLISION` message means the same.
+On the two custom record types and the task, loading the record did nothing to the save. Writing to it did, in one of two ways. Where NetSuite checks for a newer version (a custom record type with `enableoptimisticlocking`), the user's own save is refused, and the inner write stays. Where it does not, the save goes through and the inner change is gone, without an error; the likely reason, inferred, is that the save writes the old value back. "Lost" means that the name read back after the save was the original one, although the outer save had not touched it. The text "Record has been changed" was not seen; the `CUSTOM_RECORD_COLLISION` message means the same.
 
 Not tested: a transaction or any standard record other than a task, a task on the form, `loadsave` on the form, an outer save made with `submitFields`, and `afterSubmit`.
 
@@ -57,8 +57,8 @@ Not tested: a transaction or any standard record other than a task, a task on th
 
 No rule was changed with this page. For [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347) and `noBeforeSubmitRecordReload`:
 
-- `record.submitFields` and `record.delete` on the record being saved failed or lost the change in every setup tried, so `error` is right ([ADR 0013](../../adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)).
-- `record.load` alone worked in every setup, so the rule's `error` on it, "is not allowed in beforeSubmit", is wrong: it is a waste at most (`warn`). Only a `save` of the loaded record breaks.
+- `record.submitFields` and `record.delete` on the record being saved failed the save or lost the change in every setup tried, so `error` is right ([ADR 0013](../../adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)).
+- `record.load` alone worked in every setup tried, so the rule's message on it, "is not allowed in beforeSubmit", is wrong for custom records and tasks, and `error` is not supported there: it is a waste at most (`warn`). There, only a `save` of the loaded record breaks. A transaction is not tested.
 
 ## Cleanup
 

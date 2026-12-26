@@ -1,4 +1,4 @@
-# A user event has `form` and `request` only in `beforeLoad` and `oldRecord` only after it, and `isNew` is `false` for a record made as a copy
+# On custom records and a task, a user event has `form` and `request` only in `beforeLoad` and `oldRecord` only after it, and `isNew` is `false` for a record made as a copy
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox ("Execute SuiteScript 2.x Server Scripts as" 2.0, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; read before and after, not changed)
@@ -7,7 +7,7 @@
 - **Script type:** User Event script (2.1)
 - **Contradictions settled:** none
 - **Issue:** [#198](https://github.com/nemchik/biome-plugin-suitescript/issues/198), [#199](https://github.com/nemchik/biome-plugin-suitescript/issues/199)
-- **Type definitions repo:** its pull request [#467](https://github.com/headintheclouddev/typings-suitescript-2.1/pull/467) says that `isNew` is `false` in `beforeLoad` for a copy, which this check confirms, and in `beforeSubmit` for a create, which this check saw only for a create that began as a copy
+- **Type definitions repo:** its pull request [#467](https://github.com/headintheclouddev/typings-suitescript-2.1/pull/467) says that `isNew` is `false` in `beforeLoad` for a copy, which this check confirms, and in `beforeSubmit` for a create, which this check saw only for a create that began as a copy: for any other create it was `true`. The two disagree there until a transaction is tested
 
 ## Test
 
@@ -345,7 +345,7 @@ The task's `beforeLoad` on create was not logged: the script leaves every task a
 
 ## Explanation
 
-**The members.** Reading a member of `oldRecord` in `beforeLoad`, or of `form` or `request` in `beforeSubmit` or `afterSubmit`, throws a TypeError every time, on the form as well as from a script. Two more uses throw only at times: `request` in `beforeLoad` when a script makes the save, and `oldRecord` in `beforeSubmit` and `afterSubmit` on create.
+**The members.** Reading a member of `oldRecord` in `beforeLoad`, or of `form` or `request` in `beforeSubmit` or `afterSubmit`, throws a TypeError every time on the custom records and the task tested, on the form as well as from a script. Two more uses throw only at times: `request` in `beforeLoad` when a script makes the save, and `oldRecord` in `beforeSubmit` and `afterSubmit` on create.
 
 **`isNew`.** It says `true` for a new record in all three entry points, and `false` for one that began as a copy, although `context.type` is `create` when that copy is saved. So a branch on `isNew` treats a saved copy as an edit. The typings pull request observed a sales order, which this check did not use; whether a transaction differs, or the create seen there began as a copy, is open.
 
@@ -355,7 +355,7 @@ Not tested: a transaction, CSV import, REST, a workflow, the other values of `co
 
 No rule was changed with this page.
 
-- [#198](https://github.com/nemchik/biome-plugin-suitescript/issues/198): each of the three uses always fails, so the rule can be an `error` ([ADR 0013](../../adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)).
+- [#198](https://github.com/nemchik/biome-plugin-suitescript/issues/198): each of the three uses failed in every save tested, so the rule can be an `error` ([ADR 0013](../../adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)).
 - [#199](https://github.com/nemchik/biome-plugin-suitescript/issues/199): `isNew` gives the wrong answer for a copy and the right one for other creates seen here. By ADR 0013's test for a check ("only when it is never true for anything it can see") that points to `warn`; the maintainer decides.
 
 ## Cleanup

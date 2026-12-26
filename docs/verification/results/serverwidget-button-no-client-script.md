@@ -1,4 +1,4 @@
-# A button whose `functionName` no client script defines does nothing visible, and throws a ReferenceError in the console
+# On a form with no client script, a button's `functionName` does nothing visible, and throws a ReferenceError in the console
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox ("Execute SuiteScript 2.x Server Scripts as" 2.0, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; read before and after, not changed)
@@ -50,7 +50,7 @@ Second click, with the function defined: it ran once, with no error.
 
 ## Explanation
 
-The learning skill says that such a button "will fail silently". That is right for the user, who sees nothing. A developer sees the ReferenceError in the console. The control shows that the button works as soon as a global function with that name exists, wherever it comes from.
+The learning skill says that such a button "will fail silently". That is right for the user, who sees nothing. A developer sees the ReferenceError in the console. The control shows that the button works once a global function with that name exists; here it was set on `window`.
 
 Not tested: a form with a client script that does not export the function, a button added in a user event's `beforeLoad`, and `addButton` on other objects.
 

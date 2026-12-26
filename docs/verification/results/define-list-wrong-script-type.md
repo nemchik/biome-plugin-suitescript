@@ -5,7 +5,7 @@
 - **Date:** 2026-12-26
 - **Method:** hand check by an agent with the maintainer's authorization in that session ([ADR 0015](../../adr/0015-agents-run-hand-checks-only-when-the-maintainer-authorizes-them.md)), not a runner probe: `project:deploy` of a disposable SDF project with SuiteCloud CLI 4.1.1, one new script record per deploy, status Testing; each Suitelet that was created was then opened with a same-origin request in the logged-in browser
 - **Script type:** Suitelet, client script, bundle installation script
-- **Contradictions settled:** none
+- **Contradictions settled:** C-055 (`N/currentRecord` as a `define` dependency of a Suitelet)
 - **Issue:** [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347)
 
 Oracle's "Supported Script Types" table lists `N/currentRecord` for client scripts and `N/task` for server scripts.
