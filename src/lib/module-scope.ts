@@ -490,7 +490,8 @@ function chainStart(node: AnyJsAstNode | undefined): {
  * uses NetSuite refuses in a 2.1 script and accepts in a 2.0 or 2.x one: `record.Type`
  * (unrunnable-entry-scripts.md, fifth and eighth rounds) and `getParameter()`
  * (module-scope-parameter-and-cache-2-0.md). A script's own tag picks its engine; a library
- * runs on its loader's, so its tag says nothing (ADR 0016, libraries).
+ * runs on its loader's, so its tag says nothing (apiversion-tag-in-library-body.md; ADR 0016,
+ * libraries).
  */
 const mayRunAs21 = (node: AnyJsAstNode): boolean =>
   !classify(node).declaredType || isTagged21(fileComments(node));
