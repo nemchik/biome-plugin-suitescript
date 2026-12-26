@@ -196,7 +196,7 @@ Usage (governance units remaining before and after the run; information only, ne
 | `ORDER BY n DESC OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY` | 2                  | 3        |
 | `ORDER BY n OFFSET 2 ROWS`                             | 3                  | 1, 2, 3  |
 
-More checks through the connector the same day, over literal rows, as recorded in [#400](https://github.com/nemchik/biome-plugin-suitescript/issues/400):
+More checks through the connector the same day, over literal rows, as recorded in [#400](https://github.com/nemchik/biome-plugin-suitescript/issues/400), which gives these clauses and not the full queries:
 
 | Query                                                                                      | Returned                               |
 | ------------------------------------------------------------------------------------------ | -------------------------------------- |
