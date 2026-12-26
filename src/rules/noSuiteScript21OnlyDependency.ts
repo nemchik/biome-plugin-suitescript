@@ -15,7 +15,11 @@ import { suiteScript21OnlyDependencies } from "../lib/suitescript-21-only.ts";
 // 2.x file with the same loader on Rhino when it creates the record, whatever engine
 // later runs it, so a module that loader lacks under 2.0 is refused by the same
 // mechanism under 2.x (ADR 0016, amendment "one mechanism covers every case it
-// reaches"). A failure verified for one server script type counts for all. Client
+// reaches"). A failure verified for one server script type counts for all. A factory
+// given by name counts like an inline one: a 2.0 Suitelet with `N/llm` and such a factory was
+// refused with the same error (docs/verification/results/define-list-any-factory.md). No other
+// form was tested under 2.0, and none but an inline one under 2.x: those, and a UMD wrapper's
+// parameter, are inferred from that test (ADR 0016, the same amendment). Client
 // scripts stay with noSuiteScript21OnlyModule: four of the modules are server-only
 // (noWrongScriptTypeModules reports them in a client script),
 // `N/crypto/random` supports 2.0 in a client script, and whether a 2.x client script is

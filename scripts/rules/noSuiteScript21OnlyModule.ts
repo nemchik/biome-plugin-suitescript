@@ -11,6 +11,7 @@ export default {
     ["esm-2x-reexport-names.ts", 3],
     ["esm-ambient-module.ts", 0],
     ["esm-empty-specifiers.js", 2],
+    ["define-factory-2-0.js", 0],
     ["noSuiteScript21OnlyModule.js", 0],
     ["noSuiteScript21OnlyDependency-client.js", 1],
     ["noSuiteScript21OnlyModule-2x.js", 1],

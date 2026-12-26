@@ -21,6 +21,13 @@ export default {
     ["noUnknownModules-import-type.ts", 1],
     ["noModuleExtensions-built-in.js", 1],
     ["noModuleExtensions-built-in-es.ts", 1],
+    ["define-factory-named.js", 0],
+    ["define-factory-wrapped.js", 0],
+    ["define-factory-parenthesized.js", 0],
+    ["define-factory-object.js", 0],
+    ["define-factory-umd.js", 0],
+    ["define-factory-second-define.js", 1],
+    ["define-factory-not-a-factory.js", 0],
   ],
   description:
     "No `N/` module that NetSuite doesn't have in an `import`, a `require` or a later `define`, `N/types` and `N/plugins/*` included",

@@ -522,6 +522,39 @@ define(["./lib", "N/record"], (lib, record) => {
     }
   });
 
+  test("noWrongScriptTypeModules infers the type of an untagged file alike for an inline and a named factory", async () => {
+    const bodies = {
+      assigned: "const e = { onRequest: () => c }; e[name] = 1; return e;",
+      merged:
+        "const e = { onRequest: () => c }; Object.assign(e, extra); return e;",
+      readable: "return { onRequest: () => c };",
+      spread: "return { ...base, onRequest: () => c };",
+    };
+    const files = Object.fromEntries(
+      Object.entries(bodies).flatMap(([name, body]) => [
+        [
+          `${name}-inline.js`,
+          `define(["N/currentRecord"], function (c) { ${body} });\n`,
+        ],
+        [
+          `${name}-named.js`,
+          `define(["N/currentRecord"], factory);\nfunction factory(c) { ${body} }\n`,
+        ],
+      ]),
+    );
+    const found = await lintProject(
+      JSON.stringify({ plugins: rule("noWrongScriptTypeModules") }),
+      files,
+    );
+    assert.deepEqual(
+      found
+        .filter((d) => d.category === "plugin")
+        .map((d) => d.file)
+        .sort(),
+      ["readable-inline.js", "readable-named.js"],
+    );
+  });
+
   test("noRefusedModuleScopeCalls leaves an async or generator callback, which cannot throw", async () => {
     const callbacks = {
       "arrow.js": "(record) =>",
