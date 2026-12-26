@@ -92,6 +92,7 @@ Every rule in this plugin, by name. A rule's page has an example, the details an
 | [`noUnknownOptions`](noUnknownOptions.md) | warn | strict | No option the type definitions do not list for a module function (`record.load({ typ: 'x' })`) |
 | [`noUnsafeCsp`](noUnsafeCsp.md) | warn | opt-in | No Content-Security-Policy that lets any script run (`'unsafe-inline'`, `'unsafe-eval'`, `*` or a bare scheme for scripts) |
 | [`noUnsanitizedHtml`](noUnsanitizedHtml.md) | error | recommended | No non-static value assigned to `innerHTML`/`outerHTML` or passed to `insertAdjacentHTML`/`document.write` (client scripts) |
+| [`noUnsupportedModuleInCustomTool`](noUnsupportedModuleInCustomTool.md) | error | minimal | No `N/llm` or `N/sftp` in the `define()` of a script with `@NScriptType CustomTool` (it deploys, but calling the tool fails, verified) |
 | [`noUnsupportedScriptType`](noUnsupportedScriptType.md) | error | minimal | In a 2.1 file, `@NScriptType` has a value NetSuite accepts: not empty, not unknown and not a plug-in type it refuses for 2.1 |
 | [`noUnsupportedServerPromise`](noUnsupportedServerPromise.md) | error | recommended | No `<module>.<function>.promise()` in a server script where the server has no such member (`file.load.promise`): it throws a TypeError |
 | [`noUnsupportedServerWidgetFieldType`](noUnsupportedServerWidgetFieldType.md) | error | recommended | No `DATETIME` in `addField` and no unsupported type in `List.addColumn` |

@@ -154,7 +154,10 @@ describe("concurrent", { concurrency: true }, () => {
     const side = await lint(rule("noWrongScriptTypeModules"), "tags-side.js");
     assertReports(side, /N\/file is only available in server scripts/);
     assertNotReports(side, /N\/currentRecord is only/);
-    const tool = await lint(rule("noWrongScriptTypeModules"), "tags-tool.js");
+    const tool = await lint(
+      rule("noUnsupportedModuleInCustomTool"),
+      "tags-tool.js",
+    );
     assertReports(tool, /N\/llm is not supported in custom tool scripts/);
     assertReports(tool, /N\/sftp is not supported in custom tool scripts/);
     assertNotReports(tool, /N\/(?:https?|record) is not supported/);
@@ -165,6 +168,22 @@ describe("concurrent", { concurrency: true }, () => {
     assertReports(
       await lint(rule("noInvalidEntryPoints"), "declared-mr-missing.js"),
       /MapReduceScript requires entry point getInputData/,
+    );
+  });
+
+  test("minimal reports N/llm and N/sftp in a custom tool's define, not N/http or N/https", async () => {
+    const minimal = ["biome-plugin-suitescript/presets/minimal"];
+    const found = await lint(minimal, [
+      "noUnsupportedModuleInCustomTool.js",
+      "noUnsupportedModuleInCustomTool-require.js",
+      "noUnsupportedModuleInCustomTool-supported.js",
+    ]);
+    assert.deepEqual(
+      found.map((d) => [d.file, d.message.split(" ")[0]]).sort(),
+      [
+        ["noUnsupportedModuleInCustomTool.js", "N/llm"],
+        ["noUnsupportedModuleInCustomTool.js", "N/sftp"],
+      ],
     );
   });
 

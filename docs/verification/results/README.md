@@ -28,7 +28,7 @@ What has been tested on the platform, one line per results page: its title, then
 ## `define`, `require` and module loading
 
 - [amd-module-loading](amd-module-loading.md): AMD module loading: named `define`, `.js` dependency paths, generators and `Symbol.iterator` (C-051, noAmdName, noAmdNameInScript, noDynamicModulePath, noModuleExtensions, amd-name.ts)
-- [custom-tool-modules](custom-tool-modules.md): Which of `N/http`, `N/https`, `N/llm` and `N/sftp` can a custom tool script load? (C-053, noWrongScriptTypeModules, module-script-types.ts)
+- [custom-tool-modules](custom-tool-modules.md): Which of `N/http`, `N/https`, `N/llm` and `N/sftp` can a custom tool script load? (C-053, noUnsupportedModuleInCustomTool, noWrongScriptTypeModules, module-script-types.ts, wrong-script-type-modules.ts)
 - [library-load-define-shapes](library-load-define-shapes.md): Which `define()` shapes load as a library (noMultipleDefine, requireDefine, classify.ts)
 - [library-load-tags-and-modules](library-load-tags-and-modules.md): A library with a bad header tag or a missing `N/` module (noUnknownModuleDependency, noUnsupportedScriptType, requireValidApiVersion, api-version-tag.ts, script-type-tag.ts, script-types.ts, unknown-modules.ts)
 - [n-plugins-modules](n-plugins-modules.md): The `N/plugins/*` modules do not exist, so listing one in `define` makes a Suitelet, a library or a running Custom GL Lines plug-in unrunnable (noUnknownModuleDependency, noUnknownModules, requireScriptType, script-types.ts, unknown-modules.ts)
