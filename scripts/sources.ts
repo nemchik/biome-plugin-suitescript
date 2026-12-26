@@ -167,3 +167,5 @@ export const upgrade = (label = "upgrade skill", path = "SKILL.md") =>
   skill(label, "netsuite-suitescript-upgrade", path);
 export const learning = () =>
   skill("learning skill", "netsuite-suitescript-learning");
+export const aiConnector = (label = "AI connector skill", path = "SKILL.md") =>
+  skill(label, "netsuite-ai-connector-instructions", path);

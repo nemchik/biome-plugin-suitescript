@@ -196,6 +196,16 @@ Usage (governance units remaining before and after the run; information only, ne
 | `ORDER BY n DESC OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY` | 2                  | 3        |
 | `ORDER BY n OFFSET 2 ROWS`                             | 3                  | 1, 2, 3  |
 
+More checks through the connector the same day, over literal rows, as recorded in [#400](https://github.com/nemchik/biome-plugin-suitescript/issues/400):
+
+| Query                                                                                      | Returned                               |
+| ------------------------------------------------------------------------------------------ | -------------------------------------- |
+| `OFFSET 2 ROWS FETCH NEXT 2 ROWS ONLY`, also in lower case, in a subquery and after a join | rows 1, 2: ignored                     |
+| `OFFSET 7 ROWS FETCH NEXT 1 ROWS ONLY` on 3 rows                                           | row 1, not an empty page               |
+| `OFFSET 0 ROWS FETCH NEXT 2 ROWS ONLY`                                                     | rows 1, 2: correct, nothing is skipped |
+| `OFFSET 2` without `ROWS`                                                                  | parse error                            |
+| Nested `ROWNUM`, columns named at each level                                               | rows 3, 4: pages correctly             |
+
 ## Explanation
 
 - `LIMIT 2` fails to parse: `SSS_SEARCH_ERROR_OCCURRED: Search error occurred: Failed to parse SQL [...] syntax error`. The SAFE guide's SuiteQL syntax reminders (`references/appendices/appendix-perf-queries.md`) are right: "not `LIMIT`".
@@ -209,4 +219,4 @@ Usage (governance units remaining before and after the run; information only, ne
 
 Spec #192 (user story 82) builds a SuiteQL rule only where the probe shows the query fails. Only `LIMIT` fails, so `noSuiteQLLimit` is new: `error`, in `recommended`, for a literal query (inline or in a same-file `const`). `WITH` and mixed-case `AS` aliases run, so neither gets a rule. C-042 is added and verified.
 
-Corrected on 2026-12-25: a literal `OFFSET` also runs, but it is ignored, so it does not page. No rule reports it ([#400](https://github.com/nemchik/biome-plugin-suitescript/issues/400)).
+Corrected on 2026-12-25: a literal `OFFSET` also runs, but it is ignored, so it does not page. `noSuiteQLOffset` reports it: `error`, in `recommended` ([#400](https://github.com/nemchik/biome-plugin-suitescript/issues/400)).

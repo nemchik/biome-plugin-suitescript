@@ -977,6 +977,18 @@ define(${JSON.stringify(["N/record", ...members])}, (record, ${members.map((_, i
     );
   });
 
+  test("noSuiteQLOffset reports an OFFSET that NetSuite ignores, and only that (#400)", async () => {
+    const message =
+      "SuiteQL ignores OFFSET without an error, so no row is skipped: page with runSuiteQLPaged and no OFFSET, or with ROWNUM in a subquery.";
+    const found = await lint(rule("noSuiteQLOffset"), "noSuiteQLOffset.js");
+    assert.deepEqual(
+      found.map((d) => [d.line, d.severity, d.message]),
+      [19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 34, 35, 36, 39].map(
+        (line) => [line, "error", message],
+      ),
+    );
+  });
+
   test("requireServerWidgetOptions fails the build on the options verified as required (C-003)", async () => {
     const found = messages(
       await lint(rule("requireServerWidgetOptions"), "r-server.js"),

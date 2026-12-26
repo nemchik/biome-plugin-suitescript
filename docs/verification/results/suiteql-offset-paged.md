@@ -171,4 +171,4 @@ It ran in a RESTlet over literal rows from `DUAL`, with a page size of 5.
 
 ## Decision
 
-C-042 cites this page. `runSuiteQLPaged` without an `OFFSET` stays the paging to suggest in #400. No rule changes here.
+C-042 cites this page. `noSuiteQLOffset` (#400) reports a literal `OFFSET` in `runSuiteQLPaged` too, and suggests `runSuiteQLPaged` without one.

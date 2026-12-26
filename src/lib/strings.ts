@@ -63,3 +63,35 @@ export function carriesValue(node: AnyJsAstNode): boolean {
     return isUntaggedTemplate(node.parent?.parent);
   return false;
 }
+
+const SIMPLE_ESCAPES: Record<string, string> = {
+  "0": "\0",
+  b: "\b",
+  f: "\f",
+  n: "\n",
+  r: "\r",
+  t: "\t",
+  v: "\v",
+};
+
+// An escaped line terminator is a line continuation: it adds nothing to the value.
+const LINE_CONTINUATIONS = [
+  "\r\n",
+  "\n",
+  "\r",
+  String.fromCharCode(0x2028),
+  String.fromCharCode(0x2029),
+];
+
+/** The value of a JavaScript string or template literal body, escapes resolved. */
+export function decodeEscapes(body: string): string {
+  return body.replace(
+    /\\(u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|\r\n|[\s\S])/g,
+    (_, sequence: string, codePoint?: string, unit?: string, byte?: string) => {
+      const hex = codePoint ?? unit ?? byte;
+      if (hex) return String.fromCodePoint(Number.parseInt(hex, 16));
+      if (LINE_CONTINUATIONS.includes(sequence)) return "";
+      return SIMPLE_ESCAPES[sequence] ?? sequence;
+    },
+  );
+}
