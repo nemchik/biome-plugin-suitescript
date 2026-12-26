@@ -15,6 +15,8 @@ export default {
     ["requireCustpagePrefix-suitelet-helper.js", 0],
     ["requireCustpagePrefix-mixed.js", 1],
     ["requireCustpagePrefix-node.js", 0],
+    // The example of #402.
+    ["matrix-suitescript-define-named.js", 1],
   ],
   description:
     "The `id` of a UI object added to an existing page (`context.form.addField`, ...) starts with `custpage`",

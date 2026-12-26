@@ -4,11 +4,15 @@ import {
   nodeKinds,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
-import { calledName, fileRoot } from "./ast.ts";
+import { calledName, fileRoot, isAnyFunction } from "./ast.ts";
 import { constInitializer, declarationOf, declaresGlobal } from "./bindings.ts";
 import { perFile } from "./file.ts";
 import { callArguments, stringValue } from "./options.ts";
-import { parametersOf } from "./parameters.ts";
+import {
+  firstParameterOwner,
+  isParameter,
+  parametersOf,
+} from "./parameters.ts";
 
 const FUNCTION_KINDS = [
   "JS_FUNCTION_DECLARATION", // only a named factory (parseNamedDefine)
@@ -34,12 +38,16 @@ const DECLARATORS = nodeKinds("JS_VARIABLE_DECLARATOR");
 
 /**
  * Whether the file declares or imports `name` itself, anywhere, and not only NetSuite's
- * global of that name (declaresGlobal).
+ * global of that name (declaresGlobal) or what `isGiven` says NetSuite gives it.
  */
-export const declaresOwn = (root: AnyJsAstNode, name: string): boolean =>
+export const declaresOwn = (
+  root: AnyJsAstNode,
+  name: string,
+  isGiven: (binding: AnyJsAstNode) => boolean = () => false,
+): boolean =>
   root
     .descendants(BOUND_NAMES)
-    .some((n) => n.text === name && !declaresGlobal(n));
+    .some((n) => n.text === name && !declaresGlobal(n) && !isGiven(n));
 
 /**
  * Whether the file around a node declares or imports a `define` of its own, anywhere: an
@@ -249,6 +257,33 @@ export function parseNamedDefine(
   return parseFactory(call, args.at(-2), functionAt(call, factory.text));
 }
 
+/** The dependency list `given` to `call`: an array, or a variable that holds one. */
+function dependencyList(
+  call: JsCallExpression,
+  given: AnyJsAstNode | undefined,
+): AnyJsAstNode | undefined {
+  const list =
+    given?.kind === "JS_IDENTIFIER_EXPRESSION"
+      ? declaredArray(call, given.text)
+      : given;
+  return list?.kind === "JS_ARRAY_EXPRESSION" ? list : undefined;
+}
+
+/** What a dependency list holds. */
+const elementsOf = (list: AnyJsAstNode): readonly AnyJsAstNode[] =>
+  list.children()[0]?.children() ?? [];
+
+/** The modules that the dependency list `given` to a `define` or `require` call names. */
+export function listedModules(
+  call: JsCallExpression,
+  given: AnyJsAstNode | undefined,
+): string[] {
+  const list = dependencyList(call, given);
+  return list
+    ? elementsOf(list).flatMap((element) => stringValue(element) ?? [])
+    : [];
+}
+
 /** The dependencies and callback of `call`: a `define`, or a `require([...], callback)`. */
 export function parseFactory(
   call: JsCallExpression,
@@ -256,14 +291,11 @@ export function parseFactory(
   callback: AnyJsAstNode | undefined,
 ): Omit<ParsedDefine, "id"> | undefined {
   if (!given || !callback) return undefined;
-  const deps =
-    given.kind === "JS_IDENTIFIER_EXPRESSION"
-      ? declaredArray(call, given.text)
-      : given;
-  if (deps?.kind !== "JS_ARRAY_EXPRESSION") return undefined;
+  const deps = dependencyList(call, given);
+  if (!deps) return undefined;
   if (!FUNCTION_KINDS.includes(callback.kind)) return undefined;
 
-  const elements = deps.children()[0]?.children() ?? [];
+  const elements = elementsOf(deps);
 
   const callbackChildren = callback.children();
   const all = parametersOf(callback);
@@ -311,3 +343,60 @@ export function pairs(def: ParsedDefine): Dependency[] {
   }
   return out;
 }
+
+/**
+ * Whether `declaration` is the `require` that a `define` with no dependency list passes
+ * its factory first: `define((require, exports, module) => ...)`, named or not.
+ */
+export function isFactoryRequire(declaration: AnyJsAstNode): boolean {
+  const factory = firstParameterOwner(declaration);
+  const call = factory?.parent?.parent?.parent;
+  if (!isDefineCall(call)) return false;
+  const args = callArguments(call);
+  return (
+    args.length === 1 ||
+    (args.length === 2 && stringValue(args[0]) !== undefined)
+  );
+}
+
+/**
+ * Whether `binding`, a `require`, is the one RequireJS gives the function around it: the
+ * factory of a `define`, or the callback of a `require([...], callback)`.
+ */
+function isGivenRequire(binding: AnyJsAstNode): boolean {
+  if (!isParameter(binding)) return false;
+  if (isFactoryRequire(binding)) return true;
+  const call = binding.ancestors().find(isAnyFunction)?.parent?.parent?.parent;
+  if (call?.kind !== "JS_CALL_EXPRESSION") return false;
+  const [deps, callback] = callArguments(call);
+  const given =
+    calledName(call) === "require"
+      ? parseFactory(call, deps, callback)
+      : parseDefine(call);
+  return !!given?.params.some(
+    (param, i) =>
+      param?.text === binding.text &&
+      stringValue(given.elements[i]) === "require",
+  );
+}
+
+/**
+ * The modules the file loads with a call of `require`, as a list or by one name. None in a
+ * file that declares a `require` of its own anywhere, as with `define` (hasOwnDefine). It
+ * reads the syntax alone, since `classify` has no semantic model: it knows RequireJS's
+ * `require` by that name only, and takes the parameter of a factory that is not inline
+ * (`define(factory)`) for the file's own. isModuleRequire (src/lib/require-calls.ts) asks the
+ * model, and is not here because it loads the type definitions' data, which every rule that
+ * asks what a file is would then load too.
+ */
+export const requiredModules = perFile((root): string[] => {
+  const calls = root
+    .descendants(CALL_NODES)
+    .filter((call) => calledName(call) === "require");
+  if (calls.length === 0 || declaresOwn(root, "require", isGivenRequire))
+    return [];
+  return calls.flatMap((call) => {
+    const [given] = callArguments(call);
+    return stringValue(given) ?? listedModules(call, given);
+  });
+});

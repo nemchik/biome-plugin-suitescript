@@ -41,8 +41,8 @@ export default {
     ["matrix-untagged-client-es.js", 0],
     ["matrix-untagged-client-es-netsuite.js", 2],
     ["matrix-untagged.cjs", 0],
-    // Only a valid @NScriptType makes an ES module with no N/ import a script.
-    ["matrix-invalid-tag-es.js", 0],
+    // An invalid @NScriptType makes an ES module with no N/ import SuiteScript too.
+    ["matrix-invalid-tag-es.js", 1],
     ["matrix-renamed-client.js", 2],
     // A factory given by name (#286), and two identical defines (#287).
     ["named-factory-client.js", 2],

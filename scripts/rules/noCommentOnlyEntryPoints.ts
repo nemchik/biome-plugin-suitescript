@@ -23,8 +23,8 @@ export default {
     ["matrix-untagged-client-es.js", 0],
     ["matrix-untagged-client-es-netsuite.js", 2],
     ["matrix-untagged.cjs", 1],
-    // Only a valid @NScriptType makes an ES module with no N/ import a script.
-    ["matrix-invalid-tag-es.js", 0],
+    // An invalid @NScriptType makes an ES module with no N/ import SuiteScript too.
+    ["matrix-invalid-tag-es.js", 1],
     ["matrix-this-parameter-es.ts", 1],
     // An entry point returned, exported or set on `exports` under another name.
     ["entry-point-other-name-es.js", 1],

@@ -1,6 +1,6 @@
-// Matrix: an ES module with no N/ import and an invalid @NScriptType. Only a valid tag
-// makes an ES module SuiteScript, so this is neither a script nor a library: the entry
-// point rules leave its functions alone, and noUnsupportedScriptType reports the tag.
+// Matrix: an ES module with no N/ import and an invalid @NScriptType. The tag makes it
+// SuiteScript whatever its value, so its exports are read as entry points, those of a client
+// script, and noUnsupportedScriptType reports the tag.
 /**
  * @NApiVersion 2.1
  * @NScriptType NotAScriptType

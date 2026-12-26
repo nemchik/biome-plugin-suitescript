@@ -149,8 +149,7 @@ export type EntryPointFinding = NoEntryPoint | EntryPointProblem;
  * its factory inline or given by name (parseNamedDefine), is checked, with or without a
  * declared type: NetSuite uses it alone, and a file that calls `define` is never read as
  * an ES module. A file with a `define` of its own (hasOwnDefine) is read neither way and has
- * no finding. Without a declared type, only an ES module that imports or re-exports an
- * `N/` module is a script. Unrunnable: the first `define` of a
+ * no finding. An ES module is read only when it is SuiteScript (`esScript`). Unrunnable: the first `define` of a
  * script whose declared type is in VERIFIED_TYPES and whose inline factory returns none
  * of its entry points (typeWithNoEntryPoint), or an ES module with that type that exports none at
  * run time (esTypeWithNoEntryPoint); that is the module's only finding.

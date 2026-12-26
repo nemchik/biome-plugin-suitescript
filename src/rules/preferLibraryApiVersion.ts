@@ -1,28 +1,8 @@
-import {
-  type AnyJsAstNode,
-  ast,
-  registerDiagnostic,
-} from "@biomejs/runtime/plugin";
+import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { classify } from "../lib/classify.ts";
-import { isDefineCall } from "../lib/define.ts";
+import { defineCalls } from "../lib/define.ts";
 import { defineRule } from "../lib/file.ts";
 import { FILE_ROOTS, fileComments, findTag, rootItems } from "../lib/tags.ts";
-
-/**
- * Whether the file is SuiteScript: a `define()` statement at its top level, or an ES
- * module that imports or re-exports an `N/` module. A `define` behind a check (UMD)
- * marks code that also runs elsewhere, most often a third-party file.
- */
-function isSuiteScript(root: AnyJsAstNode): boolean {
-  return (
-    classify(root).netSuiteEsModule ||
-    rootItems(root).some(
-      (item) =>
-        item.kind === "JS_EXPRESSION_STATEMENT" &&
-        isDefineCall(item.children()[0]),
-    )
-  );
-}
 
 // Tier 3, Oracle's "SuiteScript 2.1 JSDoc Tags" page: `@NApiVersion` is "Required for
 // entry point scripts" and "Optional for custom modules": "For SuiteScript custom modules
@@ -36,6 +16,10 @@ function isSuiteScript(root: AnyJsAstNode): boolean {
 // reported: noOldApiVersion reports an old one, requireValidApiVersion an empty or invalid
 // one, and requireApiVersion a script without one. Tag names match without regard to case.
 //
+// Only a SuiteScript file (src/lib/classify.ts) that is a module is reported: it calls
+// `define`, or is an ES module. One that only calls `require` defines no module, so it is no
+// library: a top-level `require([...])` in place of `define` is requireDefine's.
+//
 // The tag does not pick the engine. Verified (2026.2): under a 2.1 entry script an untagged
 // module and one tagged 2.0 both run as 2.1 (docs/verification/results/engine-untagged.md,
 // engine-tagged-2-0.md). Under a 2.0 entry script every module runs on Rhino whatever its
@@ -46,7 +30,9 @@ export const preferLibraryApiVersion = defineRule({
   query: ast(...FILE_ROOTS),
   run(root) {
     if (findTag(fileComments(root), "NApiVersion")) return;
-    if (!classify(root).library || !isSuiteScript(root)) return;
+    const { esScript, isSuiteScript, library } = classify(root);
+    if (!library || !isSuiteScript) return;
+    if (!esScript && defineCalls(root).length === 0) return;
     registerDiagnostic(
       rootItems(root)[0] ?? root,
       "warning",

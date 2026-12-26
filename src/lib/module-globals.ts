@@ -84,9 +84,8 @@ function membersRead(reference: AnyJsAstNode): (string | undefined)[] {
 
 /**
  * The module the code means when it reads a member of `crypto`, `log` or `util` with no
- * binding of that name in scope. Undefined for any other reference, for code that is not
- * SuiteScript (outside every SuiteScript module of a file that declares no script type),
- * and for a `crypto` member N/crypto does not have, such as the browser's
+ * binding of that name in scope. Undefined for any other reference, in a file that is not
+ * SuiteScript, and for a `crypto` member N/crypto does not have, such as the browser's
  * `crypto.randomUUID`: the type definitions list N/crypto's members, and none is also one
  * of Web Crypto's.
  */

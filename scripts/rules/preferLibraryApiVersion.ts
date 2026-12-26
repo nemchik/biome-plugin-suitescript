@@ -7,6 +7,9 @@ export default {
     ["preferLibraryApiVersion-import.ts", 1],
     ["preferLibraryApiVersion-object.js", 1],
     ["preferLibraryApiVersion-umd.js", 0],
+    ["matrix-suitescript-umd-n-module.js", 1],
+    ["matrix-suitescript-require-list.js", 0],
+    ["matrix-suitescript-require-name.js", 0],
     ["preferLibraryApiVersion-build.js", 0],
     ["lib.ts", 0],
     ["noOldApiVersion-library.js", 0],
@@ -21,7 +24,7 @@ export default {
   description:
     "A library (a module that is not a script) has an `@NApiVersion` tag, which Oracle makes optional there",
   details:
-    "It reports a library only when `define()` is a statement at the top level of the file, or when an ES module imports or re-exports an `N/` module. A UMD library, whose `define()` is behind a check, is not reported: that code also runs outside NetSuite, and most often someone else wrote it.",
+    "It reports a library only when it is SuiteScript: `define()` is a statement at the top level of the file, or the file names an `N/` module in a `define()`, an `import`, an `export ... from` or a `require()`. A UMD library, whose `define()` is behind a check, is not reported when it names no `N/` module: that code also runs outside NetSuite, and most often someone else wrote it. Nor is a file that calls `require()` and is no module: `requireDefine` reports a top-level `require([...])` in place of `define`.",
   preset: "strict",
   sources: [help("JSDoc tags", "bridgehead_4387808822")],
   verifications: [
