@@ -87,11 +87,10 @@ function importedBuiltIn(item: AnyJsAstNode): AnyJsAstNode[] {
 // Paths" page (Tier 3) says it of absolute, relative and bundle paths alike: "Don't use file
 // extensions in the path." Its table still shows a bundle path with `.js` (C-051).
 // A single name is checked only in a SuiteScript file or inside a `define`: elsewhere
-// `require("x.js")` is
-// Node's, which may need the extension (#317).
+// `require("x.js")` is Node's, which may need the extension (#317).
 // Only the names the call itself lists, and a built-in module's in the variable that a `define`
-// takes its list from, never a string deeper in it or in the factory,
-// which the fix would change (#302). An `import` of any other module keeps its extension: the
+// takes its list from, never a string deeper in it or in the factory, which the fix would
+// change (#302). An `import` of any other module keeps its extension: the
 // build reads it.
 // The fix is unsafe: every file of a script shares the names, so changing one can break a
 // `require("x.js")` in a file this rule can't see, or one built from a variable (#317). That

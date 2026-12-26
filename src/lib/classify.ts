@@ -129,6 +129,9 @@ export interface Classification {
    * - it imports or re-exports an `N/` module, types included
    * - it loads an `N/` module with `require`, in a list or by its one name
    *
+   * Only a module named by a string counts: not one named by a template literal, nor one that
+   * `import()` loads.
+   *
    * A `define` behind a check (UMD) that names no `N/` module is not enough, because that code
    * also runs elsewhere. A SuiteScript file is not always a module: one that only calls
    * `require` defines none, which `library` does not look at.

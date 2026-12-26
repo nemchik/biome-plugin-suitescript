@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { FIXTURES, lint } from "../scripts/diagnostics.ts";
-import { assertNotReports, assertReports, rule } from "./helpers.ts";
+import { assertNotReports, assertReports, rule, STRICT } from "./helpers.ts";
 
 const CLASSIFIED = rule(
   "noInvalidEntryPoints",
@@ -142,6 +142,17 @@ describe("concurrent", { concurrency: true }, () => {
     for (const message of Object.values(ASKS)) assertReports(yes, message);
     const no = await lint(rules, `${PREFIX}not-all-rules.js`);
     assert.deepEqual(no, []);
+  });
+
+  test("an untagged define that is no statement of the file, with no N/ module, is not SuiteScript", async () => {
+    const rules = STRICT;
+    for (const name of ["nested-define", "assigned-define"])
+      assert.deepEqual(await lint(rules, `${PREFIX}not-${name}.js`), []);
+    // An entry point it returns still implies the script type (`impliedTypes`).
+    const entry = await lint(rules, `${PREFIX}not-nested-define-entry.js`);
+    assertReports(entry, /Missing @NScriptType tag; .* imply UserEventScript/);
+    assertReports(entry, /Missing @NApiVersion 2\.1 tag/);
+    assert.equal(entry.length, 2, JSON.stringify(entry));
   });
 
   test("a file that calls require and no define is SuiteScript but no library", async () => {

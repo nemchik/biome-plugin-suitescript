@@ -104,25 +104,22 @@ export interface ParsedDefine {
 }
 
 /**
- * The array literal a variable is initialised with, for `var dependencies = [...]`
- * followed by `define(dependencies, ...)`. The first matching declaration in the
- * file wins; a variable that is not an array literal is not resolved.
+ * The array literals a file's variables are initialised with, by the variable's name, for
+ * `var dependencies = [...]` followed by `define(dependencies, ...)`. The first such
+ * declaration of a name in the file wins; a variable that is not an array literal is left out.
  */
-function declaredArray(
-  from: AnyJsAstNode,
-  name: string,
-): AnyJsAstNode | undefined {
-  for (const node of fileRoot(from).descendants(DECLARATORS)) {
+const declaredArrays = perFile((root) => {
+  const arrays = new Map<string, AnyJsAstNode>();
+  for (const node of root.descendants(DECLARATORS)) {
     const children = node.children();
-    const id = children.find((c) => c.kind === "JS_IDENTIFIER_BINDING");
     const init = children.find((c) => c.kind === "JS_INITIALIZER_CLAUSE");
     const value = init?.children()[0];
-    if (id?.text === name && value?.kind === "JS_ARRAY_EXPRESSION") {
-      return value;
-    }
+    if (value?.kind !== "JS_ARRAY_EXPRESSION") continue;
+    const id = children.find((c) => c.kind === "JS_IDENTIFIER_BINDING");
+    if (id && !arrays.has(id.text)) arrays.set(id.text, value);
   }
-  return undefined;
-}
+  return arrays;
+});
 
 /** Every call named `define` in the file around a node, in source order, at any depth. */
 const callsNamedDefine = perFile((root) =>
@@ -264,7 +261,7 @@ function dependencyList(
 ): AnyJsAstNode | undefined {
   const list =
     given?.kind === "JS_IDENTIFIER_EXPRESSION"
-      ? declaredArray(call, given.text)
+      ? declaredArrays(call).get(given.text)
       : given;
   return list?.kind === "JS_ARRAY_EXPRESSION" ? list : undefined;
 }
