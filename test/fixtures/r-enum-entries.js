@@ -65,7 +65,7 @@ define(['N/error', 'N/format/i18n', 'N/query', 'N/runtime'], (error, i18n, query
 			runtime.ContextType.EVENTSUBSCRIBER,
 			runtime.ContextType.SUBSCRIBERSCRIPT,
 		];
-		// Which members these two enums have depends on the account or the role: no name is reported.
+		// Not checked, since no one list of their members is right everywhere: no name is reported.
 		const unchecked = [
 			i18n.Currency.CHF,
 			i18n.Currency.NOT_A_REAL_MEMBER,

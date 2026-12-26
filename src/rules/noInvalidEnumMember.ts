@@ -18,9 +18,10 @@ import { moduleOfReceiver, typingsOf } from "../lib/module-calls.ts";
 // Two enums are not checked: no one list of their members is right everywhere, so a
 // report on them would be a guess, and a rule that guesses is in no preset (ADR 0005).
 // - query.Type: Oracle's page (section_1510878994) says "Depending on your account, role,
-//   and enabled features, some of these values may not be available." Sandbox runs gave
-//   28, 60, 129 and 461 members under four sets of permissions, 203 of the 461 missing
-//   from the type definitions (docs/verification/results/module-enum-entries.md,
+//   and enabled features, some of these values may not be available." We tested only the
+//   role: runs under four sets of permissions gave 28, 60, 129 and 461 members, 203 of
+//   the 461 missing from the type definitions
+//   (docs/verification/results/module-enum-entries.md,
 //   docs/verification/results/query-type-members.md,
 //   docs/verification/results/query-type-members-more.md and
 //   docs/verification/results/query-type-members-administrator.md).

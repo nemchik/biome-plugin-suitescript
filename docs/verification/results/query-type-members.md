@@ -226,6 +226,6 @@ It ran in a RESTlet, in one account.
 
 ## Decision
 
-No fixed list of `query.Type` is right for every account, so [`noInvalidEnumMember`](../../rules/noInvalidEnumMember.md) does not check that enum ([ADR 0005](../../adr/0005-guessing-rules-are-in-no-preset.md)), and the names above are not enum-member gaps in `scripts/typings-gaps.ts`. [query-type-members-administrator](query-type-members-administrator.md) has a longer list, read as Administrator. Whether to report the names to the type definitions project is for the maintainer to decide.
+The members of `query.Type` change with the role's permissions, as the runs show, and with the account and its enabled features, as [Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510878994.html) says and no run tested. No fixed list is right everywhere, so [`noInvalidEnumMember`](../../rules/noInvalidEnumMember.md) does not check that enum ([ADR 0005](../../adr/0005-guessing-rules-are-in-no-preset.md)), and the names above are not enum-member gaps in `scripts/typings-gaps.ts`. [query-type-members-administrator](query-type-members-administrator.md) has a longer list, read as Administrator. Whether to report the names to the type definitions project is for the maintainer to decide.
 
 There is no `query-type-members.expect.json`: the output depends on the role, and can change with the account and the release.

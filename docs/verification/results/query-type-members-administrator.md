@@ -12,24 +12,50 @@
 
 ## Test
 
-With `query` bound to `N/query`, this read the names. The filter leaves out a value with an underscore or in the form of a custom object's script id.
+Run in the console of the page. The filter leaves out a value with an underscore or in the form of a custom object's script id. It was run as one line; only the layout is changed here.
 
 ```js
-const std = Object.keys(query.Type)
-    .filter((n) => !/_|^custom(record|list|transaction)\d/.test(query.Type[n]))
-    .sort();
+await new Promise((ok) => {
+    setTimeout(() => ok("timed out"), 30000);
+    require(["N/query"], (query) => {
+        const all = Object.keys(query.Type);
+        const std = all
+            .filter(
+                (n) =>
+                    !/_|^custom(record|list|transaction)\d/.test(query.Type[n]),
+            )
+            .sort();
+        const lines = [""];
+        for (const n of std) {
+            if ((lines.at(-1) + " " + n).length > 850) lines.push(n);
+            else lines[lines.length - 1] = (lines.at(-1) + " " + n).trim();
+        }
+        ok({
+            all: all.length,
+            standard: std.length,
+            odd: std
+                .filter(
+                    (n) =>
+                        query.Type[n] !== n.toLowerCase().replaceAll("_", ""),
+                )
+                .map((n) => n + " is " + query.Type[n]),
+            lines,
+        });
+    });
+});
 ```
 
-The run also counted `Object.keys(query.Type)` and `std`, and looked for a member whose value is not its name in lower case without the underscores. The `require` call around it and the code of those two checks were not kept.
-
-The check only read the enum. The contact was not saved, and nothing was created or changed, so there was nothing to clean up.
+It only reads the enum. The contact was not saved, and nothing was created or changed, so there was nothing to clean up.
 
 ## Results
 
-- `Object.keys(query.Type)`: 461 members. `std`: 461, so the filter left none out.
-- Members whose value is not the name in lower case without the underscores: none.
+`all` counts the enum's members and `standard` those the filter kept. `odd` lists the members whose value is not the name in lower case without the underscores. `lines` is shortened here:
 
-The names:
+```json
+{ "all": 461, "standard": 461, "odd": [], "lines": ["..."] }
+```
+
+The names in `lines`, as one list:
 
 ```json
 [
@@ -504,7 +530,7 @@ The names:
 **Against the type definitions** (`@hitc/netsuite-types` 2026.2.11, 367 names), in both directions:
 
 - 203 of the 461 are missing from the type definitions, such as `CAMPAIGN`, `FOLDER`, `TAX_GROUP` and `WORKFLOW`. [Oracle's `query.Type` page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510878994.html) lists none of them. The two probes had seen 91 of the 203 and module-enum-entries nine more, so 103 are new here.
-- 109 of the 367 are missing from this run, though the role was Administrator. For two of them another name has the same value: the type definitions and Oracle's page have `BUDGETCATEGORY` and `CUSTOM_FIELD_2`, where this run has `BUDGET_CATEGORY` and `CUSTOM_FIELD2`. Why the other 107 are missing was not tested. Oracle's page says: "Depending on your account, role, and enabled features, some of these values may not be available."
+- 109 of the 367 are missing from this run, though the role was Administrator. For three of them this run has another name with the same value. The type definitions and Oracle's page have `BUDGETCATEGORY` and `CUSTOM_FIELD_2`, where this run has `BUDGET_CATEGORY` and `CUSTOM_FIELD2`. The type definitions have both `INCOTERM` and `INCO_TERM`, where this run and Oracle's page have only `INCOTERM`. Why the other 106 are missing was not tested. Oracle's page says: "Depending on your account, role, and enabled features, some of these values may not be available."
 
 So neither the type definitions nor this list tells whether a name exists in another account.
 
@@ -512,4 +538,4 @@ This is one account, one role and client context. No query was run on any member
 
 ## Decision
 
-No fixed list of `query.Type` is right for every account, so [`noInvalidEnumMember`](../../rules/noInvalidEnumMember.md) does not check that enum ([ADR 0005](../../adr/0005-guessing-rules-are-in-no-preset.md)), and the names are not enum-member gaps in `scripts/typings-gaps.ts`. Whether to report the names to the type definitions project is for the maintainer to decide.
+The members of `query.Type` change with the role's permissions, as the runs show, and with the account and its enabled features, as [Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510878994.html) says and no run tested. No fixed list is right everywhere, so [`noInvalidEnumMember`](../../rules/noInvalidEnumMember.md) does not check that enum ([ADR 0005](../../adr/0005-guessing-rules-are-in-no-preset.md)), and the names are not enum-member gaps in `scripts/typings-gaps.ts`. Whether to report the names to the type definitions project is for the maintainer to decide.

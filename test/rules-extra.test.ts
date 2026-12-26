@@ -1009,6 +1009,9 @@ define(${JSON.stringify(["N/record", ...members])}, (record, ${members.map((_, i
       "NOT_A_REAL_MEMBER is not a member of query.SortLocale.",
       "NOT_A_REAL_MEMBER is not a member of runtime.ContextType.",
     ]);
+    assert.deepEqual(await reported("r-enum-entries-import.js"), [
+      "NOT_A_REAL_MEMBER is not a member of query.SortLocale.",
+    ]);
     assert.ok(
       (await reported("r-typings.js")).includes(
         "CUSTOMR is not a member of record.Type.",

@@ -124,8 +124,9 @@ export interface EnumGap {
 // this page with the names it recorded.
 const ENUM_ENTRIES = "docs/verification/results/module-enum-entries.md";
 
-// query.Type has none: noInvalidEnumMember does not check it, since its members depend
-// on the account and the role.
+// query.Type has none: noInvalidEnumMember does not check it. Its members changed with the
+// role's permissions in our runs, and Oracle's page (section_1510878994) says they also
+// depend on the account and its enabled features (not tested).
 export const ENUM_GAPS: EnumGap[] = [
   {
     enum: "HashAlg",

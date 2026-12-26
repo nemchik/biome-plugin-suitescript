@@ -24,7 +24,7 @@ Reported as warning: CUSTOMR is not a member of record.Type. (`r-typings.js`, li
 
 ## Details
 
-Members that a NetSuite account was seen to have, though the type definitions omit them, are not reported. Two enums are not checked at all, because their members differ from one account to another: `query.Type` ("Depending on your account, role, and enabled features, some of these values may not be available", says [Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510878994.html)) and `Currency` of `N/format/i18n` (its values depend on the company, say the type definitions). So a misspelled name in either is not reported.
+Members that a NetSuite account was seen to have, though the type definitions omit them, are not reported. Two enums are not checked at all, because no one list of their members is right everywhere: `query.Type`, whose members changed with the role's permissions in our runs ("Depending on your account, role, and enabled features, some of these values may not be available", says [Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510878994.html)) and `Currency` of `N/format/i18n` (its values depend on the company, say the type definitions). So a misspelled name in either is not reported.
 
 ## Rule source
 
