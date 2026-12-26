@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.2.0](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v2.1.3...biome-plugin-suitescript-v2.2.0) (2026-12-26)
+
+
+### Features
+
+* decide once per file whether it is SuiteScript ([#417](https://github.com/nemchik/biome-plugin-suitescript/issues/417)) ([0e3d083](https://github.com/nemchik/biome-plugin-suitescript/commit/0e3d08319baf31ac467e316d87de87b9efa77231)), refs [#402](https://github.com/nemchik/biome-plugin-suitescript/issues/402)
+* **rules:** report FETCH after a UNION in SuiteQL, which NetSuite ignores ([#422](https://github.com/nemchik/biome-plugin-suitescript/issues/422)) ([fe3fc49](https://github.com/nemchik/biome-plugin-suitescript/commit/fe3fc494f82e694fc0c16d3caf7361ba84368d90)), refs [#404](https://github.com/nemchik/biome-plugin-suitescript/issues/404)
+* **rules:** report N/llm and N/sftp in a custom tool in minimal ([#420](https://github.com/nemchik/biome-plugin-suitescript/issues/420)) ([1323fa1](https://github.com/nemchik/biome-plugin-suitescript/commit/1323fa13d457a0a3977a3df06c1e4ae17267b59a)), refs [#371](https://github.com/nemchik/biome-plugin-suitescript/issues/371)
+* **rules:** report OFFSET in SuiteQL, which NetSuite ignores ([#416](https://github.com/nemchik/biome-plugin-suitescript/issues/416)) ([cbdf6d8](https://github.com/nemchik/biome-plugin-suitescript/commit/cbdf6d8f44eba3fc0e32eaf58b90f853b4a01161)), refs [#400](https://github.com/nemchik/biome-plugin-suitescript/issues/400)
+
+
+### Bug Fixes
+
+* **rules:** stop checking query.Type and i18n.Currency members ([#419](https://github.com/nemchik/biome-plugin-suitescript/issues/419)) ([00c9ec1](https://github.com/nemchik/biome-plugin-suitescript/commit/00c9ec1ff7520ecef271a767bc1f4bfcd6273671))
+
 ## [2.1.3](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v2.1.2...biome-plugin-suitescript-v2.1.3) (2026-12-25)
 
 
