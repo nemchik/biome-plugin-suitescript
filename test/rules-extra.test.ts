@@ -997,6 +997,25 @@ define(${JSON.stringify(["N/record", ...members])}, (record, ${members.map((_, i
     );
   });
 
+  test("noInvalidEnumMember leaves query.Type and i18n.Currency alone, and checks the other enums", async () => {
+    const reported = async (fixture: string) =>
+      messages(
+        await lint(rule("noInvalidEnumMember"), fixture),
+        "warning",
+      ).sort();
+    assert.deepEqual(await reported("r-enum-entries.js"), [
+      "NOT_A_REAL_MEMBER is not a member of error.Type.",
+      "NOT_A_REAL_MEMBER is not a member of i18n.Country.",
+      "NOT_A_REAL_MEMBER is not a member of query.SortLocale.",
+      "NOT_A_REAL_MEMBER is not a member of runtime.ContextType.",
+    ]);
+    assert.ok(
+      (await reported("r-typings.js")).includes(
+        "CUSTOMR is not a member of record.Type.",
+      ),
+    );
+  });
+
   test("requireServerWidgetOptions fails the build on the options verified as required (C-003)", async () => {
     const found = messages(
       await lint(rule("requireServerWidgetOptions"), "r-server.js"),

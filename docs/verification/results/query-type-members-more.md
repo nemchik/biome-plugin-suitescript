@@ -300,7 +300,7 @@ Usage (governance units remaining before and after the run; information only, ne
 
 **Against the type definitions** (`@hitc/netsuite-types` 2026.2.11): the enum had 129 members, none of them withheld. No value differs for a name both have. The type definitions lack 87 of the 129. [module-enum-entries](module-enum-entries.md) had already seen nine of those and [query-type-members](query-type-members.md) ten others, so this run adds 68 names, among them `WORK_ORDER`, `VENDOR_PAYMENT`, `INVENTORY_ITEM` and `EXPENSE_REPORT`. [Oracle's `query.Type` page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510878994.html) lists none of the 87 either, so they exist at runtime and are undocumented there. The probe only read the enum: no query was run on any of them.
 
-**One role does not show every member.** This run lacks 19 of the 60 members of query-type-members, such as `SALES_ORDER` and `INVOICE`, whose permissions it does not declare. That run lacks 88 of these 129. The two probes share one permission, `TRAN_FIND`. So the three pages together may not be a complete list either: they cover only the permissions the probes declared. Oracle's page says that the account and its enabled features also decide which members are available, which was not tested.
+**One role does not show every member.** This run lacks 19 of the 60 members of query-type-members, such as `SALES_ORDER` and `INVOICE`, whose permissions it does not declare. That run lacks 88 of these 129. The two probes share one permission, `TRAN_FIND`. So the three pages together are not a complete list either: [query-type-members-administrator](query-type-members-administrator.md) has 103 names that neither they nor the type definitions have. Oracle's page says that the account and its enabled features also decide which members are available, which was not tested.
 
 **`record.Type` is not a reliable guide to the names.** `query.Type` has `SERVICE_SALE_ITEM`, `SERVICE_PURCHASE_ITEM` and `SERVICE_RESALE_ITEM` here and no `SERVICE_ITEM`, and it has `INTERCOMPANY_TRANSFER_ORDER`, where [`record.Type`](record-type-members.md) has `SERVICE_ITEM` and `INTER_COMPANY_TRANSFER_ORDER`.
 
@@ -308,6 +308,6 @@ It ran in a RESTlet, in one account.
 
 ## Decision
 
-The 68 names are an enum-member gap in `scripts/typings-gaps.ts`, so [`noInvalidEnumMember`](../../rules/noInvalidEnumMember.md) no longer reports them; `test/typings.test.ts` compares the gaps with the results above. The rule still reports a `query.Type` name that neither the type definitions nor a results page has, and its page says that such a name may be real. Whether to report the names to the type definitions project is for the maintainer to decide.
+No fixed list of `query.Type` is right for every account, so [`noInvalidEnumMember`](../../rules/noInvalidEnumMember.md) does not check that enum ([ADR 0005](../../adr/0005-guessing-rules-are-in-no-preset.md)), and the names above are not enum-member gaps in `scripts/typings-gaps.ts`. [query-type-members-administrator](query-type-members-administrator.md) has a longer list, read as Administrator. Whether to report the names to the type definitions project is for the maintainer to decide.
 
 There is no `query-type-members-more.expect.json`: the output depends on the role, and can change with the account and the release.

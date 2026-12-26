@@ -24,7 +24,7 @@ Reported as warning: CUSTOMR is not a member of record.Type. (`r-typings.js`, li
 
 ## Details
 
-Members that a NetSuite account was seen to have, though the type definitions omit them, are not reported. The list can still lack a real member. [Oracle says](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510878994.html) of `query.Type`: "Depending on your account, role, and enabled features, some of these values may not be available." Its members were read under three sets of permissions, so a name that neither the type definitions nor those runs have is reported even where it exists. So is a currency in `Currency` of `N/format/i18n` that the type definitions lack, because that enum depends on the account.
+Members that a NetSuite account was seen to have, though the type definitions omit them, are not reported. Two enums are not checked at all, because their members differ from one account to another: `query.Type` ("Depending on your account, role, and enabled features, some of these values may not be available", says [Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510878994.html)) and `Currency` of `N/format/i18n` (its values depend on the company, say the type definitions). So a misspelled name in either is not reported.
 
 ## Rule source
 
@@ -34,6 +34,7 @@ Members that a NetSuite account was seen to have, though the type definitions om
 - Verified: [record-type-members](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/record-type-members.md)
 - Verified: [module-enum-entries](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-enum-entries.md)
 - Verified: [query-type-members](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/query-type-members.md)
+- Verified: [query-type-members-administrator](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/query-type-members-administrator.md)
 - Verified: [query-type-members-more](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/query-type-members-more.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noInvalidEnumMember"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
