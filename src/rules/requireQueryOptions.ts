@@ -51,13 +51,18 @@ function untypedFormulaColumns(
 // the page and give a formula-only condition its own overload without `operator`,
 // so `operator` is required only when there is no `formula`.
 //
-// They also make a formula's `type` optional ("in case it is not determined correctly from the
-// formula"), and Oracle's page calls it optional in its text too (C-061). For a column the
-// platform settles it (2026.2, a RESTlet, docs/verification/results/query-column-field-and-formula.md):
-// a constant string formula without a `type` throws INVALID_FORMULA_TYPE, from Query.createColumn,
-// from Component.createColumn and as a plain object in query.create's `columns`, on each object of
-// which Oracle says createColumn is called. For a condition it is unverified. So are the
-// `condition` and `sort` options of query.create, which are not checked.
+// A column's `type` (C-061): the type definitions make it optional with a formula, "in case it
+// is not determined correctly from the formula", and the text of Oracle's page calls it
+// optional too. Verified with one formula, a constant string (2026.2, a RESTlet,
+// docs/verification/results/query-column-field-and-formula.md): without a `type` it throws
+// INVALID_FORMULA_TYPE from Query.createColumn, from Component.createColumn and as a plain
+// object in query.create's `columns`. Other formulas are unverified, inferred from that page.
+// Oracle's query.create page: "If you specify a value for this parameter, the
+// Query.createColumn(options) method is called on each object".
+//
+// A condition's `type` is unverified (C-062): the type definitions say "Required if
+// options.formula is used" for one overload and make it optional for the other. The
+// `condition` and `sort` of query.create are unverified too, and not checked.
 //
 // Only an options object literal without a spread is checked, and only on N/query itself or an
 // object traced to it (a query from `query.create()` or `query.load()`, or a component): an
