@@ -260,4 +260,4 @@ Tested: a Suitelet, with one module in a list written in the `define` call; unde
 
 The refused deploys left six files, `bps421_inline.js`, `bps421_named.js`, `bps421_wrapped.js`, `bps421_paren.js`, `bps421_object.js` and `bps421_llm20.js`, and their folder `/SuiteScripts/bps421/`. No script record or deployment was created, and no setting was changed.
 
-On 2026-12-26 an agent, with the maintainer's approval, deleted the six files, each through its own edit page's Delete, and then the empty `/SuiteScripts/bps421/` folder. A SuiteQL query on `script`, `scriptdeployment`, `file` and `mediaitemfolder` was run afterwards to check for anything left with `bps421` in its name or script id.
+On 2026-12-26 an agent, with the maintainer's approval, deleted the six files, each through its own edit page's Delete, and then the empty `/SuiteScripts/bps421/` folder. A SuiteQL query afterwards on `script`, `scriptdeployment`, `file` and `mediaitemfolder` found nothing with `bps421` in its script id or name.

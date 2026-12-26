@@ -7,8 +7,9 @@ import { isToken, rootItems } from "./tags.ts";
 /**
  * The modules a node loads: a define() call's dependencies, whatever its factory is
  * (defineDependencies), or an `import` statement's module. An import's binding is its
- * namespace (`* as record`), or else its default import. A top-level `import type` loads nothing (`erased`), so it has none; a caller
- * that wants the name it gives reads `moduleSource` (#272).
+ * namespace (`* as record`), or else its default import. A top-level `import type` loads
+ * nothing (`erased`), so it has none; a caller that wants the name it gives reads
+ * `moduleSource` (#272).
  */
 export function dependencies(node: AnyJsAstNode): Dependency[] {
   if (node.kind === "JS_CALL_EXPRESSION") return defineDependencies(node);

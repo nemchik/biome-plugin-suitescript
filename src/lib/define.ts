@@ -348,9 +348,9 @@ export function parseFactory(
 /**
  * The dependencies of `call`, a `define`: `parseDefine`'s pairs, or, when its factory is not an
  * inline function (a name, a call, an object, a function in parentheses), the array written in
- * the call, with no parameters. NetSuite loaded that array in a Suitelet whichever of these the
- * factory was (docs/verification/results/define-list-any-factory.md). For any other factory, such
- * as a UMD wrapper's parameter, that is inferred from the same page.
+ * the call, with no parameters. NetSuite loaded that array in a 2.1 Suitelet whichever of
+ * these the factory was (docs/verification/results/define-list-any-factory.md). For any other
+ * factory, such as a UMD wrapper's parameter, that is inferred from the same page.
  */
 export function defineDependencies(call: JsCallExpression): Dependency[] {
   const def = parseDefine(call);
@@ -359,7 +359,8 @@ export function defineDependencies(call: JsCallExpression): Dependency[] {
   const elements = args?.at(-2);
   const factory = bareValue(args?.at(-1));
   if (elements?.kind !== "JS_ARRAY_EXPRESSION" || !factory) return [];
-  if (NOT_A_FACTORY.includes(factory.kind)) return [];
+  if (NOT_A_FACTORY.includes(factory.kind) || factory.text === "undefined")
+    return [];
   return pairs({ elements: elementsOf(elements), params: [] });
 }
 

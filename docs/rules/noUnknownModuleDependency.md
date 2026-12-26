@@ -26,7 +26,7 @@ Reported as error: N/types exists only in the type definitions, so NetSuite cann
 
 NetSuite refuses the script record, for client scripts too, and a library throws MODULE_DOES_NOT_EXIST as it loads (verified).
 
-A list written in the `define()` call counts whatever the factory is: NetSuite refused a Suitelet with the factory inline, given by name, built by a call, in parentheses or an object ([define-list-any-factory](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/define-list-any-factory.md)). A library with such a factory, and a UMD wrapper's `define([...], factory)`, are inferred from it (ADR 0016's one-mechanism amendment). A list held in a variable counts only beside an inline factory.
+A list written in the `define()` call counts whatever the factory is: NetSuite refused a 2.1 Suitelet with the factory inline, given by name, built by a call, in parentheses or an object ([define-list-any-factory](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/define-list-any-factory.md)). Another `@NApiVersion` or script type, a library, and a UMD wrapper's `define([...], factory)`, are inferred from it (ADR 0016's one-mechanism amendment). A list held in a variable counts only beside an inline factory.
 
 The `N/plugins/*` modules the type definitions declare are reported in plug-ins too: a running Custom GL Lines plug-in that lists `N/plugins/glPlugin` fails to load (verified; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled).
 

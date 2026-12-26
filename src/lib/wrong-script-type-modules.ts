@@ -6,8 +6,12 @@ import {
   isCompiledDependency,
   moduleSource,
 } from "./biome-modules.ts";
-import { type Classification, classify } from "./classify.ts";
-import { parseNamedDefine } from "./define.ts";
+import {
+  type Classification,
+  classify,
+  fileReturnedNames,
+} from "./classify.ts";
+import { inferScriptType } from "./inference.ts";
 import {
   misplacedModule,
   sideOf,
@@ -80,13 +84,9 @@ export function wrongScriptTypeModules(
   if (deps.length === 0) return [];
   const file = classify(node);
   // A `define` given its factory by name is outside it, so what the factory returns is asked here.
-  const types =
-    file.scriptTypes ??
-    (file.firstDefine &&
-    node.kind === "JS_CALL_EXPRESSION" &&
-    parseNamedDefine(node)
-      ? file.impliedTypes
-      : undefined);
+  const names =
+    !file.scriptTypes && file.firstDefine ? fileReturnedNames(node) : undefined;
+  const types = file.scriptTypes ?? (names && inferScriptType(names))?.types;
   if (!types) return [];
   const side = sideOf(types);
   const single = types.length === 1 ? types[0]?.name : undefined;
