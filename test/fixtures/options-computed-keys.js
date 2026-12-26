@@ -15,7 +15,7 @@ define(["N/crypto", "N/query", "N/record", "N/ui/serverWidget"], (crypto, query,
 		record.load({ ["type"]: type, id: 1 });
 		record.load({ ['type']: type, id: 1 });
 		record.load({ [`type`]: type, id: 1 });
-		record.load({ [ /* the type */ "type" ]: type, [ /* the id */ `id` ]: 1 });
+		record.load({ [ "type" ]: type, [ `id` ]: 1 });
 		record.load({ get ["type"]() { return type; }, ["id"]() {} });
 		customers.createColumn({ formula: "1", ["type"]: type });
 		customers.createCondition({ ["fieldId"]: "id", [`operator`]: "ANY_OF" });
