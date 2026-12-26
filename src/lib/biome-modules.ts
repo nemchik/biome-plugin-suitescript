@@ -1,7 +1,7 @@
 // Helpers over Biome's JS plugin AST for AMD `define()` and ES `import`/`export`.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { type Dependency, pairs, parseDefine } from "./define.ts";
-import { objectMembers, propertyKeyName, unquote } from "./options.ts";
+import { unquote } from "./options.ts";
 import { isToken, rootItems } from "./tags.ts";
 
 /**
@@ -189,28 +189,6 @@ export function isCompiledDependency(
 ): boolean {
   if (source.typeOnly || source.ambient) return false;
   return typescript ? source.alwaysKept : !source.noSpecifiers;
-}
-
-/** Property names of an object literal; `opaque` when a spread or a computed key hides some. */
-export function objectNames(object: AnyJsAstNode): {
-  names: string[];
-  opaque: boolean;
-} {
-  const members = objectMembers(object);
-  const names: string[] = [];
-  let opaque = false;
-  for (const m of members) {
-    if (
-      m.kind === "JS_SPREAD" ||
-      m.children()[0]?.kind === "JS_COMPUTED_MEMBER_NAME"
-    ) {
-      opaque = true;
-    } else {
-      const name = propertyKeyName(m);
-      if (name) names.push(name);
-    }
-  }
-  return { names, opaque };
 }
 
 /**

@@ -2,25 +2,12 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calledMember } from "../lib/ast.ts";
 import { defineRule } from "../lib/file.ts";
-import {
-  hasProperty,
-  hasSpread,
-  objectMembers,
-  optionsObject,
-  propertyValue,
-} from "../lib/options.ts";
+import { objectNames, optionsObject, propertyValue } from "../lib/options.ts";
 import { definedOptions } from "../lib/required-options.ts";
 import { tracedObject } from "../lib/traced-object.ts";
 
 const METHODS = new Set(["createColumn", "createCondition", "createSort"]);
 const RECEIVERS = new Set(["N/query", "N/query.Query"]);
-
-/** Whether an object literal writes out all its keys: no spread and no computed key. */
-const showsItsKeys = (object: AnyJsAstNode): boolean =>
-  !hasSpread(object) &&
-  objectMembers(object).every(
-    (member) => member.children()[0]?.kind !== "JS_COMPUTED_MEMBER_NAME",
-  );
 
 /**
  * The columns written inline in the `columns` of a `create()` call that have a formula and no
@@ -30,18 +17,20 @@ const showsItsKeys = (object: AnyJsAstNode): boolean =>
 function untypedFormulaColumns(
   options: AnyJsAstNode | undefined,
 ): AnyJsAstNode[] {
-  if (!options || !showsItsKeys(options)) return [];
+  if (!options || objectNames(options).opaque) return [];
   const columns = propertyValue(options, "columns");
   if (columns?.kind !== "JS_ARRAY_EXPRESSION") return [];
   const items = columns.children()[0]?.children() ?? [];
-  return items.filter(
-    (column) =>
-      column.kind === "JS_OBJECT_EXPRESSION" &&
-      showsItsKeys(column) &&
-      hasProperty(column, "formula") &&
-      !hasProperty(column, "type") &&
-      !hasProperty(column, "fieldId"),
-  );
+  return items.filter((column) => {
+    if (column.kind !== "JS_OBJECT_EXPRESSION") return false;
+    const { names, opaque } = objectNames(column);
+    return (
+      !opaque &&
+      names.includes("formula") &&
+      !names.includes("type") &&
+      !names.includes("fieldId")
+    );
+  });
 }
 
 // Oracle (N/query, Query.createColumn and createCondition): "options.fieldId:
@@ -64,7 +53,8 @@ function untypedFormulaColumns(
 // options.formula is used" for one overload and make it optional for the other. The
 // `condition` and `sort` of query.create are unverified too, and not checked.
 //
-// Only an options object literal without a spread is checked, and only on N/query itself or an
+// Only an options object literal without a spread is checked. For `create()` a computed key, in
+// the options or in a column, stops the check too. The call must be on N/query itself or an
 // object traced to it (a query from `query.create()` or `query.load()`, or a component): an
 // object that is not traced may have a method of the same name with other options, as N/search
 // has (#384, ADR 0005).

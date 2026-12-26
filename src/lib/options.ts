@@ -59,6 +59,28 @@ export function hasSpread(object: AnyJsAstNode): boolean {
   return objectMembers(object).some((m) => m.kind === "JS_SPREAD");
 }
 
+/** Property names of an object literal; `opaque` when a spread or a computed key hides some. */
+export function objectNames(object: AnyJsAstNode): {
+  names: string[];
+  opaque: boolean;
+} {
+  const members = objectMembers(object);
+  const names: string[] = [];
+  let opaque = false;
+  for (const m of members) {
+    if (
+      m.kind === "JS_SPREAD" ||
+      m.children()[0]?.kind === "JS_COMPUTED_MEMBER_NAME"
+    ) {
+      opaque = true;
+    } else {
+      const name = propertyKeyName(m);
+      if (name) names.push(name);
+    }
+  }
+  return { names, opaque };
+}
+
 /** The text of a string literal without its quotes, or undefined for anything else. */
 export function stringValue(
   node: AnyJsAstNode | undefined,
