@@ -25,7 +25,7 @@ What an unverified contradiction may block, and how a recommendation conflict or
 
 Narrow a wider claim to what was tested, or mark it `unverified, inferred from <page>` and say what was not tested. A generalisation that [ADR 0016](../adr/0016-minimal-reports-only-verified-unrunnable-files.md) allows counts as verified: write `inferred from <page>` and cite the ADR.
 
-**Claims not yet written up.** To find what still needs a test, search `src/rules` for "unverified", "not confirmed", "not been checked" and "LOW CONFIDENCE", list the unverified contradictions (`grep -B1 'Status:\*\* unverified' contradictions.md`), and check the open issues. A claim that needs a runtime check gets its own issue when you find it.
+**Claims not yet written up.** To find what still needs a test, search `src/rules` for "unverified", "not confirmed", "not been checked" and "LOW CONFIDENCE", list the unverified contradictions (`grep -B2 'Status:\*\* unverified' contradictions.md`, which prints nothing when there are none), and check the open issues. A claim that needs a runtime check gets its own issue when you find it.
 
 ## For agents
 

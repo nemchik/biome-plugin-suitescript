@@ -55,8 +55,8 @@
     "verify": "suitescript-verify"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "@biomejs/runtime": "2.6.11",
+    "@biomejs/biome": "2.6.12",
+    "@biomejs/runtime": "2.6.12",
     "@hitc/netsuite-types": "2026.2.11",
     "@oracle/suitecloud-cli": "4.1.1",
     "@types/node": "24.19.5",

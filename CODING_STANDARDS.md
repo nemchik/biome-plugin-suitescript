@@ -30,7 +30,7 @@ Do not re-run these by hand; a failing one fails `npm test` or CI.
 - Biome accepts every sample config in the README and the guides: `test/sample-configs.test.ts`.
 - The 2.0 upgrade table lists every 1.x rule that is gone, and only current names replace them: `test/upgrading.test.ts`.
 - The ESLint migration table in sync with the rules: `test/migration.test.ts`.
-- Generated files in sync (`biome-manifest.json`, `configs/`): `npm run build && git diff --exit-code` in `.github/workflows/ci.yml`. The module and typings data: `npm run sync-modules -- --check` and `npm run sync-typings -- --check` in the same workflow.
+- Generated files in sync (`biome-manifest.json`, the preset configs in `configs/`): `npm run build && git diff --exit-code` in `.github/workflows/ci.yml`. The typings data: `npm run sync-typings -- --check` in the same workflow. The module list only in part: `npm run sync-modules -- --check` there fails for a module missing from `src/lib/modules.ts`, not for one its sources no longer have or an entry edited by hand, so check those in the diff.
 - Actions pinned to a SHA with a semver comment, and the SuiteCloud license variable set only where ADR 0008 allows: `test/actions.test.ts`.
 - Pull request title in Conventional Commits form: `.github/workflows/pr-title.yml`.
 - Breaking notes a squash merge would drop from the changelog: `.github/workflows/breaking-notes.yml`.

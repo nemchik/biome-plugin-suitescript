@@ -7,7 +7,7 @@ What the rules look at to decide what a file is and what to report. For each rul
 Many rules depend on the script type. It is the declared `@NScriptType` when that value is valid. Otherwise it is inferred from what the module returns: `beforeLoad` means a User Event, `onRequest` a Suitelet.
 
 - A module that returns no distinctive entry point is a library, and rules about scripts leave it alone. Generic names such as `get`, `post`, `map` and `run` never make a module a script on their own.
-- `noInvalidEntryPoints` reports mixed entry points (`pageInit` with `execute`) and missing required ones (a Map/Reduce needs `getInputData` and `map` or `reduce`). A `define` script whose inline factory returns none of its declared type's entry points is `requireEntryPoint`'s.
+- `noInvalidEntryPoints` reports mixed entry points (`pageInit` with `execute`) and missing required ones (a Map/Reduce needs `getInputData` and `map` or `reduce`). A `define` script whose inline factory returns none of its declared type's entry points is `requireEntryPoint`'s, but only for client scripts and the server script types in `VERIFIED_TYPES` (`src/lib/entry-point-findings.ts`, which cites the results pages: a refusal verified for one server script type counts for the others, [ADR 0016](adr/0016-minimal-reports-only-verified-unrunnable-files.md)). For `EventSubscriber`, `CustomRecordActionScript`, `SpaServerScript` and the plug-in types with documented entry points, `noInvalidEntryPoints` reports it instead.
 - `noWrongScriptTypeModules` follows Oracle's "Supported Script Types" table, except for `N/ui/message`. The table lists it as client-only, but Suitelets and user event `beforeLoad` scripts load it to build the message that `Form.addPageInitMessage` shows, as Oracle's own FAQ sample does.
 
 ## Tags
@@ -43,7 +43,7 @@ An ES module with no `define` that declares `@NScriptType` or imports or re-expo
 
 [`@hitc/netsuite-types`](https://github.com/headintheclouddev/typings-suitescript-2.1) has the type definitions for SuiteScript 2.1. In a TypeScript project that uses them, the compiler already rejects wrong option names, missing parameters and positional arguments to `N/` methods.
 
-A plain JavaScript project gets nothing from them, so five rules are generated from them: `requireOptions`, `noUnknownOptions`, `noPositionalOptions`, `noInvalidEnumMember` and `noUnknownModuleMember`. They cover functions and enums of a module you loaded: they find what `record` is in `record.load(...)` from the `define()` or `import`.
+A plain JavaScript project gets nothing from them, so five rules are generated from them: `requireOptions`, `noUnknownOptions`, `noPositionalOptions`, `noInvalidEnumMember` and `noUnknownModuleMember`. They cover functions and enums of a module you loaded: they find what `record` is in `record.load(...)` from the `define()` or `import`. `noDeprecatedMember` reads the same generated data, for the members and options that the type definitions mark as deprecated.
 
 Methods of an object, such as `rec.setValue` or `form.addField`, need the object's type. Only hand-written rules look at those. Some follow the object to where the file gets it, such as `query.create()` or an entry point's `context.form`. Others go by the method's name, in SuiteScript code only, and leave out your own modules and objects ([ADR 0005](adr/0005-guessing-rules-are-in-no-preset.md)).
 
