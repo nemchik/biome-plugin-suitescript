@@ -6,8 +6,8 @@
 - **Method:** deployed RESTlet (the suitescript-verify runner)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/query-column-field-and-formula.js](../../../verification/probes/query-column-field-and-formula.js)
-- **Contradictions settled:** none
-- **Issue:** [#323](https://github.com/nemchik/biome-plugin-suitescript/issues/323), [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347)
+- **Contradictions settled:** C-061
+- **Issue:** [#323](https://github.com/nemchik/biome-plugin-suitescript/issues/323), [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347), [#364](https://github.com/nemchik/biome-plugin-suitescript/issues/364)
 
 ## Test
 
@@ -294,10 +294,14 @@ The controls worked: `fieldId` alone, and `formula` with a `type`, were accepted
 
 Oracle's pages for [`Column.fieldId`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510788976.html) and [`Column.formula`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510789062.html) say the two "cannot be set at the same time". That is right, and this is the error they do not name.
 
-A `formula` without a `type` threw too, in all three ways: `INVALID_FORMULA_TYPE: Invalid formula type: null`. No rule reports that.
+A `formula` without a `type` threw too, in all three ways: `INVALID_FORMULA_TYPE: Invalid formula type: null`. [`requireQueryOptions`](../../rules/requireQueryOptions.md) reports all three.
+
+Oracle's parameter table for [`Query.createColumn`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510780373.html) says `type` is "required if options.formula is used", which holds for the formula tested, a constant string. The same page's text calls it "the optional parameter options.type", and the type definitions make it optional, "in case it is not determined correctly from the formula" (C-061). The [`query.create`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510275581.html) page says `createColumn` is called on each object in `columns`, which fits the same error there. The `Column.formula` page does not mention that `type` is required. Not tested: any other formula, and a formula in a condition (C-062) or in the `sort` of `query.create`.
 
 It ran in a RESTlet, on the customer query type. There is no `query-column-field-and-formula.expect.json`.
 
 ## Decision
 
 [`noQueryColumnFieldAndFormula`](../../rules/noQueryColumnFieldAndFormula.md) stays an `error` in `recommended`, now verified. Its comment and page cite this result.
+
+[`requireQueryOptions`](../../rules/requireQueryOptions.md) stays an `error` in `recommended`. It already reported a `createColumn` call with a `formula` and no `type`, and now reports such a column written inline in `query.create` too (#364). A column there that also has a `fieldId` is left to `noQueryColumnFieldAndFormula`, since NetSuite refuses it with or without a `type`.

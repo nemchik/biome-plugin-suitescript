@@ -1,9 +1,8 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { descendants, isFunction } from "./ast.ts";
 import { bareValue, unwrap } from "./bindings.ts";
-import { objectNames } from "./biome-modules.ts";
 import type { ParsedDefine } from "./define.ts";
-import { stringValue } from "./options.ts";
+import { objectNames, stringValue } from "./options.ts";
 import { escapeRegExp } from "./tags.ts";
 
 /**

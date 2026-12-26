@@ -55,7 +55,7 @@ What each module in this folder answers. Find your question, then reuse the help
 
 ## What does this call pass?
 
-- `options.ts`: read a call's arguments and options object, unquote keys, ask whether an object has a key (`hasProperty`), and the node kinds a literal argument can have.
+- `options.ts`: read a call's arguments and options object, unquote keys, ask whether an object has a key (`hasProperty`), list its keys and whether a spread or a computed key hides some (`objectNames`), and the node kinds a literal argument can have.
 - `required-options.ts`: the options a call's options object defines (`definedOptions`), or undefined when there is no such object or a spread hides some.
 - `headers.ts`: recognise a header-setting call on a request or response, and read the headers of an `N/https` request (`requestHeaders`).
 - `log.ts`: recognise `log.*` calls and read their arguments.
