@@ -15,14 +15,20 @@ const FETCH = new RegExp(
 
 /** An unknown value in the place of an operand: a value, a column, a table or a condition. */
 const OPERAND = new RegExp(
-  `([=<>,]|\\b(?:SELECT|FROM|JOIN|ON|WHERE|AND|OR|BY))\\s*${SQL_HOLE}`,
+  `([=<>,]|\\b(?:SELECT|FROM|JOIN|ON|WHERE|AND|OR|BY|LIKE|BETWEEN))\\s*${SQL_HOLE}`,
   "gi",
 );
 
-/** What `endsInIgnoredFetch` puts for a union in parentheses. Any other parentheses are `()`. */
-const UNION_GROUP = "(UNION)";
+/**
+ * What `hasIgnoredFetch` puts for a union in parentheses; for any others it puts `()`. It
+ * holds no operator, or `setOf` would take it for one of the query around it.
+ */
+const UNION_GROUP = "(set)";
 
-/** The set operators of a query, given without what its parentheses hold. */
+/**
+ * Which set operators a query has, given without what its parentheses hold: only unions, or
+ * others too. Undefined for no set, and for a query that was not tested or cannot be read.
+ */
 function setOf(sql: string): "union" | "other" | undefined {
   // A `ROWS` here is an OFFSET or another FETCH. An unknown part that is no operand may be a
   // branch or a clause.
@@ -74,15 +80,17 @@ function hasIgnoredFetch(sql: string): boolean {
 // subquery and `FETCH` is outside it, which the message suggests. The query gives the wrong
 // rows silently, so the rule is `error`, in `recommended` (ADR 0013), and not in `minimal`,
 // because the file runs (ADR 0016).
-// `ORDER BY n` before the `FETCH` failed to parse on the same page, and was ignored with
-// simpler branches through the AI connector (#403). Both are broken and have the same fix, so
-// it is reported.
-// Unverified, inferred from the same page: `runSuiteQLPaged` and the `.promise` forms, lower
+// After the unions with `ORDER BY n`, a column name, it failed to parse on the same page, and
+// was ignored with simpler branches through the AI connector (#403). Both are broken and have
+// the same fix, so it is reported, and the message covers both.
+// Unverified, inferred from the same page, which ran `FETCH FIRST 1` over literal rows: other
+// queries and counts, `runSuiteQLPaged` and the `.promise` forms, lower
 // case, `FETCH NEXT` after `INTERSECT` or `MINUS`, and a set with different operators.
-// Not reported, because it was not tested: a last branch in parentheses (with its own `FETCH`
-// it limited the whole union through the AI connector: #404), `INTERSECT` or `MINUS` in
-// parentheses, in a subquery with the `FETCH` or with an `ORDER BY`, a set with a `WITH` or an
-// `OFFSET`, one in `IN (...)` with the `FETCH`, a bound `FETCH FIRST ?`, and `ROW`.
+// Not reported, because it was not tested: a branch in parentheses (a last one with its own
+// `FETCH` limited the whole union through the AI connector: #404), a union in parentheses with
+// an `ORDER BY` after them, `INTERSECT` or `MINUS` in parentheses, in a subquery with the
+// `FETCH` or with an `ORDER BY`, a set with a `WITH` or an `OFFSET`, one with the `FETCH` in
+// parentheses that do not directly follow `FROM`, a bound `FETCH FIRST ?`, and `ROW`.
 // An interpolated or concatenated part is accepted only where it is an operand or the number of
 // rows. Elsewhere it could hold a branch or the parentheses of a subquery, which would make the
 // report a guess (ADR 0005). For the same reason a `runSuiteQL` that is surely the project's own
@@ -97,7 +105,7 @@ export const noSuiteQLFetchAfterUnion = defineRule({
     registerDiagnostic(
       node,
       "error",
-      "SuiteQL ignores a FETCH directly after a UNION, INTERSECT or MINUS without an error, so every row is returned: put the set in a subquery and the FETCH outside it.",
+      "A FETCH directly after a UNION, INTERSECT or MINUS does not limit the rows in SuiteQL, and often gives no error: put the set in a subquery and the FETCH outside it.",
     );
   },
 });

@@ -20,7 +20,7 @@ Flagged when this rule alone is enabled:
 query.runSuiteQL({ query: "SELECT id FROM customer UNION ALL SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY" });
 ```
 
-Reported as error: SuiteQL ignores a FETCH directly after a UNION, INTERSECT or MINUS without an error, so every row is returned: put the set in a subquery and the FETCH outside it. (`noSuiteQLFetchAfterUnion.js`, line 14).
+Reported as error: A FETCH directly after a UNION, INTERSECT or MINUS does not limit the rows in SuiteQL, and often gives no error: put the set in a subquery and the FETCH outside it. (`noSuiteQLFetchAfterUnion.js`, line 14).
 
 ## Details
 
@@ -34,18 +34,19 @@ SELECT id FROM (
 
 It reports `FETCH FIRST n ROWS ONLY` and `FETCH NEXT n ROWS ONLY`:
 
-- directly after `UNION`, `UNION ALL`, `INTERSECT` or `MINUS`, and for the two unions also after their `ORDER BY`. Some unions with a column name in that `ORDER BY` fail to parse instead of returning every row (verified). The subquery fixes both.
+- directly after `UNION`, `UNION ALL`, `INTERSECT` or `MINUS`, and for the two unions also after `ORDER BY 1`. With a column name in the `ORDER BY` the tested unions failed to parse instead; a simpler one was seen to return every row, through the AI connector only. Both are reported, and the subquery fixes both.
 - after a union in parentheses: `(... UNION ...) FETCH FIRST 10 ROWS ONLY`.
 - in the subquery that holds the union: `SELECT id FROM (... UNION ... FETCH FIRST 10 ROWS ONLY)`.
 
-Each was tested with `query.runSuiteQL`. Unverified, and reported too: `runSuiteQLPaged`, the `.promise` forms, lower case, `FETCH NEXT` after `INTERSECT` or `MINUS`, and a set with different operators.
+These were tested with `query.runSuiteQL`, as `FETCH FIRST 1 ROWS ONLY` over literal rows. Unverified, and reported too: other queries and counts, `runSuiteQLPaged`, the `.promise` forms, lower case, `FETCH NEXT` after `INTERSECT` or `MINUS`, and a set with different operators.
 
 It does not report a query that was not tested, or whose answer depends on a value that is not known:
 
-- A last branch in parentheses. With a `FETCH` of its own, it was seen to limit the whole union, through the AI connector only.
+- A branch in parentheses. A last one with a `FETCH` of its own was seen to limit the whole union, through the AI connector only.
+- A union in parentheses with an `ORDER BY` after them.
 - `INTERSECT` and `MINUS` in parentheses, in a subquery with the `FETCH`, or with an `ORDER BY`.
-- A set with a `WITH` or an `OFFSET`, one in `IN (...)` with the `FETCH`, a bound `FETCH FIRST ? ROWS ONLY`, and `ROW` for `ROWS`.
-- An interpolated or concatenated part that may hold a clause, a branch or a parenthesis. One in the place of a value, a column, a table or a condition is fine, and so is the number of rows.
+- A set with a `WITH` or an `OFFSET`, one with the `FETCH` in parentheses that do not directly follow `FROM`, such as `IN (...)`, a bound `FETCH FIRST ? ROWS ONLY`, and `ROW` for `ROWS`.
+- An interpolated or concatenated part that may hold a clause, a branch or a parenthesis. One directly after `=`, `<`, `>`, a comma or a keyword such as `SELECT`, `FROM`, `WHERE`, `AND` or `LIKE` is fine, and so are one in quotes, one in inner parentheses and the number of rows.
 - `runSuiteQL` on an object that is surely the project's own: one of its modules, one made with `{}` or `new`, or a function or class of the file. On an object that cannot be traced, such as a helper function's parameter, it is reported.
 
 The rule reads the query in the call or in a same-file `const`. It misses one given as `{ query }`, in an options object kept in a `const`, or built with `join()` or `concat()`, and one with a branch or the clause in another `const`.

@@ -45,8 +45,25 @@ define(["N/query", "./db"], (query, db) => {
 		return (module) => module.runSuiteQL({ query: UNION });
 	};
 
+	const nested = (text, from) => {
+		// Reported: branches that hold a union of their own, as in the probe.
+		const ONE = 1;
+		query.runSuiteQL({ query: "SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL) UNION ALL SELECT n FROM (SELECT 6 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) FETCH FIRST 1 ROWS ONLY" });
+		query.runSuiteQL({ query: `SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL) INTERSECT SELECT n FROM (SELECT 6 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) FETCH FIRST ${ONE} ROWS ONLY` });
+		query.runSuiteQL({ query: "SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL) MINUS SELECT n FROM (SELECT 6 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) FETCH FIRST 1 ROWS ONLY" });
+		query.runSuiteQL({ query: "(SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL) UNION SELECT n FROM (SELECT 6 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL)) FETCH FIRST 1 ROWS ONLY" });
+		query.runSuiteQL({ query: "SELECT n FROM (SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL) UNION SELECT n FROM (SELECT 6 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) FETCH FIRST 1 ROWS ONLY)" });
+		query.runSuiteQL({ query: "SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL) UNION SELECT n FROM (SELECT 6 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL) ORDER BY n FETCH FIRST 1 ROWS ONLY" });
+		query.runSuiteQL({ query: "SELECT id FROM item WHERE id IN (SELECT id FROM customer UNION SELECT id FROM vendor) UNION ALL SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY" });
+		// Reported: an unknown value after LIKE and BETWEEN.
+		query.runSuiteQL({ query: `SELECT id FROM customer WHERE entityid LIKE ${text} UNION SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY` });
+		query.runSuiteQL({ query: `SELECT id FROM customer UNION SELECT id FROM vendor WHERE id BETWEEN ${from} AND ${from + 9} FETCH FIRST 10 ROWS ONLY` });
+		// Not reported: such a set in a subquery, with FETCH outside it.
+		query.runSuiteQL({ query: "SELECT n FROM (SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL) UNION SELECT n FROM (SELECT 6 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL)) FETCH FIRST 1 ROWS ONLY" });
+	};
+
 	const works = () => {
-		// Not reported: FETCH outside the subquery that holds the set limits all its rows.
+		// Not reported: FETCH outside the parentheses that hold the set.
 		query.runSuiteQL({ query: "SELECT id FROM (SELECT id FROM customer UNION ALL SELECT id FROM vendor) FETCH FIRST 10 ROWS ONLY" });
 		query.runSuiteQL({ query: "SELECT id FROM (SELECT id FROM customer MINUS SELECT id FROM vendor) ORDER BY id FETCH FIRST 10 ROWS ONLY" });
 		query.runSuiteQL({ query: "SELECT id FROM entity WHERE id IN (SELECT id FROM customer UNION SELECT id FROM vendor) FETCH FIRST 10 ROWS ONLY" });
@@ -67,7 +84,7 @@ define(["N/query", "./db"], (query, db) => {
 	};
 
 	const notTested = () => {
-		// Not reported: a last branch in parentheses, where a FETCH in it limits the whole union.
+		// Not reported: a last branch in parentheses, where a FETCH in it was seen to limit the whole union (through the AI connector only).
 		query.runSuiteQL({ query: "SELECT id FROM customer UNION ALL (SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY)" });
 		query.runSuiteQL({ query: "(SELECT id FROM customer) UNION ALL (SELECT id FROM vendor) FETCH FIRST 10 ROWS ONLY" });
 		// Not reported: INTERSECT and MINUS sorted, in parentheses or in a subquery with the FETCH.
@@ -100,5 +117,5 @@ define(["N/query", "./db"], (query, db) => {
 		own.runSuiteQL({ query: UNION });
 	};
 
-	return { onRequest: () => [reported, works, notTested, unknown] };
+	return { onRequest: () => [reported, nested, works, notTested, unknown] };
 });
