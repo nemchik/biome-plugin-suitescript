@@ -124,6 +124,9 @@ export interface EnumGap {
 // this page with the names it recorded.
 const ENUM_ENTRIES = "docs/verification/results/module-enum-entries.md";
 
+// query.Type has none: noInvalidEnumMember does not check it. Its members changed with the
+// role's permissions in our runs, and Oracle's page (section_1510878994) says they also
+// depend on the account and its enabled features (not tested).
 export const ENUM_GAPS: EnumGap[] = [
   {
     enum: "HashAlg",
@@ -237,23 +240,6 @@ export const ENUM_GAPS: EnumGap[] = [
     enum: "SortLocale",
     members: ["FI_FI", "ID_ID", "NO_NO", "VI_VN"],
     // On Oracle's query.SortLocale page too.
-    module: "N/query",
-    source: ENUM_ENTRIES,
-  },
-  {
-    enum: "Type",
-    members: [
-      "AGENT_CONVERSATION",
-      "AGENT_MESSAGE",
-      "COMMISSION_AUTHORIZATION_LINK",
-      "COMPANY_PREFERENCE",
-      "FLUX",
-      "RECENT_ACTIVITY",
-      "RECENT_ACTIVITY_STATUS",
-      "RECENT_ACTIVITY_TYPE",
-      "SUITE_AGENT",
-    ],
-    // The members of query.Type depend on the role, so this list is not complete.
     module: "N/query",
     source: ENUM_ENTRIES,
   },

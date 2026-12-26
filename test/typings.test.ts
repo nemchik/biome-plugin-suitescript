@@ -138,6 +138,8 @@ test("the enum-member gaps are the names module-enum-entries recorded and the ty
       const typed = raw[module]?.enums[name];
       // noInvalidEnumMember checks only the enums the type definitions list.
       if (!typed) continue;
+      // It does not check query.Type, so that enum needs no gaps.
+      if (module === "N/query" && name === "Type") continue;
       compared.push(`${module} ${name}`);
       const gaps = ENUM_GAPS.filter(
         (gap) =>
@@ -159,7 +161,6 @@ test("the enum-member gaps are the names module-enum-entries recorded and the ty
     "N/query Operator",
     "N/query RelativeDateRange",
     "N/query SortLocale",
-    "N/query Type",
     "N/recordContext ContextType",
     "N/runtime ContextType",
     "N/sftp Sort",
