@@ -19,7 +19,10 @@ export default {
     ["noRefusedModuleScopeCalls-with.cjs", 1],
     ["noRefusedModuleScopeCalls-parameter-cache.js", 9],
     ["noRefusedModuleScopeCalls-parameter-cache-library.js", 0],
-    ["noRefusedModuleScopeCalls-parameter-cache-2x.js", 0],
+    ["noRefusedModuleScopeCalls-parameter-cache-2x.js", 1],
+    ["noRefusedModuleScopeCalls-parameter-cache-20.js", 1],
+    ["noRefusedModuleScopeCalls-parameter-cache-no-version.js", 1],
+    ["noRefusedModuleScopeCalls-parameter-cache-library-2x.js", 0],
     ["noRefusedModuleScopeCalls-parameter-cache-untagged.js", 2],
   ],
   description:
@@ -34,5 +37,6 @@ export default {
     "module-scope-runtime-calls",
     "unrunnable-entry-scripts",
     "module-scope-parameter-and-cache",
+    "module-scope-parameter-and-cache-2-0",
   ],
 } satisfies RuleData;

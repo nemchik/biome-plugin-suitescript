@@ -19,6 +19,7 @@ What has been tested on the platform, one line per results page: its title, then
 - [entry-point-positional-params](entry-point-positional-params.md): Positional parameters on an entry point (noEntryPointPositionalParams)
 - [module-scope-calls-lazy-library](module-scope-calls-lazy-library.md): Governed calls at a lazily loaded library's module scope (C-011, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
 - [module-scope-parameter-and-cache](module-scope-parameter-and-cache.md): `getParameter()` and `cache.getCache()` at module scope (C-011, C-019, noModuleScopeInit, noRefusedModuleScopeCalls, module-scope.ts)
+- [module-scope-parameter-and-cache-2-0](module-scope-parameter-and-cache-2-0.md): In a new 2.0 or 2.x Suitelet, `cache.getCache()` at module scope is refused and `getParameter()` is accepted (C-011, C-019, noModuleScopeInit, noRefusedModuleScopeCalls, module-scope.ts)
 - [module-scope-record-calls](module-scope-record-calls.md): `record.create` and `record.load` at module scope (C-011, C-019, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
 - [module-scope-runtime-calls](module-scope-runtime-calls.md): `runtime` and `search.createColumn` at module scope (C-011, C-019, noModuleScopeApiCalls, noModuleScopeInit)
 - [module-scope-search-call](module-scope-search-call.md): A search at module scope (C-011, noModuleScopeApiCalls, noRefusedModuleScopeCalls)

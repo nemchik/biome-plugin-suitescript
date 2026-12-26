@@ -247,9 +247,9 @@ export interface ModuleScopeCall {
   direct: boolean;
   /** True when nothing around it or before it in the callback (`try`, a condition, a loop, an optional chain, an earlier `return`, ...: walkLoading) can keep it from running. */
   always: boolean;
-  /** True for a `runtime.getCurrentScript()` whose `getParameter()` always runs too, chained or through a `const` (known once the whole callback is read). */
+  /** True for a `runtime.getCurrentScript()` whose `getParameter()` is `onScript` and always runs too (known once the whole callback is read). */
   parameterRead: boolean;
-  /** True for a `getParameter()` right on what `runtime.getCurrentScript()` gave, chained or through a `const`. */
+  /** True for a `getParameter()` right on what `runtime.getCurrentScript()` gave, chained or through a `const`, in a file that `mayRunAs21`. */
   onScript: boolean;
 }
 
@@ -485,6 +485,16 @@ function chainStart(node: AnyJsAstNode | undefined): {
   return { calls, root };
 }
 
+/**
+ * Whether the file around `node` is a script tagged `@NApiVersion 2.1` or a library, for the
+ * uses NetSuite refuses in a 2.1 script and accepts in a 2.0 or 2.x one: `record.Type`
+ * (unrunnable-entry-scripts.md, fifth and eighth rounds) and `getParameter()`
+ * (module-scope-parameter-and-cache-2-0.md). A script's own tag picks its engine; a library
+ * runs on its loader's, so its tag says nothing (ADR 0016, libraries).
+ */
+const mayRunAs21 = (node: AnyJsAstNode): boolean =>
+  !classify(node).declaredType || isTagged21(fileComments(node));
+
 /** Whether `call` is the object of a `getParameter()` call: `runtime.getCurrentScript().getParameter()`. */
 const isParameterRead = ({ parent }: AnyJsAstNode): boolean =>
   parent?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
@@ -520,7 +530,7 @@ function namedLabel(
  * named import (`create()` from N/record) is a call on its module. N/log and N/util
  * are left out: they are globals (C-001), not APIs that need the script running.
  * A call through a variable is left out too, except `getParameter()` on a `const` that holds
- * the `runtime.getCurrentScript()` of the same callback.
+ * the `runtime.getCurrentScript()` of the same callback, in a file that `mayRunAs21`.
  */
 function computeModuleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
   const factory = factoryOf(node);
@@ -531,6 +541,7 @@ function computeModuleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
       : factory.namedImports.get(name)?.module;
     return isApiModule(module) ? module : undefined;
   };
+  const refusesParameter = mayRunAs21(node);
   const found: ModuleScopeCall[] = [];
   // The start of the last chain read, and how many of its calls are still to come: they are
   // the next ones visited, so a long chain is read once and not once for each call.
@@ -562,7 +573,7 @@ function computeModuleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
         "direct" | "label" | "method" | "module" | "onScript"
       >,
     ) => {
-      const isScript = isScriptCall(n);
+      const isScript = refusesParameter && isScriptCall(n);
       const added = {
         ...call,
         always,
@@ -594,7 +605,7 @@ function computeModuleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
         const [object, member] = callee.children();
         if (!isInChain) chain = chainStart(object);
         const { root } = chain;
-        const isParameter = member?.text === "getParameter";
+        const isParameter = refusesParameter && member?.text === "getParameter";
         const script =
           isParameter && object?.kind === "JS_IDENTIFIER_EXPRESSION"
             ? heldScript(scope, object.text)
@@ -748,9 +759,8 @@ export function isGoverned(call: ModuleScopeCall): boolean {
 
 // Ungoverned uses NetSuite refused while it ran a Suitelet's `define` callback at script
 // record creation (SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE, verified 2026.2:
-// docs/verification/results/unrunnable-entry-scripts.md, and for `cache.getCache()` and
-// `getCurrentScript().getParameter()` module-scope-parameter-and-cache.md, where both worked
-// once the script record existed). `runtime.getCurrentScript()`
+// docs/verification/results/unrunnable-entry-scripts.md, and for `cache.getCache()`
+// module-scope-parameter-and-cache.md, where it worked once the script record existed). `runtime.getCurrentScript()`
 // and `search.createColumn()` were accepted, as was `error.create()` in a library (fifth
 // round); the refused `log` calls are refusedUsesInDefine's.
 const REFUSED_CALLS: Record<string, string[]> = {
@@ -765,7 +775,8 @@ const REFUSED_CALLS: Record<string, string[]> = {
  * a library, a 2.1 script that lists it): a governed call (verified 2026.2 for seven
  * calls, one from each of seven modules, refused at script record creation:
  * unrunnable-entry-scripts.md), one of the ungoverned calls above, or a `getParameter()` on
- * the current script (module-scope-parameter-and-cache.md). Only when nothing
+ * the current script of a 2.1 script or a library (module-scope-parameter-and-cache.md).
+ * Only when nothing
  * keeps it from running: inside `try` it was caught and the record was created.
  * It does not look at which `define()` call holds it: callers check that with
  * isModuleScopeChecked (the first `define`, or an `esScript` ES module, of a script
@@ -816,10 +827,7 @@ export function refusedUsesInDefine(node: AnyJsAstNode): RefusedUse[] {
   ) =>
     !hidden(name) &&
     (params.has(name) ? params.get(name) === module : global && !ownLog);
-  // A script's own tag picks its engine; a library runs on its loader's, so it is
-  // reported whatever its tag (ADR 0016, libraries).
-  const reportRecordType =
-    !classify(node).declaredType || isTagged21(fileComments(node));
+  const reportRecordType = mayRunAs21(node);
   const found: RefusedUse[] = [];
   walkLoading(factory.body, (n, always, hidden) => {
     if (!always) return;

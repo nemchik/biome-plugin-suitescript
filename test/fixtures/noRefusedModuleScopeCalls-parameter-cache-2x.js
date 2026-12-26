@@ -2,8 +2,8 @@
  * @NApiVersion 2.x
  * @NScriptType UserEventScript
  */
-// Reported whatever the version, as the governed calls are: NetSuite refuses API use while it
-// creates a 2.0 script's record too (unrunnable-entry-scripts, sixth round).
+// NetSuite refuses a new 2.x Suitelet for getCache() here, not for getParameter()
+// (module-scope-parameter-and-cache-2-0): that line is noModuleScopeInit's.
 define(["N/cache", "N/runtime"], function (cache, runtime) {
   var store = cache.getCache({ name: "a" });
   var flag = runtime.getCurrentScript().getParameter({ name: "custscript_a" });

@@ -34,5 +34,6 @@ An ungoverned call NetSuite refuses at a server script's record creation (`searc
 - Verified: [module-scope-runtime-calls](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-runtime-calls.md)
 - Verified: [unrunnable-entry-scripts](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/unrunnable-entry-scripts.md)
 - Verified: [module-scope-parameter-and-cache](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-parameter-and-cache.md)
+- Verified: [module-scope-parameter-and-cache-2-0](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-parameter-and-cache-2-0.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noModuleScopeInit"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

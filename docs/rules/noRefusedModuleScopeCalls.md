@@ -24,13 +24,13 @@ Reported as error: lookupFields() from N/search cannot be used at module scope, 
 
 ## Details
 
-The calls are every governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `cache.getCache()`, `runtime.getCurrentScript().getParameter()` (chained, or through a `const` of the same callback), `log`, and `record.Type` in a 2.1 script or any library. NetSuite refuses to create the record of the script (server or client), or of any 2.1 script that lists the library as a dependency.
+The calls are every governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `cache.getCache()`, `log`, and, in a 2.1 script or any library, `record.Type` and `runtime.getCurrentScript().getParameter()` (chained, or through a `const` of the same callback). NetSuite refuses to create the record of the script (server or client), or of any 2.1 script that lists the library as a dependency.
 
 Only calls that always run are reported. A call inside `try`, a condition, a loop, a `with` or a default in destructuring, in the arguments or a computed key after an optional chain (`x?.on(...)`), on the right of `??=`, `||=` or `&&=`, or after an early `return`, `throw` or labelled `break`, is not. Nor is one in an `async` or generator callback, where NetSuite's behavior is unverified. Neither is one inside a function, constructor, getter, setter or class field without `static`.
 
 Verified for the calls named and for one governed call from each of seven modules (`record.create`, `search.lookupFields`, `query.runSuiteQL`, `https.get`, `file.load`, `config.load`, `currency.exchangeRate`). All seven were refused with the same error whichever the module, so every other governed call is reported too (ADR 0016, amendment 2026-12-20).
 
-`cache.getCache()` and `getParameter()` were tested in new 2.1 Suitelets, which NetSuite refused with that same error. That other script types, 2.0 and 2.x scripts, and libraries are refused too is inferred from module-scope-parameter-and-cache (ADR 0016, one mechanism). In those Suitelets both calls worked when the file was uploaded over that of the existing script record. They are reported anyway, because the next deploy that creates the record, such as the first one to another account, fails.
+`cache.getCache()` was tested in new 2.1, 2.0 and 2.x Suitelets, and NetSuite refused all three. `getParameter()` was refused in a new 2.1 Suitelet and accepted in a 2.0 and a 2.x one, so it is not reported in a script with another version tag or none. That other script types and libraries are refused too is inferred from module-scope-parameter-and-cache and module-scope-parameter-and-cache-2-0 (ADR 0016, one mechanism). In the 2.1 Suitelets both calls worked when the file was uploaded over that of the existing script record. They are reported anyway, because the next deploy that creates the record, such as the first one to another account, fails.
 
 A library loaded only lazily, with `require` inside an entry point, runs these calls fine (ADR 0016). Suppress the report with `// biome-ignore lint/plugin: loaded lazily`.
 
@@ -47,5 +47,6 @@ An ES module source with no `define` (TypeScript, or JavaScript with `import` an
 - Verified: [module-scope-search-call](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-search-call.md)
 - Verified: [module-scope-calls-lazy-library](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-calls-lazy-library.md)
 - Verified: [module-scope-parameter-and-cache](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-parameter-and-cache.md)
+- Verified: [module-scope-parameter-and-cache-2-0](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/module-scope-parameter-and-cache-2-0.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noRefusedModuleScopeCalls"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

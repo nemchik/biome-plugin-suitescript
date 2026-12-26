@@ -335,7 +335,7 @@ Not tested: the module-scope value of a parameter in a script with two deploymen
 
 C-011 and C-019 now cover both calls. No rule changed what it reports with this page. `noModuleScopeInit` (`warn`) reported both files, the first for its `runtime.getCurrentScript()`. `noRefusedModuleScopeCalls` and `noModuleScopeApiCalls` (`error`) reported neither.
 
-Updated in #415: `noRefusedModuleScopeCalls` now reports both calls where they always run, in a script of any type and in a library (inferred from the same mechanism, not tested), and `noModuleScopeInit` stays quiet on them and on the `getCurrentScript()` of a reported `getParameter()`.
+Updated in #415: a new 2.0 or 2.x Suitelet is refused for `cache.getCache()` and not for `getParameter()` ([module-scope-parameter-and-cache-2-0](module-scope-parameter-and-cache-2-0.md)). `noRefusedModuleScopeCalls` now reports both calls where they always run, `getParameter()` only in a script tagged 2.1 or a library. Script types other than a Suitelet, and libraries, are inferred from the same mechanism, not tested. `noModuleScopeInit` stays quiet on what that rule reports and on the `getCurrentScript()` of a reported `getParameter()`.
 
 ## Cleanup
 
