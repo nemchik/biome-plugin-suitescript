@@ -214,5 +214,5 @@ What has been tested on the platform, one line per results page: its title, then
 - [file-create-name-traversal](file-create-name-traversal.md): `file.create` with a path in `name` (C-047, noRequestDrivenAccess)
 - [get-permission-record-type](get-permission-record-type.md): `getPermission` with a record type's name in place of a permission key (C-059)
 - [require-options-missing](require-options-missing.md): A missing required option throws, except `params` of `url.format` (C-056, requireOptions)
-- [suitelet-runasrole-current-user](suitelet-runasrole-current-user.md): Which role a Suitelet with `runasrole` sees in `getCurrentUser` and `getPermission`
+- [suitelet-runasrole-current-user](suitelet-runasrole-current-user.md): In a Suitelet with `runasrole`, `getCurrentUser().role` names the caller and `getPermission` reads the execution role, Administrator included
 - [url-resolve-internal-pages](url-resolve-internal-pages.md): `url.resolveRecord` builds the pages of scripts and deployments, not of files, roles or saved searches (noHardcodedAccountUrls)
