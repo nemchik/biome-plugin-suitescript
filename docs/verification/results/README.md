@@ -17,7 +17,9 @@ What has been tested on the platform, one line per results page: its title, then
 - [client-validate-no-return](client-validate-no-return.md): `saveRecord` and `validateField` with no return statement (requireClientValidateReturn)
 - [compiled-entry-point-shapes](compiled-entry-point-shapes.md): Which compiled TypeScript entry-point shapes and nested `define` calls NetSuite accepts (noMultipleDefine, noNestedDefineInScript, noRefusedModuleScopeCalls, noUnsupportedModuleInCustomTool, requireEntryPoint, biome-modules.ts, entry-point-findings.ts, extra-defines.ts)
 - [entry-point-positional-params](entry-point-positional-params.md): Positional parameters on an entry point (noEntryPointPositionalParams)
+- [module-scope-calls-2-0](module-scope-calls-2-0.md): In a new 2.0 or 2.x Suitelet, `search.create()` at module scope is refused, and `getCurrentUser()`, `envType` and `format.format()` are accepted
 - [module-scope-calls-lazy-library](module-scope-calls-lazy-library.md): Governed calls at a lazily loaded library's module scope (C-011, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
+- [module-scope-conditions-and-constructors](module-scope-conditions-and-constructors.md): A refused use at module scope refuses the script record when it runs: inside a true condition or a constructor, but not in a false condition or a class nobody constructs
 - [module-scope-parameter-and-cache](module-scope-parameter-and-cache.md): `getParameter()` and `cache.getCache()` at module scope (C-011, C-019, noModuleScopeInit, noRefusedModuleScopeCalls, module-scope.ts)
 - [module-scope-parameter-and-cache-2-0](module-scope-parameter-and-cache-2-0.md): In a new 2.0 or 2.x Suitelet, `cache.getCache()` at module scope is refused and `getParameter()` is accepted (C-011, C-019, noModuleScopeInit, noRefusedModuleScopeCalls, module-scope.ts)
 - [module-scope-record-calls](module-scope-record-calls.md): `record.create` and `record.load` at module scope (C-011, C-019, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
@@ -30,7 +32,9 @@ What has been tested on the platform, one line per results page: its title, then
 
 - [amd-module-loading](amd-module-loading.md): AMD module loading: named `define`, `.js` dependency paths, generators and `Symbol.iterator` (C-051, noAmdName, noAmdNameInScript, noDynamicModulePath, noModuleExtensions, amd-name.ts)
 - [custom-tool-modules](custom-tool-modules.md): Which of `N/http`, `N/https`, `N/llm` and `N/sftp` can a custom tool script load? (C-053, noUnsupportedModuleInCustomTool, noWrongScriptTypeModules, module-script-types.ts, wrong-script-type-modules.ts)
+- [define-async-callback](define-async-callback.md): NetSuite refuses a 2.1 Suitelet whose `define` callback is `async` or a generator
 - [define-list-any-factory](define-list-any-factory.md): NetSuite loads the modules in a `define` list whatever the factory is (noSuiteScript21OnlyDependency, noUnknownModuleDependency, noUnsupportedModuleInCustomTool, noWrongScriptTypeModules, define.ts, suitescript-21-only.ts, unknown-modules.ts, wrong-script-type-modules.ts)
+- [define-list-wrong-script-type](define-list-wrong-script-type.md): A `define` list with `N/currentRecord` in a Suitelet or a custom module in a bundle installation script is accepted, and `N/task` in a client script is refused
 - [library-load-define-shapes](library-load-define-shapes.md): Which `define()` shapes load as a library (noMultipleDefine, requireDefine, classify.ts)
 - [library-load-tags-and-modules](library-load-tags-and-modules.md): A library with a bad header tag or a missing `N/` module (noUnknownModuleDependency, noUnsupportedScriptType, requireValidApiVersion, api-version-tag.ts, script-type-tag.ts, script-types.ts, unknown-modules.ts)
 - [n-plugins-modules](n-plugins-modules.md): The `N/plugins/*` modules do not exist, so listing one in `define` makes a Suitelet, a library or a running Custom GL Lines plug-in unrunnable (noUnknownModuleDependency, noUnknownModules, requireScriptType, script-types.ts, unknown-modules.ts)
@@ -195,6 +199,7 @@ What has been tested on the platform, one line per results page: its title, then
 - [recordview-scalar-fields](recordview-scalar-fields.md): `recordView.viewItems` with a scalar `fields` (requireArrayOption)
 - [redirect-parameter-prefix](redirect-parameter-prefix.md): Suitelet redirect parameters without the `custparam` prefix (C-007, requireServerResponseOptions)
 - [restlet-string-return](restlet-string-return.md): What a SuiteScript 2.0 and a 2.1 RESTlet send for a returned string (C-029, noRestletStringReturn)
+- [serverwidget-button-no-client-script](serverwidget-button-no-client-script.md): A button whose `functionName` no client script defines does nothing visible, and throws a ReferenceError in the console
 - [serverwidget-client-script-conflict](serverwidget-client-script-conflict.md): Not settled: whether `clientScriptFileId` and `clientScriptModulePath` conflict (noConflictingClientScriptProps)
 - [serverwidget-options](serverwidget-options.md): `serverWidget` requires `addButton` `id` and `addSecretKeyField` `restrictToScriptIds`, and `FieldType.DATETIME` exists but is rejected (C-003, C-004, noInvalidEnumMember, noUnsupportedServerWidgetFieldType, requireServerWidgetOptions)
 - [suitelet-blocked-header-control](suitelet-blocked-header-control.md): A Suitelet cannot set `Server`: the refusal comes back as `SSS_INVALID_HEADER` (C-018, noBlockedResponseHeader)
@@ -217,9 +222,11 @@ What has been tested on the platform, one line per results page: its title, then
 
 ## Other modules and topics
 
+- [before-submit-record-reload](before-submit-record-reload.md): In `beforeSubmit`, loading the record being saved is harmless; saving, `submitFields` or deleting it there makes the save fail or loses the change
 - [email-send-scalar-cc](email-send-scalar-cc.md): `email.send` with a scalar `cc` or `bcc` (requireArrayOption)
 - [file-create-name-traversal](file-create-name-traversal.md): `file.create` with a path in `name` (C-047, noRequestDrivenAccess)
 - [get-permission-record-type](get-permission-record-type.md): `getPermission` with a record type's name in place of a permission key (C-059)
 - [require-options-missing](require-options-missing.md): A missing required option throws, except `params` of `url.format` (C-056, requireOptions)
 - [suitelet-runasrole-current-user](suitelet-runasrole-current-user.md): In a Suitelet with `runasrole`, `getCurrentUser().role` names the caller and `getPermission` reads the execution role, Administrator included
 - [url-resolve-internal-pages](url-resolve-internal-pages.md): `url.resolveRecord` builds the pages of scripts and deployments, not of files, roles or saved searches (noHardcodedAccountUrls)
+- [user-event-context-members](user-event-context-members.md): A user event has `form` and `request` only in `beforeLoad` and `oldRecord` only after it, and `isNew` is `false` for a record made as a copy
