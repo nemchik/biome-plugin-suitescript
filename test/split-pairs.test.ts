@@ -6,10 +6,10 @@
 // src/; a dist/ older than src/ would compare two versions of the code, so the first test
 // checks it is not.
 import assert from "node:assert/strict";
-import { readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync } from "node:fs";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { requireBuild } from "../scripts/built.ts";
 import { type Diagnostic, lint } from "../scripts/diagnostics.ts";
 import { CASES, EXAMPLES, SPLITS } from "../scripts/rule-sources.ts";
 import { rule } from "./helpers.ts";
@@ -35,23 +35,7 @@ const KNOWN_OVERLAPS: Record<string, string[]> = {
   requireValidApiVersion: ["requireApiVersion-invalid-second-tag.js:1"],
 };
 
-/** The newest modification time of the files below `dir` with one of `extensions`. */
-function newest(dir: string, extensions: string[], pick = Math.max): number {
-  const times = readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((f) => f.isFile() && extensions.some((e) => f.name.endsWith(e)))
-    .map((f) => statSync(join(f.parentPath, f.name)).mtimeMs);
-  return times.length ? pick(...times) : 0;
-}
-
-test("the built rules in dist/ are newer than their sources", () => {
-  const root = fileURLToPath(new URL("../", import.meta.url));
-  const built = newest(join(root, "dist"), [".js"], Math.min);
-  const source = newest(join(root, "src"), [".ts"]);
-  assert.ok(
-    built >= source,
-    "dist/ is older than src/: run `npm run build` (npm test does) before this test",
-  );
-});
+test("the built rules in dist/ are newer than their sources", requireBuild);
 
 const line = (d: Diagnostic) => `${d.file}:${d.line}`;
 const at = (found: Diagnostic[]) =>

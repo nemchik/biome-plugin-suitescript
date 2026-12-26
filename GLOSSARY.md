@@ -117,5 +117,5 @@ A rule that applies to JavaScript in general rather than to SuiteScript. It is a
 _Avoid_: General rule
 
 **Config**:
-A published `extends` entry (`configs/minimal`, `recommended`, `strict`) that bundles a preset with the SuiteScript globals and, in `recommended` and `strict`, Biome's own recommended rules plus the other native rules this project chose.
+A published `extends` entry (`configs/minimal`, `recommended`, `strict`) that bundles a preset with the SuiteScript globals and, in `recommended` and `strict`, Biome's own recommended rules plus the other native rules this project chose. `configs/suitescript2` is published too and has no preset: it only declares the globals.
 _Avoid_: Preset (a preset lists only this package's rules)
