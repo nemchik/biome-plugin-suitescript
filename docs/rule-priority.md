@@ -24,9 +24,10 @@ Rules come from one of five tiers of sources. When sources disagree, the lower t
     1. `netsuite-owasp-secure-coding`
     2. `netsuite-sdf-safe-guide`
     3. `netsuite-suitescript-upgrade`
-    4. `netsuite-suitescript-learning` (last of the four because it contradicts the upgrade skill on `N/log`)
+    4. `netsuite-suitescript-learning` (below the upgrade skill because it contradicts it on `N/log`)
+    5. `netsuite-ai-connector-instructions` (last because it is written for queries an agent runs through the connector, not for scripts)
 
-    Skills we have not drawn rules from (finance analyst, roles and permissions, records reference, UIF/SPA reference, project documentation, AI connector) rank below these four. Use them only if they state something that applies to SuiteScript source. A new rule that draws from a skill not ranked above must add that skill to the ranking in the same change, at the position its authority warrants.
+    Skills we have not drawn rules from (finance analyst, roles and permissions, records reference, UIF/SPA reference, project documentation) rank below these five. Use them only if they state something that applies to SuiteScript source. A new rule that draws from a skill not ranked above must add that skill to the ranking in the same change, at the position its authority warrants.
 2. **Type definitions**: community TypeScript definitions for the `N/` modules. They carry corrections for places where Oracle's documentation is inaccurate and tend to be more accurate than it, though they are not perfect, and a skill outranks them. A type definition can back a rule without confirmation from Oracle's documentation. [How the rules work](how-rules-work.md#type-definitions) names the project and says which version it is written for.
 3. **Oracle documentation**: the NetSuite help center (SuiteScript 2.1 module, script type and best-practice pages).
 4. **SuiteScript-specific rules**: anything about SuiteScript that does not apply to JavaScript in general (community plugins, our own experience of the platform). These rules may be opinionated: a good practice we recommend without a stronger source behind it belongs here, with the opinion and the reason stated in the rule's comment.

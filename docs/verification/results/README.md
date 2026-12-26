@@ -149,11 +149,11 @@ What has been tested on the platform, one line per results page: its title, then
 - [query-type-members](query-type-members.md): `query.Type.SALES_ORDER` and `ORDERS_AND_RETURNS` exist, and which members `query.Type` has under 13 transaction permissions (C-032, noInvalidEnumMember)
 - [query-type-members-more](query-type-members-more.md): Which members `query.Type` has under 43 transaction, entity and item permissions (C-032, noInvalidEnumMember)
 - [suiteql-fetch-union](suiteql-fetch-union.md): SuiteQL `FETCH FIRST` after `UNION`, `UNION ALL`, `INTERSECT` and `MINUS` (C-042, noSuiteQLLimit)
-- [suiteql-offset-paged](suiteql-offset-paged.md): SuiteQL `OFFSET` in `query.runSuiteQLPaged` (C-042)
-- [suiteql-offset-params](suiteql-offset-params.md): SuiteQL `OFFSET` in `query.runSuiteQL`: bound, and in a subquery (C-042)
+- [suiteql-offset-paged](suiteql-offset-paged.md): SuiteQL `OFFSET` in `query.runSuiteQLPaged` (C-042, noSuiteQLOffset)
+- [suiteql-offset-params](suiteql-offset-params.md): SuiteQL `OFFSET` in `query.runSuiteQL`: bound, and in a subquery (C-042, noSuiteQLOffset)
 - [suiteql-paged-order-by](suiteql-paged-order-by.md): `query.runSuiteQLPaged` without a unique `ORDER BY`: duplicate or missing rows (requireOrderByForPagedSuiteQL)
-- [suiteql-rownum-paging](suiteql-rownum-paging.md): Paging SuiteQL with a nested `ROWNUM` subquery (C-042)
-- [suiteql-syntax](suiteql-syntax.md): SuiteQL row limits, `WITH` and alias case (C-042, noSuiteQLLimit)
+- [suiteql-rownum-paging](suiteql-rownum-paging.md): Paging SuiteQL with a nested `ROWNUM` subquery (C-042, noSuiteQLOffset)
+- [suiteql-syntax](suiteql-syntax.md): SuiteQL row limits, `WITH` and alias case (C-042, noSuiteQLLimit, noSuiteQLOffset)
 - [suiteql-transaction-lines](suiteql-transaction-lines.md): `mainline` on `TransactionLine`, and `BUILTIN.DF()` with `DISTINCT` and `GROUP BY`, in SuiteQL (C-021, C-023)
 
 ## `N/search`

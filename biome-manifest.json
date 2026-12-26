@@ -81,6 +81,7 @@
         "noStringCryptoKey",
         "noSubrecordCommit",
         "noSuiteQLLimit",
+        "noSuiteQLOffset",
         "noSuiteQLTypeInSearch",
         "noSuiteScript1Api",
         "noSuiteScript20SyntaxError",
@@ -172,6 +173,7 @@
         "noStringCryptoKey",
         "noSubrecordCommit",
         "noSuiteQLLimit",
+        "noSuiteQLOffset",
         "noSuiteQLTypeInSearch",
         "noSuiteScript1Api",
         "noSuiteScript20SyntaxError",
@@ -400,6 +402,9 @@
       },
       {
         "noSuiteQLLimit": "./dist/rules/noSuiteQLLimit.js"
+      },
+      {
+        "noSuiteQLOffset": "./dist/rules/noSuiteQLOffset.js"
       },
       {
         "noSuiteQLSelectStar": "./dist/rules/noSuiteQLSelectStar.js"

@@ -191,4 +191,4 @@ A literal offset past the last row was not run here; [suiteql-offset-paged](suit
 
 ## Decision
 
-C-042 and [suiteql-syntax](suiteql-syntax.md) now say that a bound offset fails to parse. The rule for `OFFSET` is #400; nothing is reported yet. [suiteql-rownum-paging](suiteql-rownum-paging.md) shows a way to page that works.
+C-042 and [suiteql-syntax](suiteql-syntax.md) now say that a bound offset fails to parse. `noSuiteQLOffset` (#400) reports a literal `OFFSET`, and one with an interpolated or concatenated value, which is a literal when NetSuite reads it. It does not report the bound form, which is not ignored: the script stops with an error. [suiteql-rownum-paging](suiteql-rownum-paging.md) shows a way to page that works.
