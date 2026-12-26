@@ -495,3 +495,19 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Sources:** [OWASP skill](../../.agents/skills/netsuite-owasp-secure-coding/SKILL.md#L1187) vs [SAFE guide, Suitelet sample](../../.agents/skills/netsuite-sdf-safe-guide/SKILL.md#L640) vs [SAFE guide, external roles](../../.agents/skills/netsuite-sdf-safe-guide/references/05-security-privacy.md#L77)
 - **Results or issue:** [sdf-role-and-deployment-xml](results/sdf-role-and-deployment-xml.md)
 - **Decision:** One `<audslctrole>` with bracketed references joined by `|`. Verified with `project:validate` of SuiteCloud CLI 4.1.1 on a Suitelet deployment at 2026.2: `<roles>` is an error, with or without brackets, and so are a second `<audslctrole>` ("is a duplicate") and an id without brackets. Nothing was deployed, so what NetSuite stores was not read. No rule reads SDF XML.
+
+### C-061
+
+- **Status:** verified
+- **Contradiction:** Is `type` required for an `N/query` column with a `formula`? The type definitions make it optional, "in case it is not determined correctly from the formula"; the parameter table of Oracle's `createColumn` page says "required if options.formula is used", while the same page's text calls it "the optional parameter options.type". Oracle's formulas page says both "you must also use the type parameter" and that it "might be required if the return type cannot be determined automatically".
+- **Sources:** [type definitions](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/query.d.ts#L155-L158) vs [Oracle, Query.createColumn](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510780373.html) and [Formulas in the N/query Module](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1536750827.html)
+- **Results or issue:** [query-column-field-and-formula](results/query-column-field-and-formula.md), #323, #364
+- **Decision:** Required for the formula tested. Verified in a RESTlet at 2026.2 with a constant string: without a `type` it throws `INVALID_FORMULA_TYPE` in `Query.createColumn`, `Component.createColumn` and the `columns` of `query.create`. For other formulas that is unverified, inferred from the same page. `requireQueryOptions` reports all three and stays `error`. Conditions are C-062.
+
+### C-062
+
+- **Status:** unverified
+- **Contradiction:** Is `type` required for an `N/query` condition with a `formula`? The type definitions say "Required if options.formula is used" in one overload and make it optional in the formula-only one, "in case it is not determined correctly from the formula"; the parameter table of Oracle's `createCondition` page says "required if options.formula is used", while the same page's text calls it "the optional parameter options.type".
+- **Sources:** type definitions, [one overload](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/query.d.ts#L72-L76) vs [the other](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/query.d.ts#L92-L93); [Oracle, Query.createCondition](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510780329.html)
+- **Results or issue:** #426 (found in #364)
+- **Decision:** Not tested. `requireQueryOptions` has reported a `createCondition` call with a `formula` and no `type` since before this was found, and still does, following Oracle's table; it does not read the `condition` of `query.create`. For a column the same omission throws (C-061).

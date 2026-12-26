@@ -145,7 +145,7 @@ What has been tested on the platform, one line per results page: its title, then
 
 ## `N/query` and SuiteQL
 
-- [query-column-field-and-formula](query-column-field-and-formula.md): `N/query` refuses a column with both `fieldId` and `formula` (noQueryColumnFieldAndFormula)
+- [query-column-field-and-formula](query-column-field-and-formula.md): `N/query` refuses a column with both `fieldId` and `formula` (C-061, noQueryColumnFieldAndFormula, requireQueryOptions)
 - [query-type-members](query-type-members.md): `query.Type.SALES_ORDER` and `ORDERS_AND_RETURNS` exist, and which members `query.Type` has under 13 transaction permissions (C-032, noInvalidEnumMember)
 - [query-type-members-administrator](query-type-members-administrator.md): `query.Type` has 461 members for an Administrator in a browser, and lacks 109 that the type definitions list (C-032, noInvalidEnumMember)
 - [query-type-members-more](query-type-members-more.md): Which members `query.Type` has under 43 transaction, entity and item permissions (C-032, noInvalidEnumMember)
