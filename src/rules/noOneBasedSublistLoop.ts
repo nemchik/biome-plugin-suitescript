@@ -48,7 +48,7 @@ export const noOneBasedSublistLoop = defineRule({
     if (!count) return;
     if (!node.body || !passesAsLine(node.body, counter)) return;
     if (isOwnObject(count.callee?.children()[0], model)) return;
-    if (!classify(node).inSuiteScriptModule) return;
+    if (!classify(node).isSuiteScript) return;
     registerDiagnostic(
       test,
       "error",

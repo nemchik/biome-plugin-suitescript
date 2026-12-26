@@ -22,10 +22,11 @@ const EXTENSION = /\.js(?=['"]$)/;
 const WEB_ADDRESS = /^['"](?:[a-z][a-z\d+.-]*:)?\/\//i;
 
 /**
- * Whether `call` is in SuiteScript code, or in a `define` with no dependency list, which
- * `isSuiteScript` does not count.
+ * Whether `call`, a `require` of one name, is RequireJS's: in a SuiteScript file, or inside any
+ * `define`. A `define` behind a check (UMD) that names no `N/` module does not make its file
+ * SuiteScript, but the `require` inside it is RequireJS's all the same.
  */
-const inSuiteScript = (call: AnyJsAstNode): boolean =>
+const isRequireJs = (call: AnyJsAstNode): boolean =>
   classify(call).isSuiteScript || call.ancestors().some(isDefineCall);
 
 /** The string literals that name the modules a `define` or `require` call lists. */
@@ -43,7 +44,7 @@ function calledNames(
     .flatMap((a) => {
       if (a.kind === "JS_ARRAY_EXPRESSION")
         return a.children()[0]?.children() ?? [];
-      return inSuiteScript(call) ? a : [];
+      return isRequireJs(call) ? a : [];
     })
     .filter((a) => a.kind === "JS_STRING_LITERAL_EXPRESSION");
 }
@@ -85,11 +86,11 @@ function importedBuiltIn(item: AnyJsAstNode): AnyJsAstNode[] {
 // In `recommended` (docs/rule-priority.md) because Oracle's "Custom Module Dependency
 // Paths" page (Tier 3) says it of absolute, relative and bundle paths alike: "Don't use file
 // extensions in the path." Its table still shows a bundle path with `.js` (C-051).
-// A single name is checked only in SuiteScript code: elsewhere `require("x.js")` is
-// Node's, which may need the extension (#317).
+// A single name is checked only in a SuiteScript file or inside a `define`: elsewhere
+// `require("x.js")` is Node's, which may need the extension (#317).
 // Only the names the call itself lists, and a built-in module's in the variable that a `define`
-// takes its list from, never a string deeper in it or in the factory,
-// which the fix would change (#302). An `import` of any other module keeps its extension: the
+// takes its list from, never a string deeper in it or in the factory, which the fix would
+// change (#302). An `import` of any other module keeps its extension: the
 // build reads it.
 // The fix is unsafe: every file of a script shares the names, so changing one can break a
 // `require("x.js")` in a file this rule can't see, or one built from a variable (#317). That

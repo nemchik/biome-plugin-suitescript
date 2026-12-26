@@ -6,10 +6,11 @@ import type {
 import { ast, nodeKinds, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { assignedProperty, isAnyFunction, oneLine } from "../lib/ast.ts";
 import { bindingOf } from "../lib/bindings.ts";
+import { classify } from "../lib/classify.ts";
 import { bodyCompletion } from "../lib/completion.ts";
 import { defineRule } from "../lib/file.ts";
 import { FILE_ROOTS } from "../lib/tags.ts";
-import { isOwnObject, isSuiteScriptSource } from "../lib/traced-object.ts";
+import { isOwnObject } from "../lib/traced-object.ts";
 
 const SETS_PROPERTY = nodeKinds("JS_ASSIGNMENT_EXPRESSION");
 const PROPERTIES = ["clientScriptFileId", "clientScriptModulePath"];
@@ -210,7 +211,7 @@ export const noConflictingClientScriptProps = defineRule({
             : mayReach(path, id, model)),
       );
       const node = path.around[0]?.node;
-      if (!conflict || !node || !isSuiteScriptSource(node)) continue;
+      if (!conflict || !node || !classify(node).isSuiteScript) continue;
       if (isOwnObject(object, model)) continue;
       registerDiagnostic(
         node,

@@ -34,8 +34,8 @@ export default {
     ["r-util-library.js", 0],
     // A tagged ES module with no N/ import is SuiteScript.
     ["matrix-tagged-es-module-scope.js", 2],
-    // Top-level code next to the define NetSuite uses is in no SuiteScript module.
-    ["matrix-es-define-top-level.js", 0],
+    // Top-level code next to the define NetSuite uses is SuiteScript, as the whole file is.
+    ["matrix-es-define-top-level.js", 2],
     ["matrix-split-calls-client.js", 1],
     ["matrix-split-after-dot.js", 1],
   ],

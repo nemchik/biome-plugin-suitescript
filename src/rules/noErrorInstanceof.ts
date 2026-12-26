@@ -37,8 +37,7 @@ export const noErrorInstanceof = defineRule({
       return;
     if (left?.kind !== "JS_IDENTIFIER_EXPRESSION") return;
     const name = left.text.trim();
-    if (!isCaughtValue(node, name) || !classify(node).inSuiteScriptModule)
-      return;
+    if (!isCaughtValue(node, name) || !classify(node).isSuiteScript) return;
     registerDiagnostic(
       node,
       "warning",

@@ -6,15 +6,17 @@ import { functionName, isFunction } from "./ast.ts";
 import {
   esExportNames,
   hasModuleSyntax,
-  moduleSource,
+  namedModule,
   readableExportNames,
 } from "./biome-modules.ts";
 import {
   defineCalls,
   hasOwnDefine,
   isDefineCall,
+  listedModules,
   parseDefine,
   parseNamedDefine,
+  requiredModules,
 } from "./define.ts";
 import { knownReturnedNames, readableReturnedNames } from "./entry-points.ts";
 import { perFile } from "./file.ts";
@@ -28,7 +30,7 @@ import { fileComments, findTag, rootItems } from "./tags.ts";
  * What the file around a node is, and what the module around the node returns. The
  * file's answers depend only on its source; the module's on whether the node is in the
  * module NetSuite uses: the file's first `define()`, or, in a file with no `define`, an
- * ES module that declares its `@NScriptType` or is a `netSuiteEsModule`. Code in a later
+ * ES module that `isSuiteScript`. Code in a later
  * `define` or outside any such module returns nothing and holds no entry point; it has
  * an inferred type or side only through the file's `declaredType`. Every member is
  * worked out when first read.
@@ -54,8 +56,8 @@ export interface Classification {
   /**
    * The script types the file's entry points imply, whatever its tag says: what the
    * file's first `define()` returns, and no later one, even when the first's names
-   * cannot be read; in a file with no `define`, what an ES module exports when it
-   * declares its `@NScriptType` or is a `netSuiteEsModule`.
+   * cannot be read; in a file with no `define`, what an ES module that `isSuiteScript`
+   * exports.
    * NetSuite uses the first of two top-level `define` calls (noMultipleDefine,
    * docs/verification/results/unrunnable-entry-scripts.md); a first `define` that is
    * not a top-level statement (inside an `if`, say) is taken the same way, unverified.
@@ -67,18 +69,10 @@ export interface Classification {
   /**
    * Whether the file is a library: it has no `@NScriptType` tag and its entry points
    * imply no script type (`impliedTypes`). A file that returns entry points but has
-   * no tag is a script whose tag is missing, requireScriptType's.
+   * no tag is a script whose tag is missing, requireScriptType's. It does not ask whether the
+   * file defines a module at all: a rule that needs one also asks `callsDefine` or `esScript`.
    */
   readonly library: boolean;
-  /**
-   * Whether the file is an ES module that imports or re-exports an `N/` module and
-   * has no `define` (`callsDefine`): the only untagged ES module that is SuiteScript, for
-   * `impliedTypes`, `returnedNames` (so `inferredTypes` and `side`), `inSuiteScriptModule`
-   * and the noInvalidEntryPoints rule (src/lib/entry-point-findings.ts). An ES module that declares
-   * its `@NScriptType` is a script either way, and its exports are read the same. A file
-   * that calls `define` is read by its first `define`, whatever ES syntax it also has.
-   */
-  readonly netSuiteEsModule: boolean;
   /**
    * Whether the node is the file's first `define()` call, the one NetSuite runs
    * (verified 2026.2: docs/verification/results/unrunnable-entry-scripts.md,
@@ -95,7 +89,7 @@ export interface Classification {
    * Whether the node is the function the file's first `define()` is given by its name
    * (`define([...], factory)`, parseNamedDefine). What that function returns is what the
    * module returns, so its code has the module's `returnedNames`, `inferredTypes` and
-   * `side`. It is not `inSuiteScriptModule`.
+   * `side`.
    */
   readonly namedFactory: boolean;
   /**
@@ -106,8 +100,9 @@ export interface Classification {
   readonly callsDefine: boolean;
   /**
    * Whether the file is an ES module NetSuite reads, through the `define` its build
-   * makes, by its imports and exports: it has no `define` (`callsDefine`), has a top-level
-   * `import` or `export`, and declares its `@NScriptType` or is a `netSuiteEsModule`. Its
+   * makes, by its imports and exports: it `isSuiteScript`, has no `define` (`callsDefine`)
+   * and has a top-level `import` or `export`. A file that calls `define` is read by its first
+   * `define`, whatever ES syntax it also has. The ES module's
    * top-level statements are that `define`'s factory, its value imports the factory's
    * dependencies, and its runtime exports the entry points (#271). A file with neither
    * `define` nor ES syntax is not one: it has no module at all (requireDefineInScript).
@@ -125,20 +120,27 @@ export interface Classification {
    */
   readonly serverScriptDefine: boolean;
   /**
-   * Whether the node is inside an AMD `define([...], fn)`, or in an ES module with no
-   * `define` that declares its `@NScriptType` or is a `netSuiteEsModule`. True in a later `define` too: its code is still SuiteScript
-   * that may run, though NetSuite ignores what it returns.
-   */
-  readonly inSuiteScriptModule: boolean;
-  /**
-   * Whether the node is SuiteScript code: in a file that declares a script type, or
-   * `inSuiteScriptModule`.
+   * Whether the file is SuiteScript, as a whole: the one answer, for every rule that checks
+   * SuiteScript only. It is when any of these is true:
+   *
+   * - a JSDoc block has an `@NApiVersion` or `@NScriptType` tag, whatever its value
+   * - it calls NetSuite's `define` as a top-level statement, in any shape
+   * - it calls NetSuite's `define` anywhere with a dependency list that names an `N/` module
+   * - it imports or re-exports an `N/` module, types included
+   * - it loads an `N/` module with `require`, in a list or by its one name
+   *
+   * Only a module named by a string counts: not one named by a template literal, nor one that
+   * `import()` loads.
+   *
+   * A `define` behind a check (UMD) that names no `N/` module is not enough, because that code
+   * also runs elsewhere. A SuiteScript file is not always a module: one that only calls
+   * `require` defines none, which `library` does not look at.
    */
   readonly isSuiteScript: boolean;
   /**
    * The names the module around the node returns: its `define()` callback, inline or a
-   * `namedFactory`, when that is the file's first `define`, or the file's exports when it is an ES module with no
-   * `define` that declares its `@NScriptType` or is a `netSuiteEsModule`.
+   * `namedFactory`, when that is the file's first `define`, or the exports of an ES module
+   * that `isSuiteScript` and has no `define`.
    * Undefined in a later `define` (NetSuite uses only the first), outside any such
    * module, and when the names cannot be read statically. An assignment that may set more
    * names hides only those (readableReturnedNames).
@@ -183,18 +185,9 @@ function lazy<T>(compute: () => T): () => T {
   };
 }
 
-/**
- * Whether an ES module imports or re-exports at least one `N/` module (so it is
- * SuiteScript). An `import type` or `export type` counts: it loads nothing, but names
- * NetSuite's types all the same.
- */
-function namesNetSuiteModule(root: AnyJsAstNode): boolean {
-  if (root.kind !== "JS_MODULE") return false;
-  return rootItems(root).some((item) => {
-    const name = moduleSource(item)?.name;
-    return name === "N" || !!name?.startsWith("N/");
-  });
-}
+/** Whether `name` is a built-in module's: `N/record`, or `N` for all of them. */
+const isNetSuiteModule = (name: string | undefined): boolean =>
+  name === "N" || !!name?.startsWith("N/");
 
 /**
  * The first `define()` call of the file around a node, in source order, at any depth.
@@ -218,19 +211,33 @@ const declaredTypeOf = perFile((root) => {
   return value ? typeByName(value) : undefined;
 });
 
-const isNetSuiteEsModule = perFile(
-  (root) => namesNetSuiteModule(root) && !callsDefine(root),
-);
+/** Whether the file is SuiteScript (`isSuiteScript`), asked in the order that costs least. */
+const isSuiteScriptFile = perFile((root) => {
+  const items = rootItems(root);
+  return (
+    items.some((item) => isNetSuiteModule(namedModule(item))) ||
+    items.some(
+      (item) =>
+        item.kind === "JS_EXPRESSION_STATEMENT" &&
+        isDefineCall(item.children()[0]),
+    ) ||
+    !!scriptTypeTag(root) ||
+    !!findTag(fileComments(root), "NApiVersion") ||
+    defineCalls(root).some((call) =>
+      // The list is before the factory: `define([...])` alone defines an array.
+      listedModules(call, callArguments(call).at(-2)).some(isNetSuiteModule),
+    ) ||
+    requiredModules(root).some(isNetSuiteModule)
+  );
+});
 
 /**
- * Whether a file is read by its exports: no `define`, and a declared `@NScriptType` or an
- * `N/` import or re-export. `esScript` also needs a top-level `import` or `export`.
+ * Whether a file is read by its exports: SuiteScript with no `define`. `esScript` also needs
+ * a top-level `import` or `export`.
  */
 const readByExports = perFile(
   (root) =>
-    root.kind === "JS_MODULE" &&
-    !callsDefine(root) &&
-    (!!declaredTypeOf(root) || isNetSuiteEsModule(root)),
+    root.kind === "JS_MODULE" && !callsDefine(root) && isSuiteScriptFile(root),
 );
 
 const isEsScript = perFile(
@@ -357,11 +364,6 @@ export function classify(node: AnyJsAstNode): Classification {
     const declared = declaredTypeOf(node);
     return declared && sideOf([declared]) === "server" ? declared : undefined;
   };
-  const inSuiteScriptModule = () =>
-    node.ancestors().some((a) => {
-      if (a.kind === "JS_CALL_EXPRESSION") return !!parseDefine(a);
-      return a.kind === "JS_MODULE" && readByExports(node);
-    });
   return {
     get callsDefine() {
       return callsDefine(node);
@@ -384,11 +386,8 @@ export function classify(node: AnyJsAstNode): Classification {
     get inferredTypes() {
       return inferredTypes();
     },
-    get inSuiteScriptModule() {
-      return inSuiteScriptModule();
-    },
     get isSuiteScript() {
-      return !!declaredTypeOf(node) || inSuiteScriptModule();
+      return isSuiteScriptFile(node);
     },
     get library() {
       return !scriptTypeTag(node) && !impliedTypesOf(node);
@@ -401,9 +400,6 @@ export function classify(node: AnyJsAstNode): Classification {
     get namedFactory() {
       const named = namedFactoryOf(node);
       return !!named && isDeclaredAs(node, named.name);
-    },
-    get netSuiteEsModule() {
-      return isNetSuiteEsModule(node);
     },
     get returnedNames() {
       return returnedNames();

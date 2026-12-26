@@ -1,5 +1,5 @@
 // SuiteScript-wide helpers and constants: static strings, 1.0 API names, equality
-// operators. Whether a node sits in a SuiteScript module is src/lib/classify.ts's.
+// operators. Whether a file is SuiteScript is src/lib/classify.ts's.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 
 /** Whether an expression is built only from string literals (and `+`). */
