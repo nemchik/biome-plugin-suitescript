@@ -80,6 +80,7 @@
         "noStackInResponse",
         "noStringCryptoKey",
         "noSubrecordCommit",
+        "noSuiteQLFetchAfterUnion",
         "noSuiteQLLimit",
         "noSuiteQLOffset",
         "noSuiteQLTypeInSearch",
@@ -172,6 +173,7 @@
         "noStackInResponse",
         "noStringCryptoKey",
         "noSubrecordCommit",
+        "noSuiteQLFetchAfterUnion",
         "noSuiteQLLimit",
         "noSuiteQLOffset",
         "noSuiteQLTypeInSearch",
@@ -399,6 +401,9 @@
       },
       {
         "noSubrecordCommit": "./dist/rules/noSubrecordCommit.js"
+      },
+      {
+        "noSuiteQLFetchAfterUnion": "./dist/rules/noSuiteQLFetchAfterUnion.js"
       },
       {
         "noSuiteQLLimit": "./dist/rules/noSuiteQLLimit.js"

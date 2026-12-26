@@ -1,0 +1,58 @@
+<!--
+  This page is generated. Do not edit it by hand: manual edits will be rejected.
+  To change it, edit the rule's data file in scripts/rules/ (description, details, sources,
+  preset, cases) or its fixtures in test/fixtures/, then run `npm run build`
+  and `npm run docs` and commit the result. See docs/rule-priority.md.
+-->
+
+# `noSuiteQLFetchAfterUnion`
+
+No `FETCH FIRST` directly after a `UNION`, `INTERSECT` or `MINUS` in SuiteQL: NetSuite ignores it without an error (verified).
+
+- **Severity:** error
+- **Presets:** recommended, strict
+
+## Example
+
+Flagged when this rule alone is enabled:
+
+```js
+query.runSuiteQL({ query: "SELECT id FROM customer UNION ALL SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY" });
+```
+
+Reported as error: SuiteQL ignores a FETCH directly after a UNION, INTERSECT or MINUS without an error, so every row is returned: put the set in a subquery and the FETCH outside it. (`noSuiteQLFetchAfterUnion.js`, line 14).
+
+## Details
+
+Every row comes back. Put the set in a subquery and the `FETCH` outside it, which limits all the rows (verified):
+
+```sql
+SELECT id FROM (
+  SELECT id FROM customer UNION ALL SELECT id FROM vendor
+) ORDER BY id FETCH FIRST 10 ROWS ONLY
+```
+
+It reports `FETCH FIRST n ROWS ONLY` and `FETCH NEXT n ROWS ONLY`:
+
+- directly after `UNION`, `UNION ALL`, `INTERSECT` or `MINUS`, and for the two unions also after their `ORDER BY`. Some unions with a column name in that `ORDER BY` fail to parse instead of returning every row (verified). The subquery fixes both.
+- after a union in parentheses: `(... UNION ...) FETCH FIRST 10 ROWS ONLY`.
+- in the subquery that holds the union: `SELECT id FROM (... UNION ... FETCH FIRST 10 ROWS ONLY)`.
+
+Each was tested with `query.runSuiteQL`. Unverified, and reported too: `runSuiteQLPaged`, the `.promise` forms, lower case, `FETCH NEXT` after `INTERSECT` or `MINUS`, and a set with different operators.
+
+It does not report a query that was not tested, or whose answer depends on a value that is not known:
+
+- A last branch in parentheses. With a `FETCH` of its own, it was seen to limit the whole union, through the AI connector only.
+- `INTERSECT` and `MINUS` in parentheses, in a subquery with the `FETCH`, or with an `ORDER BY`.
+- A set with a `WITH` or an `OFFSET`, one in `IN (...)` with the `FETCH`, a bound `FETCH FIRST ? ROWS ONLY`, and `ROW` for `ROWS`.
+- An interpolated or concatenated part that may hold a clause, a branch or a parenthesis. One in the place of a value, a column, a table or a condition is fine, and so is the number of rows.
+- `runSuiteQL` on an object that is surely the project's own: one of its modules, one made with `{}` or `new`, or a function or class of the file. On an object that cannot be traced, such as a helper function's parameter, it is reported.
+
+The rule reads the query in the call or in a same-file `const`. It misses one given as `{ query }`, in an options object kept in a `const`, or built with `join()` or `concat()`, and one with a branch or the clause in another `const`.
+
+## Rule source
+
+- Tier 4: [Verification: SuiteQL `FETCH FIRST` after a set operator](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suiteql-fetch-union.md) (no Oracle source mentions it; the SAFE guide recommends `FETCH FIRST` without this exception)
+- Verified: [suiteql-fetch-union](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/suiteql-fetch-union.md)
+
+Enable it with `"plugins": ["biome-plugin-suitescript/noSuiteQLFetchAfterUnion"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).
