@@ -21,8 +21,9 @@ import { wrongScriptTypeModules } from "../lib/wrong-script-type-modules.ts";
 // names the same two. noUnsupportedModuleInCustomTool, split from this rule for `minimal`, reports
 // those. This rule keeps the shapes that were not tested: the two modules in a file tagged other
 // than 2.1, in a list held in a variable, in a define() that has a module id, is not the first or
-// is not a top-level statement, or in an import a compiler may drop. That those fail too is
-// unverified, inferred from custom-tool-modules.md, and so is a client-only module in a tool.
+// is not a top-level statement, in a file with both a define() and an import or export, or in an
+// import a compiler may drop. That those fail too is unverified, inferred from
+// custom-tool-modules.md, and so is a client-only module in a tool.
 // Neither rule reports a module that require() loads in a tool: that it is refused is unverified.
 // N/http and N/https load, so they are not reported, although the SAFE guide (Tier 1, pitfall 83)
 // lists them. Not tested: sending a request.

@@ -1,6 +1,8 @@
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { fileRoot } from "./ast.ts";
 import {
   dependencies,
+  hasModuleSyntax,
   isCompiledDependency,
   moduleSource,
 } from "./biome-modules.ts";
@@ -27,8 +29,10 @@ export interface WrongModule extends SplitFinding {
 /**
  * Whether what `node` loads is in the list of the `define` NetSuite runs, in the shape that
  * was tested: `define([...], factory)` with the array written in the call, the file's first
- * `define` and a top-level statement; or an import that the build of an ES module puts in
- * that array (isCompiledDependency).
+ * `define` and a top-level statement; or, in an ES module with no `define`, an import that
+ * its build puts in that array (isCompiledDependency). In a file with both `define` and
+ * `import` or `export`, neither counts: the build nests the file's `define` in its own,
+ * which was not tested in a tool.
  */
 function isInDefineList(
   node: AnyJsAstNode,
@@ -43,7 +47,8 @@ function isInDefineList(
       args[0]?.kind === "JS_ARRAY_EXPRESSION" &&
       // Above it: its statement, the list of top-level items and the root.
       node.parent?.kind === "JS_EXPRESSION_STATEMENT" &&
-      node.ancestors().length === 3
+      node.ancestors().length === 3 &&
+      !hasModuleSyntax(fileRoot(node))
     );
   }
   const source = moduleSource(node);
@@ -61,8 +66,8 @@ function isInDefineList(
  * of the tool fails while NetSuite loads its modules
  * (docs/verification/results/custom-tool-modules.md). Not, since none was tested: another
  * `@NApiVersion`; a list held in a variable, which is found by the variable's name; a named, a
- * second or a nested `define`; an import a compiler may drop; and any other module or script
- * type.
+ * second or a nested `define`; a `define` or an import in a file with both; an import a
+ * compiler may drop; and any other module or script type.
  */
 export function wrongScriptTypeModules(
   node: AnyJsAstNode,

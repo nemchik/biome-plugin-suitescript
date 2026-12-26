@@ -19,7 +19,8 @@ import { wrongScriptTypeModules } from "../lib/wrong-script-type-modules.ts";
 // array, and NetSuite reads a compiled Suitelet as its define() (compiled-entry-point-shapes.md;
 // ADR 0016, amendment "one mechanism covers every case it reaches"; #271).
 // Not tested, so left to noWrongScriptTypeModules: a file tagged other than 2.1, a list held in a
-// variable, and a define() that has a module id, is not the first or is not a top-level statement.
+// variable, a define() that has a module id, is not the first or is not a top-level statement, and
+// a file with both a define() and an import or export, whose build nests that define() in its own.
 // Not tested, so neither rule reports it: a module loaded with require(), re-exported
 // (`export * from "N/llm"`) or listed beside a factory given by name, and a library that a tool
 // loads.

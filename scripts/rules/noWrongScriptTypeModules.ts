@@ -16,6 +16,8 @@ export default {
     ["noUnsupportedModuleInCustomTool-named-factory.js", 0],
     ["noUnsupportedModuleInCustomTool-library.js", 0],
     ["noUnsupportedModuleInCustomTool-suitelet.js", 0],
+    ["noUnsupportedModuleInCustomTool-esm-define.js", 2],
+    ["noUnsupportedModuleInCustomTool-esm-define.ts", 1],
     ["noUnsupportedModuleInCustomTool-esm.js", 1],
     ["noUnsupportedModuleInCustomTool-esm.ts", 1],
     ["tags-ok.js", 0],
