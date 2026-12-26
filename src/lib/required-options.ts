@@ -5,7 +5,7 @@ import {
   propertyKeyName,
   stringValue,
 } from "./options.ts";
-import { isUntaggedTemplate, templateHoles } from "./strings.ts";
+import { decodeEscapes, isUntaggedTemplate, templateHoles } from "./strings.ts";
 
 /**
  * The name of a property, or undefined when a spread or a computed key hides it. A computed
@@ -16,9 +16,11 @@ function definedName(member: AnyJsAstNode): string | undefined {
   const key = member.children()[0];
   if (key?.kind !== "JS_COMPUTED_MEMBER_NAME") return propertyKeyName(member);
   const value = key.children()[0];
-  return value && isUntaggedTemplate(value) && templateHoles(value).length === 0
-    ? value.text.slice(1, -1)
-    : stringValue(value);
+  const text =
+    value && isUntaggedTemplate(value) && templateHoles(value).length === 0
+      ? value.text.slice(1, -1)
+      : stringValue(value);
+  return text === undefined ? undefined : decodeEscapes(text);
 }
 
 /**

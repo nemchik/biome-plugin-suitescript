@@ -21,8 +21,9 @@ const REQUIRED: Record<string, string[]> = {
 // (N/http.d.ts) require the same options. Only calls on the response
 // of a Suitelet's `context` (N/http.ServerResponse), with an options object literal and no
 // spread or computed key that hides an option, are checked: an object that only has a
-// response's name may be another one's (#384, ADR 0005). What `https.get()` returns is an N/http.ClientResponse, which has none of these
-// methods in the type definitions (unverified).
+// response's name may be another one's (#384, ADR 0005). What `https.get()` returns
+// is an N/http.ClientResponse, which has none of these methods in the type definitions
+// (unverified).
 // `sendRedirect` `parameters` are not checked for a `custparam` prefix: the page says
 // they must have one, but an unprefixed parameter reaches the target Suitelet
 // (verified, docs/verification/results/redirect-parameter-prefix.md, C-007).

@@ -66,6 +66,17 @@ define(["N/crypto", "N/query", "N/record", "N/ui/serverWidget"], (crypto, query,
 		// Not reported: an object with a key that cannot be known is not checked, as with a spread.
 		crypto.createSecretKey({ guid: "g", secret: "custsecret_a", [key]: value });
 		query.create({ type: "customer", [`columns`]: [{ formula }] }); // nor a computed `columns`
+		record.load({ [key]: type }); // one of the two is missing, whatever the key is
+
+		// Not reported: the option is there, in a computed key with an escape.
+		record.load({ ["ty\x70e"]: type, id: 1 });
+		record.load({ [`ty\x70e`]: type, id: 1 });
+		customers.createColumn({ formula: "1", ["ty\x70e"]: type });
+		query.create({ type: "customer", columns: [{ formula, ["\u0066ieldId"]: "id" }] });
+
+		// Reported: what the computed keys name is not allowed, or needs another option.
+		crypto.createSecretKey({ ["guid"]: "g", ["secret"]: "custsecret_a" });
+		customers.createColumn({ fieldId: "id", ["formula"]: "1" }); // needs the type
 	};
 	return { onRequest };
 });

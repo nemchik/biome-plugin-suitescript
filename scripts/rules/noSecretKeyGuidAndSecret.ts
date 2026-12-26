@@ -9,7 +9,7 @@ export default {
     ["traced-calls-named.js", 2],
     ["traced-calls-untraced.js", 0],
     ["traced-calls-own.js", 0],
-    ["options-computed-keys.js", 1],
+    ["options-computed-keys.js", 2],
   ],
   description:
     "`https.createSecretKey` and `crypto.createSecretKey` take `guid` or `secret`, not both",
