@@ -2,7 +2,7 @@ import { type RuleData, safe } from "../sources.ts";
 
 export default {
   cases: [
-    ["noSuiteQLLimit.js", 4],
+    ["noSuiteQLLimit.js", 11],
     ["matrix-split-calls.js", 1],
     ["matrix-split-after-dot.js", 1],
   ],

@@ -107,8 +107,13 @@ export function suiteqlText(
   return text;
 }
 
-/** A quoted string or a quoted name (captured), or a comment. */
-const NOT_CODE = /('(?:[^']|'')*'|"[^"]*")|--[^\n]*|\/\*[\s\S]*?\*\//g;
+/**
+ * A quoted string or a quoted name (captured), or a comment. One that does not end goes on to
+ * the end of the query: it is no SQL, and looking for the end from each start in it would take
+ * the square of the query's length. A string with a doubled quote is matched as two.
+ */
+const NOT_CODE =
+  /('[^']*(?:'|$)|"[^"]*(?:"|$))|--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g;
 
 /**
  * `suiteqlText` with `''` for each quoted string and quoted name and a space for each

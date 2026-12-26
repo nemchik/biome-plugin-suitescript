@@ -973,7 +973,11 @@ define(${JSON.stringify(["N/record", ...members])}, (record, ${members.map((_, i
     const found = await lint(rule("noSuiteQLLimit"), "noSuiteQLLimit.js");
     assert.deepEqual(
       found.map((d) => [d.line, d.severity, d.message]),
-      [10, 11, 13, 14].map((line) => [line, "error", message]),
+      [10, 11, 13, 14, 42, 43, 44, 45, 47, 48, 50].map((line) => [
+        line,
+        "error",
+        message,
+      ]),
     );
   });
 
