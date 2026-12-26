@@ -15,7 +15,7 @@ What has been tested on the platform, one line per results page: its title, then
 - [client-recalc-not-called](client-recalc-not-called.md): Is a returned `recalc` ever called in a SuiteScript 2.1 client script? (noInvalidEntryPoints, inference.ts)
 - [client-validate-async](client-validate-async.md): An `async` `validateField`, `validateLine`, `validateInsert` or `validateDelete` is not awaited (requireClientValidateReturn)
 - [client-validate-no-return](client-validate-no-return.md): `saveRecord` and `validateField` with no return statement (requireClientValidateReturn)
-- [compiled-entry-point-shapes](compiled-entry-point-shapes.md): Which compiled TypeScript entry-point shapes and nested `define` calls NetSuite accepts (noMultipleDefine, noNestedDefineInScript, noRefusedModuleScopeCalls, requireEntryPoint, biome-modules.ts, entry-point-findings.ts, extra-defines.ts)
+- [compiled-entry-point-shapes](compiled-entry-point-shapes.md): Which compiled TypeScript entry-point shapes and nested `define` calls NetSuite accepts (noMultipleDefine, noNestedDefineInScript, noRefusedModuleScopeCalls, noUnsupportedModuleInCustomTool, requireEntryPoint, biome-modules.ts, entry-point-findings.ts, extra-defines.ts)
 - [entry-point-positional-params](entry-point-positional-params.md): Positional parameters on an entry point (noEntryPointPositionalParams)
 - [module-scope-calls-lazy-library](module-scope-calls-lazy-library.md): Governed calls at a lazily loaded library's module scope (C-011, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
 - [module-scope-parameter-and-cache](module-scope-parameter-and-cache.md): `getParameter()` and `cache.getCache()` at module scope (C-011, C-019, noModuleScopeInit, noRefusedModuleScopeCalls, module-scope.ts)
@@ -28,7 +28,7 @@ What has been tested on the platform, one line per results page: its title, then
 ## `define`, `require` and module loading
 
 - [amd-module-loading](amd-module-loading.md): AMD module loading: named `define`, `.js` dependency paths, generators and `Symbol.iterator` (C-051, noAmdName, noAmdNameInScript, noDynamicModulePath, noModuleExtensions, amd-name.ts)
-- [custom-tool-modules](custom-tool-modules.md): Which of `N/http`, `N/https`, `N/llm` and `N/sftp` can a custom tool script load? (C-053, noWrongScriptTypeModules, module-script-types.ts)
+- [custom-tool-modules](custom-tool-modules.md): Which of `N/http`, `N/https`, `N/llm` and `N/sftp` can a custom tool script load? (C-053, noUnsupportedModuleInCustomTool, noWrongScriptTypeModules, module-script-types.ts, wrong-script-type-modules.ts)
 - [library-load-define-shapes](library-load-define-shapes.md): Which `define()` shapes load as a library (noMultipleDefine, requireDefine, classify.ts)
 - [library-load-tags-and-modules](library-load-tags-and-modules.md): A library with a bad header tag or a missing `N/` module (noUnknownModuleDependency, noUnsupportedScriptType, requireValidApiVersion, api-version-tag.ts, script-type-tag.ts, script-types.ts, unknown-modules.ts)
 - [n-plugins-modules](n-plugins-modules.md): The `N/plugins/*` modules do not exist, so listing one in `define` makes a Suitelet, a library or a running Custom GL Lines plug-in unrunnable (noUnknownModuleDependency, noUnknownModules, requireScriptType, script-types.ts, unknown-modules.ts)

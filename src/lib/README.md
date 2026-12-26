@@ -24,6 +24,7 @@ What each module in this folder answers. Find your question, then reuse the help
 - `modules.ts`: valid module names and identifiers (generated; `npm run sync-modules`).
 - `unknown-modules.ts`: the `N/` modules a `define`, `require`, `import` or `export ... from` names that NetSuite cannot load (type-only or unknown), and which are unrunnable (a split pair's shared module).
 - `module-script-types.ts`: which script sides each `N/` module works on.
+- `wrong-script-type-modules.ts`: the modules a `define` or an import loads that the file's script type does not support, and which make a custom tool unrunnable (a split pair's shared module).
 - `suitescript-21-only.ts`: the `define` dependencies, imports and re-exports a 2.0 or 2.x file lists that exist only in SuiteScript 2.1 (a split pair's shared module).
 
 ## Is this function an entry point, and what does it receive?
