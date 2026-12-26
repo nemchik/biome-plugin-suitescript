@@ -158,6 +158,23 @@ export function moduleSource(item: AnyJsAstNode): ModuleSource | undefined {
 }
 
 /**
+ * The module a top-level item names, whether or not it loads: an `import` or
+ * `export ... from`, types included, or TypeScript's `import x = require("y")`.
+ */
+export function namedModule(item: AnyJsAstNode): string | undefined {
+  // `export import x = require("y")` is an export of one.
+  const declaration = [item, ...item.children()].find(
+    (n) => n.kind === "TS_IMPORT_EQUALS_DECLARATION",
+  );
+  if (!declaration) return moduleSource(item)?.name;
+  const { moduleReference } = declaration;
+  return moduleReference?.kind === "TS_EXTERNAL_MODULE_REFERENCE" &&
+    moduleReference.source
+    ? unquote(moduleReference.source.text)
+    : undefined;
+}
+
+/**
  * Whether the compiled `define` of an ES module lists `source` as a dependency, read
  * without guessing: a value import or re-export in JavaScript, except one with
  * `noSpecifiers`; in a TypeScript source only one that is `alwaysKept`, since a compiler

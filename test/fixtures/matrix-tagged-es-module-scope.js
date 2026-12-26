@@ -1,5 +1,5 @@
-// Matrix: a tagged user event script as an ES module with no N/ import. The valid tag
-// makes it SuiteScript, so the rules for code inside a SuiteScript module check it.
+// Matrix: a tagged user event script as an ES module with no N/ import. The tag
+// makes it SuiteScript, so the rules that check only SuiteScript check it.
 /**
  * @NApiVersion 2.1
  * @NScriptType UserEventScript

@@ -6,25 +6,10 @@ import type {
 } from "@biomejs/runtime/plugin";
 import { isAnyFunction } from "./ast.ts";
 import { declarationOf, declaresGlobal, initializerOf } from "./bindings.ts";
-import { isDefineCall, parseFactory } from "./define.ts";
+import { isFactoryRequire, parseFactory } from "./define.ts";
 import { boundModule } from "./module-calls.ts";
 import { callArguments, stringValue } from "./options.ts";
-import { firstParameterOwner, isParameter } from "./parameters.ts";
-
-/**
- * Whether `declaration` is the `require` that a `define` with no dependency list passes
- * its factory first: `define((require, exports, module) => ...)`, named or not.
- */
-function isFactoryRequire(declaration: AnyJsAstNode): boolean {
-  const factory = firstParameterOwner(declaration);
-  const call = factory?.parent?.parent?.parent;
-  if (!isDefineCall(call)) return false;
-  const args = callArguments(call);
-  return (
-    args.length === 1 ||
-    (args.length === 2 && stringValue(args[0]) !== undefined)
-  );
-}
+import { isParameter } from "./parameters.ts";
 
 /**
  * Whether `call` calls RequireJS's `require`: the global, or the one `define` provides,

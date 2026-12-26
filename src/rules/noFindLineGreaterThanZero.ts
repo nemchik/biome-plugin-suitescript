@@ -46,7 +46,7 @@ export const noFindLineGreaterThanZero = defineRule({
     const fix =
       compared(left, operator, right, model) ??
       compared(right, FLIPPED[operator] ?? "", left, model);
-    if (!fix || !classify(node).inSuiteScriptModule) return;
+    if (!fix || !classify(node).isSuiteScript) return;
     registerDiagnostic(
       node,
       "error",

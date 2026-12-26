@@ -28,7 +28,6 @@ import { callArguments, stringValue } from "./options.ts";
 import { type PathRead, pathRead } from "./parameter-read.ts";
 import { isParameter, parametersOf } from "./parameters.ts";
 import { isModuleRequire, requiredModule } from "./require-calls.ts";
-import { fileComments, findTag } from "./tags.ts";
 
 type Members = Readonly<Record<string, string>>;
 
@@ -348,17 +347,3 @@ export function isOwnObject(
     )
   );
 }
-
-const hasSuiteScriptTag = perFile((root) =>
-  ["NApiVersion", "NScriptType"].some((tag) =>
-    findTag(fileComments(root), tag),
-  ),
-);
-
-/**
- * Whether `node` is in SuiteScript, for a rule that matches a name on an object it cannot trace:
- * `isSuiteScript`, or any file with an `@NApiVersion` or `@NScriptType` tag, whatever its value,
- * such as a library that imports no `N/` module.
- */
-export const isSuiteScriptSource = (node: AnyJsAstNode): boolean =>
-  classify(node).isSuiteScript || hasSuiteScriptTag(node);

@@ -6,9 +6,10 @@ import {
   isFunction,
   withoutPromise,
 } from "../lib/ast.ts";
+import { classify } from "../lib/classify.ts";
 import { defineRule } from "../lib/file.ts";
 import { callArguments } from "../lib/options.ts";
-import { isOwnObject, isSuiteScriptSource } from "../lib/traced-object.ts";
+import { isOwnObject } from "../lib/traced-object.ts";
 
 const EACH = /\.(run|iterator)\(\)\.each(\.promise)?$/;
 
@@ -56,7 +57,7 @@ export const requireEachReturn = defineRule({
     const flagged = body
       ? !returnsValue(body)
       : callback.children().at(-1)?.kind === "JS_CALL_EXPRESSION";
-    if (!flagged || !isSuiteScriptSource(node)) return;
+    if (!flagged || !classify(node).isSuiteScript) return;
     if (isOwnObject(resultsOf(node), model)) return;
     registerDiagnostic(
       callback,

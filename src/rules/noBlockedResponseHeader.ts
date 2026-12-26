@@ -1,8 +1,9 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calledMember, calleeText } from "../lib/ast.ts";
+import { classify } from "../lib/classify.ts";
 import { defineRule } from "../lib/file.ts";
 import { headerCall } from "../lib/headers.ts";
-import { isOwnObject, isSuiteScriptSource } from "../lib/traced-object.ts";
+import { isOwnObject } from "../lib/traced-object.ts";
 
 const BLOCKED = new Set([
   "allow",
@@ -40,7 +41,7 @@ export const noBlockedResponseHeader = defineRule({
     if (!/response\.(setHeader|addHeader)$/i.test(calleeText(node))) return;
     const header = headerCall(node);
     if (!header || !BLOCKED.has(header.name)) return;
-    if (!isSuiteScriptSource(node)) return;
+    if (!classify(node).isSuiteScript) return;
     if (isOwnObject(node.callee?.children()[0], model)) return;
     registerDiagnostic(
       header.nameNode,

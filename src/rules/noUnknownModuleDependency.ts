@@ -20,8 +20,8 @@ import { invalidModules } from "../lib/unknown-modules.ts";
 // a library that listed it loaded (verified,
 // docs/verification/results/require-n-module-js-extension.md). It is noModuleExtensions'. `require`
 // calls and a second `define` were not tested this way and stay with noUnknownModules.
-// An ES module source with no `define` that declares its `@NScriptType` or imports or
-// re-exports an `N/` module is reported for the modules its build lists as `define` dependencies:
+// An ES module source with no `define` that is SuiteScript (`isSuiteScript`,
+// src/lib/classify.ts) is reported for the modules its build lists as `define` dependencies:
 // every value import and re-export in JavaScript but one with empty braces, which tsc
 // 5.9.3 drops (#290), and in TypeScript a side-effect
 // `import "N/types"` or an `export * from "N/types"`, which pass tsc and which swc

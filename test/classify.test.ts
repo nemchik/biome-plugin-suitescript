@@ -1,8 +1,9 @@
 // What a file is (src/lib/classify.ts), seen through the rules that read it: each
 // fixture is one the rules once disagreed on.
+import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { lint } from "../scripts/diagnostics.ts";
-import { assertNotReports, assertReports, rule } from "./helpers.ts";
+import { FIXTURES, lint } from "../scripts/diagnostics.ts";
+import { assertNotReports, assertReports, rule, STRICT } from "./helpers.ts";
 
 const CLASSIFIED = rule(
   "noInvalidEntryPoints",
@@ -13,6 +14,26 @@ const CLASSIFIED = rule(
   "noOldApiVersion",
   "requireApiVersion",
   "requireScriptType",
+);
+
+/** Each rule that asks whether the file is SuiteScript, with a message only it gives. */
+const ASKS = {
+  noBlockedResponseHeader: /cannot set the server header/,
+  noConflictingClientScriptProps: /Set either clientScriptFileId/,
+  noErrorInstanceof: /not instances of Error/,
+  noFindLineGreaterThanZero: /returns 0 for the first line/,
+  noMissingModules: /'log' is used/,
+  noModuleExtensions: /should not include file extension/,
+  noOneBasedSublistLoop: /Sublist lines start at 0/,
+  preferLibraryApiVersion: /This library has no @NApiVersion/,
+  requireCustpagePrefix: /must start with 'custpage'/,
+  requireEachReturn: /each\(\) callback must return true/,
+};
+
+/** The fixtures that show which files are SuiteScript, those that are not named `not-`. */
+const PREFIX = "matrix-suitescript-";
+const SHAPES = FIXTURES.filter(
+  (name) => name.startsWith(PREFIX) && !name.includes("all-rules"),
 );
 
 // Every test at once: lint() bounds how many Biome processes run.
@@ -70,7 +91,7 @@ describe("concurrent", { concurrency: true }, () => {
     assertReports(out, /record\.create\(\) .* lists this library/, "error");
   });
 
-  test("an untagged ES module is SuiteScript only when it imports N/", async () => {
+  test("an untagged ES module is read by its exports when it imports N/, and not otherwise", async () => {
     const without = await lint(
       CLASSIFIED,
       "classification-es-no-netsuite-import.js",
@@ -102,5 +123,48 @@ describe("concurrent", { concurrency: true }, () => {
         /validateField|fieldChanged/,
       );
     }
+  });
+
+  test("a file is SuiteScript or not as a whole: by its tags, its define and what it loads", async () => {
+    assert.ok(SHAPES.length > 0);
+    const rules = rule("noErrorInstanceof", "requireCustpagePrefix");
+    const found = await lint(rules, SHAPES);
+    const wrong = SHAPES.filter((fixture) => {
+      const expected = fixture.startsWith(`${PREFIX}not-`) ? 0 : 2;
+      return found.filter((d) => d.file === fixture).length !== expected;
+    });
+    assert.deepEqual(wrong, []);
+  });
+
+  test("every rule that asks gives the file's answer", async () => {
+    const rules = rule(...Object.keys(ASKS));
+    const yes = await lint(rules, `${PREFIX}all-rules.js`);
+    for (const message of Object.values(ASKS)) assertReports(yes, message);
+    const no = await lint(rules, `${PREFIX}not-all-rules.js`);
+    assert.deepEqual(no, []);
+  });
+
+  test("an untagged define that is no statement of the file, with no N/ module, is not SuiteScript", async () => {
+    const rules = STRICT;
+    for (const name of ["nested-define", "assigned-define"])
+      assert.deepEqual(await lint(rules, `${PREFIX}not-${name}.js`), []);
+    // An entry point it returns still implies the script type (`impliedTypes`).
+    const entry = await lint(rules, `${PREFIX}not-nested-define-entry.js`);
+    assertReports(entry, /Missing @NScriptType tag; .* imply UserEventScript/);
+    assertReports(entry, /Missing @NApiVersion 2\.1 tag/);
+    assert.equal(entry.length, 2, JSON.stringify(entry));
+  });
+
+  test("a file that calls require and no define is SuiteScript but no library", async () => {
+    const rules = rule("preferLibraryApiVersion", "requireDefine");
+    const list = await lint(rules, `${PREFIX}require-list.js`);
+    assert.equal(list.length, 1, JSON.stringify(list));
+    assertNotReports(list, ASKS.preferLibraryApiVersion);
+    assert.deepEqual(await lint(rules, `${PREFIX}require-name.js`), []);
+  });
+
+  test("the exports of an ES module that is SuiteScript only by its tag are entry points", async () => {
+    const out = await lint(CLASSIFIED, `${PREFIX}tag-only-es.js`);
+    assertReports(out, /Missing @NScriptType tag; .* imply UserEventScript/);
   });
 });

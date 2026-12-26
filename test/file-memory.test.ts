@@ -186,8 +186,8 @@ const steps = (count: number) =>
   Array.from({ length: count }, (_, i) => step(i)).join("");
 
 /**
- * The shapes of file whose module and script type the rules find in different ways, and two
- * that repeat a name or a `return`.
+ * The shapes of file whose module and script type the rules find in different ways, two that
+ * repeat a name or a `return`, and one that names its modules in variables.
  */
 const SHAPES: Record<string, (count: number) => string> = {
   amd: (count) => `/** @NApiVersion 2.1\n * @NScriptType UserEventScript */
@@ -241,6 +241,10 @@ define(["./helper"], (helper) => {
 ${Array.from({ length: count * 5 }, (_, i) => `  if (helper.a${i}) return api;`).join("\n")}
   return api;
 });
+`,
+  // Plain JavaScript that names each module, and each list of them, in a variable (#402).
+  variables: (count) => `${steps(count)}
+${Array.from({ length: count * 5 }, (_, i) => `var list${i} = ["./a${i}"]; require(name${i}); if (amd) define(list${i}, () => ({}));`).join("\n")}
 `,
 };
 

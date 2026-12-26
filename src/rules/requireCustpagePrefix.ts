@@ -15,11 +15,7 @@ import {
   propertyValue,
 } from "../lib/options.ts";
 import { pathRead } from "../lib/parameter-read.ts";
-import {
-  isOwnObject,
-  isSuiteScriptSource,
-  tracedObject,
-} from "../lib/traced-object.ts";
+import { isOwnObject, tracedObject } from "../lib/traced-object.ts";
 
 // Receiver `context.form` (or `scriptContext.form`) is the form of the page being
 // loaded, an existing NetSuite page. Forms made with serverWidget.createForm are
@@ -77,13 +73,13 @@ export const requireCustpagePrefix = defineRule({
       /^['"]custpage/.test(id.text)
     )
       return;
-    const { impliedTypes, scriptTypes } = classify(node);
+    const { impliedTypes, isSuiteScript, scriptTypes } = classify(node);
     // The file's entry points also give the type of a helper beside the `define`.
     const types = scriptTypes ?? impliedTypes;
     // Mixed entry points give an empty list: no known type.
     const known = !!types?.length;
     if (known && !types.some(({ name }) => SCRIPTS.includes(name))) return;
-    if (!known && !isSuiteScriptSource(node)) return;
+    if (!known && !isSuiteScript) return;
     const form = node.callee?.children()[0];
     if (isOwnObject(form, model) || (!known && isMadeForm(form, model))) return;
     registerDiagnostic(

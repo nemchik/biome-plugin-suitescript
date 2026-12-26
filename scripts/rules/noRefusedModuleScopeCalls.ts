@@ -27,6 +27,7 @@ export default {
     ["esm-tagged-default-call.js", 0],
     ["esm-tagged-exports-run.ts", 2],
     ["esm-tagged-global-log.js", 1],
+    ["esm-version-tag-global-log.js", 1],
     ["esm-tagged-guarded.ts", 0],
     ["esm-tagged-named-call.ts", 3],
     ["esm-tagged-namespace-call.ts", 1],
@@ -102,7 +103,7 @@ export default {
     "Only calls that always run are reported. A call inside `try`, a condition, a loop, a `with` or a default in destructuring, in the arguments or a computed key after an optional chain (`x?.on(...)`), on the right of `??=`, `||=` or `&&=`, or after an early `return`, `throw` or labelled `break`, is not. Nor is one in an `async` or generator callback, where NetSuite's behavior is unverified. Neither is one inside a function, constructor, getter, setter or class field without `static`.",
     "Verified for the calls named and for one governed call from each of seven modules (`record.create`, `search.lookupFields`, `query.runSuiteQL`, `https.get`, `file.load`, `config.load`, `currency.exchangeRate`). All seven were refused with the same error whichever the module, so every other governed call is reported too (ADR 0016, amendment 2026-12-20).",
     "A library loaded only lazily, with `require` inside an entry point, runs these calls fine (ADR 0016). Suppress the report with `// biome-ignore lint/plugin: loaded lazily`.",
-    "An ES module source with no `define` (TypeScript, or JavaScript with `import` and `export`) that declares `@NScriptType` or imports or re-exports an `N/` module is read as the `define` its build makes. Its top-level statements are the callback, and calls through namespace and named imports count. Calls through a default import do not, because its value depends on the build's interop setting.",
+    "An ES module source with no `define` (TypeScript, or JavaScript with `import` and `export`) that is SuiteScript (it has an `@NApiVersion` or `@NScriptType` tag, or names an `N/` module) is read as the `define` its build makes. Its top-level statements are the callback, and calls through namespace and named imports count. Calls through a default import do not, because its value depends on the build's interop setting.",
   ].join("\n\n"),
   preset: "minimal",
   sources: [
