@@ -25,6 +25,8 @@ Reported as warning: Identifier for N/record should be 'record'. (`bad.js`, line
 
 ## Details
 
+A `define()` factory given by name is followed to its function when the name can hold no other. A factory in parentheses, one built by a call and a UMD wrapper's parameter are not.
+
 The name of an `import type` is not checked: it loads no module, and beside a `define` it can need to differ, since `(record: typeof record)` refers to itself.
 
 ## Rule source

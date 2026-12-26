@@ -36,7 +36,8 @@ export interface TooNewDependency extends SplitFinding {
  * `N/crypto/random` is left alone in a client script. Unrunnable as a dependency of the
  * first `define` of a server script with `@NScriptType`: NetSuite refuses its script
  * record (docs/verification/results/suitescript-2-1-only-modules.md,
- * unrunnable-entry-scripts.md, eighth round), and as an import or re-export of an ES
+ * unrunnable-entry-scripts.md, eighth round), whatever the factory is
+ * (define-list-any-factory.md), and as an import or re-export of an ES
  * module source of such a script that its build lists as a `define` dependency
  * (isCompiledDependency: in TypeScript only a side-effect import or an `export *`,
  * since a compiler drops an import whose bindings are used only as types). Other

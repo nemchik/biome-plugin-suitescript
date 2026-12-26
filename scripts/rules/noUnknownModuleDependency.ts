@@ -57,11 +57,22 @@ export default {
     ["noModuleExtensions-built-in.js", 2],
     ["noModuleExtensions-built-in-variable.js", 1],
     ["noModuleExtensions-built-in-es.ts", 0],
+    // The list counts whatever the factory is (#421).
+    ["define-factory-named.js", 1],
+    ["define-factory-wrapped.js", 1],
+    ["define-factory-parenthesized.js", 1],
+    ["define-factory-object.js", 1],
+    ["define-factory-umd.js", 1],
+    ["define-factory-second-define.js", 0],
+    ["define-factory-not-a-factory.js", 0],
+    ["define-factory-list-variable.js", 0],
+    ["define-factory-own-define.js", 0],
   ],
   description:
     "No `N/` module that NetSuite doesn't have as a dependency of a file's first `define`, `N/types` and `N/plugins/*` included",
   details: [
     "NetSuite refuses the script record, for client scripts too, and a library throws MODULE_DOES_NOT_EXIST as it loads (verified).",
+    "A list written in the `define()` call counts whatever the factory is: NetSuite refused a Suitelet with the factory inline, given by name, built by a call, in parentheses or an object ([define-list-any-factory](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/define-list-any-factory.md)). A library with such a factory, and a UMD wrapper's `define([...], factory)`, are inferred from it (ADR 0016's one-mechanism amendment). A list held in a variable counts only beside an inline factory.",
     "The `N/plugins/*` modules the type definitions declare are reported in plug-ins too: a running Custom GL Lines plug-in that lists `N/plugins/glPlugin` fails to load (verified; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled).",
     'A module counts as existing when the type definitions declare it or Oracle\'s "SuiteScript 2.1 Modules" list documents it. That the list is complete is an assumption (ADR 0016), so if the rule reports a real module that NetSuite loads, open an issue so it can be added. The `.js` name of a module that exists, such as `N/compress.js`, is not reported here: `noModuleExtensions` reports it. A library that lists `N/compress.js` loaded, and none of the eleven modules tried threw MODULE_DOES_NOT_EXIST under its `.js` name (verified; for the others inferred).',
     "In an ES module source with no `define` that is SuiteScript (it has an `@NApiVersion` or `@NScriptType` tag, or names an `N/` module), the imports and re-exports its build keeps as dependencies count: every one in JavaScript except with empty braces (`export {} from`), and in TypeScript a side-effect import or an `export *` (a compiler drops an import used only as a type). One in a `declare module` block does not count.",
@@ -81,5 +92,7 @@ export default {
     "n-types-load",
     "n-plugins-modules",
     "require-n-module-js-extension",
+    "define-list-any-factory",
+    "umd-define-amd",
   ],
 } satisfies RuleData;

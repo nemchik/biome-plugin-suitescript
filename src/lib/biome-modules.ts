@@ -1,20 +1,17 @@
 // Helpers over Biome's JS plugin AST for AMD `define()` and ES `import`/`export`.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
-import { type Dependency, pairs, parseDefine } from "./define.ts";
+import { type Dependency, defineDependencies } from "./define.ts";
 import { objectMembers, propertyKeyName, unquote } from "./options.ts";
 import { isToken, rootItems } from "./tags.ts";
 
 /**
- * The modules a node loads: a define() call's dependencies, or an `import` statement's
- * module. An import's binding is its namespace (`* as record`), or else its default
- * import. A top-level `import type` loads nothing (`erased`), so it has none; a caller
+ * The modules a node loads: a define() call's dependencies, whatever its factory is
+ * (defineDependencies), or an `import` statement's module. An import's binding is its
+ * namespace (`* as record`), or else its default import. A top-level `import type` loads nothing (`erased`), so it has none; a caller
  * that wants the name it gives reads `moduleSource` (#272).
  */
 export function dependencies(node: AnyJsAstNode): Dependency[] {
-  if (node.kind === "JS_CALL_EXPRESSION") {
-    const def = parseDefine(node);
-    return def ? pairs(def) : [];
-  }
+  if (node.kind === "JS_CALL_EXPRESSION") return defineDependencies(node);
   const source = node.kind === "JS_IMPORT" ? moduleSource(node) : undefined;
   if (!source || source.erased) return [];
   const { defaultImport, name, nameNode, namespace } = source;

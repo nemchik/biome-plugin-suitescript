@@ -26,6 +26,8 @@ Reported as error: N/types exists only in the type definitions, so NetSuite cann
 
 NetSuite refuses the script record, for client scripts too, and a library throws MODULE_DOES_NOT_EXIST as it loads (verified).
 
+A list written in the `define()` call counts whatever the factory is: NetSuite refused a Suitelet with the factory inline, given by name, built by a call, in parentheses or an object ([define-list-any-factory](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/define-list-any-factory.md)). A library with such a factory, and a UMD wrapper's `define([...], factory)`, are inferred from it (ADR 0016's one-mechanism amendment). A list held in a variable counts only beside an inline factory.
+
 The `N/plugins/*` modules the type definitions declare are reported in plug-ins too: a running Custom GL Lines plug-in that lists `N/plugins/glPlugin` fails to load (verified; feature dependence was ruled out: Custom GL Lines and Server SuiteScript were enabled).
 
 A module counts as existing when the type definitions declare it or Oracle's "SuiteScript 2.1 Modules" list documents it. That the list is complete is an assumption (ADR 0016), so if the rule reports a real module that NetSuite loads, open an issue so it can be added. The `.js` name of a module that exists, such as `N/compress.js`, is not reported here: `noModuleExtensions` reports it. A library that lists `N/compress.js` loaded, and none of the eleven modules tried threw MODULE_DOES_NOT_EXIST under its `.js` name (verified; for the others inferred).
@@ -44,5 +46,7 @@ In an ES module source with no `define` that is SuiteScript (it has an `@NApiVer
 - Verified: [n-types-load](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/n-types-load.md)
 - Verified: [n-plugins-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/n-plugins-modules.md)
 - Verified: [require-n-module-js-extension](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/require-n-module-js-extension.md)
+- Verified: [define-list-any-factory](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/define-list-any-factory.md)
+- Verified: [umd-define-amd](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/umd-define-amd.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noUnknownModuleDependency"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

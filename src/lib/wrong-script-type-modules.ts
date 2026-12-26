@@ -7,6 +7,7 @@ import {
   moduleSource,
 } from "./biome-modules.ts";
 import { type Classification, classify } from "./classify.ts";
+import { parseNamedDefine } from "./define.ts";
 import {
   misplacedModule,
   sideOf,
@@ -29,10 +30,10 @@ export interface WrongModule extends SplitFinding {
 /**
  * Whether what `node` loads is in the list of the `define` NetSuite runs, in the shape that
  * was tested: `define([...], factory)` with the array written in the call, the file's first
- * `define` and a top-level statement; or, in an ES module with no `define`, an import that
- * its build puts in that array (isCompiledDependency). In a file with both `define` and
- * `import` or `export`, neither counts: the build nests the file's `define` in its own,
- * which was not tested in a tool.
+ * `define` and a top-level statement, whatever the factory is; or, in an ES module with no
+ * `define`, an import that its build puts in that array (isCompiledDependency). In a file with
+ * both `define` and `import` or `export`, neither counts: the build nests the file's `define`
+ * in its own, which was not tested in a tool.
  */
 function isInDefineList(
   node: AnyJsAstNode,
@@ -64,7 +65,9 @@ function isInDefineList(
  * or implied, does not support, with the message to report. Unrunnable: `N/llm` and
  * `N/sftp` in the `define()` list of a 2.1 script with `@NScriptType CustomTool`, since a call
  * of the tool fails while NetSuite loads its modules
- * (docs/verification/results/custom-tool-modules.md). Not, since none was tested: another
+ * (docs/verification/results/custom-tool-modules.md). That page's factory was inline. For any
+ * other, the failure is inferred from it and from define-list-any-factory.md, where NetSuite
+ * loaded a Suitelet's list whatever the factory was. Not, since none was tested: another
  * `@NApiVersion`; a list held in a variable, which is found by the variable's name; a named, a
  * second or a nested `define`; a `define` or an import in a file with both; an import a
  * compiler may drop; and any other module or script type.
@@ -76,7 +79,14 @@ export function wrongScriptTypeModules(
   const deps = dependencies(node);
   if (deps.length === 0) return [];
   const file = classify(node);
-  const types = file.scriptTypes;
+  // A `define` given its factory by name is outside it, so what the factory returns is asked here.
+  const types =
+    file.scriptTypes ??
+    (file.firstDefine &&
+    node.kind === "JS_CALL_EXPRESSION" &&
+    parseNamedDefine(node)
+      ? file.impliedTypes
+      : undefined);
   if (!types) return [];
   const side = sideOf(types);
   const single = types.length === 1 ? types[0]?.name : undefined;

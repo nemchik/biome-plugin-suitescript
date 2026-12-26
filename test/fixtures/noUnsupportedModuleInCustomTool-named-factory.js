@@ -1,4 +1,4 @@
-// A named factory in a tool was not tested, so neither rule reports it.
+// A factory given by name in a tool: the failure is inferred (docs/verification/results/define-list-any-factory.md).
 /**
  * @NApiVersion 2.1
  * @NScriptType CustomTool

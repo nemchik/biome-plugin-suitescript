@@ -30,7 +30,7 @@ const GROUPS: [heading: string, slugs: RegExp][] = [
   ],
   [
     "`define`, `require` and module loading",
-    /^(amd-|library-load|require-(n-module|single)|umd-|n-plugins|n-types|suitescript-2-1-only|custom-tool)/,
+    /^(amd-|define-|library-load|require-(n-module|single)|umd-|n-plugins|n-types|suitescript-2-1-only|custom-tool)/,
   ],
   [
     "JSDoc tags, script types and SDF",

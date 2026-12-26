@@ -14,6 +14,7 @@ export default {
     ["noUnsupportedModuleInCustomTool-client-module.js", 1],
     ["noUnsupportedModuleInCustomTool-require.js", 0],
     ["noUnsupportedModuleInCustomTool-named-factory.js", 0],
+    ["noUnsupportedModuleInCustomTool-object-factory.js", 0],
     ["noUnsupportedModuleInCustomTool-library.js", 0],
     ["noUnsupportedModuleInCustomTool-suitelet.js", 0],
     ["noUnsupportedModuleInCustomTool-esm-define.js", 2],
@@ -27,11 +28,21 @@ export default {
     ["declared-invalid.js", 1],
     ["noWrongScriptTypeModules-import-type.ts", 0],
     ["noWrongScriptTypeModules-import-type-specifier.ts", 1],
+    // The list counts whatever the factory is (#421).
+    ["define-factory-named.js", 1],
+    ["define-factory-wrapped.js", 1],
+    ["define-factory-parenthesized.js", 1],
+    ["define-factory-object.js", 1],
+    ["define-factory-umd.js", 1],
+    ["define-factory-untagged.js", 1],
+    ["define-factory-not-a-factory.js", 0],
+    ["define-factory-list-variable.js", 0],
+    ["define-factory-own-define.js", 0],
   ],
   description:
     "No module the script type does not support, such as `N/currentRecord` in a server script or a server-only module in a client script",
   details:
-    "Oracle's module table marks `N/currentRecord` and `N/ui/dialog` client-only. The declared `@NScriptType` decides the type.\n\nOracle says an unsupported module causes an execution error, but these two load with `require()` in a RESTlet, a Suitelet, a Scheduled and a Map/Reduce script (`getInputData`), and in a RESTlet their calls do the wrong thing without an error: `currentRecord.get()` returns `undefined`, and `N/ui/dialog` shows nothing and returns no Promise, with `dialog.confirm()` returning `true` ([C-055](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-055)). Listing one in `define()` was not tested. `N/portlet`, also marked client-only, did not load in the account tested. What a server-only module does in a client script is unverified, and so is a custom module in a bundle installation script.\n\n`noUnsupportedModuleInCustomTool` reports `N/llm` and `N/sftp` listed in the `define()` of a custom tool, which was verified to fail ([custom-tool-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/custom-tool-modules.md)). This rule reports the two in shapes that were not tested, such as a list held in a variable, a second `define()` or an import a compiler may drop. `N/http` and `N/https` load in a tool and are not reported, although the SAFE guide says they are not supported ([C-053](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-053)). Oracle says their requests are limited to permitted URLs; sending one was not tested. Neither rule reports a module that a tool loads with `require()`. What that does, and what a client-only module does in a tool, is unverified.",
+    "Oracle's module table marks `N/currentRecord` and `N/ui/dialog` client-only. The declared `@NScriptType` decides the type. A list written in the `define()` call counts whatever the factory is. That NetSuite loads it all the same is verified for a Suitelet that lists a missing module, and inferred for the rest ([define-list-any-factory](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/define-list-any-factory.md)).\n\nOracle says an unsupported module causes an execution error, but these two load with `require()` in a RESTlet, a Suitelet, a Scheduled and a Map/Reduce script (`getInputData`), and in a RESTlet their calls do the wrong thing without an error: `currentRecord.get()` returns `undefined`, and `N/ui/dialog` shows nothing and returns no Promise, with `dialog.confirm()` returning `true` ([C-055](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-055)). Listing one in `define()` was not tested. `N/portlet`, also marked client-only, did not load in the account tested. What a server-only module does in a client script is unverified, and so is a custom module in a bundle installation script.\n\n`noUnsupportedModuleInCustomTool` reports `N/llm` and `N/sftp` listed in the `define()` of a custom tool, which was verified to fail ([custom-tool-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/custom-tool-modules.md)). This rule reports the two in shapes that were not tested, such as a list held in a variable, a second `define()` or an import a compiler may drop. `N/http` and `N/https` load in a tool and are not reported, although the SAFE guide says they are not supported ([C-053](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-053)). Oracle says their requests are limited to permitted URLs; sending one was not tested. Neither rule reports a module that a tool loads with `require()`. What that does, and what a client-only module does in a tool, is unverified.",
   example: "side-server.js",
   preset: "recommended",
   sources: [
@@ -50,5 +61,5 @@ export default {
     "server-promises-other-modules",
     "server-dialog-calls",
   ],
-  verifications: ["custom-tool-modules"],
+  verifications: ["custom-tool-modules", "define-list-any-factory"],
 } satisfies RuleData;

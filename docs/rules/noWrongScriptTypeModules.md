@@ -24,7 +24,7 @@ Reported as error: N/currentRecord is only supported in client scripts. (`side-s
 
 ## Details
 
-Oracle's module table marks `N/currentRecord` and `N/ui/dialog` client-only. The declared `@NScriptType` decides the type.
+Oracle's module table marks `N/currentRecord` and `N/ui/dialog` client-only. The declared `@NScriptType` decides the type. A list written in the `define()` call counts whatever the factory is. That NetSuite loads it all the same is verified for a Suitelet that lists a missing module, and inferred for the rest ([define-list-any-factory](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/define-list-any-factory.md)).
 
 Oracle says an unsupported module causes an execution error, but these two load with `require()` in a RESTlet, a Suitelet, a Scheduled and a Map/Reduce script (`getInputData`), and in a RESTlet their calls do the wrong thing without an error: `currentRecord.get()` returns `undefined`, and `N/ui/dialog` shows nothing and returns no Promise, with `dialog.confirm()` returning `true` ([C-055](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-055)). Listing one in `define()` was not tested. `N/portlet`, also marked client-only, did not load in the account tested. What a server-only module does in a client script is unverified, and so is a custom module in a bundle installation script.
 
@@ -36,6 +36,7 @@ Oracle says an unsupported module causes an execution error, but these two load 
 - Tier 3: [Oracle help: SuiteScript 2.1 custom tool script type](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_1185045525.html)
 - Tier 1: [SAFE guide, pitfall 83](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md) (it also lists `N/http` and `N/https`, which load in a custom tool)
 - Verified: [custom-tool-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/custom-tool-modules.md)
+- Verified: [define-list-any-factory](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/define-list-any-factory.md)
 - Tested, not confirmed: [server-promise-members](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members.md)
 - Tested, not confirmed: [server-promise-members-suitelet](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members-suitelet.md)
 - Tested, not confirmed: [server-promise-members-scheduled](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/server-promise-members-scheduled.md)

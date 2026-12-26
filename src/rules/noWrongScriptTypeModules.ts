@@ -27,6 +27,11 @@ import { wrongScriptTypeModules } from "../lib/wrong-script-type-modules.ts";
 // Neither rule reports a module that require() loads in a tool: that it is refused is unverified.
 // N/http and N/https load, so they are not reported, although the SAFE guide (Tier 1, pitfall 83)
 // lists them. Not tested: sending a request.
+// A list written in the define() call counts whatever the factory is: a Suitelet with a missing
+// module was refused with each form of factory tried, so NetSuite loads the list all the same
+// (docs/verification/results/define-list-any-factory.md). For other script types and for a module
+// that exists, that is inferred from the same page (ADR 0016, amendment "one mechanism covers
+// every case it reaches").
 // The type is the declared @NScriptType, or, in a file without a valid one, the type the returned entry
 // points imply, so untagged libraries and uninferable modules are never flagged.
 // The lists follow Oracle's "Supported Script Types" table, except N/ui/message,
