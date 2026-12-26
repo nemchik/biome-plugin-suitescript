@@ -335,6 +335,8 @@ Not tested: the module-scope value of a parameter in a script with two deploymen
 
 C-011 and C-019 now cover both calls. No rule changes what it reports here. `noModuleScopeInit` (`warn`) reports both files today, the first for its `runtime.getCurrentScript()`. `noRefusedModuleScopeCalls` and `noModuleScopeApiCalls` (`error`) report neither. The source comments say so.
 
+Updated in #415: `noRefusedModuleScopeCalls` now reports both calls where they always run, in a script of any type and in a library (inferred from the same mechanism, not tested), and `noModuleScopeInit` stays quiet on them and on the `getCurrentScript()` of a reported `getParameter()`.
+
 ## Cleanup
 
 The refused deploys left only their files. Everything the two hand checks of that day made was deleted: four deployments, three script records with the parameter, four files and the folder. SuiteQL queries afterwards found none left. The other Suitelet is in [suitelet-runasrole-current-user](suitelet-runasrole-current-user.md).

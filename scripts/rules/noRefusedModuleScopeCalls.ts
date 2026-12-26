@@ -95,13 +95,19 @@ export default {
     ["noRefusedModuleScopeCalls-may-not-run.js", 12],
     ["noRefusedModuleScopeCalls-may-not-run.ts", 1],
     ["noRefusedModuleScopeCalls-with.cjs", 0],
+    ["noRefusedModuleScopeCalls-parameter-cache.js", 8],
+    ["noRefusedModuleScopeCalls-parameter-cache.ts", 3],
+    ["noRefusedModuleScopeCalls-parameter-cache-library.js", 2],
+    ["noRefusedModuleScopeCalls-parameter-cache-2x.js", 2],
+    ["noRefusedModuleScopeCalls-parameter-cache-untagged.js", 0],
   ],
   description:
     "No call that NetSuite refuses while `define` runs (`record.load`, `search.create`, `log.debug`, ...) in a script with `@NScriptType` or a library",
   details: [
-    "The calls are every governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `log`, and `record.Type` in a 2.1 script or any library. NetSuite refuses the record of the script (server or client), or of any 2.1 script that lists the library as a dependency.",
+    "The calls are every governed call, `search.create`, `runtime.getCurrentUser()`, `runtime.envType`, `format.format`, `cache.getCache()`, `runtime.getCurrentScript().getParameter()` (chained, or through a `const` of the same callback), `log`, and `record.Type` in a 2.1 script or any library. NetSuite refuses to create the record of the script (server or client), or of any 2.1 script that lists the library as a dependency.",
     "Only calls that always run are reported. A call inside `try`, a condition, a loop, a `with` or a default in destructuring, in the arguments or a computed key after an optional chain (`x?.on(...)`), on the right of `??=`, `||=` or `&&=`, or after an early `return`, `throw` or labelled `break`, is not. Nor is one in an `async` or generator callback, where NetSuite's behavior is unverified. Neither is one inside a function, constructor, getter, setter or class field without `static`.",
     "Verified for the calls named and for one governed call from each of seven modules (`record.create`, `search.lookupFields`, `query.runSuiteQL`, `https.get`, `file.load`, `config.load`, `currency.exchangeRate`). All seven were refused with the same error whichever the module, so every other governed call is reported too (ADR 0016, amendment 2026-12-20).",
+    "`cache.getCache()` and `getParameter()` were tested in new 2.1 Suitelets, which NetSuite refused with that same error. That other script types, 2.0 and 2.x scripts, and libraries are refused too is inferred. Both calls work when the file is uploaded over that of an existing script record. They are reported anyway, because the next deploy that creates the record, such as the first one to another account, fails.",
     "A library loaded only lazily, with `require` inside an entry point, runs these calls fine (ADR 0016). Suppress the report with `// biome-ignore lint/plugin: loaded lazily`.",
     "An ES module source with no `define` (TypeScript, or JavaScript with `import` and `export`) that is SuiteScript (it has an `@NApiVersion` or `@NScriptType` tag, or names an `N/` module) is read as the `define` its build makes. Its top-level statements are the callback, and calls through namespace and named imports count. Calls through a default import do not, because its value depends on the build's interop setting.",
   ].join("\n\n"),
@@ -120,5 +126,6 @@ export default {
     "module-scope-record-calls",
     "module-scope-search-call",
     "module-scope-calls-lazy-library",
+    "module-scope-parameter-and-cache",
   ],
 } satisfies RuleData;

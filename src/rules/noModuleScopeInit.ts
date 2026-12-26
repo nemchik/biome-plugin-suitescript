@@ -29,14 +29,11 @@ const FINE: Record<string, string> = {
 // (unrunnable-entry-scripts.md, fifth round) and only builds an error (#317). Only a call on the module itself
 // is reported (`search.create()`, not the `.run()` chained on it). A call NetSuite refuses at a
 // server script's script record creation (`search.create`, `runtime.getCurrentUser()`,
-// `format.format`) is noRefusedModuleScopeCalls' when it always runs in a script with
+// `format.format`, `cache.getCache()`) is noRefusedModuleScopeCalls' when it always runs in a script with
 // `@NScriptType` or a library (#257). Where it may not run (a condition, a loop, after an early return, ...)
 // it stays here as `warn`, as before #257 (C-011), although it fails if it runs while
-// NetSuite creates the record. `cache.getCache()` and
-// `runtime.getCurrentScript().getParameter()` stay here too, the second for its
-// `getCurrentScript()`: NetSuite refuses a new Suitelet's script record for either, and both
-// work when the file replaces that of an existing one
-// (docs/verification/results/module-scope-parameter-and-cache.md).
+// NetSuite creates the record. So is a `runtime.getCurrentScript()` whose `getParameter()`
+// that rule reports (module-scope-parameter-and-cache.md): this one stays quiet on it.
 export const noModuleScopeInit = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {
@@ -44,7 +41,9 @@ export const noModuleScopeInit = defineRule({
     for (const call of moduleScopeCalls(node)) {
       if (!call.direct || isGoverned(call)) continue;
       if (FINE[call.module] === call.method) continue;
-      if (checkedByMinimal && isRefusedInDefine(call)) continue;
+      // One mistake, one report: that rule names a getCurrentScript()'s getParameter().
+      if (checkedByMinimal && (isRefusedInDefine(call) || call.parameterRead))
+        continue;
       registerDiagnostic(
         call.node,
         "warning",

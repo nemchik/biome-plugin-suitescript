@@ -17,13 +17,16 @@ export default {
     ["matrix-namespace-names.ts", 0],
     ["noRefusedModuleScopeCalls-may-not-run.js", 10],
     ["noRefusedModuleScopeCalls-with.cjs", 1],
+    ["noRefusedModuleScopeCalls-parameter-cache.js", 7],
+    ["noRefusedModuleScopeCalls-parameter-cache-library.js", 0],
+    ["noRefusedModuleScopeCalls-parameter-cache-2x.js", 0],
+    ["noRefusedModuleScopeCalls-parameter-cache-untagged.js", 2],
   ],
   description:
     "No ungoverned `N/` API call while `define` runs: initialize lazily from an entry point",
   details: [
     "`runtime.getCurrentScript()` works there, but the SAFE guide recommends lazy initialization. `search.createColumn()` and `error.create()` are fine there and not reported.",
-    "An ungoverned call NetSuite refuses at a server script's record creation (`search.create`, `runtime.getCurrentUser()`, `format.format`) is `noRefusedModuleScopeCalls`' when it always runs in a script with `@NScriptType` or a library.",
-    "This rule also reports `cache.getCache()`, and the `getCurrentScript()` in `runtime.getCurrentScript().getParameter()`. NetSuite refuses to create a Suitelet's script record from a file that makes either call at module scope, but both work when the file replaces that of an existing script record (verified; other script types were not tested).",
+    "An ungoverned call NetSuite refuses at a server script's record creation (`search.create`, `runtime.getCurrentUser()`, `format.format`, `cache.getCache()`) is `noRefusedModuleScopeCalls`' when it always runs in a script with `@NScriptType` or a library. So is a `runtime.getCurrentScript()` whose `getParameter()` that rule reports, chained or through a `const`.",
   ].join("\n\n"),
   preset: "recommended",
   sources: [safe()],

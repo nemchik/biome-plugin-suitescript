@@ -18,8 +18,11 @@ import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 // ADR 0004 names this rule among the `minimal` rules that read the tag only to stay within
 // what was verified) or in any library, while `runtime.getCurrentScript()`,
 // `search.createColumn()`, `error.create()` and the other enums tested work.
-// `cache.getCache()` and `runtime.getCurrentScript().getParameter()` were refused later
-// (module-scope-parameter-and-cache.md); noModuleScopeInit reports them, not this rule. Every
+// `cache.getCache()` and `runtime.getCurrentScript().getParameter()` were refused in a new
+// Suitelet too (module-scope-parameter-and-cache.md); that other script types and libraries
+// refuse them is inferred from the same mechanism. Both worked in a file uploaded over that of
+// an existing script record, and are reported anyway, since a deploy that creates the record
+// fails (ADR 0016, amendment 2026-12-26): so the message says when NetSuite refuses. Every
 // governed call is reported, not only the seven tried (one from each of seven modules):
 // each was refused with the same SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE, whichever
 // module, so the refusal comes from one mechanism, NetSuite's guard on API use while
@@ -62,8 +65,8 @@ export const noRefusedModuleScopeCalls = defineRule({
         use,
         "error",
         script
-          ? `${label} cannot be used ${where}, so NetSuite refuses the script record; call it from an entry point.`
-          : `${label} cannot be used ${where}, so NetSuite refuses the record of a script that lists this library as a dependency; call it from a function.`,
+          ? `${label} cannot be used ${where}, so NetSuite refuses to create the script record; call it from an entry point.`
+          : `${label} cannot be used ${where}, so NetSuite refuses to create the record of a script that lists this library as a dependency; call it from a function.`,
       );
     }
   },
