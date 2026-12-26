@@ -999,7 +999,7 @@ define(${JSON.stringify(["N/record", ...members])}, (record, ${members.map((_, i
 
   test("noSuiteQLFetchAfterUnion reports a FETCH that NetSuite ignores, and only that (#404)", async () => {
     const message =
-      "A FETCH directly after a UNION, INTERSECT or MINUS does not limit the rows in SuiteQL, and often gives no error: put the set in a subquery and the FETCH outside it.";
+      "A FETCH directly after a UNION, INTERSECT or MINUS does not limit the rows in SuiteQL, and often gives no error: put the set in a subquery, and the ORDER BY and the FETCH outside it.";
     const found = await lint(
       rule("noSuiteQLFetchAfterUnion"),
       "noSuiteQLFetchAfterUnion.js",
@@ -1008,7 +1008,7 @@ define(${JSON.stringify(["N/record", ...members])}, (record, ${members.map((_, i
       found.map((d) => [d.line, d.severity, d.message]),
       [
         14, 15, 16, 17, 18, 19, 20, 22, 29, 33, 34, 35, 39, 40, 41, 45, 51, 52,
-        53, 54, 55, 56, 57, 59, 60,
+        53, 54, 55, 56, 57, 59, 60, 62, 63,
       ].map((line) => [line, "error", message]),
     );
   });

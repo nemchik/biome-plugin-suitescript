@@ -19,6 +19,13 @@ const OPERAND = new RegExp(
   "gi",
 );
 
+/** A set operator. */
+const SET = /\b(?:UNION|INTERSECT|MINUS)\b/i;
+
+/** A set operator with anything but a `SELECT` after it, such as a branch in parentheses. */
+const OTHER_BRANCH =
+  /\b(?:UNION\b(?!(?:\s+ALL\b)?\s*SELECT\b)|(?:INTERSECT|MINUS)\b(?!\s*SELECT\b))/i;
+
 /**
  * What `hasIgnoredFetch` puts for a union in parentheses; for any others it puts `()`. It
  * holds no operator, or `setOf` would take it for one of the query around it.
@@ -34,34 +41,38 @@ function setOf(sql: string): "union" | "other" | undefined {
   // branch or a clause.
   if (/\bROWS\b/i.test(sql) || sql.replace(OPERAND, "$1 x").includes(SQL_HOLE))
     return;
-  const branches = sql.split(/\b(?:UNION(?:\s+ALL)?|INTERSECT|MINUS)\b/i);
-  if (branches.length < 2 || !branches.every((b) => /^\s*SELECT\b/i.test(b)))
+  if (!/^\s*SELECT\b/i.test(sql) || !SET.test(sql) || OTHER_BRANCH.test(sql))
     return;
   return /\b(?:INTERSECT|MINUS)\b/i.test(sql) ? "other" : "union";
 }
 
 /** Whether a query, or a subquery in it, ends in a `FETCH` that NetSuite ignores. */
 function hasIgnoredFetch(sql: string): boolean {
-  /** The text of each open pair of parentheses, without what the pairs in it hold. */
-  const open = [""];
-  for (const part of sql.split(/([()])/)) {
+  /** Each open pair of parentheses: its text in parts, without what the pairs in it hold. */
+  const open: { afterFrom: boolean; parts: string[] }[] = [
+    { afterFrom: false, parts: [] },
+  ];
+  // Not `split`, which takes the square of the query's length in Biome's plugin runtime
+  // (test/long-queries.test.ts). Nor is the text of a pair read before the pair ends.
+  for (const part of sql.match(/[()]|[^()]+/g) ?? []) {
+    const parts = open.at(-1)?.parts ?? [];
     if (part === "(") {
-      open.push("");
-      continue;
-    }
-    let text = part;
-    if (part === ")") {
-      const group = open.pop() ?? "";
-      if (open.length === 0) return false;
-      const before = open[open.length - 1] ?? "";
+      open.push({
+        afterFrom: /\bFROM\s*$/i.test(parts.at(-1) ?? ""),
+        parts: [],
+      });
+    } else if (part === ")") {
+      const closed = open.pop();
+      const around = open.at(-1);
+      if (!closed || !around) return false;
+      const group = closed.parts.join("");
       const query = group.replace(FETCH, "");
       const isUnion = setOf(query) === "union";
-      if (isUnion && query !== group && /\bFROM\s*$/i.test(before)) return true;
-      text = isUnion && query === group ? UNION_GROUP : "()";
-    }
-    open[open.length - 1] += text;
+      if (isUnion && query !== group && closed.afterFrom) return true;
+      around.parts.push(isUnion && query === group ? UNION_GROUP : "()");
+    } else parts.push(part);
   }
-  const [whole = ""] = open;
+  const whole = open[0]?.parts.join("") ?? "";
   const query = whole.replace(FETCH, "");
   if (open.length > 1 || query === whole) return false;
   if (query.trim() === UNION_GROUP) return true;
@@ -77,24 +88,27 @@ function hasIgnoredFetch(sql: string): boolean {
 // ignored without an error directly after a `UNION`, `UNION ALL`, `INTERSECT` or `MINUS`. For
 // the two unions also as `FETCH NEXT`, after `ORDER BY 1`, after the union in parentheses, and
 // in a subquery in `FROM` that holds the union. It limits all the rows when the set is in a
-// subquery and `FETCH` is outside it, which the message suggests. The query gives the wrong
-// rows silently, so the rule is `error`, in `recommended` (ADR 0013), and not in `minimal`,
-// because the file runs (ADR 0016).
+// subquery and `FETCH` is outside it, for the two unions also with an `ORDER BY n` outside it,
+// which the message suggests. An `ORDER BY n` left inside with the union failed there. The
+// query gives the wrong rows silently, so the rule is `error`, in `recommended` (ADR 0013),
+// and not in `minimal`, because the file runs (ADR 0016).
 // After the unions with `ORDER BY n`, a column name, it failed to parse on the same page, and
 // was ignored with simpler branches through the AI connector (#403). Both are broken and have
 // the same fix, so it is reported, and the message covers both.
 // Unverified, inferred from the same page, which ran `FETCH FIRST 1` over literal rows: other
-// queries and counts, `runSuiteQLPaged` and the `.promise` forms, lower
-// case, `FETCH NEXT` after `INTERSECT` or `MINUS`, and a set with different operators.
+// queries and counts, `runSuiteQLPaged` and the `.promise` forms, lower case, `FETCH NEXT`
+// after `INTERSECT` or `MINUS`, a set with different operators, and an `ORDER BY` in the
+// parentheses with the union, before the `FETCH` in them or after them.
 // Not reported, because it was not tested: a branch in parentheses (a last one with its own
 // `FETCH` limited the whole union through the AI connector: #404), a union in parentheses with
 // an `ORDER BY` after them, `INTERSECT` or `MINUS` in parentheses, in a subquery with the
 // `FETCH` or with an `ORDER BY`, a set with a `WITH` or an `OFFSET`, one with the `FETCH` in
-// parentheses that do not directly follow `FROM`, a bound `FETCH FIRST ?`, and `ROW`.
-// An interpolated or concatenated part is accepted only where it is an operand or the number of
-// rows. Elsewhere it could hold a branch or the parentheses of a subquery, which would make the
-// report a guess (ADR 0005). For the same reason a `runSuiteQL` that is surely the project's own
-// is left alone, as in `noSuiteQLOffset`: it may limit the rows itself.
+// parentheses that do not directly follow `FROM`, a bound `FETCH FIRST ?`, `ROW`, a union in
+// double parentheses, and a `;` at the end.
+// An interpolated or concatenated part is accepted only where it is an operand or the number
+// of rows. Elsewhere it could hold a branch or the parentheses of a subquery, which would make
+// the report a guess (ADR 0005). For the same reason a `runSuiteQL` that is surely the
+// project's own is left alone, as in `noSuiteQLOffset`: it may limit the rows itself.
 export const noSuiteQLFetchAfterUnion = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
@@ -105,7 +119,7 @@ export const noSuiteQLFetchAfterUnion = defineRule({
     registerDiagnostic(
       node,
       "error",
-      "A FETCH directly after a UNION, INTERSECT or MINUS does not limit the rows in SuiteQL, and often gives no error: put the set in a subquery and the FETCH outside it.",
+      "A FETCH directly after a UNION, INTERSECT or MINUS does not limit the rows in SuiteQL, and often gives no error: put the set in a subquery, and the ORDER BY and the FETCH outside it.",
     );
   },
 });

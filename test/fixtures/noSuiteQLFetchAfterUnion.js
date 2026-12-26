@@ -58,6 +58,9 @@ define(["N/query", "./db"], (query, db) => {
 		// Reported: an unknown value after LIKE and BETWEEN.
 		query.runSuiteQL({ query: `SELECT id FROM customer WHERE entityid LIKE ${text} UNION SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY` });
 		query.runSuiteQL({ query: `SELECT id FROM customer UNION SELECT id FROM vendor WHERE id BETWEEN ${from} AND ${from + 9} FETCH FIRST 10 ROWS ONLY` });
+		// Reported: a sort in the parentheses with the union, before the FETCH in them or after them.
+		query.runSuiteQL({ query: "(SELECT id FROM customer UNION SELECT id FROM vendor ORDER BY 1) FETCH FIRST 10 ROWS ONLY" });
+		query.runSuiteQL({ query: "SELECT id FROM (SELECT id FROM customer UNION SELECT id FROM vendor ORDER BY 1 FETCH FIRST 10 ROWS ONLY)" });
 		// Not reported: such a set in a subquery, with FETCH outside it.
 		query.runSuiteQL({ query: "SELECT n FROM (SELECT n FROM (SELECT 1 AS n FROM DUAL UNION ALL SELECT 2 AS n FROM DUAL) UNION SELECT n FROM (SELECT 6 AS n FROM DUAL UNION ALL SELECT 5 AS n FROM DUAL)) FETCH FIRST 1 ROWS ONLY" });
 	};
@@ -99,6 +102,9 @@ define(["N/query", "./db"], (query, db) => {
 		query.runSuiteQL({ query: "SELECT id FROM customer UNION SELECT id FROM vendor FETCH FIRST ? ROWS ONLY", params: [10] });
 		query.runSuiteQL({ query: `SELECT id FROM customer UNION SELECT id FROM vendor FETCH FIRST ${BOUND} ROWS ONLY`, params: [10] });
 		query.runSuiteQL({ query: "SELECT id FROM customer UNION SELECT id FROM vendor FETCH FIRST 1 ROW ONLY" });
+		query.runSuiteQL({ query: "SELECT id FROM customer UNION SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY;" });
+		query.runSuiteQL({ query: "((SELECT id FROM customer UNION SELECT id FROM vendor)) FETCH FIRST 10 ROWS ONLY" });
+		query.runSuiteQL({ query: "SELECT id FROM customer INTERSECT ALL SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY" });
 		// Not reported: parentheses that do not match.
 		query.runSuiteQL({ query: "SELECT id FROM customer) UNION SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY" });
 		query.runSuiteQL({ query: "SELECT id FROM (SELECT id FROM customer UNION SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY" });
@@ -112,6 +118,7 @@ define(["N/query", "./db"], (query, db) => {
 		query.runSuiteQL({ query: `${head} (SELECT id FROM customer UNION SELECT id FROM vendor) FETCH FIRST 10 ROWS ONLY` });
 		query.runSuiteQL({ query: `${head} UNION ALL ${more} FETCH FIRST 10 ROWS ONLY` });
 		query.runSuiteQL({ query: `SELECT id FROM customer ${more} SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY` });
+		query.runSuiteQL({ query: `SELECT DISTINCT ${head} FROM customer UNION SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY` });
 		// Not reported: another object's runSuiteQL, which may limit the rows itself.
 		db.runSuiteQL({ query: UNION });
 		own.runSuiteQL({ query: UNION });
