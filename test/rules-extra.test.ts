@@ -501,6 +501,8 @@ define(["./lib", "N/record"], (lib, record) => {
     for (const fixture of [
       "noRefusedModuleScopeCalls-may-not-run.js",
       "noRefusedModuleScopeCalls-may-not-run.ts",
+      "noRefusedModuleScopeCalls-parameter-cache.js",
+      "noRefusedModuleScopeCalls-parameter-cache.ts",
       "noRefusedModuleScopeCalls-with.cjs",
     ]) {
       const [refused, left] = await Promise.all([
