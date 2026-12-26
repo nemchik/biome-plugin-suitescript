@@ -576,7 +576,7 @@ If deployment fails, ensure that each custom object does not reference any custo
 
 **`<roles>` in a deployment (B6) is an error,** `The element roles is invalid.`, with or without brackets. It is not ignored like B6d's unknown field, which gives only a warning. So the OWASP skill's samples fail validation; they do not leave an empty audience silently. B6c shows that validation says nothing about a deployment with `allroles` F and no audience.
 
-**`runasrole` and `audslctrole` need brackets (B7, B8b, B8c).** The plain id is refused with "must not be".
+**`runasrole` and `audslctrole` need brackets (B7, B8b, B8c).** The plain id of a custom role is refused with "must not be". Administrator is written without them: a later hand check deployed `<runasrole>ADMINISTRATOR</runasrole>` ([suitelet-runasrole-current-user](suitelet-runasrole-current-user.md)).
 
 **Two `<audslctrole>` elements (B8) are an error,** "is a duplicate". B8d and B8e suggest that only the last element is read, but the project fails either way, so neither role is silently dropped. One element with the references joined by `|` passes. The SAFE guide's sample for external roles fails twice over: two elements, and no brackets.
 
