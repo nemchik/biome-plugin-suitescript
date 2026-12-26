@@ -18,11 +18,17 @@ export default {
     ["options-untraced-same-name.js", 0],
     ["requireQueryOptions-traced.js", 9],
     ["requireQueryOptions-imported.js", 2],
+    ["requireQueryOptions-inline.js", 3],
   ],
   description:
     "Required `createColumn`/`createCondition`/`createSort` options (`fieldId` or `formula`, `type` with `formula`, ...) are present",
   details:
-    "Only calls on an object the file traces to `N/query` are checked: the module, `query.create()`, `query.load()`, a query's `root` or join, and a variable that holds only one of these. A method of the same name on any other object, such as a helper function's parameter, is not.",
+    "Only calls on an object the file traces to `N/query` are checked: the module, `query.create()`, `query.load()`, a query's `root` or join, and a variable that holds only one of these. A method of the same name on any other object, such as a helper function's parameter, is not.\n\nA column written as an object in the `columns` of `query.create()` is checked too, for a `formula` without a `type`. That throws `INVALID_FORMULA_TYPE`, as it does in `createColumn()` (verified in a RESTlet with a constant string formula). The type definitions make the `type` optional, and Oracle's page says both ([C-061](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/contradictions.md#c-061)). For a condition's formula without a `type` that is unverified.\n\nNot checked: the `condition` and `sort` options of `query.create()`, a column there that also has a `fieldId` (which [`noQueryColumnFieldAndFormula`](noQueryColumnFieldAndFormula.md) reports), a list of columns held in a variable, and an object with a spread.",
   preset: "recommended",
-  sources: [typings("query"), help("Query.createColumn", "section_1510780373")],
+  sources: [
+    typings("query"),
+    help("Query.createColumn", "section_1510780373"),
+    help("query.create", "section_1510275581"),
+  ],
+  verifications: ["query-column-field-and-formula"],
 } satisfies RuleData;
