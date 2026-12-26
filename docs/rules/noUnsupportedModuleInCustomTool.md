@@ -28,7 +28,7 @@ The call fails with "Couldn't load modules in the custom tool script because it 
 
 In an ES module source with no `define`, an import its build keeps as a dependency counts: every one in JavaScript except with empty braces (`import {} from`) or in a `declare module` block, and in TypeScript a side-effect import. That NetSuite refuses a compiled tool is inferred from the same page (ADR 0016's one-mechanism amendment): none was deployed.
 
-`noWrongScriptTypeModules` reports the two modules in shapes that were not tested: a list held in a variable, a second `define()`, and any other import. Neither rule reports a module loaded with `require()` or listed in a `define()` whose factory is given by name, nor a library that a tool loads; what those do is unverified.
+`noWrongScriptTypeModules` reports the two modules in shapes that were not tested: a file tagged other than `@NApiVersion 2.1`, a list held in a variable, a `define()` that has a module id, is not the first or is not a top-level statement, and any other import but an `import type`. Neither rule reports a module that a tool loads with `require()`, re-exports (`export * from`) or lists in a `define()` whose factory is given by name, nor a library that a tool loads; what those do is unverified.
 
 ## Rule source
 
@@ -37,5 +37,6 @@ In an ES module source with no `define`, an import its build keeps as a dependen
 - Tier 3: [Oracle help: Custom tool script error messages](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_0804032431.html)
 - Tier 1: [SAFE guide, pitfall 83](https://github.com/nemchik/biome-plugin-suitescript/blob/main/.agents/skills/netsuite-sdf-safe-guide/SKILL.md) (it also lists `N/http` and `N/https`, which load in a custom tool, and does not name `N/llm`)
 - Verified: [custom-tool-modules](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/custom-tool-modules.md)
+- Verified: [compiled-entry-point-shapes](https://github.com/nemchik/biome-plugin-suitescript/blob/main/docs/verification/results/compiled-entry-point-shapes.md)
 
 Enable it with `"plugins": ["biome-plugin-suitescript/noUnsupportedModuleInCustomTool"]` or through a preset. See the [README](https://github.com/nemchik/biome-plugin-suitescript#readme).

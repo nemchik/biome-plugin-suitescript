@@ -15,7 +15,7 @@ What has been tested on the platform, one line per results page: its title, then
 - [client-recalc-not-called](client-recalc-not-called.md): Is a returned `recalc` ever called in a SuiteScript 2.1 client script? (noInvalidEntryPoints, inference.ts)
 - [client-validate-async](client-validate-async.md): An `async` `validateField`, `validateLine`, `validateInsert` or `validateDelete` is not awaited (requireClientValidateReturn)
 - [client-validate-no-return](client-validate-no-return.md): `saveRecord` and `validateField` with no return statement (requireClientValidateReturn)
-- [compiled-entry-point-shapes](compiled-entry-point-shapes.md): Which compiled TypeScript entry-point shapes and nested `define` calls NetSuite accepts (noMultipleDefine, noNestedDefineInScript, noRefusedModuleScopeCalls, requireEntryPoint, biome-modules.ts, entry-point-findings.ts, extra-defines.ts)
+- [compiled-entry-point-shapes](compiled-entry-point-shapes.md): Which compiled TypeScript entry-point shapes and nested `define` calls NetSuite accepts (noMultipleDefine, noNestedDefineInScript, noRefusedModuleScopeCalls, noUnsupportedModuleInCustomTool, requireEntryPoint, biome-modules.ts, entry-point-findings.ts, extra-defines.ts)
 - [entry-point-positional-params](entry-point-positional-params.md): Positional parameters on an entry point (noEntryPointPositionalParams)
 - [module-scope-calls-lazy-library](module-scope-calls-lazy-library.md): Governed calls at a lazily loaded library's module scope (C-011, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
 - [module-scope-parameter-and-cache](module-scope-parameter-and-cache.md): `getParameter()` and `cache.getCache()` at module scope (C-011, C-019, noModuleScopeInit, noRefusedModuleScopeCalls, module-scope.ts)

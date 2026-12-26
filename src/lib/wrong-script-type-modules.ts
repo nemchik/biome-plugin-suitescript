@@ -12,6 +12,7 @@ import {
 } from "./module-script-types.ts";
 import { callArguments } from "./options.ts";
 import type { SplitFinding } from "./split.ts";
+import { fileComments, isTagged21 } from "./tags.ts";
 import { isTypeScriptSource } from "./typescript-source.ts";
 
 /**
@@ -25,8 +26,9 @@ export interface WrongModule extends SplitFinding {
 
 /**
  * Whether what `node` loads is in the list of the `define` NetSuite runs, in the shape that
- * was tested: an array written in the file's first `define`, or an import that the build of an
- * ES module puts in that array (isCompiledDependency).
+ * was tested: `define([...], factory)` with the array written in the call, the file's first
+ * `define` and a top-level statement; or an import that the build of an ES module puts in
+ * that array (isCompiledDependency).
  */
 function isInDefineList(
   node: AnyJsAstNode,
@@ -34,9 +36,14 @@ function isInDefineList(
   filePath: string,
 ): boolean {
   if (node.kind === "JS_CALL_EXPRESSION") {
+    const args = callArguments(node);
     return (
       file.scriptDefine &&
-      callArguments(node).at(-2)?.kind === "JS_ARRAY_EXPRESSION"
+      args.length === 2 &&
+      args[0]?.kind === "JS_ARRAY_EXPRESSION" &&
+      // Above it: its statement, the list of top-level items and the root.
+      node.parent?.kind === "JS_EXPRESSION_STATEMENT" &&
+      node.ancestors().length === 3
     );
   }
   const source = moduleSource(node);
@@ -50,11 +57,12 @@ function isInDefineList(
 /**
  * The modules a `define()` call or an `import` loads that the file's script type, declared
  * or implied, does not support, with the message to report. Unrunnable: `N/llm` and
- * `N/sftp` in the `define()` list of a script with `@NScriptType CustomTool`, since a call of
- * the tool fails while NetSuite loads its modules
- * (docs/verification/results/custom-tool-modules.md). Not: a list held in a variable, which
- * is found by the variable's name and was not tested; a second `define`; an import a compiler
- * may drop; and any other module or script type.
+ * `N/sftp` in the `define()` list of a 2.1 script with `@NScriptType CustomTool`, since a call
+ * of the tool fails while NetSuite loads its modules
+ * (docs/verification/results/custom-tool-modules.md). Not, since none was tested: another
+ * `@NApiVersion`; a list held in a variable, which is found by the variable's name; a named, a
+ * second or a nested `define`; an import a compiler may drop; and any other module or script
+ * type.
  */
 export function wrongScriptTypeModules(
   node: AnyJsAstNode,
@@ -81,6 +89,7 @@ export function wrongScriptTypeModules(
       unrunnable:
         !!unsupported &&
         file.declaredType?.name === "CustomTool" &&
+        isTagged21(fileComments(node)) &&
         isInDefineList(node, file, filePath),
     });
   }

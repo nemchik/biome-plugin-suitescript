@@ -19,8 +19,9 @@ import { wrongScriptTypeModules } from "../lib/wrong-script-type-modules.ts";
 // whose define() lists N/llm or N/sftp deploys, and calling it fails with "Couldn't load modules in
 // the custom tool script because it uses unsupported modules." Oracle's page (article_1185045525)
 // names the same two. noUnsupportedModuleInCustomTool, split from this rule for `minimal`, reports
-// those. This rule keeps the shapes that were not tested: the two modules in a list held in a
-// variable, in a second define() or in an import a compiler may drop. That those fail too is
+// those. This rule keeps the shapes that were not tested: the two modules in a file tagged other
+// than 2.1, in a list held in a variable, in a define() that has a module id, is not the first or
+// is not a top-level statement, or in an import a compiler may drop. That those fail too is
 // unverified, inferred from custom-tool-modules.md, and so is a client-only module in a tool.
 // Neither rule reports a module that require() loads in a tool: that it is refused is unverified.
 // N/http and N/https load, so they are not reported, although the SAFE guide (Tier 1, pitfall 83)
