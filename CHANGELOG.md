@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.2.0](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v2.1.3...biome-plugin-suitescript-v2.2.0) (2026-12-26)
+
+
+### Features
+
+* decide once per file whether it is SuiteScript ([#417](https://github.com/nemchik/biome-plugin-suitescript/issues/417)) ([0e3d083](https://github.com/nemchik/biome-plugin-suitescript/commit/0e3d08319baf31ac467e316d87de87b9efa77231)), refs [#402](https://github.com/nemchik/biome-plugin-suitescript/issues/402)
+* **rules:** read a define list whatever the factory is ([#428](https://github.com/nemchik/biome-plugin-suitescript/issues/428)) ([4041754](https://github.com/nemchik/biome-plugin-suitescript/commit/404175421e60b16ea9378da4dd585f551ee5c610)), refs [#421](https://github.com/nemchik/biome-plugin-suitescript/issues/421)
+* **rules:** report cache.getCache() and getParameter() at module scope in minimal ([#424](https://github.com/nemchik/biome-plugin-suitescript/issues/424)) ([65cdb57](https://github.com/nemchik/biome-plugin-suitescript/commit/65cdb575aa85d549f8f5d238781b44d86f5739ba)), refs [#415](https://github.com/nemchik/biome-plugin-suitescript/issues/415)
+* **rules:** report FETCH after a UNION in SuiteQL, which NetSuite ignores ([#422](https://github.com/nemchik/biome-plugin-suitescript/issues/422)) ([fe3fc49](https://github.com/nemchik/biome-plugin-suitescript/commit/fe3fc494f82e694fc0c16d3caf7361ba84368d90)), refs [#404](https://github.com/nemchik/biome-plugin-suitescript/issues/404)
+* **rules:** report N/llm and N/sftp in a custom tool in minimal ([#420](https://github.com/nemchik/biome-plugin-suitescript/issues/420)) ([1323fa1](https://github.com/nemchik/biome-plugin-suitescript/commit/1323fa13d457a0a3977a3df06c1e4ae17267b59a)), refs [#371](https://github.com/nemchik/biome-plugin-suitescript/issues/371)
+* **rules:** report OFFSET in SuiteQL, which NetSuite ignores ([#416](https://github.com/nemchik/biome-plugin-suitescript/issues/416)) ([cbdf6d8](https://github.com/nemchik/biome-plugin-suitescript/commit/cbdf6d8f44eba3fc0e32eaf58b90f853b4a01161)), refs [#400](https://github.com/nemchik/biome-plugin-suitescript/issues/400)
+
+
+### Bug Fixes
+
+* **noSuiteQLLimit:** ignore a LIMIT in a SQL comment or a quoted name ([#430](https://github.com/nemchik/biome-plugin-suitescript/issues/430)) ([7bbb2a0](https://github.com/nemchik/biome-plugin-suitescript/commit/7bbb2a0c71b45f56470a921412616951261d356a)), refs [#423](https://github.com/nemchik/biome-plugin-suitescript/issues/423)
+* **requireQueryOptions:** report an inline query.create column with a formula and no type ([#425](https://github.com/nemchik/biome-plugin-suitescript/issues/425)) ([5482e68](https://github.com/nemchik/biome-plugin-suitescript/commit/5482e6859406ff0d9ad32b22d07d20ad4e8d0c6f)), refs [#364](https://github.com/nemchik/biome-plugin-suitescript/issues/364)
+* **rules:** read a computed option key instead of reporting the option as missing ([#431](https://github.com/nemchik/biome-plugin-suitescript/issues/431)) ([56eab72](https://github.com/nemchik/biome-plugin-suitescript/commit/56eab7254051fb45aa6dfd2c92f62ed1bed4ae08)), refs [#427](https://github.com/nemchik/biome-plugin-suitescript/issues/427)
+* **rules:** stop checking query.Type and i18n.Currency members ([#419](https://github.com/nemchik/biome-plugin-suitescript/issues/419)) ([00c9ec1](https://github.com/nemchik/biome-plugin-suitescript/commit/00c9ec1ff7520ecef271a767bc1f4bfcd6273671))
+
 ## [2.1.3](https://github.com/nemchik/biome-plugin-suitescript/compare/biome-plugin-suitescript-v2.1.2...biome-plugin-suitescript-v2.1.3) (2026-12-25)
 
 
