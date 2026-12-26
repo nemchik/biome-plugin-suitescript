@@ -967,7 +967,7 @@ define(${JSON.stringify(["N/record", ...members])}, (record, ${members.map((_, i
     );
   });
 
-  test("noSuiteQLLimit says to put a UNION in a subquery before limiting it (#403)", async () => {
+  test("noSuiteQLLimit reports a LIMIT that is part of the query (#423), and says to put a UNION in a subquery first (#403)", async () => {
     const message =
       "SuiteQL has no LIMIT, so this query fails to parse: use FETCH FIRST n ROWS ONLY or ROWNUM <= n. Put a UNION, INTERSECT or MINUS in a subquery first, or its rows are not all limited.";
     const found = await lint(rule("noSuiteQLLimit"), "noSuiteQLLimit.js");

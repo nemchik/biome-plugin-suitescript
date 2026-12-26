@@ -18,14 +18,16 @@ import { callsSuiteql, staticSuiteql, suiteqlCode } from "../lib/suiteql.ts";
 // three). So the message says to put the set in a subquery first.
 // Only a query built from literals is seen, inline or in a same-file `const` (#42):
 // that misses queries but never guesses. `LIMIT` in a quoted string, a quoted name or a comment
-// is not part of the query, so it is ignored (#423). That SuiteQL reads comments as SQL does is
-// unverified. A tagged template is not read, because its tag may change the text (ADR 0005).
+// is not part of the query, so it is ignored (#423). Unverified: that SuiteQL takes comments, and
+// any quoted name but the alias `"myValue"` (suiteql-syntax.md). A tagged template is not
+// read, because its tag may change the text (ADR 0005).
 // A `runSuiteQL` on any object is checked, a project's wrapper included: that SuiteQL has no
 // LIMIT is true whatever runs the query, so nothing is guessed (#390, ADR 0005).
 export const noSuiteQLLimit = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
     if (!callsSuiteql(node)) return;
+    // Only whether the query is built from literals: `suiteqlCode` reads the others too.
     if (!staticSuiteql(node, model)) return;
     if (/\bLIMIT\s+(\d|\?)/i.test(suiteqlCode(node, model))) {
       registerDiagnostic(

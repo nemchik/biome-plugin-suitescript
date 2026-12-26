@@ -28,7 +28,7 @@ define(["N/query"], (query) => {
 			LIMIT 5 */ FROM customer` });
 		query.runSuiteQL({ query: "SELECT id FROM customer WHERE memo = 'it''s -- LIMIT 5'" });
 		query.runSuiteQL({ query: "SELECT id FROM customer " + "/* the first " + "LIMIT 5 */" });
-		// Not reported: LIMIT after a comment or a quote that does not end, which is not SQL.
+		// Not reported: LIMIT after a comment or a quote that does not end.
 		query.runSuiteQL({ query: "SELECT id FROM customer /* LIMIT 5" });
 		query.runSuiteQL({ query: "SELECT id FROM customer WHERE memo = 'it''s LIMIT 5" });
 		query.runSuiteQL({ query: 'SELECT id AS "LIMIT 5 FROM customer' });

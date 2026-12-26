@@ -5,7 +5,7 @@
 // a Biome process does not count, and with a limit far from both sides. When this was
 // written each query took 0.6 seconds at most, and with `split` 22 to 70, except the nested
 // one, which was never slow.
-// The comment starts took 46 seconds when each one looked for its end.
+// The comment starts took 46 seconds when each one looked for its end, and no time since.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -16,7 +16,7 @@ const LIMIT_MS = 10_000;
 const UNION = "SELECT id FROM customer UNION SELECT id FROM vendor";
 const FETCH = "FETCH FIRST 10 ROWS ONLY";
 
-const QUERIES: [name: string, sql: string, hasFetch?: false][] = [
+const QUERIES: [name: string, sql: string, reported?: false][] = [
   [
     "40,000 characters without parentheses",
     `SELECT ${"abcdefgh, ".repeat(4000)}id FROM customer UNION SELECT id FROM vendor ${FETCH}`,
@@ -58,13 +58,13 @@ test("a long SuiteQL query is read in a time that grows with its length", async 
     JSON.stringify({ linter: { rules: { preset: "none" } }, plugins: [path] }),
     files,
   );
-  for (const [i, [name, , hasFetch = true]] of QUERIES.entries()) {
+  for (const [i, [name, , reported = true]] of QUERIES.entries()) {
     await t.test(name, () => {
       const here = found.filter((d) => d.file === `${i}.js`);
       assert.equal(
         here.some((d) => /^A FETCH directly after/.test(d.message)),
-        hasFetch,
-        "the query is reported when it has a FETCH",
+        reported,
+        "noSuiteQLFetchAfterUnion reports the query, or not, as before",
       );
       const times = here.flatMap(
         (d) => /^(\d+) ms$/.exec(d.message)?.[1] ?? [],
