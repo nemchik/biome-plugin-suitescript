@@ -5,6 +5,8 @@
 // a Biome process does not count, and with a limit far from both sides. When this was
 // written each query took 0.6 seconds at most, and with `split` 22 to 70, except the nested
 // one, which was never slow.
+// The comment starts that do not end took 46 seconds when each one looked for its end, and no
+// time since. Comments that do end still take the square of their number: 20,000 took 2 seconds.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -15,7 +17,7 @@ const LIMIT_MS = 10_000;
 const UNION = "SELECT id FROM customer UNION SELECT id FROM vendor";
 const FETCH = "FETCH FIRST 10 ROWS ONLY";
 
-const QUERIES: [name: string, sql: string][] = [
+const QUERIES: [name: string, sql: string, reported?: false][] = [
   [
     "40,000 characters without parentheses",
     `SELECT ${"abcdefgh, ".repeat(4000)}id FROM customer UNION SELECT id FROM vendor ${FETCH}`,
@@ -36,6 +38,11 @@ const QUERIES: [name: string, sql: string][] = [
     "2,000 unions in parentheses, each with a FETCH",
     `SELECT id FROM customer WHERE ${`id IN (${UNION} ${FETCH}) AND `.repeat(2000)}id > 1 UNION SELECT id FROM vendor ${FETCH}`,
   ],
+  [
+    "60,000 starts of a comment that does not end",
+    `SELECT id FROM customer ${"/* ".repeat(60_000)}`,
+    false,
+  ],
 ];
 
 test("a long SuiteQL query is read in a time that grows with its length", async (t) => {
@@ -52,12 +59,13 @@ test("a long SuiteQL query is read in a time that grows with its length", async 
     JSON.stringify({ linter: { rules: { preset: "none" } }, plugins: [path] }),
     files,
   );
-  for (const [i, [name]] of QUERIES.entries()) {
+  for (const [i, [name, , reported = true]] of QUERIES.entries()) {
     await t.test(name, () => {
       const here = found.filter((d) => d.file === `${i}.js`);
-      assert.ok(
+      assert.equal(
         here.some((d) => /^A FETCH directly after/.test(d.message)),
-        "the query is still reported",
+        reported,
+        "noSuiteQLFetchAfterUnion reports the query, or not, as before",
       );
       const times = here.flatMap(
         (d) => /^(\d+) ms$/.exec(d.message)?.[1] ?? [],

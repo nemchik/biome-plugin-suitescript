@@ -1,6 +1,6 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { defineRule } from "../lib/file.ts";
-import { callsSuiteql, staticSuiteql } from "../lib/suiteql.ts";
+import { callsSuiteql, staticSuiteql, suiteqlCode } from "../lib/suiteql.ts";
 
 // Tier 1, Oracle's SAFE guide. references/appendices/appendix-perf-queries.md,
 // "SuiteQL Syntax Reminders": "Row limiting: Use `FETCH FIRST N ROWS ONLY` or `WHERE
@@ -17,17 +17,19 @@ import { callsSuiteql, staticSuiteql } from "../lib/suiteql.ts";
 // `ROWNUM` in the last `UNION ALL` branch limits only that branch (unverified for the other
 // three). So the message says to put the set in a subquery first.
 // Only a query built from literals is seen, inline or in a same-file `const` (#42):
-// that misses queries but never guesses. `LIMIT` inside a quoted SQL string is ignored.
+// that misses queries but never guesses. `LIMIT` in a quoted string, a quoted name or a comment
+// is not part of the query, so it is ignored (#423). Unverified: that SuiteQL takes comments, and
+// any quoted name but the alias `"myValue"` (suiteql-syntax.md). A tagged template is not
+// read, because its tag may change the text (ADR 0005).
 // A `runSuiteQL` on any object is checked, a project's wrapper included: that SuiteQL has no
 // LIMIT is true whatever runs the query, so nothing is guessed (#390, ADR 0005).
 export const noSuiteQLLimit = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
     if (!callsSuiteql(node)) return;
-    const sql = staticSuiteql(node, model);
-    if (!sql) return;
-    const unquoted = sql.slice(1, -1).replace(/'(?:[^']|'')*'/g, "''");
-    if (/\bLIMIT\s+(\d|\?)/i.test(unquoted)) {
+    // Only whether the query is built from literals: `suiteqlCode` reads the others too.
+    if (!staticSuiteql(node, model)) return;
+    if (/\bLIMIT\s+(\d|\?)/i.test(suiteqlCode(node, model))) {
       registerDiagnostic(
         node,
         "error",
