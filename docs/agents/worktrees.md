@@ -33,7 +33,7 @@ Base it on another branch (an integration branch, say) by naming that branch ins
 
 Branches that add rules in parallel can still conflict on generated files, shared fixtures and contradiction ids. Resolve each kind the same way:
 
-- **Generated files** (`biome-manifest.json`, the preset configs `configs/minimal.json`, `configs/recommended.json` and `configs/strict.json`, `src/lib/modules.ts`, `src/lib/typings-data.ts`, `docs/rules/`, the table in `docs/migrating-from-eslint.md`): take either side, then regenerate with `npm run build` and `npm run docs`, and with `npm run sync-typings` or `npm run sync-modules` when both sides changed the extractor. Then run `npm run format`.
+- **Generated files** (`biome-manifest.json`, the preset configs `configs/minimal.json`, `configs/recommended.json` and `configs/strict.json`, `src/lib/modules.ts`, `src/lib/typings-data.ts`, `docs/rules/`, `docs/verification/results/README.md`, the table in `docs/migrating-from-eslint.md`): take either side, then regenerate with `npm run build` and `npm run docs`, and with `npm run sync-typings` or `npm run sync-modules` when both sides changed the extractor. Then run `npm run format`.
 - **Shared fixtures** (such as `test/fixtures/r-server.js`): keep both sides' code, then check each rule's expected counts in its `scripts/rules/<name>.ts`. A new rule's preset, sources and cases live in its own data file, so those do not conflict.
 - **Contradiction ids**: when two branches add the same next id in `docs/verification/contradictions.md`, renumber the later branch's id and every place that cites it.
 

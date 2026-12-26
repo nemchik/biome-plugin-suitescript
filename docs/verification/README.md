@@ -17,7 +17,7 @@ Verify, or mark the claim unverified, whenever you:
 - research how a module, method or script type behaves;
 - find a skill, a type definition or a documentation page that contradicts itself or another source.
 
-An unverified claim stays marked "unverified" in the rule's source comment and on its page until a results page settles it. A contradiction, between sources or within one, goes in `contradictions.md` with its status, the rule's comment cites its id (`C-001`).
+An unverified claim stays marked "unverified" in the rule's source comment and on its page until a results page settles it. A contradiction, between sources or within one, goes in `contradictions.md` with its status, and the rule's comment cites its id (`C-001`).
 
 What an unverified contradiction may block, and how a recommendation conflict or a code sample is handled, is stated once in [Contradictions](../rule-priority.md#contradictions): follow it.
 
@@ -100,7 +100,7 @@ Other script types (Map/Reduce, Scheduled, User Event, RESTlet) can behave diffe
 Copy this template to `results/<slug>.md` (lowercase, hyphens, for example `util-each.md`). Every section is required: a verification without its test, results and decision is not a verification.
 
 ```markdown
-# <What was verified>
+# <What was settled>
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox

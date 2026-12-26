@@ -1,5 +1,5 @@
 // The index of the verification results pages, docs/verification/results/README.md: one line per
-// page with its title and what cites it, from the pages, src/rules/, scripts/rules/ and
+// page with its title and what cites it, from the pages, src/rules/, src/lib/, scripts/rules/ and
 // docs/verification/contradictions.md. `npm run docs` writes it.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -72,7 +72,8 @@ const GROUPS: [heading: string, slugs: RegExp][] = [
 const NOTICE = `<!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
   A line comes from the title of its results page and from what cites the page. To change the
-  groups or the text, edit scripts/evidence-index.ts. Then run \`npm run docs\` and commit the result.
+  groups or the text, edit scripts/evidence-index.ts. Then run \`npm run build\`
+  and \`npm run docs\` and commit the result.
 -->`;
 
 type Citations = Map<string, Set<string>>;
@@ -81,7 +82,7 @@ const cite = (citations: Citations, slug: string, id: string) =>
   citations.set(slug, (citations.get(slug) ?? new Set()).add(id));
 
 /** What cites each page: every id whose text names the page's file. */
-function citationsIn(texts: [id: string, text: string][]): Citations {
+export function citationsIn(texts: [id: string, text: string][]): Citations {
   const citations: Citations = new Map();
   for (const [id, text] of texts) {
     // A page in another repository is a URL. A comment names a page by its path or its file name.
@@ -92,10 +93,12 @@ function citationsIn(texts: [id: string, text: string][]): Citations {
   return citations;
 }
 
-function title(slug: string): string {
-  const found = /^# (.+)$/m.exec(read(`${RESULTS}${slug}.md`))?.[1];
-  if (!found) throw new Error(`${slug}.md has no title`);
-  return found;
+/** A page's title: the H1 on its first line, so that a `# ` line in a script is never taken for it. */
+export function titleOf(slug: string, text: string): string {
+  const title = /^# (.+)/.exec(text)?.[1];
+  if (!title)
+    throw new Error(`${slug}.md has no title (# ...) on its first line`);
+  return title;
 }
 
 /** The index as markdown. */
@@ -115,12 +118,17 @@ export function renderEvidenceIndex(): string {
       .slice(1)
       .map((section) => [section.slice(0, "C-000".length), section]),
   );
+  const helpers = citationsIn(
+    readdirSync(new URL("src/lib/", root))
+      .filter((file) => file.endsWith(".ts"))
+      .map((file) => [file, read(`src/lib/${file}`)]),
+  );
   const line = (slug: string) => {
-    const citing = [contradictions, rules].flatMap((citations) =>
+    const citing = [contradictions, rules, helpers].flatMap((citations) =>
       [...(citations.get(slug) ?? [])].sort(),
     );
     const cited = citing.length > 0 ? ` (${citing.join(", ")})` : "";
-    return `- [${slug}](${slug}.md): ${title(slug)}${cited}`;
+    return `- [${slug}](${slug}.md): ${titleOf(slug, read(`${RESULTS}${slug}.md`))}${cited}`;
   };
   const groupOf = (slug: string) =>
     GROUPS.find(([, slugs]) => slugs.test(slug))?.[0];
@@ -130,7 +138,7 @@ export function renderEvidenceIndex(): string {
     "",
     "# Verification results",
     "",
-    "What has been tested on the platform, one line per results page: its title, then the contradictions and rules that cite it. Search it for an `N/` module, a method or a rule, then open the page: a claim is only as wide as its test.",
+    "What has been tested on the platform, one line per results page: its title, then the contradictions, rules and `src/lib` modules (`.ts`) that cite it. Search it for an `N/` module, a method or a rule, then open the page: a claim is only as wide as its test.",
     "",
     ...GROUPS.flatMap(([heading]) => {
       const lines = slugs.filter((slug) => groupOf(slug) === heading).map(line);

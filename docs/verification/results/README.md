@@ -1,54 +1,55 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
   A line comes from the title of its results page and from what cites the page. To change the
-  groups or the text, edit scripts/evidence-index.ts. Then run `npm run docs` and commit the result.
+  groups or the text, edit scripts/evidence-index.ts. Then run `npm run build`
+  and `npm run docs` and commit the result.
 -->
 
 # Verification results
 
-What has been tested on the platform, one line per results page: its title, then the contradictions and rules that cite it. Search it for an `N/` module, a method or a rule, then open the page: a claim is only as wide as its test.
+What has been tested on the platform, one line per results page: its title, then the contradictions, rules and `src/lib` modules (`.ts`) that cite it. Search it for an `N/` module, a method or a rule, then open the page: a claim is only as wide as its test.
 
 ## Module scope and entry points
 
-- [client-recalc-entry-point](client-recalc-entry-point.md): Is `recalc` a SuiteScript 2.1 client entry point? (noAmdNameInScript, noInvalidEntryPoints, requireDefineInScript, requireEntryPoint)
-- [client-recalc-not-called](client-recalc-not-called.md): Is a returned `recalc` ever called in a SuiteScript 2.1 client script? (noInvalidEntryPoints)
+- [client-recalc-entry-point](client-recalc-entry-point.md): Is `recalc` a SuiteScript 2.1 client entry point? (noAmdNameInScript, noInvalidEntryPoints, requireDefineInScript, requireEntryPoint, amd-name.ts, entry-point-findings.ts, inference.ts, require-instead-of-define.ts)
+- [client-recalc-not-called](client-recalc-not-called.md): Is a returned `recalc` ever called in a SuiteScript 2.1 client script? (noInvalidEntryPoints, inference.ts)
 - [client-validate-async](client-validate-async.md): An `async` `validateField`, `validateLine`, `validateInsert` or `validateDelete` is not awaited (requireClientValidateReturn)
 - [client-validate-no-return](client-validate-no-return.md): `saveRecord` and `validateField` with no return statement (requireClientValidateReturn)
-- [compiled-entry-point-shapes](compiled-entry-point-shapes.md): Which compiled TypeScript entry-point shapes and nested `define` calls NetSuite accepts (noMultipleDefine, noNestedDefineInScript, noRefusedModuleScopeCalls, requireEntryPoint)
+- [compiled-entry-point-shapes](compiled-entry-point-shapes.md): Which compiled TypeScript entry-point shapes and nested `define` calls NetSuite accepts (noMultipleDefine, noNestedDefineInScript, noRefusedModuleScopeCalls, requireEntryPoint, biome-modules.ts, entry-point-findings.ts, extra-defines.ts)
 - [entry-point-positional-params](entry-point-positional-params.md): Positional parameters on an entry point (noEntryPointPositionalParams)
 - [module-scope-calls-lazy-library](module-scope-calls-lazy-library.md): Governed calls at a lazily loaded library's module scope (C-011, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
-- [module-scope-parameter-and-cache](module-scope-parameter-and-cache.md): `getParameter()` and `cache.getCache()` at module scope (C-011, C-019, noModuleScopeInit, noRefusedModuleScopeCalls)
+- [module-scope-parameter-and-cache](module-scope-parameter-and-cache.md): `getParameter()` and `cache.getCache()` at module scope (C-011, C-019, noModuleScopeInit, noRefusedModuleScopeCalls, module-scope.ts)
 - [module-scope-record-calls](module-scope-record-calls.md): `record.create` and `record.load` at module scope (C-011, C-019, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
 - [module-scope-runtime-calls](module-scope-runtime-calls.md): `runtime` and `search.createColumn` at module scope (C-011, C-019, noModuleScopeApiCalls, noModuleScopeInit)
 - [module-scope-search-call](module-scope-search-call.md): A search at module scope (C-011, noModuleScopeApiCalls, noRefusedModuleScopeCalls)
-- [named-factory-entry-scripts](named-factory-entry-scripts.md): Does NetSuite refuse a script record whose `define` is given a named factory with no entry point? (noInvalidEntryPoints, requireEntryPoint)
-- [unrunnable-entry-scripts](unrunnable-entry-scripts.md): Which entry-script mistakes NetSuite refuses: upload, script record and run (C-011, noAmdNameInScript, noEntryPointPositionalParams, noInvalidEntryPoints, noModernSyntaxInSuiteScript20, noModuleScopeApiCalls, noModuleScopeInit, noMultipleDefine, noRefusedModuleScopeCalls, noStackInResponse, noSuiteScript20SyntaxError, noSuiteScript21OnlyDependency, noUnknownModuleDependency, noUnsupportedScriptType, requireClientValidateReturn, requireDefineInScript, requireEntryPoint, requireValidApiVersion)
+- [named-factory-entry-scripts](named-factory-entry-scripts.md): Does NetSuite refuse a script record whose `define` is given a named factory with no entry point? (noInvalidEntryPoints, requireEntryPoint, entry-point-findings.ts)
+- [unrunnable-entry-scripts](unrunnable-entry-scripts.md): Which entry-script mistakes NetSuite refuses: upload, script record and run (C-011, noAmdNameInScript, noEntryPointPositionalParams, noInvalidEntryPoints, noModernSyntaxInSuiteScript20, noModuleScopeApiCalls, noModuleScopeInit, noMultipleDefine, noRefusedModuleScopeCalls, noStackInResponse, noSuiteScript20SyntaxError, noSuiteScript21OnlyDependency, noUnknownModuleDependency, noUnsupportedScriptType, requireClientValidateReturn, requireDefineInScript, requireEntryPoint, requireValidApiVersion, classify.ts, entry-point-findings.ts, entry-point-lookup.ts, entry-points.ts, modern-syntax.ts, module-scope.ts, require-instead-of-define.ts, script-types.ts, suitescript-21-only.ts, unknown-modules.ts)
 
 ## `define`, `require` and module loading
 
-- [amd-module-loading](amd-module-loading.md): AMD module loading: named `define`, `.js` dependency paths, generators and `Symbol.iterator` (C-051, noAmdName, noAmdNameInScript, noDynamicModulePath, noModuleExtensions)
-- [custom-tool-modules](custom-tool-modules.md): Which of `N/http`, `N/https`, `N/llm` and `N/sftp` can a custom tool script load? (C-053, noWrongScriptTypeModules)
-- [library-load-define-shapes](library-load-define-shapes.md): Which `define()` shapes load as a library (noMultipleDefine, requireDefine)
-- [library-load-tags-and-modules](library-load-tags-and-modules.md): A library with a bad header tag or a missing `N/` module (noUnknownModuleDependency, noUnsupportedScriptType, requireValidApiVersion)
-- [n-plugins-modules](n-plugins-modules.md): The `N/plugins/*` modules do not exist, so listing one in `define` makes a Suitelet, a library or a running Custom GL Lines plug-in unrunnable (noUnknownModuleDependency, noUnknownModules, requireScriptType)
+- [amd-module-loading](amd-module-loading.md): AMD module loading: named `define`, `.js` dependency paths, generators and `Symbol.iterator` (C-051, noAmdName, noAmdNameInScript, noDynamicModulePath, noModuleExtensions, amd-name.ts)
+- [custom-tool-modules](custom-tool-modules.md): Which of `N/http`, `N/https`, `N/llm` and `N/sftp` can a custom tool script load? (C-053, noWrongScriptTypeModules, module-script-types.ts)
+- [library-load-define-shapes](library-load-define-shapes.md): Which `define()` shapes load as a library (noMultipleDefine, requireDefine, classify.ts)
+- [library-load-tags-and-modules](library-load-tags-and-modules.md): A library with a bad header tag or a missing `N/` module (noUnknownModuleDependency, noUnsupportedScriptType, requireValidApiVersion, api-version-tag.ts, script-type-tag.ts, script-types.ts, unknown-modules.ts)
+- [n-plugins-modules](n-plugins-modules.md): The `N/plugins/*` modules do not exist, so listing one in `define` makes a Suitelet, a library or a running Custom GL Lines plug-in unrunnable (noUnknownModuleDependency, noUnknownModules, requireScriptType, script-types.ts, unknown-modules.ts)
 - [n-types-load](n-types-load.md): `N/types` at run time (noUnknownModuleDependency, noUnknownModules)
-- [require-n-module-js-extension](require-n-module-js-extension.md): A built-in module named with `.js` loads only sometimes, and one of its two names then gives nothing (C-051, noModuleExtensions, noUnknownModuleDependency, noUnknownModules)
+- [require-n-module-js-extension](require-n-module-js-extension.md): A built-in module named with `.js` loads only sometimes, and one of its two names then gives nothing (C-051, noModuleExtensions, noUnknownModuleDependency, noUnknownModules, unknown-modules.ts)
 - [require-single-name](require-single-name.md): `require("x.js")` finds a module only if it was loaded under that exact name (noModuleExtensions)
-- [suitescript-2-1-only-modules](suitescript-2-1-only-modules.md): `N/pgp` and `N/crypto/random` in a SuiteScript 2.0 server script (noSuiteScript21OnlyDependency, noSuiteScript21OnlyModule)
-- [umd-define-amd](umd-define-amd.md): `define.amd` is truthy in a server script, so a UMD wrapper takes its AMD branch
+- [suitescript-2-1-only-modules](suitescript-2-1-only-modules.md): `N/pgp` and `N/crypto/random` in a SuiteScript 2.0 server script (noSuiteScript21OnlyDependency, noSuiteScript21OnlyModule, suitescript-21-only.ts)
+- [umd-define-amd](umd-define-amd.md): `define.amd` is truthy in a server script, so a UMD wrapper takes its AMD branch (global-checks.ts)
 
 ## JSDoc tags, script types and SDF
 
-- [apiversion-invalid-value](apiversion-invalid-value.md): An entry script with an invalid `@NApiVersion` value: upload, script record and SDF (requireApiVersion, requireValidApiVersion)
-- [apiversion-tag-in-library-body](apiversion-tag-in-library-body.md): Where NetSuite reads `@NApiVersion` in a library, and what an in-body tag does (noModernSyntaxInSuiteScript20, noOldApiVersion, requireApiVersion, requireValidApiVersion)
-- [custom-gl-plugin-21](custom-gl-plugin-21.md): A SuiteScript 2.1 Custom GL Lines plug-in runs and adds lines (C-033, requireScriptType)
-- [missing-apiversion-tag](missing-apiversion-tag.md): An entry script with no `@NApiVersion` tag: upload, script record and SDF (requireApiVersion, requireValidApiVersion)
+- [apiversion-invalid-value](apiversion-invalid-value.md): An entry script with an invalid `@NApiVersion` value: upload, script record and SDF (requireApiVersion, requireValidApiVersion, api-version-tag.ts)
+- [apiversion-tag-in-library-body](apiversion-tag-in-library-body.md): Where NetSuite reads `@NApiVersion` in a library, and what an in-body tag does (noModernSyntaxInSuiteScript20, noOldApiVersion, requireApiVersion, requireValidApiVersion, api-version-tag.ts, module-scope.ts, tags.ts)
+- [custom-gl-plugin-21](custom-gl-plugin-21.md): A SuiteScript 2.1 Custom GL Lines plug-in runs and adds lines (C-033, requireScriptType, script-types.ts)
+- [missing-apiversion-tag](missing-apiversion-tag.md): An entry script with no `@NApiVersion` tag: upload, script record and SDF (requireApiVersion, requireValidApiVersion, api-version-tag.ts)
 - [missing-scripttype-tag](missing-scripttype-tag.md): A 2.1 entry script with no `@NScriptType` tag: upload, script record and SDF (requireScriptType)
-- [nscripttype-value-case](nscripttype-value-case.md): `@NScriptType` value case, and the 2.1 script types NetSuite accepts, in SDF and the File Cabinet (C-033, C-041, noUnsupportedScriptType, requireEntryPoint, requireScriptType)
-- [script-record-api-version](script-record-api-version.md): How a script record gets its API version, and when it changes (noModernSyntaxInSuiteScript20, noOldApiVersion, requireApiVersion)
+- [nscripttype-value-case](nscripttype-value-case.md): `@NScriptType` value case, and the 2.1 script types NetSuite accepts, in SDF and the File Cabinet (C-033, C-041, noUnsupportedScriptType, requireEntryPoint, requireScriptType, entry-point-findings.ts, script-type-tag.ts, script-types.ts, tags.ts)
+- [script-record-api-version](script-record-api-version.md): How a script record gets its API version, and when it changes (noModernSyntaxInSuiteScript20, noOldApiVersion, requireApiVersion, tags.ts)
 - [sdf-role-and-deployment-xml](sdf-role-and-deployment-xml.md): What SDF validation accepts in role, record type and script deployment XML (C-060)
-- [sdf-validate-tags](sdf-validate-tags.md): Tag-name case, `@NScriptType` value case, `@NApiVersion 1.0`, and 2.1 plug-in and SPA script types in SDF (C-033, C-034, C-041, noUnsupportedScriptType, requireApiVersion, requireScriptType)
-- [spa-client-script-type](spa-client-script-type.md): `@NScriptType SpaClientScript` on a single page application's client file (C-022, requireScriptType)
+- [sdf-validate-tags](sdf-validate-tags.md): Tag-name case, `@NScriptType` value case, `@NApiVersion 1.0`, and 2.1 plug-in and SPA script types in SDF (C-033, C-034, C-041, noUnsupportedScriptType, requireApiVersion, requireScriptType, tags.ts)
+- [spa-client-script-type](spa-client-script-type.md): `@NScriptType SpaClientScript` on a single page application's client file (C-022, requireScriptType, script-types.ts)
 
 ## SuiteScript 2.0 and 2.1 engines, and language features
 
@@ -58,7 +59,7 @@ What has been tested on the platform, one line per results page: its title, then
 - [engine-module-under-2-0-entry](engine-module-under-2-0-entry.md): Which engine runs a custom module loaded by a 2.0 entry script (preferLibraryApiVersion)
 - [engine-tagged-2-0](engine-tagged-2-0.md): Which engine runs a module tagged `@NApiVersion 2.0` loaded by a 2.1 script (preferLibraryApiVersion)
 - [engine-untagged](engine-untagged.md): Which engine runs an untagged custom module loaded by a 2.1 script (preferLibraryApiVersion)
-- [es2015-syntax-in-2-0-entry](es2015-syntax-in-2-0-entry.md): ES2015+ syntax in a 2.0 or 2.x entry script: upload, script record, deploy and run (C-026, noModernSyntaxInSuiteScript20, noSuiteScript20SyntaxError)
+- [es2015-syntax-in-2-0-entry](es2015-syntax-in-2-0-entry.md): ES2015+ syntax in a 2.0 or 2.x entry script: upload, script record, deploy and run (C-026, noModernSyntaxInSuiteScript20, noSuiteScript20SyntaxError, modern-syntax.ts)
 - [global-tostring](global-tostring.md): The global `toString()` and `instanceof` on SuiteScript objects (C-015)
 - [json-parse-invalid](json-parse-invalid.md): `JSON.parse` of invalid JSON in a SuiteScript 2.1 server script (noInvalidJsonLiteral)
 - [reserved-word-property](reserved-word-property.md): Reserved words as property names in a SuiteScript 2.1 server script (C-027)
@@ -87,8 +88,8 @@ What has been tested on the platform, one line per results page: its title, then
 - [server-alert-call](server-alert-call.md): What `alert`, `confirm`, `prompt` and `print` do in a server script (noUnavailableServerGlobals)
 - [server-console](server-console.md): `console` does not exist in a server script (noUnavailableServerGlobals)
 - [server-dialog-calls](server-dialog-calls.md): `N/ui/dialog` in a RESTlet shows nothing, does not throw and returns no Promise (C-055, noWrongScriptTypeModules)
-- [server-globals](server-globals.md): Browser and Node globals that do not exist in a server script
-- [server-globals-browser-node](server-globals-browser-node.md): Which browser and Node globals a RESTlet lacks (noMissingModules, noUnavailableServerGlobals)
+- [server-globals](server-globals.md): Browser and Node globals that do not exist in a server script (global-checks.ts)
+- [server-globals-browser-node](server-globals-browser-node.md): Which browser and Node globals a RESTlet lacks (noMissingModules, noUnavailableServerGlobals, entry-point-findings.ts)
 - [server-globals-browser-node-suitelet](server-globals-browser-node-suitelet.md): Which browser and Node globals a Suitelet lacks (noMissingModules, noUnavailableServerGlobals)
 - [url-constructors](url-constructors.md): `new URL` and `new URLSearchParams` in a RESTlet (C-058, noUnavailableServerGlobals)
 - [url-constructors-suitelet](url-constructors-suitelet.md): `new URL` and `new URLSearchParams` in a Suitelet (C-058, noUnavailableServerGlobals)
@@ -97,7 +98,7 @@ What has been tested on the platform, one line per results page: its title, then
 
 ## Promises on the server
 
-- [server-promise-members](server-promise-members.md): Which `N/` module functions carry a `.promise` member in a SuiteScript 2.1 server script (C-043, C-049, C-055, noUnsupportedServerPromise, noWrongScriptTypeModules)
+- [server-promise-members](server-promise-members.md): Which `N/` module functions carry a `.promise` member in a SuiteScript 2.1 server script (C-043, C-049, C-055, noUnsupportedServerPromise, noWrongScriptTypeModules, server-promise-members.ts)
 - [server-promise-members-mapreduce](server-promise-members-mapreduce.md): Which `N/` module functions carry a `.promise` member in a SuiteScript 2.1 Map/Reduce script (C-043, C-049, C-055, noUnsupportedServerPromise, noWrongScriptTypeModules)
 - [server-promise-members-scheduled](server-promise-members-scheduled.md): Which `N/` module functions carry a `.promise` member in a SuiteScript 2.1 Scheduled script (C-043, C-049, C-055, noUnsupportedServerPromise, noWrongScriptTypeModules)
 - [server-promise-members-suitelet](server-promise-members-suitelet.md): Which `N/` module functions carry a `.promise` member in a SuiteScript 2.1 Suitelet (C-043, C-049, C-055, noUnsupportedServerPromise, noWrongScriptTypeModules)
@@ -129,7 +130,7 @@ What has been tested on the platform, one line per results page: its title, then
 
 ## `N/https`
 
-- [https-blocked-headers](https-blocked-headers.md): Headers Oracle lists as discarded from an `N/https` request, through `https.requestSuitelet` (C-048, noBlockedHttpsHeader)
+- [https-blocked-headers](https-blocked-headers.md): Headers Oracle lists as discarded from an `N/https` request, through `https.requestSuitelet` (C-016, C-048, noBlockedHttpsHeader)
 - [https-default-content-type](https-default-content-type.md): The default `Content-Type` of `https.post` (C-005)
 - [https-get-headers-chunked](https-get-headers-chunked.md): A Transfer-Encoding header set on an `https.get` request (noBlockedHttpsHeader)
 - [https-get-headers-harmless](https-get-headers-harmless.md): Headers Oracle lists as discarded from an `https.get` request: Connection, JSESSIONID, Trailer, Upgrade and Via (C-048, noBlockedHttpsHeader)

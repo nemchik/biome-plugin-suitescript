@@ -3,7 +3,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { renderEvidenceIndex, resultSlugs } from "../scripts/evidence-index.ts";
+import {
+  citationsIn,
+  renderEvidenceIndex,
+  resultSlugs,
+  titleOf,
+} from "../scripts/evidence-index.ts";
 import { RULES } from "../scripts/rule-sources.ts";
 import { movedIn2 } from "./helpers.ts";
 
@@ -156,6 +161,30 @@ test("the index of the results pages is up to date (run npm run docs)", () => {
     renderEvidenceIndex(),
     "docs/verification/results/README.md is stale",
   );
+});
+
+test("a results page's title is the H1 on its first line", () => {
+  assert.equal(titleOf("a-page", "# The title\n\n# Another\n"), "The title");
+  for (const text of ["\n# Late\n", "Text\n# In a script\n", "## Lower\n"])
+    assert.throws(() => titleOf("a-page", text), /a-page\.md has no title/);
+});
+
+test("a citation is a page's path or file name, not a page in another repository", () => {
+  const citations = citationsIn([
+    ["path", "// see docs/verification/results/util-each.md\n"],
+    ["name", "// (globals-log-util.md, util-each.md)"],
+    ["url", "https://example.com/results/util-each.md"],
+  ]);
+  assert.deepEqual([...(citations.get("util-each") ?? [])], ["path", "name"]);
+  assert.deepEqual([...(citations.get("globals-log-util") ?? [])], ["name"]);
+});
+
+test("the index names the src/lib modules that cite a page", () => {
+  const lines = renderEvidenceIndex().split("\n");
+  for (const slug of ["server-globals", "umd-define-amd"]) {
+    const line = lines.find((text) => text.startsWith(`- [${slug}]`)) ?? "";
+    assert.match(line, /\(.*global-checks\.ts.*\)$/, slug);
+  }
 });
 
 test("verification pages never include an account number or id", () => {

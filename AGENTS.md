@@ -39,7 +39,7 @@ Accepting Oracle's SuiteCloud SDK license is the maintainer's act, never an agen
 
 ## Code
 
-Source is TypeScript in `src/` and compiles to `dist/` (gitignored, published). Run `npm run format` before committing; CI runs `biome ci --error-on-warnings` and `tsc`. Never edit a generated file by hand: the manifest and `configs/` come from `npm run build` (except `configs/suitescript2.json`, which is written by hand), the module and typings data from `npm run sync-modules` and `npm run sync-typings`, and the rule pages, their index (`docs/rules/README.md`), the migration table (data in `scripts/rules/<name>.ts`, one file per rule) and the evidence index from `npm run docs`. The file headers and the CI and tests name each generator, and fail on a hand edit.
+Source is TypeScript in `src/` and compiles to `dist/` (gitignored, published). Run `npm run format` before committing; CI runs `biome ci --error-on-warnings` and `tsc`. Never edit a generated file by hand: the manifest and `configs/` come from `npm run build` (except `configs/suitescript2.json`, which is written by hand), the module and typings data from `npm run sync-modules` and `npm run sync-typings`, and the rule pages, their index (`docs/rules/README.md`), the migration table (data in `scripts/rules/<name>.ts`, one file per rule) and the evidence index from `npm run docs`. The file headers and the CI and tests name each generator, and fail on a hand edit, except `src/lib/modules.ts`, where CI only catches a missing module.
 
 ## Rules
 
