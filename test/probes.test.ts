@@ -4023,3 +4023,251 @@ test("address-subrecord-commit starts no case that could not end in time, and na
   assert.deepEqual([...customers.keys()], ["111111"]);
   assert.ok(now <= 36000);
 });
+
+/** An `N/query` stub for formulas: `refuse` throws for an options object, `tick` is called at each run. */
+function runFormulaTypes(
+  options: {
+    now?: () => number;
+    refuse?: (given: Result) => void;
+    tick?: () => void;
+  } = {},
+  from = "0",
+) {
+  const make = (given: Result) => {
+    options.refuse?.(given);
+    return given;
+  };
+  const names = (...members: string[]) =>
+    Object.fromEntries(members.map((name) => [name, name]));
+  return runProbe(
+    "query-condition-sort-formula-type",
+    {
+      "N/query": {
+        create: (given: {
+          columns: Result[];
+          condition?: Result;
+          sort?: Result[];
+        }) => ({
+          columns: given.columns.map(make),
+          condition: given.condition && make(given.condition),
+          createColumn: make,
+          createCondition: make,
+          root: { createCondition: make },
+          runPaged: () => {
+            options.tick?.();
+            return {
+              count: 1,
+              fetch: () => ({ data: { results: [{ values: [87654] }] } }),
+            };
+          },
+          sort: given.sort?.map((sort) => ({
+            column: make((sort.column as Result | undefined) ?? sort),
+          })),
+          toSuiteQL: () => ({ query: "SELECT\n  1" }),
+        }),
+        Operator: names("EQUAL", "GREATER", "IS", "IS_NOT"),
+        ReturnType: names("BOOLEAN", "INTEGER", "STRING"),
+        Type: {},
+      },
+    },
+    {},
+    options.now ? { Date: { now: options.now } } : {},
+    { from },
+  ) as Record<string, Result>;
+}
+
+const formulaCases = (result: Record<string, Result>) =>
+  Object.entries(result).filter(
+    ([key]) => key !== "engine" && key !== "next from",
+  );
+
+test("query-condition-sort-formula-type creates and runs every formula in every way, with and without a type, and returns no field value", () => {
+  const result = runFormulaTypes();
+  const cases = formulaCases(result);
+  const keys = cases.map(([key]) => key);
+  /** The cases of each way: 6 formulas x 4 + 1 for a condition, 5 x 2 + 1 for the others. */
+  const ways = {
+    "Component.createCondition": 25,
+    "condition of query.create": 25,
+    "Query.createColumn": 11,
+    "Query.createCondition": 25,
+    "sort of query.create, column options in `column`": 11,
+    "sort of query.create, column options in the object": 11,
+  };
+  for (const [way, count] of Object.entries(ways)) {
+    const mine = keys.filter((key) => key.startsWith(`${way}: `));
+    assert.equal(mine.length, count, way);
+    for (const formula of ["constant", "field {id}", "function"]) {
+      for (const type of [", no type", ", type (control)"]) {
+        assert.ok(
+          mine.some((key) => key.includes(formula) && key.endsWith(type)),
+          `${way}: ${formula}${type}`,
+        );
+      }
+    }
+  }
+  assert.equal(keys.length, 108);
+  for (const [key, out] of cases) {
+    assert.equal(out.create, "accepted", key);
+    assert.equal(out.SuiteQL, "SELECT 1", key);
+    assert.match(String(out.run), /^ran/, key);
+    const held = out["the object holds"] as Result;
+    const typed = key.endsWith(", type (control)");
+    assert.equal(held.type !== "undefined", typed, key);
+    assert.equal(held.fieldId === "id", key.includes("fieldId"), key);
+  }
+  assert.equal(result["next from"], "none, every case ran");
+  assert.doesNotMatch(JSON.stringify(result), /87654/);
+});
+
+test("query-condition-sort-formula-type names the step that refused a formula without a type", () => {
+  const result = runFormulaTypes({
+    refuse: (given) => {
+      if (given.formula && !given.type) {
+        throw nsError("INVALID_FORMULA_TYPE", "Invalid formula type: null");
+      }
+    },
+  });
+  const create = "THROWS: INVALID_FORMULA_TYPE: Invalid formula type: null";
+  for (const [key, out] of formulaCases(result)) {
+    if (key.endsWith("no type")) assert.deepEqual(out, { create }, key);
+    else assert.match(String(out.run), /^ran/, key);
+  }
+});
+
+test("query-condition-sort-formula-type stops on time, and the next run goes on from there", () => {
+  const ran: number[] = [];
+  let from = "0";
+  while (/^\d+$/.test(from) && ran.length < 10) {
+    let now = 0;
+    const result = runFormulaTypes(
+      {
+        now: () => now,
+        tick: () => {
+          now += 1000;
+        },
+      },
+      from,
+    );
+    ran.push(
+      formulaCases(result).filter(([, out]) => /^ran/.test(String(out.run)))
+        .length,
+    );
+    from = String(result["next from"]);
+  }
+  assert.equal(from, "none, every case ran");
+  assert.deepEqual(ran, [29, 29, 29, 21]);
+});
+
+/** An `N/query` stub for literal rows: a set gives as many rows as it has, and `limit` changes them for a query with a FETCH. */
+async function runFetchForms(limit: (rows: number[]) => number[]) {
+  const asked: { call: string; params?: number[]; sql: string }[] = [];
+  const counts: Record<string, number> = {
+    INTERSECT: 2,
+    MINUS: 2,
+    UNION: 6,
+    "UNION ALL": 8,
+  };
+  const rowsOf = (sql: string) => {
+    // The four literal rows of a branch are joined by operators too: leave them out.
+    const sets =
+      sql
+        .toUpperCase()
+        .replace(/(?:SELECT \d AS N FROM DUAL(?: UNION ALL )?){4}/g, "")
+        .match(/UNION ALL|UNION|INTERSECT|MINUS/g) ?? [];
+    // Two operators: the unions of three single rows, and the mixed sets.
+    const count = sets.length === 2 ? 3 : (counts[sets[0] ?? ""] ?? 4);
+    const rows = Array.from({ length: count }, (_, index) => index + 1);
+    return /\bFETCH\b/i.test(sql) ? limit(rows) : rows;
+  };
+  const resultSet = (rows: number[]) => ({
+    asMappedResults: () => rows.map((n) => ({ n })),
+  });
+  type Options = { pageSize?: number; params?: number[]; query: string };
+  const ask = (call: string, { params, query }: Options) => {
+    asked.push({ call, params, sql: query });
+    return rowsOf(query);
+  };
+  const runSuiteQL = Object.assign(
+    (options: Options) => resultSet(ask("runSuiteQL", options)),
+    {
+      promise: async (options: Options) =>
+        resultSet(ask("runSuiteQL.promise", options)),
+    },
+  );
+  const runSuiteQLPaged = (options: Options) => {
+    assert.equal(options.pageSize, 5);
+    const rows = ask("runSuiteQLPaged", options);
+    const pages = rows.length > 5 ? [rows.slice(0, 5), rows.slice(5)] : [rows];
+    return {
+      count: rows.length,
+      fetch: ({ index }: { index: number }) => ({
+        data: resultSet(pages[index] ?? []),
+      }),
+      pageRanges: pages.map((_, index) => ({ index })),
+    };
+  };
+  const result = await runProbeAsync("suiteql-fetch-union-more", {
+    "N/query": { runSuiteQL, runSuiteQLPaged },
+  });
+  const cases = Object.entries(result).filter(([key]) => key !== "engine") as [
+    string,
+    { control: Result; FETCH: Result },
+  ][];
+  return { asked, cases };
+}
+
+test("suiteql-fetch-union-more runs every form with and without its FETCH, and reads what was limited", async () => {
+  const ignored = await runFetchForms((rows) => rows);
+  // 7 with one branch, 22 for each of the 4 sets and 4 more for INTERSECT and
+  // MINUS, 2 for each of the 4 mixed sets, 4 for each union of single rows.
+  assert.equal(ignored.cases.length, 7 + 22 * 4 + 4 * 2 + 2 * 4 + 4 * 2);
+  for (const [key, { control, FETCH }] of ignored.cases) {
+    assert.equal(FETCH.reading, "not limited", key);
+    if (!key.includes(" then ")) assert.equal(control.asExpected, true, key);
+  }
+  for (const { params, sql } of ignored.asked) {
+    assert.equal(sql.includes("?"), params !== undefined, sql);
+    if (params) assert.deepEqual([...params], [1]);
+    assert.equal(sql.split("(").length, sql.split(")").length, sql);
+  }
+  assert.deepEqual([...new Set(ignored.asked.map(({ call }) => call))].sort(), [
+    "runSuiteQL",
+    "runSuiteQL.promise",
+    "runSuiteQLPaged",
+  ]);
+  const queries = ignored.asked.map(({ call, sql }) => `${call} ${sql}`);
+  assert.equal(new Set(queries).size, queries.length, "a query ran twice");
+
+  const limited = await runFetchForms((rows) => rows.slice(0, 1));
+  for (const [key, { FETCH }] of limited.cases) {
+    assert.equal(FETCH.reading, "limited the whole", key);
+    assert.deepEqual(FETCH.rows, [1], key);
+  }
+});
+
+test("suiteql-fetch-union-more tells a FETCH on the last branch from other counts, and reports a refusal", async () => {
+  const last = await runFetchForms((rows) =>
+    rows.length === 8 ? rows.slice(0, 5) : rows,
+  );
+  assert.equal(
+    new Map(last.cases).get("UNION ALL, after WITH")?.FETCH.reading,
+    "limited the last branch only",
+  );
+  const odd = await runFetchForms((rows) => rows.slice(0, 3));
+  const paged = new Map(odd.cases).get("UNION ALL, runSuiteQLPaged");
+  assert.equal(paged?.FETCH.reading, "neither");
+  assert.deepEqual(paged?.control, {
+    asExpected: true,
+    pagedCount: 8,
+    rows: [1, 2, 3, 4, 5, 6, 7, 8],
+  });
+  const refused = await runFetchForms(() => {
+    throw nsError("SSS_SEARCH_ERROR_OCCURRED", "syntax error");
+  });
+  const error = "THROWS: SSS_SEARCH_ERROR_OCCURRED: syntax error";
+  for (const [key, { control, FETCH }] of refused.cases) {
+    assert.equal(FETCH, error, key);
+    assert.ok(Array.isArray(control.rows), key);
+  }
+});
