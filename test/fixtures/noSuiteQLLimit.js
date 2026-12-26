@@ -46,8 +46,14 @@ define(["N/query"], (query) => {
 			FROM customer LIMIT 5` });
 		query.runSuiteQL({ query: "SELECT id AS \"/*\" FROM customer WHERE memo = '--' LIMIT 5" });
 		query.runSuiteQL({ query: "SELECT id FROM customer WHERE memo = 'it''s' LIMIT 5" });
-		// Reported: a LIMIT that the query has only once its parts are joined.
+		// Reported: a LIMIT that only the text at run time shows, with its parts joined, after an escape or beside a comment.
 		query.runSuiteQL({ query: "SELECT id FROM customer\nLIMIT " + "5" });
+		query.runSuiteQL({ query: "SELECT id FROM customer\nLIMIT 5" });
+		query.runSuiteQL({ query: "SELECT id FROM customer LIMIT\t5" });
+		query.runSuiteQL({ query: "SELECT id FROM customer LIMIT /* n */ 5" });
+		// Not reported: LIMIT in a JavaScript comment between the parts.
+		query.runSuiteQL({ query: "SELECT id " + // LIMIT 5
+			"FROM customer" });
 		context.response.write("ok");
 	};
 

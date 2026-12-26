@@ -5,7 +5,8 @@
 // a Biome process does not count, and with a limit far from both sides. When this was
 // written each query took 0.6 seconds at most, and with `split` 22 to 70, except the nested
 // one, which was never slow.
-// The comment starts took 46 seconds when each one looked for its end, and no time since.
+// The comment starts that do not end took 46 seconds when each one looked for its end, and no
+// time since. Comments that do end still take the square of their number: 20,000 took 2 seconds.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
