@@ -10,16 +10,23 @@ import { invalidModules } from "../lib/unknown-modules.ts";
 // (docs/verification/results/unrunnable-entry-scripts.md,
 // library-load-tags-and-modules.md), and a 2.1 client script with `N/bogus` as a
 // dependency was refused the same way. So it is reported in any file, in its first
-// `define`, which NetSuite runs. Only made-up names were tried, so "does not exist" rests
-// on an assumption: the known list (src/lib/modules.ts) is the modules the type
-// definitions declare plus those Oracle's "SuiteScript 2.1 Modules" list documents
-// (scripts/sync-modules.ts, checked 2026-12-20: Oracle lists none the typings lack). A
-// real module missing from both is reported in error; the rule's page says to open an
-// issue (ADR 0016, amendment "the known module list is assumed complete"). The `.js`
-// name of a known module, such as `N/compress.js`, is not reported: NetSuite knows it, and
-// a library that listed it loaded (verified,
-// docs/verification/results/require-n-module-js-extension.md). It is noModuleExtensions'. `require`
-// calls and a second `define` were not tested this way and stay with noUnknownModules.
+// `define`, which NetSuite runs, whatever its factory is: a 2.1 Suitelet was refused the same
+// way with the factory given by name, built by a call, in parentheses or an object
+// (docs/verification/results/define-list-any-factory.md). Any other factory, a UMD wrapper's
+// parameter included, another `@NApiVersion` or script type, and a library with one of these
+// are inferred from that page (ADR 0016, amendment "one mechanism covers every case it
+// reaches"): the list is loaded when that `define` runs, and a UMD wrapper runs it in NetSuite
+// (docs/verification/results/umd-define-amd.md, a library that a RESTlet loads). Only
+// made-up names were tried, so "does not exist" rests on an assumption: the known list
+// (src/lib/modules.ts) is the modules the type definitions declare plus those Oracle's
+// "SuiteScript 2.1 Modules" list documents (scripts/sync-modules.ts, checked 2026-12-20:
+// Oracle lists none the typings lack). A real module missing from both is reported in error;
+// the rule's page says to open an issue (ADR 0016, amendment "the known module list is
+// assumed complete"). The `.js` name of a known module, such as `N/compress.js`, is not
+// reported: NetSuite knows it, and a library that listed it loaded (verified,
+// docs/verification/results/require-n-module-js-extension.md). It is noModuleExtensions'.
+// `require` calls and a second `define` were not tested this way and stay with
+// noUnknownModules.
 // An ES module source with no `define` that is SuiteScript (`isSuiteScript`,
 // src/lib/classify.ts) is reported for the modules its build lists as `define` dependencies:
 // every value import and re-export in JavaScript but one with empty braces, which tsc
