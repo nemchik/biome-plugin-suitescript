@@ -23,6 +23,7 @@
         "noSuiteScript20SyntaxError",
         "noSuiteScript21OnlyDependency",
         "noUnknownModuleDependency",
+        "noUnsupportedModuleInCustomTool",
         "noUnsupportedScriptType",
         "requireDefineInScript",
         "requireEntryPoint",
@@ -93,6 +94,7 @@
         "noUnknownModuleMember",
         "noUnknownModules",
         "noUnsanitizedHtml",
+        "noUnsupportedModuleInCustomTool",
         "noUnsupportedScriptType",
         "noUnsupportedServerPromise",
         "noUnsupportedServerWidgetFieldType",
@@ -186,6 +188,7 @@
         "noUnknownModules",
         "noUnknownOptions",
         "noUnsanitizedHtml",
+        "noUnsupportedModuleInCustomTool",
         "noUnsupportedScriptType",
         "noUnsupportedServerPromise",
         "noUnsupportedServerWidgetFieldType",
@@ -450,6 +453,9 @@
       },
       {
         "noUnsanitizedHtml": "./dist/rules/noUnsanitizedHtml.js"
+      },
+      {
+        "noUnsupportedModuleInCustomTool": "./dist/rules/noUnsupportedModuleInCustomTool.js"
       },
       {
         "noUnsupportedScriptType": "./dist/rules/noUnsupportedScriptType.js"
