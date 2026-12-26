@@ -93,18 +93,23 @@ function hasIgnoredFetch(sql: string): boolean {
 // query gives the wrong rows silently, so the rule is `error`, in `recommended` (ADR 0013),
 // and not in `minimal`, because the file runs (ADR 0016).
 // After the unions with `ORDER BY n`, a column name, it failed to parse on the same page, and
-// was ignored with simpler branches through the AI connector (#403). Both are broken and have
-// the same fix, so it is reported, and the message covers both.
-// Unverified, inferred from the same page, which ran `FETCH FIRST 1` over literal rows: other
-// queries and counts, `runSuiteQLPaged` and the `.promise` forms, lower case, `FETCH NEXT`
-// after `INTERSECT` or `MINUS`, a set with different operators, and an `ORDER BY` in the
-// parentheses with the union, before the `FETCH` in them or after them.
-// Not reported, because it was not tested: a branch in parentheses (a last one with its own
-// `FETCH` limited the whole union through the AI connector: #404), a union in parentheses with
-// an `ORDER BY` after them, `INTERSECT` or `MINUS` in parentheses, in a subquery with the
-// `FETCH` or with an `ORDER BY`, a set with a `WITH` or an `OFFSET`, one with the `FETCH` in
-// parentheses that do not directly follow `FROM`, a bound `FETCH FIRST ?`, `ROW`, a union in
-// double parentheses, and a `;` at the end.
+// was ignored with simpler branches (suiteql-fetch-union-more). Both are broken and have the
+// same fix, so it is reported, and the message covers both.
+// Verified (docs/verification/results/suiteql-fetch-union-more.md), ignored too:
+// `runSuiteQLPaged` and `runSuiteQL.promise`, lower case, `FETCH NEXT` after `INTERSECT` or
+// `MINUS`, four sets with two different operators, and an `ORDER BY` in the parentheses with
+// the union, before the `FETCH` in them or after them.
+// Unverified, inferred from both pages, which asked for one row over literal rows: other
+// queries and counts, and `runSuiteQLPaged.promise`.
+// Not reported, though the second page shows that the `FETCH` is ignored there too: each branch
+// in parentheses, `INTERSECT` or `MINUS` in parentheses, in a subquery with the `FETCH` or
+// with an `ORDER BY`, a set with a `WITH`, a whole query in parentheses with the `FETCH` in
+// them, `ROW`, a set in double parentheses, and a `;` at the end.
+// Not reported, because the rows are not silently wrong in that way (the same page): a last
+// branch in parentheses with its own `FETCH`, which limits the whole set, and a bound
+// `FETCH FIRST ?`, which fails to parse with or without a set.
+// Not reported, because it was not tested: a union in parentheses with an `ORDER BY` after
+// them, a set with an `OFFSET`, one in `IN (...)` with its `FETCH`, and `INTERSECT ALL`.
 // An interpolated or concatenated part is accepted only where it is an operand or the number
 // of rows. Elsewhere it could hold a branch or the parentheses of a subquery, which would make
 // the report a guess (ADR 0005). For the same reason a `runSuiteQL` that is surely the

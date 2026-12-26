@@ -86,8 +86,8 @@ define(["N/query", "./db"], (query, db) => {
 		query.runSuiteQL({ query: "SELECT minus, id AS union, union_id FROM a FETCH FIRST 10 ROWS ONLY" });
 	};
 
-	const notTested = () => {
-		// Not reported: a last branch in parentheses, where a FETCH in it was seen to limit the whole union (through the AI connector only).
+	const leftOut = () => {
+		// Not reported: a branch in parentheses. A FETCH in the last one limits the whole union.
 		query.runSuiteQL({ query: "SELECT id FROM customer UNION ALL (SELECT id FROM vendor FETCH FIRST 10 ROWS ONLY)" });
 		query.runSuiteQL({ query: "(SELECT id FROM customer) UNION ALL (SELECT id FROM vendor) FETCH FIRST 10 ROWS ONLY" });
 		// Not reported: INTERSECT and MINUS sorted, in parentheses or in a subquery with the FETCH.
@@ -124,5 +124,5 @@ define(["N/query", "./db"], (query, db) => {
 		own.runSuiteQL({ query: UNION });
 	};
 
-	return { onRequest: () => [reported, nested, works, notTested, unknown] };
+	return { onRequest: () => [reported, nested, works, leftOut, unknown] };
 });

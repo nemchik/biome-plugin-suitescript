@@ -264,7 +264,7 @@ Usage (governance units remaining before and after the run; information only, ne
 
 ## Explanation
 
-**`FETCH FIRST 1 ROWS ONLY` is ignored, without an error, when it directly follows a set operator's query.** After a top-level `UNION ALL`, `UNION`, `INTERSECT` or `MINUS` every row came back, the same rows as with no `FETCH`. For `UNION ALL` and `UNION` it is also ignored as `FETCH NEXT`, after `ORDER BY 1`, after the set in parentheses, and inside a subquery that holds the set. (Parentheses and the inner form were not run for `INTERSECT` and `MINUS`.)
+**`FETCH FIRST 1 ROWS ONLY` is ignored, without an error, when it directly follows a set operator's query.** After a top-level `UNION ALL`, `UNION`, `INTERSECT` or `MINUS` every row came back, the same rows as with no `FETCH`. For `UNION ALL` and `UNION` it is also ignored as `FETCH NEXT`, after `ORDER BY 1`, after the set in parentheses, and inside a subquery that holds the set. (Parentheses and the inner form were not run for `INTERSECT` and `MINUS` here. [suiteql-fetch-union-more](suiteql-fetch-union-more.md) ran them later, with more forms: ignored too.)
 
 **It works outside a subquery:** `SELECT n FROM (<the set>) FETCH FIRST 1 ROWS ONLY` gave one row for all four operators, and for the two unions also with `ORDER BY n` before the `FETCH`. On a query with no set operator it works as [suiteql-syntax](suiteql-syntax.md) says.
 
@@ -276,4 +276,4 @@ It ran in a RESTlet over literal rows from `DUAL`.
 
 ## Decision
 
-C-042 and [suiteql-syntax](suiteql-syntax.md) now say where `FETCH FIRST` is ignored. `noSuiteQLLimit` suggests `FETCH FIRST` in place of `LIMIT`; its message for a query with a set operator is #403, and nothing here contradicts the wording proposed there (put the set in a subquery first). `noSuiteQLFetchAfterUnion` ([#404](https://github.com/nemchik/biome-plugin-suitescript/issues/404)) reports the ignored `FETCH`: `error`, in `recommended`. It leaves `INTERSECT` and `MINUS` alone in parentheses, in a subquery with the `FETCH` and with an `ORDER BY`, which were not run for them.
+C-042 and [suiteql-syntax](suiteql-syntax.md) now say where `FETCH FIRST` is ignored. `noSuiteQLLimit` suggests `FETCH FIRST` in place of `LIMIT`; its message for a query with a set operator is #403, and nothing here contradicts the wording proposed there (put the set in a subquery first). `noSuiteQLFetchAfterUnion` ([#404](https://github.com/nemchik/biome-plugin-suitescript/issues/404)) reports the ignored `FETCH`: `error`, in `recommended`. It leaves `INTERSECT` and `MINUS` alone in parentheses, in a subquery with the `FETCH` and with an `ORDER BY`, which were not run for them here.
