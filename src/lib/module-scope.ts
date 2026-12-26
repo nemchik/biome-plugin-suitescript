@@ -247,7 +247,7 @@ export interface ModuleScopeCall {
   direct: boolean;
   /** True when nothing around it or before it in the callback (`try`, a condition, a loop, an optional chain, an earlier `return`, ...: walkLoading) can keep it from running. */
   always: boolean;
-  /** True for a `runtime.getCurrentScript()` whose `getParameter()` always runs too, chained or through a `const`. */
+  /** True for a `runtime.getCurrentScript()` whose `getParameter()` always runs too, chained or through a `const` (known once the whole callback is read). */
   parameterRead: boolean;
 }
 

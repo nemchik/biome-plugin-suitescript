@@ -32,8 +32,8 @@ const FINE: Record<string, string> = {
 // `format.format`, `cache.getCache()`) is noRefusedModuleScopeCalls' when it always runs in a script with
 // `@NScriptType` or a library (#257). Where it may not run (a condition, a loop, after an early return, ...)
 // it stays here as `warn`, as before #257 (C-011), although it fails if it runs while
-// NetSuite creates the record. So is a `runtime.getCurrentScript()` whose `getParameter()`
-// that rule reports (module-scope-parameter-and-cache.md): this one stays quiet on it.
+// NetSuite creates the record. Nor does this rule report a `runtime.getCurrentScript()`
+// whose `getParameter()` noRefusedModuleScopeCalls reports (module-scope-parameter-and-cache.md).
 export const noModuleScopeInit = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

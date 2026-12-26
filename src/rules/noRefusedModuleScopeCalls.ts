@@ -19,8 +19,8 @@ import { moduleScopeApiFindings } from "../lib/module-scope.ts";
 // what was verified) or in any library, while `runtime.getCurrentScript()`,
 // `search.createColumn()`, `error.create()` and the other enums tested work.
 // `cache.getCache()` and `runtime.getCurrentScript().getParameter()` were refused in a new
-// Suitelet too (module-scope-parameter-and-cache.md); that other script types and libraries
-// refuse them is inferred from the same mechanism. Both worked in a file uploaded over that of
+// Suitelet too (module-scope-parameter-and-cache.md); that other script types, 2.0
+// and 2.x scripts and libraries refuse them is inferred from the same mechanism. Both worked in a file uploaded over that of
 // an existing script record, and are reported anyway, since a deploy that creates the record
 // fails (ADR 0016, amendment 2026-12-26): so the message says when NetSuite refuses. Every
 // governed call is reported, not only the seven tried (one from each of seven modules):

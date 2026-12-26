@@ -333,7 +333,7 @@ Not tested: the module-scope value of a parameter in a script with two deploymen
 
 ## Decision
 
-C-011 and C-019 now cover both calls. No rule changes what it reports here. `noModuleScopeInit` (`warn`) reports both files today, the first for its `runtime.getCurrentScript()`. `noRefusedModuleScopeCalls` and `noModuleScopeApiCalls` (`error`) report neither. The source comments say so.
+C-011 and C-019 now cover both calls. No rule changed what it reports with this page. `noModuleScopeInit` (`warn`) reported both files, the first for its `runtime.getCurrentScript()`. `noRefusedModuleScopeCalls` and `noModuleScopeApiCalls` (`error`) reported neither.
 
 Updated in #415: `noRefusedModuleScopeCalls` now reports both calls where they always run, in a script of any type and in a library (inferred from the same mechanism, not tested), and `noModuleScopeInit` stays quiet on them and on the `getCurrentScript()` of a reported `getParameter()`.
 
