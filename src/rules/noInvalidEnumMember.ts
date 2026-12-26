@@ -11,10 +11,14 @@ import { moduleOfReceiver, typingsOf } from "../lib/module-calls.ts";
 // docs/verification/results/record-type-members.md, which also shows that
 // record.Type.SCRIPT, reported here, is undefined at runtime; and the members of
 // error.Type, i18n.Country, query.SortLocale, query.Type and runtime.ContextType that
-// docs/verification/results/module-enum-entries.md shows exist).
+// docs/verification/results/module-enum-entries.md shows exist, with the members of
+// query.Type that docs/verification/results/query-type-members.md and
+// docs/verification/results/query-type-members-more.md add under other permissions).
 // ADR 0013: `warn`, in `strict`, until verified: the type definitions can lag a
-// release, so a valid member may be reported. The members of query.Type also depend
-// on the role, so no one account's list of them is complete.
+// release, so a valid member may be reported. Oracle's query.Type page
+// (section_1510878994) says of its members: "Depending on your account, role, and
+// enabled features, some of these values may not be available." So a real one that
+// none of those pages recorded is still reported.
 export const noInvalidEnumMember = defineRule({
   query: ast("JS_STATIC_MEMBER_EXPRESSION", { semantic: true }),
   run(node, { model }) {

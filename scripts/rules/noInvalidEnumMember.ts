@@ -13,7 +13,7 @@ export default {
   description:
     "A member of a module enum (`record.Type.CUSTOMR`) is one the type definitions list",
   details:
-    "Members that a NetSuite account was seen to have, though the type definitions omit them, are not reported. The list can still lack a real member: which ones `query.Type` has depends on the role the script runs as, so a name neither the type definitions nor the verification lists (`query.Type.SALES_ORDER` is one) is reported even where it exists. So is a currency in `Currency` of `N/format/i18n` that the type definitions lack, because that enum depends on the account.",
+    'Members that a NetSuite account was seen to have, though the type definitions omit them, are not reported. The list can still lack a real member. [Oracle says](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1510878994.html) of `query.Type`: "Depending on your account, role, and enabled features, some of these values may not be available." Its members were read under three sets of permissions, so a name that neither the type definitions nor those runs have is reported even where it exists. So is a currency in `Currency` of `N/format/i18n` that the type definitions lack, because that enum depends on the account.',
   preset: "strict",
   sources: [typingsDirectory()],
   verifications: [
@@ -21,5 +21,7 @@ export default {
     "serverwidget-options",
     "record-type-members",
     "module-enum-entries",
+    "query-type-members",
+    "query-type-members-more",
   ],
 } satisfies RuleData;

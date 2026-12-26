@@ -103,15 +103,23 @@ test("each known enum-member gap is still a gap (remove it from scripts/typings-
   }
 });
 
-/** The members a results page recorded for each enum, from the first JSON block under "Results". */
-function recordedEnums(slug: string) {
+/** What a results page recorded: the first JSON block under "Results". */
+function recordedResult(slug: string): unknown {
   const page = readFileSync(
     new URL(`../docs/verification/results/${slug}.md`, import.meta.url),
     "utf8",
   );
   const json = page.match(/^## Results\s+```json\r?\n([\s\S]*?)^```/m)?.[1];
   assert.ok(json, `${slug} has a recorded result`);
-  const modules = JSON.parse(json) as Record<string, Record<string, unknown>>;
+  return JSON.parse(json);
+}
+
+/** The members a results page recorded for each enum. */
+function recordedEnums(slug: string) {
+  const modules = recordedResult(slug) as Record<
+    string,
+    Record<string, unknown>
+  >;
   return Object.entries(modules).flatMap(([module, enums]) =>
     Object.entries(enums).flatMap(([name, value]) => {
       if (value === null || typeof value !== "object") return [];
@@ -164,6 +172,38 @@ test("the enum-member gaps are the names module-enum-entries recorded and the ty
     "N/runtime ContextType",
     "N/sftp Sort",
   ]);
+});
+
+test("the query.Type gaps are the names its results pages recorded and the type definitions lack", () => {
+  type Recorded = { members: Record<string, string> };
+  const pages = {
+    "query-type-members": (
+      recordedResult("query-type-members") as { "query.Type": Recorded }
+    )["query.Type"],
+    "query-type-members-more": recordedResult(
+      "query-type-members-more",
+    ) as Recorded,
+  };
+  const typed = extractTypings(false)["N/query"]?.enums.Type;
+  assert.ok(typed);
+  const gaps = ENUM_GAPS.filter(
+    (gap) => gap.module === "N/query" && gap.enum === "Type",
+  );
+  const names = gaps.flatMap((gap) => gap.members);
+  assert.equal(new Set(names).size, names.length, "no name is listed twice");
+  for (const [slug, { members }] of Object.entries(pages)) {
+    const missing: string[] = Object.keys(members).filter(
+      (name) => !typed.includes(name) && !names.includes(name),
+    );
+    assert.deepEqual(missing, [], `${slug} recorded no other name`);
+    const cited = gaps.filter(
+      (gap) => gap.source === `docs/verification/results/${slug}.md`,
+    );
+    assert.ok(cited.length > 0, `a gap cites ${slug}`);
+    for (const member of cited.flatMap((gap) => gap.members)) {
+      assert.ok(Object.hasOwn(members, member), `${slug} has ${member}`);
+    }
+  }
 });
 
 test("an enum-member gap adds the member to the module's enum", () => {
