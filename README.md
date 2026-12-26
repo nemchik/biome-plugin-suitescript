@@ -92,7 +92,7 @@ The [full list of rules](https://github.com/nemchik/biome-plugin-suitescript/blo
 - **Calling the API:** `requireOptions`, `noUnknownModuleMember`, `noMixedRecordMode`
 - **Code that fails without an error:** `requireEachReturn`, `noOneBasedSublistLoop`, `noBlockedHttpsHeader`
 - **Governance units:** `noLookupInLoop`, `noRecordLoadForLookup`, `noRecordLoadForFieldUpdate`
-- **SuiteQL:** `noDynamicSuiteQL`, `noSuiteQLLimit`, `requireOrderByForPagedSuiteQL`
+- **SuiteQL:** `noDynamicSuiteQL`, `noSuiteQLLimit`, `noSuiteQLOffset`, `requireOrderByForPagedSuiteQL`
 - **Security:** `noUnsanitizedHtml`, `noHardcodedAuthPasswords`, `noSensitiveLog`, `noWildcardCors`
 - **Moving to 2.1:** `noOldApiVersion`, `noSuiteScript1Api`, `noErrorStringify`, `noToSource`
 - **Style preferences:** `preferLogDetails`, `preferMatchingModuleNames`, `preferLibraryApiVersion`
