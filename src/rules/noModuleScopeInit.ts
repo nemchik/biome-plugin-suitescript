@@ -29,11 +29,12 @@ const FINE: Record<string, string> = {
 // (unrunnable-entry-scripts.md, fifth round) and only builds an error (#317). Only a call on the module itself
 // is reported (`search.create()`, not the `.run()` chained on it). A call NetSuite refuses at a
 // server script's script record creation (`search.create`, `runtime.getCurrentUser()`,
-// `format.format`, `cache.getCache()`) is noRefusedModuleScopeCalls' when it always runs in a script with
-// `@NScriptType` or a library (#257). Where it may not run (a condition, a loop, after an early return, ...)
-// it stays here as `warn`, as before #257 (C-011), although it fails if it runs while
-// NetSuite creates the record. Nor does this rule report a `runtime.getCurrentScript()`
-// whose `getParameter()` noRefusedModuleScopeCalls reports (module-scope-parameter-and-cache.md).
+// `format.format`, `cache.getCache()`) is noRefusedModuleScopeCalls' when it always runs in
+// a script with `@NScriptType` or a library (#257). Where it may not run (a condition, a
+// loop, after an early return, ...) it stays here as `warn`, as before #257 (C-011),
+// although it fails if it runs while NetSuite creates the record. Nor does this rule report a
+// `runtime.getCurrentScript()` whose `getParameter()` noRefusedModuleScopeCalls reports
+// (module-scope-parameter-and-cache.md).
 export const noModuleScopeInit = defineRule({
   query: ast("JS_CALL_EXPRESSION"),
   run(node) {

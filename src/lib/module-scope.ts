@@ -249,10 +249,31 @@ export interface ModuleScopeCall {
   always: boolean;
   /** True for a `runtime.getCurrentScript()` whose `getParameter()` always runs too, chained or through a `const` (known once the whole callback is read). */
   parameterRead: boolean;
+  /** True for a `getParameter()` right on what `runtime.getCurrentScript()` gave, chained or through a `const`. */
+  onScript: boolean;
 }
 
-/** The `const`s that hold what a `runtime.getCurrentScript()` call gave, by name. */
-type HeldScripts = Map<string, ModuleScopeCall>;
+/**
+ * A scope and the `const`s of its own that hold what a `runtime.getCurrentScript()` call gave.
+ * Each names the scope around it, so that a scope does not copy what the others hold.
+ */
+interface ScriptScope {
+  around: ScriptScope | undefined;
+  declared: ReadonlySet<string>;
+  held: Map<string, ModuleScopeCall>;
+}
+
+/** The `getCurrentScript()` call that the `const` called `name` holds, read in `scope`. */
+function heldScript(
+  scope: ScriptScope,
+  name: string,
+): ModuleScopeCall | undefined {
+  for (let s: ScriptScope | undefined = scope; s; s = s.around) {
+    const script = s.held.get(name);
+    if (script || s.declared.has(name)) return script;
+  }
+  return undefined;
+}
 
 // Statements and expressions inside which a call may not run, runs caught, or may not be the module's.
 const MAYBE = [
@@ -368,9 +389,8 @@ export function mayExit(node: AnyJsAstNode): boolean {
  * statement mayExit. `hidden` tells whether a name is not the import, the parameter or
  * the global there: a scope around the node declares it (a `define` callback's own
  * included but not an ES module's), or an earlier line assigns to it, even one that may
- * not run. An assignment inside a function is not seen. `scripts` holds what `visit` put
- * there for a `const` the node can read: one of its own scope, or of a scope around it
- * whose name no scope between them declares. Returns every name assigned to.
+ * not run. An assignment inside a function is not seen. `scope` is the node's, and `visit`
+ * fills what it holds. Returns every name assigned to.
  */
 function walkLoading(
   body: AnyJsAstNode,
@@ -378,7 +398,7 @@ function walkLoading(
     node: AnyJsAstNode,
     always: boolean,
     hidden: (name: string) => boolean,
-    scripts: HeldScripts,
+    scope: ScriptScope,
   ) => void,
 ): ReadonlySet<string> {
   const assigned = new Set<string>();
@@ -386,7 +406,7 @@ function walkLoading(
     n: AnyJsAstNode;
     always: boolean;
     outer: ReadonlySet<string>;
-    scripts: HeldScripts;
+    scope: ScriptScope;
     /** Whether `n` is in a chain read to its start already, which has no `?.`. */
     unbroken: boolean;
   }[] = [
@@ -394,28 +414,25 @@ function walkLoading(
       always: !isAsyncOrGenerator(body.parent),
       n: body,
       outer: new Set(),
-      scripts: new Map(),
+      scope: { around: undefined, declared: new Set(), held: new Map() },
       unbroken: false,
     },
   ];
   for (let next = left.pop(); next; next = left.pop()) {
-    const { always, n, outer, scripts, unbroken } = next;
+    const { always, n, outer, scope, unbroken } = next;
     if (deferred(n)) continue;
     if (n.kind === "JS_IDENTIFIER_ASSIGNMENT" && !outer.has(n.text)) {
       assigned.add(n.text);
     }
-    visit(n, always, (name) => outer.has(name) || assigned.has(name), scripts);
+    visit(n, always, (name) => outer.has(name) || assigned.has(name), scope);
     let hidden = outer;
-    let held = scripts;
+    let inner = scope;
     if (SCOPES.includes(n.kind)) {
       const declared = declaredNames(n);
       hidden = new Set([...outer, ...declared]);
       // A namespace's block can read the names of its other blocks, which are not in declared.
-      held = new Map(
-        n.kind === "TS_MODULE_BLOCK"
-          ? []
-          : [...scripts].filter(([name]) => !declared.has(name)),
-      );
+      const around = n.kind === "TS_MODULE_BLOCK" ? undefined : scope;
+      inner = { around, declared, held: new Map() };
     }
     let inside = always && !MAYBE.includes(n.kind);
     const firstOnly = inside && !unbroken && mayStopAfterFirst(n);
@@ -432,7 +449,7 @@ function walkLoading(
         always: runs,
         n: child,
         outer: hidden,
-        scripts: held,
+        scope: inner,
         unbroken: i === 0 && isRead && CHAIN_LINKS.includes(n.kind),
       };
       if (inside && n.kind.endsWith("_LIST") && mayExit(child)) inside = false;
@@ -518,14 +535,34 @@ function computeModuleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
   // The start of the last chain read, and how many of its calls are still to come: they are
   // the next ones visited, so a long chain is read once and not once for each call.
   let chain: ReturnType<typeof chainStart> = { calls: 0, root: undefined };
-  walkLoading(factory.body, (n, always, hidden, scripts) => {
+  walkLoading(factory.body, (n, always, hidden, scope) => {
+    /** Whether `node` is a call of `getCurrentScript()` from N/runtime. */
+    const isScriptCall = (node: AnyJsAstNode | undefined): boolean => {
+      if (node?.kind !== "JS_CALL_EXPRESSION") return false;
+      const { callee } = node;
+      if (callee?.kind === "JS_IDENTIFIER_EXPRESSION") {
+        const named = factory.namedImports.get(callee.text);
+        return (
+          named?.module === "N/runtime" &&
+          named.member === "getCurrentScript" &&
+          !hidden(callee.text)
+        );
+      }
+      return (
+        callee?.kind === "JS_STATIC_MEMBER_EXPRESSION" &&
+        callee.member?.text === "getCurrentScript" &&
+        callee.object?.kind === "JS_IDENTIFIER_EXPRESSION" &&
+        factory.moduleNames.get(callee.object.text) === "N/runtime" &&
+        !hidden(callee.object.text)
+      );
+    };
     const add = (
-      call: Pick<ModuleScopeCall, "direct" | "label" | "method" | "module">,
+      call: Pick<
+        ModuleScopeCall,
+        "direct" | "label" | "method" | "module" | "onScript"
+      >,
     ) => {
-      const isScript =
-        call.direct &&
-        call.module === "N/runtime" &&
-        call.method === "getCurrentScript";
+      const isScript = isScriptCall(n);
       const added = {
         ...call,
         always,
@@ -534,7 +571,7 @@ function computeModuleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
       };
       found.push(added);
       const name = isScript ? constNameOf(n) : undefined;
-      if (name) scripts.set(name, added);
+      if (name) scope.held.set(name, added);
     };
     if (n.kind === "JS_CALL_EXPRESSION") {
       const isInChain = chain.calls > 0;
@@ -551,15 +588,16 @@ function computeModuleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
           label: namedLabel(callee.text, named.module, named.member),
           method: named.member,
           module: named.module,
+          onScript: false,
         });
       } else if (callee?.kind === "JS_STATIC_MEMBER_EXPRESSION") {
         const [object, member] = callee.children();
         if (!isInChain) chain = chainStart(object);
         const { root } = chain;
+        const isParameter = member?.text === "getParameter";
         const script =
-          object?.kind === "JS_IDENTIFIER_EXPRESSION" &&
-          member?.text === "getParameter"
-            ? scripts.get(object.text)
+          isParameter && object?.kind === "JS_IDENTIFIER_EXPRESSION"
+            ? heldScript(scope, object.text)
             : undefined;
         if (script && always) script.parameterRead = true;
         const module =
@@ -577,6 +615,7 @@ function computeModuleScopeCalls(node: AnyJsAstNode): ModuleScopeCall[] {
               : `${member.text}() on an ${module} object`,
             method: member.text,
             module,
+            onScript: isParameter && (!!script || isScriptCall(object)),
           });
         }
       }
@@ -720,16 +759,13 @@ const REFUSED_CALLS: Record<string, string[]> = {
   "N/runtime": ["getCurrentUser"],
   "N/search": ["create"],
 };
-/** The same on what a module call returned: `runtime.getCurrentScript().getParameter()`. */
-const REFUSED_METHODS: Record<string, string[]> = {
-  "N/runtime": ["getParameter"],
-};
 
 /**
  * True for a call that makes a script unrunnable while its `define` callback runs (in
  * a library, a 2.1 script that lists it): a governed call (verified 2026.2 for seven
  * calls, one from each of seven modules, refused at script record creation:
- * unrunnable-entry-scripts.md) or one of the ungoverned calls above. Only when nothing
+ * unrunnable-entry-scripts.md), one of the ungoverned calls above, or a `getParameter()` on
+ * the current script (module-scope-parameter-and-cache.md). Only when nothing
  * keeps it from running: inside `try` it was caught and the record was created.
  * It does not look at which `define()` call holds it: callers check that with
  * isModuleScopeChecked (the first `define`, or an `esScript` ES module, of a script
@@ -738,8 +774,11 @@ const REFUSED_METHODS: Record<string, string[]> = {
  */
 export function isRefusedInDefine(call: ModuleScopeCall): boolean {
   if (!call.always) return false;
-  const refused = call.direct ? REFUSED_CALLS : REFUSED_METHODS;
-  return isGoverned(call) || (refused[call.module] ?? []).includes(call.method);
+  return (
+    call.onScript ||
+    isGoverned(call) ||
+    (call.direct && (REFUSED_CALLS[call.module] ?? []).includes(call.method))
+  );
 }
 
 /** A use that is not a module call (`runtime.envType`, `log.debug()`, `record.Type`), refused at script record creation. */

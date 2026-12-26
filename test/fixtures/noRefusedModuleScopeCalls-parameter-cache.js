@@ -25,6 +25,11 @@ define(["N/cache", "N/runtime", "./lib"], (cache, runtime, lib) => {
   const { id } = plain;
   const left = plain.getRemainingUsage();
 
+  // Nor is a getParameter() of anything else reached from N/runtime.
+  runtime.getCurrentSession().getParameter({ name: "custscript_a" }); // may not run
+  runtime.getCurrentScript().bundleIds.getParameter(1); // may not run
+  plain.bundleIds.getParameter(1);
+
   // Only read in an entry point, or in a function nothing calls here.
   const lazy = runtime.getCurrentScript(); // may not run
   const readLazy = () => lazy.getParameter({ name: "custscript_a" });

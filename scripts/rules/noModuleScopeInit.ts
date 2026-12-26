@@ -17,7 +17,7 @@ export default {
     ["matrix-namespace-names.ts", 0],
     ["noRefusedModuleScopeCalls-may-not-run.js", 10],
     ["noRefusedModuleScopeCalls-with.cjs", 1],
-    ["noRefusedModuleScopeCalls-parameter-cache.js", 7],
+    ["noRefusedModuleScopeCalls-parameter-cache.js", 9],
     ["noRefusedModuleScopeCalls-parameter-cache-library.js", 0],
     ["noRefusedModuleScopeCalls-parameter-cache-2x.js", 0],
     ["noRefusedModuleScopeCalls-parameter-cache-untagged.js", 2],
