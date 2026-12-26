@@ -130,7 +130,8 @@ function esInvalidModules(
  * dependency of the file's first `define`, in any file: NetSuite refuses the script
  * record, and a library throws every time it loads
  * (docs/verification/results/unrunnable-entry-scripts.md,
- * library-load-tags-and-modules.md, n-plugins-modules.md); and the same dependency of
+ * library-load-tags-and-modules.md, n-plugins-modules.md), whatever the factory is
+ * (define-list-any-factory.md, a Suitelet); and the same dependency of
  * an ES module's build (esInvalidModules). Not: `require` (only a type-only module is
  * reported there) and a second `define`, which were not tested this way.
  */

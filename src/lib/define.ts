@@ -5,9 +5,18 @@ import {
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
 import { calledName, fileRoot, isAnyFunction } from "./ast.ts";
-import { constInitializer, declarationOf, declaresGlobal } from "./bindings.ts";
+import {
+  bareValue,
+  constInitializer,
+  declarationOf,
+  declaresGlobal,
+} from "./bindings.ts";
 import { perFile } from "./file.ts";
-import { callArguments, stringValue } from "./options.ts";
+import {
+  callArguments,
+  LITERAL_ARGUMENT_KINDS,
+  stringValue,
+} from "./options.ts";
 import {
   firstParameterOwner,
   isParameter,
@@ -18,6 +27,13 @@ const FUNCTION_KINDS = [
   "JS_FUNCTION_DECLARATION", // only a named factory (parseNamedDefine)
   "JS_FUNCTION_EXPRESSION",
   "JS_ARROW_FUNCTION_EXPRESSION",
+];
+
+// A last argument that is no factory, or that hides which argument is the last.
+const NOT_A_FACTORY = [
+  ...LITERAL_ARGUMENT_KINDS,
+  "JS_SPREAD",
+  "JS_TEMPLATE_EXPRESSION",
 ];
 
 const BINDING_KINDS: string[] = [
@@ -242,8 +258,8 @@ function functionAt(
 /**
  * Parses a `define([...], factory)` call whose factory is a function given by its name
  * (`functionAt`). Undefined for any other call, an inline factory's included: that is
- * `parseDefine`'s. `classify` and the entry point findings read what a named factory returns;
- * nothing matches its parameters to the dependencies.
+ * `parseDefine`'s. `classify` and the entry point findings read what a named factory returns,
+ * and preferMatchingModuleNames its parameters.
  */
 export function parseNamedDefine(
   call: JsCallExpression,
@@ -325,8 +341,27 @@ export function parseFactory(
   };
 }
 
+/**
+ * The dependencies of `call`, a `define`: `parseDefine`'s pairs, or, when its factory is not an
+ * inline function (a name, a call, an object, a function in parentheses), the array written in
+ * the call, with no parameters. NetSuite loads that array whatever the factory is
+ * (docs/verification/results/define-list-any-factory.md), a UMD wrapper's parameter included.
+ */
+export function defineDependencies(call: JsCallExpression): Dependency[] {
+  const def = parseDefine(call);
+  if (def) return pairs(def);
+  const args = isDefineCall(call) ? defineArguments(call) : undefined;
+  const elements = args?.at(-2);
+  const factory = bareValue(args?.at(-1));
+  if (elements?.kind !== "JS_ARRAY_EXPRESSION" || !factory) return [];
+  if (NOT_A_FACTORY.includes(factory.kind)) return [];
+  return pairs({ elements: elementsOf(elements), params: [] });
+}
+
 /** Pairs each dependency string with its callback parameter, by position. */
-export function pairs(def: ParsedDefine): Dependency[] {
+export function pairs(
+  def: Pick<ParsedDefine, "elements" | "params">,
+): Dependency[] {
   const length = Math.max(def.elements.length, def.params.length);
   const out: Dependency[] = [];
   for (let i = 0; i < length; i++) {
