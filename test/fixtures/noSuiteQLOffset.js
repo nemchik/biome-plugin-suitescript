@@ -67,6 +67,22 @@ define(["N/query", "./db"], (query, db) => {
 			params: [20, 10],
 		});
 		query.runSuiteQLPaged({ query: SORTED, pageSize: 50 });
+		// Not reported: a column named offset in a window, before the ROWS of its frame.
+		const dir = context.request.parameters.dir === "desc" ? "DESC" : "ASC";
+		query.runSuiteQL({
+			query: `SELECT SUM(n) OVER (ORDER BY offset ${dir} ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM customrecord_page`,
+		});
+		query.runSuiteQL({ query: `SELECT SUM(n) OVER (ORDER BY t.offset ${dir} ROWS UNBOUNDED PRECEDING) FROM customrecord_page t` });
+		query.runSuiteQL({ query: `SELECT SUM(n) OVER (ORDER BY offset ${dir} ROWS CURRENT ROW) FROM customrecord_page` });
+		query.runSuiteQL({ query: `SELECT SUM(n) OVER (ORDER BY offset ${dir} rows ${page} preceding) FROM customrecord_page` });
+		// Reported: OFFSET after a window, and in a subquery with FETCH.
+		query.runSuiteQL({
+			query: `SELECT SUM(n) OVER (ORDER BY offset ${dir} ROWS UNBOUNDED PRECEDING) FROM customrecord_page ORDER BY id OFFSET ${page} ROWS`,
+		});
+		query.runSuiteQL({
+			query: `SELECT id FROM (SELECT id FROM customer ORDER BY id OFFSET ${page} ROWS FETCH NEXT 10 ROWS ONLY) WHERE id > 5`,
+		});
+		query.runSuiteQL({ query: `SELECT id FROM (SELECT id FROM customer ORDER BY id OFFSET ${page} ROWS) WHERE id > 5` });
 		context.response.write(helper(query));
 	};
 

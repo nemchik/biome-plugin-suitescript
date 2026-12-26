@@ -1,17 +1,53 @@
-import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import {
+  type AnyJsAstNode,
+  ast,
+  registerDiagnostic,
+  type SemanticModel,
+} from "@biomejs/runtime/plugin";
 import { calledOn } from "../lib/ast.ts";
+import { bareValue, bindingOf, isGivenOnce } from "../lib/bindings.ts";
 import { defineRule } from "../lib/file.ts";
+import { pathRead } from "../lib/parameter-read.ts";
 import { callsSuiteql, SQL_HOLE, suiteqlText } from "../lib/suiteql.ts";
 import { isOwnObject } from "../lib/traced-object.ts";
 
 /** Quoted strings, quoted names and comments. */
 const NOT_CODE = /'(?:[^']|'')*'|"[^"]*"|--[^\n]*|\/\*[\s\S]*?\*\//g;
 
-/** An `OFFSET` with a number or an unknown value, unless it is 0. */
+const VALUE = `[\\d${SQL_HOLE}]+`;
+
+/** What follows `ROWS` in the frame of a window: `OVER (ORDER BY offset ${dir} ROWS BETWEEN ...)`. */
+const FRAME = `\\s+(?:BETWEEN|UNBOUNDED|CURRENT|${VALUE}\\s+(?:PRECEDING|FOLLOWING))\\b`;
+
+/** An `OFFSET` with a number or an unknown value, unless it is 0 or a column before a frame. */
 const OFFSET = new RegExp(
-  `\\bOFFSET\\s+(?!0+\\s)[\\d${SQL_HOLE}]+\\s+ROWS?\\b`,
+  `\\bOFFSET\\s+(?!0+\\s)${VALUE}\\s+ROWS?\\b(?!${FRAME})`,
   "i",
 );
+
+/** A function or a class, by the kind of its node. */
+const FUNCTION_OR_CLASS = /^JS_(ARROW_FUNCTION|FUNCTION|CLASS)_/;
+
+/** Whether `node` is a function or a class of this file, by its name or through variables. */
+function isDeclaredHere(
+  node: AnyJsAstNode | undefined,
+  model: SemanticModel,
+): boolean {
+  const read = pathRead(node, model, bareValue);
+  if (!read || read.fn || read.path.length > 0) return false;
+  const declared = bindingOf(read.start, model);
+  // A parameter's name is no function, but the name of `x => ...` has the function as parent.
+  const parent = declared?.syntax().parent?.kind;
+  if (
+    !FUNCTION_OR_CLASS.test(read.start.kind) &&
+    !(parent && /^JS_(FUNCTION|CLASS)_/.test(parent))
+  )
+    return false;
+  return [
+    ...read.through.map((t) => t.binding),
+    ...(declared ? [declared] : []),
+  ].every((binding) => isGivenOnce(binding, model));
+}
 
 // Oracle's AI connector skill (SKILL.md, the SuiteQL checklist): "No OFFSET/FETCH - use
 // ROWNUM pagination" (the skill has a long dash). The SAFE guide's pitfall 46 (SKILL.md) says
@@ -35,13 +71,16 @@ const OFFSET = new RegExp(
 // The message suggests what was seen to page: `runSuiteQLPaged` without an `OFFSET`
 // (suiteql-offset-paged.md) and `ROWNUM` in a subquery (suiteql-rownum-paging.md).
 // Calls are matched as `noSuiteQLLimit` does, but not on what is surely the project's own
-// object: its `runSuiteQL` may read the `OFFSET` and page by itself (#400, ADR 0005).
+// object, function or class: its `runSuiteQL` may read the `OFFSET` and page by itself (#400,
+// ADR 0005).
 export const noSuiteQLOffset = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
     if (!callsSuiteql(node)) return;
     const sql = suiteqlText(node, model).replace(NOT_CODE, " ");
-    if (!OFFSET.test(sql) || isOwnObject(calledOn(node), model)) return;
+    if (!OFFSET.test(sql)) return;
+    const object = calledOn(node);
+    if (isOwnObject(object, model) || isDeclaredHere(object, model)) return;
     registerDiagnostic(
       node,
       "error",
