@@ -2,7 +2,7 @@ import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calledFunction } from "../lib/ast.ts";
 import { defineRule } from "../lib/file.ts";
-import { hasProperty } from "../lib/options.ts";
+import { hasProperty, propertyKeyName } from "../lib/options.ts";
 import { tracedReceiver } from "../lib/traced-object.ts";
 
 /** Whether `node` is a `createColumn()` call on a query, or the `columns` of a `query.create()`. */
@@ -14,7 +14,7 @@ function makesColumns(node: AnyJsAstNode, model: SemanticModel): boolean {
   }
   if (
     node.kind !== "JS_PROPERTY_OBJECT_MEMBER" ||
-    node.children()[0]?.text !== "columns"
+    propertyKeyName(node) !== "columns"
   )
     return false;
   // The property, its list, the options, the list of arguments, the arguments, the call.

@@ -14,6 +14,7 @@ export default {
     ["matrix-reassigned-names.js", 0],
     ["matrix-reassigned-parameters.js", 7],
     ["requireOptions-url-format.js", 2],
+    ["options-computed-keys.js", 6],
   ],
   description:
     "Every required option of a module function (`record.load`, `search.create`, `email.send`, ...) is present",

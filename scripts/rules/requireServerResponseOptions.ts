@@ -13,6 +13,7 @@ export default {
     ["options-untraced-redeclared.js", 0],
     ["options-untraced-same-name.js", 0],
     ["requireServerResponseOptions-traced.js", 4],
+    ["options-computed-keys.js", 1],
   ],
   description:
     "Required `response.setHeader`/`write`/`writeFile`/... options are present",

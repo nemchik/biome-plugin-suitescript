@@ -20,8 +20,9 @@ import { definedOptions } from "../lib/required-options.ts";
 // error (record.load, section_4267258486, for one).
 // The receiver is resolved from the
 // define() or import binding, so `record.load` is checked only when `record` is
-// N/record. Only an options object literal without a spread is checked, and a
-// function with several call shapes passes when any shape is satisfied.
+// N/record. Only an options object literal without a spread or a computed
+// key that hides an option is checked, and a function with several call shapes passes
+// when any shape is satisfied.
 export const requireOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {

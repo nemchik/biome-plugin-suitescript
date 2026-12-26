@@ -2,8 +2,8 @@ import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { calledMember } from "../lib/ast.ts";
 import { defineRule } from "../lib/file.ts";
-import { objectNames, optionsObject, propertyValue } from "../lib/options.ts";
-import { definedOptions } from "../lib/required-options.ts";
+import { optionsObject, propertyValue } from "../lib/options.ts";
+import { definedNames, definedOptions } from "../lib/required-options.ts";
 import { tracedObject } from "../lib/traced-object.ts";
 
 const METHODS = new Set(["createColumn", "createCondition", "createSort"]);
@@ -11,24 +11,21 @@ const RECEIVERS = new Set(["N/query", "N/query.Query"]);
 
 /**
  * The columns written inline in the `columns` of a `create()` call that have a formula and no
- * type. One that also has a `fieldId` is left to `noQueryColumnFieldAndFormula`: NetSuite refuses
- * it for having both, with or without a type.
+ * type. One that also has a `fieldId` is left to `noQueryColumnFieldAndFormula` (which does not
+ * read a computed key): NetSuite refuses it for having both, with or without a type.
  */
 function untypedFormulaColumns(
   options: AnyJsAstNode | undefined,
 ): AnyJsAstNode[] {
-  if (!options || objectNames(options).opaque) return [];
+  if (!options || !definedNames(options)) return [];
   const columns = propertyValue(options, "columns");
   if (columns?.kind !== "JS_ARRAY_EXPRESSION") return [];
   const items = columns.children()[0]?.children() ?? [];
   return items.filter((column) => {
     if (column.kind !== "JS_OBJECT_EXPRESSION") return false;
-    const { names, opaque } = objectNames(column);
+    const defined = definedNames(column);
     return (
-      !opaque &&
-      names.includes("formula") &&
-      !names.includes("type") &&
-      !names.includes("fieldId")
+      defined?.has("formula") && !defined.has("type") && !defined.has("fieldId")
     );
   });
 }
@@ -61,11 +58,10 @@ function untypedFormulaColumns(
 // `condition` of query.create. An object in query.create's `sort` throws it too. The rule
 // does not read `condition` or `sort`.
 //
-// Only an options object literal without a spread is checked. For `create()` a computed key, in
-// the options or in a column, stops the check too. The call must be on N/query itself or an
-// object traced to it (a query from `query.create()` or `query.load()`, or a component): an
-// object that is not traced may have a method of the same name with other options, as N/search
-// has (#384, ADR 0005).
+// Only an object literal (the options, or a column of `create()`) without a spread or a computed
+// key that hides an option is checked. The call must be on N/query itself or an object traced to
+// it (a query from `query.create()` or `query.load()`, or a component): an object that is not
+// traced may have a method of the same name with other options, as N/search has (#384, ADR 0005).
 export const requireQueryOptions = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),
   run(node, { model }) {
