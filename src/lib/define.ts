@@ -32,8 +32,12 @@ const FUNCTION_KINDS = [
 // A last argument that is no factory, or that hides which argument is the last.
 const NOT_A_FACTORY = [
   ...LITERAL_ARGUMENT_KINDS,
+  "JS_BIGINT_LITERAL_EXPRESSION",
+  "JS_BINARY_EXPRESSION", // "a" + "b"
+  "JS_REGEX_LITERAL_EXPRESSION",
   "JS_SPREAD",
   "JS_TEMPLATE_EXPRESSION",
+  "JS_UNARY_EXPRESSION", // -1, void 0
 ];
 
 const BINDING_KINDS: string[] = [
@@ -344,8 +348,9 @@ export function parseFactory(
 /**
  * The dependencies of `call`, a `define`: `parseDefine`'s pairs, or, when its factory is not an
  * inline function (a name, a call, an object, a function in parentheses), the array written in
- * the call, with no parameters. NetSuite loads that array whatever the factory is
- * (docs/verification/results/define-list-any-factory.md), a UMD wrapper's parameter included.
+ * the call, with no parameters. NetSuite loaded that array in a Suitelet whichever of these the
+ * factory was (docs/verification/results/define-list-any-factory.md). For any other factory, such
+ * as a UMD wrapper's parameter, that is inferred from the same page.
  */
 export function defineDependencies(call: JsCallExpression): Dependency[] {
   const def = parseDefine(call);

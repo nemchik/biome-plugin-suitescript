@@ -76,22 +76,22 @@ function wrap(callback) {
 define(["N/notReal"], wrap(factory));
 ```
 
-`paren`, a factory in parentheses:
+`paren`, a factory in parentheses (shown as plain text, because this repository's formatter removes them from JavaScript):
 
-```js
+```text
 /**
  * Hand check for issue 421.
  *
  * @NApiVersion 2.1
  * @NScriptType Suitelet
  */
-define(["N/notReal"], function (dependency) {
+define(["N/notReal"], (function (dependency) {
     return {
         onRequest: function (context) {
             context.response.write("ran");
         },
     };
-});
+}));
 ```
 
 `object`, an object in place of a function:
