@@ -34,7 +34,7 @@
     "build": "tsc -p tsconfig.build.json && node scripts/build-manifest.ts",
     "check": "biome check",
     "compare": "node scripts/compare.ts",
-    "docs": "node scripts/rule-docs.ts && node scripts/migration-table.ts",
+    "docs": "node scripts/rule-docs.ts && node scripts/migration-table.ts && node scripts/evidence-index.ts",
     "preformat": "npm run typecheck",
     "format": "biome check --write",
     "lint": "biome lint",

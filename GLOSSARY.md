@@ -68,6 +68,9 @@ _Avoid_: Rule level, rule weight
 A test run in a NetSuite account to confirm what the platform really does, documented with the script, the NetSuite version, the results and the decision it led to. It is evidence, not a source tier: it overrides a source's claim about platform behavior, but not a recommendation.
 _Avoid_: Check (a check is what a rule does), validation
 
+**Evidence index**:
+The generated list of every results page, by module and topic, with what cites each (`docs/verification/results/README.md`).
+
 **Probe**:
 A version-controlled script module that exercises one platform behavior and returns what happened as data. It cites the contradictions or rules it verifies, and each has a results page. It belongs to this repository or to a downstream project.
 _Avoid_: Test (a test is what `npm test` runs), snippet (a snippet is pasted by hand and not recorded)

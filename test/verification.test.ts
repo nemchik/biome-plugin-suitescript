@@ -3,6 +3,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import {
+  citationsIn,
+  renderEvidenceIndex,
+  resultSlugs,
+  titleOf,
+} from "../scripts/evidence-index.ts";
 import { RULES } from "../scripts/rule-sources.ts";
 import { movedIn2 } from "./helpers.ts";
 
@@ -11,6 +17,8 @@ const verification = join(root, "docs", "verification");
 const results = join(verification, "results");
 const read = (path: string) =>
   readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+/** The results pages, without their index (README.md). */
+const resultPages = resultSlugs().map((slug) => `${slug}.md`);
 
 /** The tags this repository registers with the suitescript-verify package. */
 const ownTags = ["contradiction", "rule", "tooling"];
@@ -130,9 +138,8 @@ test("a link to the type definitions repository is pinned to a commit", () => {
 });
 
 test("every results page has the required fields and sections", () => {
-  const pages = readdirSync(results).filter((file) => file.endsWith(".md"));
-  assert.ok(pages.length > 0);
-  for (const page of pages) {
+  assert.ok(resultPages.length > 0);
+  for (const page of resultPages) {
     const text = read(join(results, page));
     assert.match(
       text,
@@ -145,6 +152,38 @@ test("every results page has the required fields and sections", () => {
     for (const heading of ["Test", "Results", "Explanation", "Decision"]) {
       assert.ok(text.includes(`\n## ${heading}\n`), `${page}: ## ${heading}`);
     }
+  }
+});
+
+test("the index of the results pages is up to date (run npm run docs)", () => {
+  assert.equal(
+    read(join(results, "README.md")),
+    renderEvidenceIndex(),
+    "docs/verification/results/README.md is stale",
+  );
+});
+
+test("a results page's title is the H1 on its first line", () => {
+  assert.equal(titleOf("a-page", "# The title\n\n# Another\n"), "The title");
+  for (const text of ["\n# Late\n", "Text\n# In a script\n", "## Lower\n"])
+    assert.throws(() => titleOf("a-page", text), /a-page\.md has no title/);
+});
+
+test("a citation is a page's path or file name, not a page in another repository", () => {
+  const citations = citationsIn([
+    ["path", "// see docs/verification/results/util-each.md\n"],
+    ["name", "// (globals-log-util.md, util-each.md)"],
+    ["url", "https://example.com/results/util-each.md"],
+  ]);
+  assert.deepEqual([...(citations.get("util-each") ?? [])], ["path", "name"]);
+  assert.deepEqual([...(citations.get("globals-log-util") ?? [])], ["name"]);
+});
+
+test("the index names the src/lib modules that cite a page", () => {
+  const lines = renderEvidenceIndex().split("\n");
+  for (const slug of ["server-globals", "umd-define-amd"]) {
+    const line = lines.find((text) => text.startsWith(`- [${slug}]`)) ?? "";
+    assert.match(line, /\(.*global-checks\.ts.*\)$/, slug);
   }
 });
 
@@ -251,7 +290,7 @@ test("every probe has a results page that links back to it", () => {
 });
 
 test("a results page that names a probe names one that exists", () => {
-  for (const page of readdirSync(results).filter((f) => f.endsWith(".md"))) {
+  for (const page of resultPages) {
     const match = /\*\*Probe:\*\* \[([^\]]+)\]/.exec(read(join(results, page)));
     if (match) {
       assert.ok(
@@ -263,7 +302,7 @@ test("a results page that names a probe names one that exists", () => {
 });
 
 test("no results page still has a TODO(verify) placeholder", () => {
-  for (const page of readdirSync(results).filter((f) => f.endsWith(".md"))) {
+  for (const page of resultPages) {
     assert.doesNotMatch(
       read(join(results, page)),
       /TODO\(verify\)/,
