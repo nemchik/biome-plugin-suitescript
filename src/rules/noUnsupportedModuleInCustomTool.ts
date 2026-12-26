@@ -11,7 +11,12 @@ import { wrongScriptTypeModules } from "../lib/wrong-script-type-modules.ts";
 // unsupported modules." So `error`, and in `minimal`: the failure is in loading the modules,
 // whatever the tool is given. N/http and N/https load, so they are not reported, although the
 // SAFE guide (Tier 1, pitfall 83) lists them with N/sftp.
-// The test was a 2.1 file with one top-level define([...], callback), the callback inline. An
+// The test was a 2.1 file with one top-level define([...], callback), the callback inline. Any
+// other factory (given by name, built by a call, in parentheses, an object) is reported too. That
+// such a tool fails is inferred, since the two were not tested together: NetSuite refused a
+// Suitelet that listed a missing module in each of those forms, so it loads the list whatever
+// the factory is (docs/verification/results/define-list-any-factory.md; ADR 0016, amendment "one
+// mechanism covers every case it reaches"; #421). An
 // ES module source is reported for the imports its build puts in that array: every value import in
 // JavaScript but one with empty braces, and in TypeScript only a side-effect import, since a
 // compiler drops an import whose bindings are used only as types. That a compiled tool is
@@ -21,9 +26,9 @@ import { wrongScriptTypeModules } from "../lib/wrong-script-type-modules.ts";
 // Not tested, so left to noWrongScriptTypeModules: a file tagged other than 2.1, a list held in a
 // variable, a define() that has a module id, is not the first or is not a top-level statement, and
 // a file with both a define() and an import or export, whose build nests that define() in its own.
-// Not tested, so neither rule reports it: a module loaded with require(), re-exported
-// (`export * from "N/llm"`) or listed beside a factory given by name, and a library that a tool
-// loads.
+// Not tested, so neither rule reports it: a module loaded with require() or re-exported
+// (`export * from "N/llm"`), one in a variable's list beside a factory that is not inline, and a
+// library that a tool loads.
 export const noUnsupportedModuleInCustomTool = defineRule({
   query: ast("JS_CALL_EXPRESSION", "JS_IMPORT"),
   run(node, context) {

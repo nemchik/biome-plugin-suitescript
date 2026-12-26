@@ -29,6 +29,7 @@ What has been tested on the platform, one line per results page: its title, then
 
 - [amd-module-loading](amd-module-loading.md): AMD module loading: named `define`, `.js` dependency paths, generators and `Symbol.iterator` (C-051, noAmdName, noAmdNameInScript, noDynamicModulePath, noModuleExtensions, amd-name.ts)
 - [custom-tool-modules](custom-tool-modules.md): Which of `N/http`, `N/https`, `N/llm` and `N/sftp` can a custom tool script load? (C-053, noUnsupportedModuleInCustomTool, noWrongScriptTypeModules, module-script-types.ts, wrong-script-type-modules.ts)
+- [define-list-any-factory](define-list-any-factory.md): NetSuite loads the modules in a `define` list whatever the factory is (noSuiteScript21OnlyDependency, noUnknownModuleDependency, noUnsupportedModuleInCustomTool, noWrongScriptTypeModules, define.ts, suitescript-21-only.ts, unknown-modules.ts, wrong-script-type-modules.ts)
 - [library-load-define-shapes](library-load-define-shapes.md): Which `define()` shapes load as a library (noMultipleDefine, requireDefine, classify.ts)
 - [library-load-tags-and-modules](library-load-tags-and-modules.md): A library with a bad header tag or a missing `N/` module (noUnknownModuleDependency, noUnsupportedScriptType, requireValidApiVersion, api-version-tag.ts, script-type-tag.ts, script-types.ts, unknown-modules.ts)
 - [n-plugins-modules](n-plugins-modules.md): The `N/plugins/*` modules do not exist, so listing one in `define` makes a Suitelet, a library or a running Custom GL Lines plug-in unrunnable (noUnknownModuleDependency, noUnknownModules, requireScriptType, script-types.ts, unknown-modules.ts)
@@ -36,7 +37,7 @@ What has been tested on the platform, one line per results page: its title, then
 - [require-n-module-js-extension](require-n-module-js-extension.md): A built-in module named with `.js` loads only sometimes, and one of its two names then gives nothing (C-051, noModuleExtensions, noUnknownModuleDependency, noUnknownModules, unknown-modules.ts)
 - [require-single-name](require-single-name.md): `require("x.js")` finds a module only if it was loaded under that exact name (noModuleExtensions)
 - [suitescript-2-1-only-modules](suitescript-2-1-only-modules.md): `N/pgp` and `N/crypto/random` in a SuiteScript 2.0 server script (noSuiteScript21OnlyDependency, noSuiteScript21OnlyModule, suitescript-21-only.ts)
-- [umd-define-amd](umd-define-amd.md): `define.amd` is truthy in a server script, so a UMD wrapper takes its AMD branch (global-checks.ts)
+- [umd-define-amd](umd-define-amd.md): `define.amd` is truthy in a server script, so a UMD wrapper takes its AMD branch (noUnknownModuleDependency, global-checks.ts)
 
 ## JSDoc tags, script types and SDF
 
