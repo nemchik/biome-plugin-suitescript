@@ -60,27 +60,25 @@ define(['N/error', 'N/format/i18n', 'N/query', 'N/runtime'], (error, i18n, query
 			query.SortLocale.ID_ID,
 			query.SortLocale.NO_NO,
 			query.SortLocale.VI_VN,
-			query.Type.AGENT_CONVERSATION,
-			query.Type.AGENT_MESSAGE,
-			query.Type.COMMISSION_AUTHORIZATION_LINK,
-			query.Type.COMPANY_PREFERENCE,
-			query.Type.FLUX,
-			query.Type.RECENT_ACTIVITY,
-			query.Type.RECENT_ACTIVITY_STATUS,
-			query.Type.RECENT_ACTIVITY_TYPE,
-			query.Type.SUITE_AGENT,
 			runtime.ContextType.AGENTICCOMMERCE,
 			runtime.ContextType.CUSTOMTOOL,
 			runtime.ContextType.EVENTSUBSCRIBER,
 			runtime.ContextType.SUBSCRIBERSCRIPT,
 		];
+		// Not checked, since no one list of their members is right everywhere: no name is reported.
+		const unchecked = [
+			i18n.Currency.CHF,
+			i18n.Currency.NOT_A_REAL_MEMBER,
+			query.Type.SALES_ORDER,
+			query.Type.NOT_A_REAL_MEMBER,
+		];
 		// Do not exist: reported.
 		return [
 			gaps,
+			unchecked,
 			error.Type.NOT_A_REAL_MEMBER,
 			i18n.Country.NOT_A_REAL_MEMBER,
 			query.SortLocale.NOT_A_REAL_MEMBER,
-			query.Type.NOT_A_REAL_MEMBER,
 			runtime.ContextType.NOT_A_REAL_MEMBER,
 		];
 	};
