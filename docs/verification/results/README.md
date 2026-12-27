@@ -232,4 +232,3 @@ What has been tested on the platform, one line per results page: its title, then
 - [suitelet-runasrole-current-user](suitelet-runasrole-current-user.md): In a Suitelet with `runasrole`, `getCurrentUser().role` names the caller and `getPermission` reads the execution role, Administrator included
 - [url-resolve-internal-pages](url-resolve-internal-pages.md): `url.resolveRecord` builds the pages of scripts and deployments, not of files, roles or saved searches (noHardcodedAccountUrls)
 - [user-event-context-members](user-event-context-members.md): On custom records and a task, a user event has `form` and `request` only in `beforeLoad` and `oldRecord` only after it, and `isNew` is `false` for a record made as a copy
-- [user-event-isnew-sales-order](user-event-isnew-sales-order.md): On a new sales order made by a script, `isNew` is `true` in `beforeLoad`; its other entry points were not reached
