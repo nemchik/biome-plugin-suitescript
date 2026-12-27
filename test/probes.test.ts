@@ -2663,6 +2663,311 @@ test("require-options-missing prints no host, account or long id, and says what 
   );
 });
 
+/** Runs serverwidget-client-script-conflict-real-file; `set` decides what an assignment does. */
+function runRealClientScript(
+  set: (page: Result, property: string, value: unknown) => void,
+  save: () => number = () => 87651,
+) {
+  let saved = 0;
+  const page = () =>
+    new Proxy({} as Result, {
+      set(target, property, value) {
+        set(target, String(property), value);
+        return true;
+      },
+    });
+  const names: Record<string, string> = {};
+  const result = runProbe(
+    "serverwidget-client-script-conflict-real-file",
+    {
+      "N/file": {
+        create: ({ name }: { name: string }) => ({
+          save: () => {
+            const id = save() + saved++;
+            names[String(id)] = `SuiteScripts/SECRET/scratch/${name}`;
+            return id;
+          },
+        }),
+        load: ({ id }: { id: number | string }) =>
+          names[String(id)]
+            ? { id, path: names[String(id)] }
+            : { id: 87699, path: String(id) },
+        Type: { JAVASCRIPT: "JAVASCRIPT" },
+      },
+      "N/ui/serverWidget": {
+        createAssistant: page,
+        createForm: page,
+        createList: page,
+      },
+    },
+    scratchContext,
+  ) as Record<string, Result>;
+  assert.doesNotMatch(JSON.stringify(result), /876\d\d|SECRET|ssv-run/);
+  return result;
+}
+
+test("serverwidget-client-script-conflict-real-file tells a conflict from a pair that is kept, on each kind of page", () => {
+  // Only one form of the path is accepted, so the pairs must find it.
+  const accept = (property: string, value: unknown) => {
+    if (
+      property === "clientScriptModulePath" &&
+      !/^SuiteScripts.*\.js$/.test(String(value))
+    ) {
+      throw nsError("MODULE_DOES_NOT_EXIST", `Module does not exist: ${value}`);
+    }
+  };
+  const other: Record<string, string> = {
+    clientScriptFileId: "clientScriptModulePath",
+    clientScriptModulePath: "clientScriptFileId",
+  };
+  const conflict = runRealClientScript((page, property, value) => {
+    accept(property, value);
+    if (page[other[property] ?? ""] !== undefined) {
+      throw nsError("PROPERTY_VALUE_CONFLICT", "file 87652");
+    }
+    page[property] = value;
+  });
+  const kept = runRealClientScript((page, property, value) => {
+    accept(property, value);
+    page[property] = value;
+  });
+  for (const result of [conflict, kept]) {
+    assert.deepEqual(result.answered, {
+      Assistant: true,
+      Form: true,
+      List: true,
+    });
+  }
+  const pairs = Object.keys(kept).filter((key) => key.includes(", then "));
+  assert.equal(pairs.length, 3 * 3 * 2);
+  for (const key of pairs) {
+    const [first, second] = Object.values(conflict[key] ?? {});
+    assert.equal(first, "accepted", key);
+    assert.equal(second, "THROWS: PROPERTY_VALUE_CONFLICT: file <N>", key);
+    assert.equal(kept[key]?.["clientScriptFileId after"], "the value set");
+    assert.equal(kept[key]?.["clientScriptModulePath after"], "the value set");
+  }
+});
+
+test("serverwidget-client-script-conflict-real-file says it has no answer when neither property can be set or no file is saved", () => {
+  const refused = runRealClientScript(() => {
+    throw nsError("INSUFFICIENT_PERMISSION", "no");
+  });
+  const none = { Assistant: false, Form: false, List: false };
+  assert.deepEqual(refused.answered, none);
+  const unsaved = runRealClientScript(
+    () => {},
+    () => {
+      throw nsError("INSUFFICIENT_PERMISSION", "no upload");
+    },
+  );
+  assert.deepEqual(unsaved.answered, none);
+  assert.match(
+    String(unsaved.setup?.["client script A"]),
+    /^THROWS: INSUFFICIENT_PERMISSION/,
+  );
+});
+
+const MISSING_OPTION_PROBES = [
+  "require-options-missing-certificates",
+  "require-options-missing-more",
+  "require-options-missing-workbook",
+  "require-options-missing-writing",
+];
+
+/** Runs one of MISSING_OPTION_PROBES, where every function of every module is `call`. */
+function runMissingOptionsOf(
+  slug: string,
+  call: (name: string, options: Result) => unknown = () => ({
+    getExpressionFromColumn: () => ({}),
+  }),
+) {
+  const calls: Array<[string, Result]> = [];
+  const module = (name: string) =>
+    new Proxy({} as Result, {
+      get(_target, key) {
+        if (key === "TaskType") return { MERGE: "MERGE" };
+        if (key === "Parser") return { fromString: () => ({}) };
+        return (options: Result) => {
+          const fn = `${name}.${String(key)}`;
+          calls.push([fn, { ...options }]);
+          return call(fn, options);
+        };
+      },
+    });
+  const result = runProbe(slug, {}, scratchContext, {
+    require: ([name]: string[], ok: (m: unknown) => void) =>
+      ok(module(name ?? "")),
+  }) as Record<string, Record<string, string>>;
+  const names = Object.keys(result).filter((key) => key.startsWith("N/"));
+  return { calls, names, result };
+}
+
+/** What `requireOptions` reports and these probes leave out, and why (`*`: every function). */
+const NOT_CALLED: Record<string, string> = {
+  "N/action.execute": "changes a record",
+  "N/action.executeBulk": "changes records",
+  "N/auth.*": "changes the login",
+  "N/certificateControl.createCertificate": "creates a credential",
+  "N/certificateControl.deleteCertificate": "deletes a credential",
+  "N/email.*": "sends mail",
+  "N/keyControl.deleteKey": "deletes a credential",
+  "N/llm.chat": "calls the service",
+  "N/llm.chatStreamed": "calls the service",
+  "N/llm.embed": "calls the service",
+  "N/llm.evaluatePrompt": "calls the service",
+  "N/llm.evaluatePromptStreamed": "calls the service",
+  "N/llm.executePrompt": "calls the service",
+  "N/llm.executePromptStreamed": "calls the service",
+  "N/llm.generateText": "calls the service",
+  "N/llm.generateTextStreamed": "calls the service",
+  "N/llm.reRank": "calls the service",
+  "N/machineTranslation.translate": "calls the service",
+  "N/manufacturing/productionCharges.*": "changes a transaction",
+  "N/piremoval.deleteTask": "deletes a task",
+  "N/redirect.*": "would redirect the runner's own answer",
+  "N/sftp.*": "reaches an outside host",
+  "N/sso.*": "creates a login token",
+  "N/transaction.*": "voids a transaction",
+  "N/ui/message.*": "is a client module",
+  "N/workflow.*": "changes a record",
+};
+
+/** Functions whose required options other results pages test, all of them. */
+const TESTED_BEFORE = [
+  "N/documentCapture.documentToStructure",
+  "N/documentCapture.documentToText",
+  "N/format.format",
+  "N/format.parse",
+  "N/http.get",
+  "N/https.get",
+  "N/https.requestSuitelet",
+  "N/record.load",
+  "N/search.create",
+  "N/search.lookupFields",
+];
+
+test("the require-options-missing probes leave out each required option of every function without evidence, one at a time", () => {
+  const typings = extractTypings();
+  const covered = new Set<string>();
+  for (const slug of MISSING_OPTION_PROBES) {
+    const { calls, names, result } = runMissingOptionsOf(slug);
+    assert.deepEqual(result["modules not loaded"], {}, slug);
+    for (const name of names) {
+      assert.ok(!covered.has(name), `${name} is in two probes`);
+      covered.add(name);
+      const dot = name.lastIndexOf(".");
+      const shapes =
+        typings[name.slice(0, dot)]?.functions[name.slice(dot + 1)];
+      assert.ok(Array.isArray(shapes), name);
+      const required = shapes.map(([needed]) => needed);
+      const left = Object.keys(result[name] ?? {})
+        .filter((key) => key.startsWith("without "))
+        .map((key) => key.slice("without ".length))
+        .sort();
+      // `https.post` without `body` is tested on its own.
+      if (name === "N/https.post") assert.deepEqual(left, ["url"]);
+      else {
+        assert.ok(
+          required.some((o) => o.toSorted().join() === left.join()),
+          `${name} leaves out ${left}, not ${required.join(" or ")}`,
+        );
+      }
+      const shape =
+        required.find((o) => o.toSorted().join() === left.join()) ??
+        required[0];
+      for (const option of left) {
+        const others = (shape ?? []).filter((o) => o !== option);
+        assert.ok(
+          calls.some(
+            ([fn, options]) =>
+              fn === name &&
+              !(option in options) &&
+              others.every((o) => options[o] !== undefined),
+          ),
+          `${name} is not called without only ${option}`,
+        );
+      }
+    }
+  }
+  const missed: string[] = [];
+  for (const [module, { functions }] of Object.entries(typings)) {
+    for (const [fn, shapes] of Object.entries(functions)) {
+      const name = `${module}.${fn}`;
+      if (!shapes || shapes.some(([needed]) => needed.length === 0)) continue;
+      const elsewhere =
+        TESTED_BEFORE.includes(name) ||
+        /^N\/(render|url)\./.test(name) ||
+        name in NOT_CALLED ||
+        `${module}.*` in NOT_CALLED;
+      if (covered.has(name) === elsewhere) missed.push(name);
+    }
+  }
+  assert.deepEqual(
+    missed,
+    [],
+    "each is in one probe or has a reason not to be",
+  );
+});
+
+test("the require-options-missing probes name no standard record to change, no host and no value", () => {
+  const { calls } = runMissingOptionsOf("require-options-missing-writing");
+  for (const [name, options] of calls) {
+    const text = JSON.stringify(options);
+    if (name.startsWith("N/record.")) {
+      const types = text.match(/"(?:type|fromType|toType)":"[^"]*"/g) ?? [];
+      for (const type of types) assert.match(type, /customrecord_x_sc/, name);
+      assert.ok(!options.id || options.id === 999999999, name);
+    }
+    if (/^N\/https?[./]/.test(name)) {
+      assert.ok(["probe", undefined].includes(options.url as string), name);
+    }
+  }
+  for (const slug of MISSING_OPTION_PROBES) {
+    const { result } = runMissingOptionsOf(slug, (name) => {
+      if (/create|load/i.test(name)) {
+        return { getExpressionFromColumn: () => ({}), secret: "SECRET 87654" };
+      }
+      throw nsError(
+        "ODD",
+        "customrecord_x_sc at https://1234567.app.example/x, 1234567.app.netsuite.com, id 87654",
+      );
+    });
+    assert.doesNotMatch(
+      JSON.stringify(result),
+      /SECRET|87654|1234567|customrecord_x/,
+      slug,
+    );
+  }
+});
+
+test("a require-options-missing probe loses only the cases of a module that does not load", () => {
+  const result = runProbe(
+    "require-options-missing-more",
+    {},
+    {},
+    {
+      require: (
+        [name]: string[],
+        ok: (m: unknown) => void,
+        fail: (e: Error) => void,
+      ) =>
+        name === "N/encode"
+          ? ok({ convert: () => "x" })
+          : fail(nsError("MODULE_DOES_NOT_EXIST", String(name))),
+    },
+  ) as Record<string, Record<string, string>>;
+  assert.equal(
+    result["N/encode.convert"]?.["without string"],
+    "accepted, returned a value of type string",
+  );
+  assert.equal(result["N/xml.escape"]?.skipped, "the module did not load");
+  assert.match(
+    String(result["modules not loaded"]?.["N/xml"]),
+    /^THROWS: MODULE_DOES_NOT_EXIST/,
+  );
+});
+
 /** Runs server-dialog-calls, whose `run` is async, with a stub N/ui/dialog. */
 async function runDialog(method: string, dialog: Result | undefined) {
   let factory: (() => { run: Fn }) | undefined;
