@@ -1,13 +1,13 @@
 # On custom records and a task, a user event has `form` and `request` only in `beforeLoad` and `oldRecord` only after it, and `isNew` is `false` for a record made as a copy
 
 - **NetSuite version:** 2026.2
-- **Account type:** sandbox ("Execute SuiteScript 2.x Server Scripts as" 2.0, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; read before and after, not changed)
-- **Date:** 2026-12-26
-- **Method:** hand check by an agent with the maintainer's authorization in that session ([ADR 0015](../../adr/0015-agents-run-hand-checks-only-when-the-maintainer-authorizes-them.md)), not a runner probe: one `project:deploy` of a disposable SDF project with SuiteCloud CLI 4.1.1 (two custom record types, a user event, a driver Suitelet and other objects), saves made by the Suitelet and on the record form in Chrome, and the execution log read back with SuiteQL
+- **Account type:** sandbox ("Execute SuiteScript 2.x Server Scripts as" 2.0, "Execute SuiteScript 2.0 Server Scripts as 2.1" unchecked; read before and after the first round, not in the sales order round, not changed)
+- **Date:** 2026-12-26 (sales order round 2026-12-26 and 2026-12-27)
+- **Method:** hand check by an agent with the maintainer's authorization in that session ([ADR 0015](../../adr/0015-agents-run-hand-checks-only-when-the-maintainer-authorizes-them.md)), not a runner probe: one `project:deploy` of a disposable SDF project with SuiteCloud CLI 4.1.1 (two custom record types, a user event, a driver Suitelet and other objects), saves made by the Suitelet and on the record form in Chrome, and the execution log read back with SuiteQL. The sales order round had its own project: a user event and a driver Suitelet
 - **Script type:** User Event script (2.1)
 - **Contradictions settled:** none
 - **Issue:** [#198](https://github.com/nemchik/biome-plugin-suitescript/issues/198), [#199](https://github.com/nemchik/biome-plugin-suitescript/issues/199)
-- **Type definitions repo:** its pull request [#467](https://github.com/headintheclouddev/typings-suitescript-2.1/pull/467) says that `isNew` is `false` in `beforeLoad` for a copy, which this check confirms, and in `beforeSubmit` for a create, which this check saw only for a create that began as a copy: for any other create it was `true`. The two disagree there until a transaction is tested
+- **Type definitions repo:** its pull request [#467](https://github.com/headintheclouddev/typings-suitescript-2.1/pull/467) says that `isNew` is `false` in `beforeLoad` for a copy, which this check confirms, and in `beforeSubmit` for a create, which this check saw only for a create that began as a copy: for any other create it was `true`, also on a sales order created by a script. How the create that the pull request saw was made is not known
 
 ## Test
 
@@ -304,6 +304,61 @@ Run:
 2. On the form of the first record type in Chrome: create, view, edit, copy and delete. On the second: create and edit.
 3. The task of [before-submit-record-reload](before-submit-record-reload.md): a scripted create and edits.
 
+### Sales order round
+
+This user event, on sales orders (status Testing, log level Audit). It logs only what a Suitelet does:
+
+```js
+/**
+ * Hand check: isNew in each entry point on a sales order; it only logs.
+ *
+ * @NApiVersion 2.1
+ * @NScriptType UserEventScript
+ */
+define(["N/log", "N/runtime"], (log, runtime) => {
+    const report = (entry, context) => {
+        // Every other sales order is left alone: only the driver Suitelet's saves are logged.
+        if (runtime.executionContext !== runtime.ContextType.SUITELET) return;
+        const rec = context.newRecord;
+        const memo = String(rec.getValue({ fieldId: "memo" }) || "");
+        if (memo && !memo.startsWith("bpsev4 ")) return;
+        log.audit({
+            title: "bpsev4 " + entry + " " + context.type,
+            details: JSON.stringify({
+                memo,
+                isNew: rec.isNew,
+                typeofIsNew: typeof rec.isNew,
+                hasId: Boolean(rec.id),
+                hasOldRecord: Boolean(context.oldRecord),
+            }),
+        });
+    };
+    // A failure in this script must not stop the save.
+    const safely = (entry) => (context) => {
+        try {
+            report(entry, context);
+        } catch (e) {
+            log.error({
+                title: "bpsev4 " + entry + " failed",
+                details: e.name + ": " + e.message,
+            });
+        }
+    };
+    return {
+        beforeLoad: safely("beforeLoad"),
+        beforeSubmit: safely("beforeSubmit"),
+        afterSubmit: safely("afterSubmit"),
+    };
+});
+```
+
+The driver Suitelet was to create one sales order in a script (`record.create`, `setValue`, `setSublistValue`, `save`), edit it, copy it, save the copy and delete both. It took four deploys, and no sales order was ever saved:
+
+1. The deploy was refused: the driver read `record.Type` at module scope (`SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE`).
+2. The driver threw a TypeError in its first query, before it created anything. In these two deploys the user event had no `safely`.
+3. The run stopped after `beforeLoad`, and the browser lost its answer. The likely cause (inferred) is the class, which the form requires and the driver did not set.
+4. With the class set, the run went through `beforeSubmit`, and then NetSuite refused the save, most likely because the customer was an intercompany one (inferred from the message): `IC_TRANSFER_ORDER_NOT_SOURCED_FROM_PO: You must create a purchase order first to transfer intercompany inventory.`
+
 ## Results
 
 The members, the same on both record types and on the task wherever the event was logged. "Absent" means that the key is not in the context at all and reads as `undefined`.
@@ -343,13 +398,26 @@ bpsev3 beforeSubmit create
 
 The task's `beforeLoad` on create was not logged: the script leaves every task alone whose title does not start with the check's prefix, and a new task has no title yet.
 
+### On a sales order
+
+Everything the user event logged in the sales order round. Run 3 logged the first entry, and run 4 both:
+
+```text
+bpsev4 beforeLoad create
+{"memo":"","isNew":true,"typeofIsNew":"boolean","hasId":false,"hasOldRecord":false}
+bpsev4 beforeSubmit create
+{"memo":"bpsev4 order","isNew":true,"typeofIsNew":"boolean","hasId":false,"hasOldRecord":false}
+```
+
+`afterSubmit`, an edit and a copy were not reached.
+
 ## Explanation
 
 **The members.** Reading a member of `oldRecord` in `beforeLoad`, or of `form` or `request` in `beforeSubmit` or `afterSubmit`, throws a TypeError every time on the custom records and the task tested, on the form as well as from a script. Two more uses throw only at times: `request` in `beforeLoad` when a script makes the save, and `oldRecord` in `beforeSubmit` and `afterSubmit` on create.
 
-**`isNew`.** It says `true` for a new record in all three entry points, and `false` for one that began as a copy, although `context.type` is `create` when that copy is saved. So a branch on `isNew` treats a saved copy as an edit. The typings pull request observed a sales order, which this check did not use; whether a transaction differs, or the create seen there began as a copy, is open.
+**`isNew`.** It says `true` for a new record in all three entry points, and `false` for one that began as a copy, although `context.type` is `create` when that copy is saved. So a branch on `isNew` treats a saved copy as an edit. On a sales order created by a script it was `true` in `beforeLoad` and `beforeSubmit` too, although the save was then refused. The typings pull request saw `false` in `beforeSubmit` for the create of a sales order; whether that create began as a copy, or was made on the form, is open.
 
-Not tested: a transaction, CSV import, REST, a workflow, the other values of `context.type`, and 2.0 or 2.x.
+Not tested: on a sales order, `afterSubmit`, an edit, a copy and a save on the form; any other transaction; CSV import, REST, a workflow, the other values of `context.type`, and 2.0 or 2.x.
 
 ## Decision
 
@@ -361,3 +429,5 @@ No rule was changed with this page.
 ## Cleanup
 
 The same deploy created two custom toolsets, whose tools were never called because the AI connector did not show them in that session; they were deleted on Customization > Scripting > Custom Tools. The records were deleted by the check itself, or on the form. The script records with their deployments, the two custom record types, the files and the folder were deleted the same day, by posting each object's own edit form after checking its id and name, and the folder with `N/record`. A SuiteQL query afterwards found no script, deployment, record type, custom field, file, folder or task with the check's prefix. The execution log entries stay. No setting was changed.
+
+In the sales order round, each deploy's script records with their deployments, files and folder were deleted in the same way. There was no order to delete. After the last deploy, a SuiteQL query found nothing with that round's prefix, and no transaction, message or task newer than before it.
