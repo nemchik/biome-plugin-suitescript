@@ -133,6 +133,7 @@ What has been tested on the platform, one line per results page: its title, then
 
 - [certificate-signing](certificate-signing.md): Signing and verifying with a real certificate: SHA-1 against SHA-256 (noWeakHash)
 - [crypto-api-secret](crypto-api-secret.md): Crypto calls with a real API secret, and `createSecretKey` options (C-006, C-040, noSecretKeyGuidAndSecret, noStringCryptoKey, noWeakHash)
+- [crypto-decipher-without-iv](crypto-decipher-without-iv.md): `crypto.createDecipher` without `iv` returns a decipher that cannot decrypt (C-066)
 - [crypto-hashalg](crypto-hashalg.md): `crypto.HashAlg` members and `createHash` with MD5 and SHA-1 (C-008, noInvalidEnumMember, noWeakHash)
 - [crypto-hmac-algorithms](crypto-hmac-algorithms.md): `crypto.createHmac`, ciphers and certificate signers with MD5, SHA-1 and string keys (noStringCryptoKey, noWeakHash, requireOptions)
 

@@ -665,7 +665,7 @@ Each option the type definitions require was left out once, for 50 functions of 
 
 ### Accepted
 
-Accepted means that the call returned. Whether the returned object works later was not tested.
+Accepted means that the call returned. Whether the returned object works later was not tested here. For `crypto.createDecipher` it does not: `final` throws ([crypto-decipher-without-iv](crypto-decipher-without-iv.md)).
 
 | Function                              | Option left out  | Oracle's page                                                                                                                                         |
 | ------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -762,7 +762,7 @@ It ran in a RESTlet, and every case ran. `require-options-missing-more.expect.js
 
 [`requireOptions`](../../rules/requireOptions.md) did not change with this page. It follows the type definitions, so today it reports all 71 calls:
 
-- The seven accepted ones are false reports, if the returned object works. Whether they become requirement gaps in `scripts/typings-gaps.ts`, as `params` of `url.format` did (C-056), is the maintainer's decision.
+- The seven accepted ones are false reports, if the returned object works. It does not for `crypto.createDecipher` without `iv`, so that report is right ([crypto-decipher-without-iv](crypto-decipher-without-iv.md)). Whether they become requirement gaps in `scripts/typings-gaps.ts`, as `params` of `url.format` did (C-056), is the maintainer's decision.
 - Of the 61 refused ones, 60 are right. The one for `getCurrencyFormatter` without `currency` is right only when `locale` is missing too, as it was here (C-068).
 - The three inconclusive ones stay unverified.
 
