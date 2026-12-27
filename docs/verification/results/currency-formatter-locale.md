@@ -6,7 +6,7 @@
 - **Method:** deployed RESTlet (the suitescript-verify runner)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/currency-formatter-locale.js](../../../verification/probes/currency-formatter-locale.js)
-- **Contradictions settled:** C-068
+- **Contradictions settled:** C-068, C-074
 - **Issue:** [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347)
 
 ## Test
@@ -236,13 +236,16 @@ Usage (governance units remaining before and after the run; information only, ne
 | both                                      | throws `MUTUALLY_EXCLUSIVE_ARGUMENTS` |
 | neither, or only an invented option       | throws `NEITHER_ARGUMENT_DEFINED`     |
 
-[Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1558023369.html) is right: each option is "required if" the other "is not specified", and they are "mutually exclusive". The type definitions, which require `currency` and have no `locale`, are wrong.
+[Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1558023369.html) is right about which options a call needs: each option is "required if" the other "is not specified", and they are "mutually exclusive". The type definitions, which require `currency` and have no `locale`, are wrong.
 
 The locale is used, not only accepted: `en_US` gave a formatter for USD and `$1,234.50`, `it_IT` one for EUR and `\u20ac1.234,50`. `IT_IT`, as Oracle's sample writes it, gave the same as `it_IT`.
 
 `ssv_NO_SUCH`, meant as a locale that does not exist, was accepted too, and gave a formatter for NOK. Oracle's page lists `INVALID_LOCALE` for a locale that "is not valid". This does not show that every made-up locale is accepted: `NO` is the country code of Norway and NOK its currency, so NetSuite probably read the country from the string (inferred). When `INVALID_LOCALE` is thrown was not tested.
 
-A currency that does not exist threw `SSS_INVALID_CURRENCY_ID`. Oracle's page calls that error `SSS_INVALID_CURRENCY`.
+The page's table of errors is wrong in two places (C-074):
+
+- It lists `SSS_MISSING_REQD_ARGUMENT` for "Currency parameter is missing". Without `currency`, the call works when it has a `locale`, and throws `NEITHER_ARGUMENT_DEFINED` when it has none, which the same table lists for "Both parameters are missing".
+- It lists `SSS_INVALID_CURRENCY` for a currency that "is not valid". The made-up currency threw `SSS_INVALID_CURRENCY_ID`.
 
 Not tested: client scripts, which the page also lists, other script types, and other locales.
 
@@ -250,7 +253,7 @@ Not tested: client scripts, which the page also lists, other script types, and o
 
 ## Decision
 
-C-068 is verified: `locale` alone is valid. No rule was changed with this page. Linting the shapes with the built rules shows what they report today:
+C-068 is verified: `locale` alone is valid. C-074 is new and verified. No rule was changed with this page. Linting the shapes with the built rules shows what they report today:
 
 | Options          | [`requireOptions`](../../rules/requireOptions.md) (error) | [`noUnknownOptions`](../../rules/noUnknownOptions.md) (warning) | Right?                                 |
 | ---------------- | --------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------- |
@@ -259,4 +262,4 @@ C-068 is verified: `locale` alone is valid. No rule was changed with this page. 
 | neither          | needs `currency`                                          | nothing                                                         | the call fails; `locale` would do too  |
 | `currency` alone | nothing                                                   | nothing                                                         | yes                                    |
 
-Whether and how the two rules change is the maintainer's decision.
+The maintainer decided on 2026-12-27 to fix this in 3.0. The comment and the page of `requireOptions` still call this function unverified, and the comment of `noUnknownOptions` says that an option the type definitions do not list is ignored, which does not hold for `locale`. They are to be updated with the change to the rules.

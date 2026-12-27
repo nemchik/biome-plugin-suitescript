@@ -227,7 +227,7 @@ What has been tested on the platform, one line per results page: its title, then
 ## Other modules and topics
 
 - [before-submit-record-reload](before-submit-record-reload.md): In `beforeSubmit` of a custom record or a task, loading the record being saved does not affect the save; saving, `submitFields` or deleting it there makes the save fail or loses the change
-- [currency-formatter-locale](currency-formatter-locale.md): `getCurrencyFormatter` of `N/format/i18n` works with `locale` alone, and refuses `currency` and `locale` together (C-068)
+- [currency-formatter-locale](currency-formatter-locale.md): `getCurrencyFormatter` of `N/format/i18n` works with `locale` alone, and refuses `currency` and `locale` together (C-068, C-074)
 - [email-send-scalar-cc](email-send-scalar-cc.md): `email.send` with a scalar `cc` or `bcc` (requireArrayOption)
 - [file-create-name-traversal](file-create-name-traversal.md): `file.create` with a path in `name` (C-047, noRequestDrivenAccess)
 - [get-permission-record-type](get-permission-record-type.md): `getPermission` with a record type's name in place of a permission key (C-059)

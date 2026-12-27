@@ -761,6 +761,6 @@ It ran in a RESTlet, and every case ran. `require-options-missing-writing.expect
 
 ## Decision
 
-[`requireOptions`](../../rules/requireOptions.md) did not change with this page. It reports all 81 calls: the 78 refused ones are right. Of the three inconclusive ones, `https.put` without `body` is a false report ([https-post-put-no-body](https-post-put-no-body.md)), and the other two stay unverified. It does not ask for `attributes`.
+[`requireOptions`](../../rules/requireOptions.md) did not change with this page. It reports all 81 calls: the 78 refused ones are right. Of the three inconclusive ones, `https.put` without `body` is a false report, as far as the call goes ([https-post-put-no-body](https-post-put-no-body.md)), and the other two stay unverified. It does not ask for `attributes`.
 
 The rule's comment and its page still call these functions unverified; they are to be updated with a change to the rule.

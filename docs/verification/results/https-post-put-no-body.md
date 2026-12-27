@@ -297,4 +297,6 @@ There is no `https-post-put-no-body.expect.json`: the output depends on the `sen
 
 ## Decision
 
-C-064 is verified: `body` is not required for the call to be made. No rule was changed with this page. Linting the shapes with the built rules shows that [`requireOptions`](../../rules/requireOptions.md) reports all four calls without a `body` as an error ("needs the 'body' option"), which are false reports, as far as the call goes. Whether `body` becomes a requirement gap in `scripts/typings-gaps.ts`, as `params` of `url.format` did (C-056), is the maintainer's decision. Its reports on `http.post` and `http.put` are right.
+C-064 is verified: `body` is not required for the call to be made. No rule was changed with this page. Linting the shapes with the built rules shows that [`requireOptions`](../../rules/requireOptions.md) reports all four calls without a `body` as an error ("needs the 'body' option"), which are false reports, as far as the call goes. The maintainer decided on 2026-12-27 to fix this in 3.0. Its reports on `http.post` and `http.put` are right.
+
+The comment and the page of `requireOptions` still call these functions unverified; they are to be updated with the change to the rule. `noUnknownOptions` reports none of these calls.

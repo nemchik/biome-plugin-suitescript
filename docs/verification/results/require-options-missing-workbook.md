@@ -1023,7 +1023,7 @@ It ran in a RESTlet, and every case ran. `require-options-missing-workbook.expec
 
 - The eleven accepted ones are false reports, if the returned object works. Whether they become requirement gaps in `scripts/typings-gaps.ts`, as `params` of `url.format` did (C-056), is the maintainer's decision.
 - The 73 refused ones are right.
-- The 13 inconclusive ones prove nothing here. The two of `createConditionalFilter` are settled since: neither option is needed for the call to return ([workbook-table-column-options](workbook-table-column-options.md)). The other 11 stay unverified.
+- The 13 inconclusive ones prove nothing here. The two of `createConditionalFilter` are settled since: neither option is needed for the call to return when `rowSelector` and `columnSelector` are given ([workbook-table-column-options](workbook-table-column-options.md)). The other 11 stay unverified.
 - It does not ask for `rowSelector` or `amount`, and [`noUnknownOptions`](../../rules/noUnknownOptions.md) reports both as options the functions do not take.
 
 The rule's comment and its page still call these functions unverified; they are to be updated with a change to the rule.
