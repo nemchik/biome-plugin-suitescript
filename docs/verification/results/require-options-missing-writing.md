@@ -6,7 +6,7 @@
 - **Method:** deployed RESTlet (the suitescript-verify runner)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/require-options-missing-writing.js](../../../verification/probes/require-options-missing-writing.js), run with `--param only=all`
-- **Contradictions settled:** none
+- **Contradictions settled:** C-072
 - **Issue:** [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347)
 
 ## Test
@@ -753,12 +753,14 @@ So `N/http` and `N/https` differ here: with the same URL, `http.put` without `bo
 
 ### Controls
 
-19 of the 48 controls were accepted, among them `record.delete` and `file.delete` with a made-up id. 28 failed, most because the probe names something made up or gives a URL without a host on purpose; their errors are in the results. Except in the inconclusive calls, the error without the option is another one than the control's. The controls of `record.attach` and `record.detach` threw `SSS_MISSING_REQD_ARGUMENT` too, for `attributes.field`; both records were of the scratch custom record type, and no other type was tried. `https.requestSuiteTalkRest` had no control, since it would call the account; its error names `options.url`.
+19 of the 48 controls were accepted, among them `record.delete` and `file.delete` with a made-up id. 28 failed, most because the probe names something made up or gives a URL without a host on purpose; their errors are in the results. Except in the inconclusive calls, the error without the option is another one than the control's. The controls of `record.attach` and `record.detach` threw `SSS_MISSING_REQD_ARGUMENT` too, for `attributes.field`; both records were of the scratch custom record type, and no other type was tried. The type definitions and Oracle's pages for [`record.attach`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4267284169.html) and [`record.detach`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4267284360.html) make `attributes` optional (C-072). `https.requestSuiteTalkRest` had no control, since it would call the account; its error names `options.url`.
 
 Not tested here: `https.post` without `body`, and the functions the script's comment lists as left out.
 
-It ran in a RESTlet, and every case ran. There is no `require-options-missing-writing.expect.json`: the output depends on the `only` parameter.
+It ran in a RESTlet, and every case ran. `require-options-missing-writing.expect.json` holds the output of `--param only=all`; a run narrowed to one module or function differs from it.
 
 ## Decision
 
-[`requireOptions`](../../rules/requireOptions.md) did not change with this page. It reports all 81 calls: the 78 refused ones are right, and the three inconclusive ones stay unverified. Its comment and page still call these functions unverified, which is left for a change to the rule.
+[`requireOptions`](../../rules/requireOptions.md) did not change with this page. It reports all 81 calls: the 78 refused ones are right, and the three inconclusive ones stay unverified. It does not ask for `attributes`.
+
+The rule's comment and its page still call these functions unverified; they are to be updated with a change to the rule.

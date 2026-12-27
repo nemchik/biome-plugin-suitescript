@@ -826,10 +826,10 @@ This confirms Oracle's pages for [`Form.clientScriptModulePath`](https://docs.or
 
 Not tested: the pairs with a path in another form than `/SuiteScripts/x.js` or an id as a string, a form that a user event script receives, and writing the page.
 
-It ran in a Suitelet, and every case ran (`skipped` is empty). There is no `serverwidget-client-script-conflict-real-file.expect.json`: the output depends on the `page` parameter.
+It ran in a Suitelet, and every case ran (`skipped` is empty). There is no `serverwidget-client-script-conflict-real-file.expect.json`: this page settles no contradiction, which is when the [procedure](../automation.md) asks for one.
 
 ## Decision
 
 - That setting both throws, in either order, is verified. What [`noConflictingClientScriptProps`](../../rules/noConflictingClientScriptProps.md) reports as an `error` is right.
-- The rule did not change with this page. Its comment and page still say "unverified", which is left for a change to the rule.
+- The rule did not change with this page. Its comment and its page still say "unverified"; they are to be updated with a change to the rule.
 - Lesson 39 in [`automation.md`](../automation.md#lessons-specific-to-this-repository) now says which forms of a path work.

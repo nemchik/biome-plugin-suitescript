@@ -1,0 +1,233 @@
+{
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "modules not loaded": {},
+  "N/action.find": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without recordType": "THROWS: SSS_MISSING_REQD_ARGUMENT: action.find: Missing a required argument: recordType"
+  },
+  "N/action.get": {
+    "all required options (control)": "accepted, returned a value of type function",
+    "without recordType": "THROWS: SSS_MISSING_REQD_ARGUMENT: action.get: Missing a required argument: recordType"
+  },
+  "N/cache.getCache": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without name": "THROWS: WRONG_PARAMETER_TYPE: Wrong parameter type: options.name is expected as string. "
+  },
+  "N/certificateControl.loadCertificate": {
+    "all required options (control)": "THROWS: INSUFFICIENT_PERMISSION: Permission Violation: You need  the 'Lists -> Certificate access' permission to access this page. Please contact your account administrator.",
+    "without scriptId": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: scriptId"
+  },
+  "N/compress.gunzip": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without file": "THROWS: SSS_MISSING_REQD_ARGUMENT: gunzip: Missing a required argument: options.file"
+  },
+  "N/compress.gzip": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without file": "THROWS: SSS_MISSING_REQD_ARGUMENT: gzip: Missing a required argument: options.file"
+  },
+  "N/documentCapture.parseResult": {
+    "all required options (control)": "THROWS: UNSUPPORTED_FILE_TYPE_1_USE_2: Unsupported file type: PLAINTEXT. Use JSON instead.",
+    "without file": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: file"
+  },
+  "N/file.copy": {
+    "all required options (control)": "THROWS: FILE_DOES_NOT_EXIST_OR_YOU_DON_T_HAVE_ACCESS_TO_THE_FILE: File does not exist or you don't have access to the file",
+    "without conflictResolution": "INCONCLUSIVE, the control fails with the same error: THROWS: FILE_DOES_NOT_EXIST_OR_YOU_DON_T_HAVE_ACCESS_TO_THE_FILE: File does not exist or you don't have access to the file",
+    "without folder": "THROWS: SSS_MISSING_REQD_ARGUMENT: file.copy: Missing a required argument: folder",
+    "without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: file.copy: Missing a required argument: id"
+  },
+  "N/file.create": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without fileType": "THROWS: SSS_MISSING_REQD_ARGUMENT: file.create: Missing a required argument: fileType",
+    "without name": "THROWS: SSS_MISSING_REQD_ARGUMENT: file.create: Missing a required argument: name"
+  },
+  "N/file.delete": {
+    "all required options (control)": "accepted, returned undefined",
+    "without id": "THROWS: TypeError: execute on com.netledger.app.common.scripting.api.file.FileApiCommonInterfaceV2.nlapiDeleteFile failed due to: Cannot convert '{}'(language: JavaScript, type: Object) to Java type 'int': Invalid or lossy primitive coercion."
+  },
+  "N/http.delete": {
+    "all required options (control)": "THROWS: SSS_INVALID_URL: The URL must be a fully qualified HTTP/HTTPS URL.",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: checkParams: Missing a required argument: options.url"
+  },
+  "N/http.post": {
+    "all required options (control)": "THROWS: SSS_INVALID_URL: The URL must be a fully qualified HTTP/HTTPS URL.",
+    "without body": "THROWS: SSS_MISSING_REQD_ARGUMENT: checkParams: Missing a required argument: options.body",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: checkParams: Missing a required argument: options.url"
+  },
+  "N/http.put": {
+    "all required options (control)": "THROWS: SSS_INVALID_URL: The URL must be a fully qualified HTTP/HTTPS URL.",
+    "without body": "THROWS: SSS_MISSING_REQD_ARGUMENT: checkParams: Missing a required argument: options.body",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: checkParams: Missing a required argument: options.url"
+  },
+  "N/http.request": {
+    "all required options (control)": "THROWS: SSS_INVALID_URL: The URL must be a fully qualified HTTP/HTTPS URL.",
+    "without method": "THROWS: SSS_MISSING_REQD_ARGUMENT: checkParams: Missing a required argument: options.method",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: checkParams: Missing a required argument: options.url"
+  },
+  "N/https.createSecureString": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without input": "THROWS: SSS_MISSING_REQD_ARGUMENT: https.createSecureString: Missing a required argument: options.input"
+  },
+  "N/https.delete": {
+    "all required options (control)": "THROWS: SSS_INVALID_URL: The URL must be a fully qualified HTTPS URL.",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: request: Missing a required argument: options.url"
+  },
+  "N/https.post": {
+    "all required options (control)": "THROWS: SSS_INVALID_URL: The URL must be a fully qualified HTTPS URL.",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: request: Missing a required argument: options.url"
+  },
+  "N/https.put": {
+    "all required options (control)": "THROWS: SSS_INVALID_URL: The URL must be a fully qualified HTTPS URL.",
+    "without body": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_URL: The URL must be a fully qualified HTTPS URL.",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: request: Missing a required argument: options.url"
+  },
+  "N/https.request": {
+    "all required options (control)": "THROWS: SSS_INVALID_URL: The URL must be a fully qualified HTTPS URL.",
+    "without method": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_URL: The URL must be a fully qualified HTTPS URL.",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: request: Missing a required argument: options.url"
+  },
+  "N/https.requestRestlet": {
+    "all required options (control)": "THROWS: INVALID_ID: You have provided an invalid script id or internal id: customscript_ssv_no_such",
+    "without deploymentId": "THROWS: SSS_MISSING_REQD_ARGUMENT: requestRestlet: Missing a required argument: options.deploymentId",
+    "without scriptId": "THROWS: SSS_MISSING_REQD_ARGUMENT: requestRestlet: Missing a required argument: options.scriptId"
+  },
+  "N/https.requestSuiteTalkRest": {
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: requestSuiteTalkRest: Missing a required argument: options.url"
+  },
+  "N/https/clientCertificate.delete": {
+    "all required options (control)": "THROWS: INSUFFICIENT_PERMISSION: Permission Violation: You need  the 'Lists -> Certificate access' permission to access this page. Please contact your account administrator.",
+    "without certId": "THROWS: SSS_MISSING_REQD_ARGUMENT: DELETE: Missing a required argument: certId",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: DELETE: Missing a required argument: url"
+  },
+  "N/https/clientCertificate.get": {
+    "all required options (control)": "THROWS: INSUFFICIENT_PERMISSION: Permission Violation: You need  the 'Lists -> Certificate access' permission to access this page. Please contact your account administrator.",
+    "without certId": "THROWS: SSS_MISSING_REQD_ARGUMENT: GET: Missing a required argument: certId",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: GET: Missing a required argument: url"
+  },
+  "N/https/clientCertificate.post": {
+    "all required options (control)": "THROWS: INSUFFICIENT_PERMISSION: Permission Violation: You need  the 'Lists -> Certificate access' permission to access this page. Please contact your account administrator.",
+    "without body": "THROWS: SSS_MISSING_REQD_ARGUMENT: POST: Missing a required argument: body",
+    "without certId": "THROWS: SSS_MISSING_REQD_ARGUMENT: POST: Missing a required argument: certId",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: POST: Missing a required argument: url"
+  },
+  "N/https/clientCertificate.put": {
+    "all required options (control)": "THROWS: INSUFFICIENT_PERMISSION: Permission Violation: You need  the 'Lists -> Certificate access' permission to access this page. Please contact your account administrator.",
+    "without body": "THROWS: SSS_MISSING_REQD_ARGUMENT: PUT: Missing a required argument: body",
+    "without certId": "THROWS: SSS_MISSING_REQD_ARGUMENT: PUT: Missing a required argument: certId",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: PUT: Missing a required argument: url"
+  },
+  "N/https/clientCertificate.request": {
+    "all required options (control)": "THROWS: INSUFFICIENT_PERMISSION: Permission Violation: You need  the 'Lists -> Certificate access' permission to access this page. Please contact your account administrator.",
+    "without certId": "THROWS: SSS_MISSING_REQD_ARGUMENT: GET: Missing a required argument: certId",
+    "without method": "THROWS: SSS_MISSING_REQD_ARGUMENT: request: Missing a required argument: method",
+    "without url": "THROWS: SSS_MISSING_REQD_ARGUMENT: GET: Missing a required argument: url"
+  },
+  "N/keyControl.loadKey": {
+    "all required options (control)": "THROWS: INSUFFICIENT_PERMISSION: Permission Violation: You need  the 'Lists -> Key access' permission to access this page. Please contact your account administrator.",
+    "without scriptId": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: scriptId"
+  },
+  "N/llm.createChatMessage": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without role": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createChatMessage: Missing a required argument: options.role",
+    "without text": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createChatMessage: Missing a required argument: options.text"
+  },
+  "N/llm.createDocument": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without data": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createDocument: Missing a required argument: options.data",
+    "without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createDocument: Missing a required argument: options.id"
+  },
+  "N/llm.createTool": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without description": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createTool: Missing a required argument: options.description",
+    "without name": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createTool: Missing a required argument: options.name",
+    "without parameters": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createTool: Missing a required argument: options.parameters"
+  },
+  "N/llm.createToolParameter": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without description": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createToolParameter: Missing a required argument: options.description",
+    "without name": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createToolParameter: Missing a required argument: options.name",
+    "without type": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createToolParameter: Missing a required argument: options.type"
+  },
+  "N/llm.createToolResult": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without call": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createToolResult: Missing a required argument: options.call",
+    "without outputs": "THROWS: SSS_MISSING_REQD_ARGUMENT: llm.createToolResult: Missing a required argument: options.outputs"
+  },
+  "N/machineTranslation.createDocument": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: machineTranslation.createDocument: Missing a required argument: options.id",
+    "without text": "THROWS: SSS_MISSING_REQD_ARGUMENT: machineTranslation.createDocument: Missing a required argument: options.text"
+  },
+  "N/piremoval.getTaskStatus": {
+    "all required options (control)": "THROWS: null: To complete this action the Remove Personal Information feature must be enabled in the account.",
+    "without id": "THROWS: WRONG_PARAMETER_TYPE: Wrong parameter type: options.id is expected as number. "
+  },
+  "N/piremoval.loadTask": {
+    "all required options (control)": "THROWS: null: To complete this action the Remove Personal Information feature must be enabled in the account.",
+    "without id": "THROWS: WRONG_PARAMETER_TYPE: Wrong parameter type: options.id is expected as number. "
+  },
+  "N/plugin.findImplementations": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without type": "THROWS: TypeError: execute on com.netledger.app.common.scripting.pluggable.PluginModuleApi.findCustomPluginImplementations failed due to: Cannot convert '{}'(language: JavaScript, type: Object) to Java type 'java.lang.String': Invalid or lossy primitive coercion."
+  },
+  "N/plugin.loadImplementation": {
+    "all required options (control)": "THROWS: UNABLE_TO_FIND_IMPLEMENTATION_1_FOR_PLUGIN_2: Unable to find implementation null for plugin customscript_ssv_no_such",
+    "without type": "THROWS: TypeError: execute on com.netledger.app.common.scripting.pluggable.PluginModuleApi.getImplementationModuleName failed due to: Cannot convert '{}'(language: JavaScript, type: Object) to Java type 'java.lang.String': Invalid or lossy primitive coercion."
+  },
+  "N/record.attach": {
+    "all required options (control)": "THROWS: SSS_MISSING_REQD_ARGUMENT: nlapiAttachRecord: Missing a required argument: attributes.field",
+    "without record": "THROWS: SSS_MISSING_REQD_ARGUMENT: attach: Missing a required argument: record",
+    "without to": "THROWS: SSS_MISSING_REQD_ARGUMENT: attach: Missing a required argument: to"
+  },
+  "N/record.copy": {
+    "all required options (control)": "THROWS: RCRD_DSNT_EXIST: That record does not exist.",
+    "without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: copy: Missing a required argument: id",
+    "without type": "THROWS: SSS_MISSING_REQD_ARGUMENT: copy: Missing a required argument: type"
+  },
+  "N/record.create": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without type": "THROWS: SSS_MISSING_REQD_ARGUMENT: create: Missing a required argument: type"
+  },
+  "N/record.delete": {
+    "all required options (control)": "accepted, returned a value of type number",
+    "without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: delete: Missing a required argument: id",
+    "without type": "THROWS: SSS_MISSING_REQD_ARGUMENT: delete: Missing a required argument: type"
+  },
+  "N/record.detach": {
+    "all required options (control)": "THROWS: SSS_MISSING_REQD_ARGUMENT: nlapiDetachRecord: Missing a required argument: attributes.field",
+    "without from": "THROWS: SSS_MISSING_REQD_ARGUMENT: detach: Missing a required argument: from",
+    "without record": "THROWS: SSS_MISSING_REQD_ARGUMENT: detach: Missing a required argument: record"
+  },
+  "N/record.submitFields": {
+    "all required options (control)": "THROWS: RCRD_DSNT_EXIST: That record does not exist.",
+    "without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: submitFields: Missing a required argument: id",
+    "without type": "THROWS: SSS_MISSING_REQD_ARGUMENT: submitFields: Missing a required argument: type",
+    "without values": "THROWS: SSS_MISSING_REQD_ARGUMENT: submitFields: Missing a required argument: values"
+  },
+  "N/record.transform": {
+    "all required options (control)": "THROWS: INVALID_RCRD_TRANSFRM: That type of record transformation is not allowed. Please see the documentation for a list of supported transformation types.",
+    "without fromId": "THROWS: SSS_MISSING_REQD_ARGUMENT: transform: Missing a required argument: fromId",
+    "without fromType": "THROWS: SSS_MISSING_REQD_ARGUMENT: transform: Missing a required argument: fromType",
+    "without toType": "THROWS: SSS_MISSING_REQD_ARGUMENT: transform: Missing a required argument: toType"
+  },
+  "N/task.checkStatus": {
+    "all required options (control)": "THROWS: INVALID_TASK_TYPE: Invalid task type.",
+    "without taskId": "THROWS: SSS_MISSING_REQD_ARGUMENT: task.checkStatus: Missing a required argument: options.taskId"
+  },
+  "N/task.create": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without taskType": "THROWS: SSS_MISSING_REQD_ARGUMENT: task.create: Missing a required argument: options.taskType"
+  },
+  "N/task/accounting/recognition.checkStatus": {
+    "all required options (control)": "THROWS: UNEXPECTED_ERROR: An unexpected SuiteScript error has occurred",
+    "without taskId": "THROWS: SSS_MISSING_REQD_ARGUMENT: task.checkStatus: Missing a required argument: options.taskId"
+  },
+  "N/task/accounting/recognition.create": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without taskType": "THROWS: SSS_MISSING_REQD_ARGUMENT: task.create: Missing a required argument: options.taskType"
+  }
+}

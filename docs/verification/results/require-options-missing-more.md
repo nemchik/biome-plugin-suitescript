@@ -6,7 +6,7 @@
 - **Method:** deployed RESTlet (the suitescript-verify runner)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/require-options-missing-more.js](../../../verification/probes/require-options-missing-more.js), run with `--param only=all`
-- **Contradictions settled:** C-066 (with [require-options-missing-workbook](require-options-missing-workbook.md)); found C-068
+- **Contradictions settled:** C-066 (with [require-options-missing-workbook](require-options-missing-workbook.md)); C-069; found C-068
 - **Issue:** [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347)
 
 ## Test
@@ -699,7 +699,7 @@ The type definitions require all seven (C-066). Oracle's `error.create` page als
 | `ui/serverWidget.createList`       | `title`         | `TypeError`                | accepted                          |
 | `xml.escape`                       | `xmlText`       | `WRONG_PARAMETER_TYPE`     | accepted                          |
 
-The error for `getCurrencyFormatter` says "One of the following arguments is mandatory: currency, locale". [Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1558023369.html) says the same: each is required only if the other is not given. The type definitions have `currency` only, and require it. A call with `locale` alone was not tested (C-068).
+The error for `getCurrencyFormatter` says "One of the following arguments is mandatory: currency, locale". [Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1558023369.html) says the same: each is required only if the other is not given. The type definitions have `currency` only, and require it. A call with `locale` alone was not tested (C-068). `requireOptions` reports it for the missing `currency`, and [`noUnknownOptions`](../../rules/noUnknownOptions.md) for the `locale`.
 
 ### Refused with `SSS_MISSING_REQD_ARGUMENT`
 
@@ -754,7 +754,7 @@ In these the control failed with the same error, so they prove nothing about the
 
 ### Controls
 
-34 of the 50 controls were accepted. The other 16 failed: most name something made up, and `config.load` ended in a permission error. Except in the inconclusive calls, the error without the option is another one than the control's. The control of `translation.load` threw `SSS_MISSING_REQD_ARGUMENT` too, for `collections.keys`, while the call without `collections` names `collections`.
+34 of the 50 controls were accepted. The other 16 failed: most name something made up, and `config.load` ended in a permission error. Except in the inconclusive calls, the error without the option is another one than the control's. The control of `translation.load` threw `SSS_MISSING_REQD_ARGUMENT` too, for `collections.keys`, while the call without `collections` names `collections`. That control gave one collection with an `alias` and a `collection` and no `keys`: the type definitions make `keys` optional, and [Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1541708603.html) marks it "required", which is right (C-069).
 
 It ran in a RESTlet, and every case ran. `require-options-missing-more.expect.json` holds the output of `--param only=all`; a run narrowed to one module or function differs from it.
 
@@ -763,5 +763,7 @@ It ran in a RESTlet, and every case ran. `require-options-missing-more.expect.js
 [`requireOptions`](../../rules/requireOptions.md) did not change with this page. It follows the type definitions, so today it reports all 71 calls:
 
 - The seven accepted ones are false reports, if the returned object works. Whether they become requirement gaps in `scripts/typings-gaps.ts`, as `params` of `url.format` did (C-056), is the maintainer's decision.
-- The 61 refused ones are right.
+- Of the 61 refused ones, 60 are right. The one for `getCurrencyFormatter` without `currency` is right only when `locale` is missing too, as it was here (C-068).
 - The three inconclusive ones stay unverified.
+
+The rule's comment and its page still call these functions unverified, except `crypto.createHmac` without `key`; they are to be updated with a change to the rule.

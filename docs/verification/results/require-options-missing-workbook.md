@@ -6,7 +6,7 @@
 - **Method:** deployed RESTlet (the suitescript-verify runner)
 - **Script type:** RESTlet
 - **Probe:** [verification/probes/require-options-missing-workbook.js](../../../verification/probes/require-options-missing-workbook.js), run with `--param only=all`
-- **Contradictions settled:** C-066 (with [require-options-missing-more](require-options-missing-more.md)), C-067
+- **Contradictions settled:** C-066 (with [require-options-missing-more](require-options-missing-more.md)), C-067, C-070; found C-071
 - **Issue:** [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347)
 
 ## Test
@@ -923,6 +923,8 @@ Accepted means that the call returned. Whether the returned object works later w
 
 The type definitions require all eleven (C-066). `createTableColumn` without `datasetColumnAlias` was refused although it had a `datasetColumnId`, while Oracle's sample gives only an id, spelled `datasetColumId`.
 
+Oracle's `createTableColumn` page also marks `conditionalFormats` "required". The type definitions do not have it, no call here gave it, and the control was accepted without it (C-070). They lack the page's optional `condition` too. [`noUnknownOptions`](../../rules/noUnknownOptions.md) reports both, and whether NetSuite reads either was not tested (C-071).
+
 ### Refused with another error
 
 | Function                           | Option left out | Error                  | Control                   |
@@ -996,6 +998,8 @@ In these the control failed with the same error, so they prove nothing about the
 
 For `datasetLink.create`, `createChart`, `createPivot` and `createTable` that error refuses the dataset. The probe could not create one (`dataset.create` threw `INVALID_SEARCH_TYPE` for all four record types tried), so a plain object stood in for it.
 
+The stand-in has no `getExpressionFromColumn` (`columnExpression` in `parts`), so no expression came from a dataset column: every one given was made with `createConstant`. The results of the functions that take an expression, or an object built from one, hold for a constant only. Whether an expression from a column changes any of them was not tested.
+
 ### Two functions refuse a call with every documented option
 
 The controls of two functions threw `SSS_MISSING_REQD_ARGUMENT` for an option that neither the type definitions nor Oracle's page has (C-067):
@@ -1021,3 +1025,5 @@ It ran in a RESTlet, and every case ran. `require-options-missing-workbook.expec
 - The 73 refused ones are right.
 - The 13 inconclusive ones stay unverified.
 - It does not ask for `rowSelector` or `amount`, and [`noUnknownOptions`](../../rules/noUnknownOptions.md) reports both as options the functions do not take.
+
+The rule's comment and its page still call these functions unverified; they are to be updated with a change to the rule.

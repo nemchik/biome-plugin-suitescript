@@ -283,8 +283,8 @@ Each option the type definitions require was left out once, for the four functio
 
 **No control succeeded.** The certificate does not exist, so `createSigner`, `createVerifier` and `signXml` with all their options threw `CERTIFICATE_NOT_FOUND`, and `verifyXmlSignature` threw `SIGNATURE_TAG_INVALID_OR_MISSING`. Those are other errors than the ones above, so the two are not the same failure.
 
-It ran in a RESTlet. There is no `require-options-missing-certificates.expect.json`: the output depends on the `only` parameter.
+It ran in a RESTlet. There is no `require-options-missing-certificates.expect.json`: this page settles no contradiction, which is when the [procedure](../automation.md) asks for one.
 
 ## Decision
 
-[`requireOptions`](../../rules/requireOptions.md) did not change with this page. What it reports for these four functions is now verified. Its comment and page still call them unverified, which is left for a change to the rule.
+[`requireOptions`](../../rules/requireOptions.md) did not change with this page. What it reports for these four functions is now verified. The rule's comment and its page still call these functions unverified; they are to be updated with a change to the rule.
