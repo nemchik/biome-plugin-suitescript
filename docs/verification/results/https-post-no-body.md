@@ -5,7 +5,7 @@
 - **Date:** 2026-12-26
 - **Method:** hand check by an agent with the maintainer's authorization in that session ([ADR 0015](../../adr/0015-agents-run-hand-checks-only-when-the-maintainer-authorizes-them.md)), not a runner probe: `project:deploy` of a disposable SDF project with SuiteCloud CLI 4.1.1; the Suitelet was opened once with a same-origin request in the logged-in browser, and the client script ran twice in Chrome, with the same output, on the create page of a custom record type made for the check
 - **Script type:** Suitelet, client script
-- **Contradictions settled:** none; C-064 stays open, because the target host does not exist
+- **Contradictions settled:** none on its own, because the target host does not exist; C-064 was settled later by [https-post-put-no-body](https-post-put-no-body.md)
 - **Issue:** [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347)
 
 The type definitions require `body` in the options of `https.post()` and say that it throws `SSS_MISSING_REQD_ARGUMENT` "if options.body or options.url is not specified". Oracle's page marks `options.body` "required" and gives the same error. `requireOptions` reports a missing `body` as an `error`. This page asks whether the call fails for that reason.
@@ -98,13 +98,15 @@ SSS_MISSING_REQD_ARGUMENT: request: Missing a required argument: options.url
 
 Without a `body` the call fails on the unknown host, exactly as it does with one. Without a `url` it fails on the missing argument. So before the host lookup fails, a missing `body` is not refused the way a missing `url` is.
 
-Whether a reachable host changes that is open: every call with a `url` stopped at the host name, so a check that comes after the lookup would not show.
+Whether a reachable host changes that is not shown here: every call with a `url` stopped at the host name, so a check that comes after the lookup would not show.
 
 Not tested: a host that can be reached, `https.put()`, `N/http`, other script types, and 2.0 or 2.x.
 
+Settled since (2026-12-27): in a RESTlet, with a host that can be reached, `https.post()` and `https.put()` without a `body` are not refused either ([https-post-put-no-body](https-post-put-no-body.md)).
+
 ## Decision
 
-No rule was changed with this page. The error that both sources give for a missing `body` did not appear before the host lookup failed, so `requireOptions` has no verified failure behind its report on `https.post()`. Whether `body` becomes a requirement gap in `scripts/typings-gaps.ts`, as `params` of `url.format` did (C-056), is the maintainer's decision; a call to a host that can be reached should settle it first.
+No rule was changed with this page. The error that both sources give for a missing `body` did not appear before the host lookup failed, so `requireOptions` has no verified failure behind its report on `https.post()`. Whether `body` becomes a requirement gap in `scripts/typings-gaps.ts`, as `params` of `url.format` did (C-056), is the maintainer's decision. The call to a host that can be reached, which was to settle it first, has run since ([https-post-put-no-body](https-post-put-no-body.md)).
 
 ## Cleanup
 
