@@ -522,11 +522,11 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 
 ### C-064
 
-- **Status:** unverified
-- **Contradiction:** Is `body` required for `https.post`? The type definitions declare it so and Oracle's page marks `options.body` "required", and both give `SSS_MISSING_REQD_ARGUMENT` when it is missing; to a host that does not resolve, the call without it does not throw that error.
-- **Sources:** type definitions, [the options](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/http.d.ts#L105-L108) and [the error](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/http.d.ts#L416), and [Oracle, https.post](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4567628658.html) vs the verified behavior
-- **Results or issue:** [https-post-no-body](results/https-post-no-body.md) (a host that does not resolve), #347
-- **Decision:** Open: whether a host that can be reached changes the result is not tested, and neither is `https.put`. Seen in a 2.1 Suitelet and a 2.1 client script at 2026.2 with a host that does not resolve: `https.post` and `https.post.promise` without a `body` throw `SSS_UNKNOWN_HOST`, as they do with one, so no missing-argument error comes before the host lookup fails, while `https.post` without a `url` throws `SSS_MISSING_REQD_ARGUMENT`. Until that is tested, `requireOptions` follows both sources and reports a missing `body`.
+- **Status:** verified
+- **Contradiction:** Is `body` required for `https.post` and `https.put`? The type definitions declare it so and Oracle's pages mark `options.body` "required", and both give `SSS_MISSING_REQD_ARGUMENT` when it is missing; a call without it does not throw that error.
+- **Sources:** type definitions, [the options](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/http.d.ts#L105-L110) and the error ([post](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/http.d.ts#L416), [put](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/http.d.ts#L427)), and Oracle ([https.post](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4567628658.html), [https.put](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4567627984.html)) vs the verified behavior
+- **Results or issue:** [https-post-put-no-body](results/https-post-put-no-body.md), [https-post-no-body](results/https-post-no-body.md) (a host that does not resolve), #347
+- **Decision:** Not for the call to be made. Verified in a RESTlet at 2026.2 with a host that can be reached: `https.post`, `https.put` and their `.promise` forms return the host's status without a `body`, 405 as with one, while each throws `SSS_MISSING_REQD_ARGUMENT` without a `url`. In a 2.1 Suitelet and a 2.1 client script, with a host that does not resolve, `https.post` and `https.post.promise` fail on the host with and without a `body`. Not tested: a host that accepts the method, what is sent as the body, and other script types. `requireOptions` still follows both sources and reports a missing `body`, a false report as far as the call goes. The maintainer decided on 2026-12-27 to fix this in 3.0.
 
 ### C-065
 
@@ -549,16 +549,16 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Status:** verified
 - **Contradiction:** Which options do `workbook.createConditionalFilter` and `workbook.createDuration` need? The type definitions and Oracle's pages give `filteredNodesSelector`, `measure`, `otherAxisSelector`, `predicate` and `row` for the first, and `start` and `end` for the second; with all of them, NetSuite asks for an option neither source has.
 - **Sources:** type definitions ([`CreateConditionalFilter`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L654-L660), [`CreateDuration`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L884-L889)) and Oracle ([workbook.createConditionalFilter](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_159050988221.html), [workbook.createDuration](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_0508035928.html)) vs the verified behavior
-- **Results or issue:** [require-options-missing-workbook](results/require-options-missing-workbook.md), #347
-- **Decision:** The documented options are not enough. Verified in a RESTlet at 2026.2: with all of them, `createConditionalFilter` throws `SSS_MISSING_REQD_ARGUMENT` for `options.rowSelector`, and `createDuration` for `options.amount`. Which options make either call succeed was not tested. `requireOptions` does not ask for these two, and `noUnknownOptions` reports them as unknown; both follow the type definitions and did not change.
+- **Results or issue:** [require-options-missing-workbook](results/require-options-missing-workbook.md), [workbook-table-column-options](results/workbook-table-column-options.md) (a `createConditionalFilter` that works), #347
+- **Decision:** The documented options are not enough. Verified in a RESTlet at 2026.2: with all of them, `createConditionalFilter` throws `SSS_MISSING_REQD_ARGUMENT` for `options.rowSelector`, and `createDuration` for `options.amount`. `createConditionalFilter` is accepted with `rowSelector`, `columnSelector`, `measure`, `predicate` and `row: true`, without the documented `filteredNodesSelector` and `otherAxisSelector`; whether `columnSelector` is needed was not tested, nor which options make `createDuration` succeed. Both rules follow the type definitions and did not change: on that accepted call `requireOptions` asks for `filteredNodesSelector` and `otherAxisSelector`, and `noUnknownOptions` reports `rowSelector` and `columnSelector`, all false reports. `noUnknownOptions` reports `amount` too. Whether the rules change is the maintainer's decision.
 
 ### C-068
 
-- **Status:** unverified
+- **Status:** verified
 - **Contradiction:** Can `getCurrencyFormatter` of `N/format/i18n` be called with `locale` and no `currency`? The type definitions require `currency` and have no `locale`; Oracle's page says each is required only if the other is not specified, and never both.
 - **Sources:** [type definitions](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/format/i18n.d.ts#L120-L123) vs [Oracle, format.getCurrencyFormatter](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1558023369.html)
-- **Results or issue:** [require-options-missing-more](results/require-options-missing-more.md) (neither option given), #347
-- **Decision:** Open: a call with `locale` alone was not tested. Seen in a RESTlet at 2026.2: with neither, it throws `NEITHER_ARGUMENT_DEFINED`, "One of the following arguments is mandatory: currency, locale", as Oracle's page says. Until that is tested, `requireOptions` follows the type definitions and reports a call with `locale` alone for the missing `currency`, and `noUnknownOptions` reports its `locale`. While a rule reports this case, under the [release gate](../rule-priority.md#contradictions) this blocks the next release.
+- **Results or issue:** [currency-formatter-locale](results/currency-formatter-locale.md), [require-options-missing-more](results/require-options-missing-more.md) (neither option given), #347
+- **Decision:** Yes, so Oracle is right about which options a call needs; its table of errors is C-074. Verified in a RESTlet at 2026.2: with `locale` alone (`en_US`, `it_IT`, `IT_IT`) the formatter works and follows the locale; both together throw `MUTUALLY_EXCLUSIVE_ARGUMENTS`, and neither throws `NEITHER_ARGUMENT_DEFINED`. Client scripts were not tested. Both rules still follow the type definitions, so a call with `locale` alone gets two false reports: `requireOptions` asks for `currency`, and `noUnknownOptions` reports `locale`. The maintainer decided on 2026-12-27 to fix this in 3.0.
 
 ### C-069
 
@@ -573,16 +573,16 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Status:** verified
 - **Contradiction:** Is `conditionalFormats` required for `workbook.createTableColumn`? Oracle's page marks it "required"; the type definitions do not have it.
 - **Sources:** [Oracle, workbook.createTableColumn](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_159051899414.html) vs [type definitions](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L850-L859)
-- **Results or issue:** [require-options-missing-workbook](results/require-options-missing-workbook.md) (the control of `createTableColumn`), #347
-- **Decision:** Not for the call to return. Verified in a RESTlet at 2026.2: with `datasetColumnAlias`, `datasetColumnId` and `sort`, and without `conditionalFormats`, the call is accepted. Whether the column works later was not tested. `requireOptions` does not ask for it, which fits. Whether the function takes the option is C-071.
+- **Results or issue:** [require-options-missing-workbook](results/require-options-missing-workbook.md) (the control of `createTableColumn`), [workbook-table-column-options](results/workbook-table-column-options.md), #347
+- **Decision:** Not for the call to return. Verified in a RESTlet at 2026.2: without `conditionalFormats` the call is accepted, with and without `sort`, and without either the column has an empty array there. Whether the column works later was not tested. `requireOptions` does not ask for it, which fits. That the function takes the option is C-071.
 
 ### C-071
 
-- **Status:** unverified
+- **Status:** verified
 - **Contradiction:** Does `workbook.createTableColumn` take `conditionalFormats` and `condition`? Oracle's page lists both; the type definitions have neither.
 - **Sources:** [Oracle, workbook.createTableColumn](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_159051899414.html) vs [type definitions](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L850-L859)
-- **Results or issue:** #347
-- **Decision:** Open: no call gave either option. `noUnknownOptions` follows the type definitions and reports both as options the function does not take. While a rule reports this case, under the [release gate](../rule-priority.md#contradictions) this blocks the next release.
+- **Results or issue:** [workbook-table-column-options](results/workbook-table-column-options.md), #347
+- **Decision:** Yes, so Oracle is right that it takes both. Verified in a RESTlet at 2026.2: the function reads both, refuses a value of the wrong type with `SSS_INVALID_TYPE_ARG`, and puts both on the column, while an invented option is never read. `conditionalFormats` is an array of formats; the type of `condition` is C-073. Whether either is applied when a table runs was not tested. `noUnknownOptions` still follows the type definitions and reports both, false reports. The maintainer decided on 2026-12-27 to fix this in 3.0.
 
 ### C-072
 
@@ -591,3 +591,19 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Sources:** type definitions ([`attach`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/record.d.ts#L25-L32), [`detach`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/record.d.ts#L71-L78)) and Oracle ([record.attach](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4267284169.html), [record.detach](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4267284360.html)) vs the verified behavior
 - **Results or issue:** [require-options-missing-writing](results/require-options-missing-writing.md) (the controls of both functions), #347
 - **Decision:** Not between two records of the scratch custom record type. Verified in a RESTlet at 2026.2, with ids that do not exist: without `attributes` both throw `SSS_MISSING_REQD_ARGUMENT` for `attributes.field`. No other record type was tried, and no call gave `attributes`. `requireOptions` does not ask for `attributes`, and it did not change.
+
+### C-073
+
+- **Status:** verified
+- **Contradiction:** What is the `condition` of `workbook.createTableColumn`? Oracle's page gives its type as `workbook.ConditionalFilter`; NetSuite refuses one and takes the object that `workbook.createTableColumnCondition` makes.
+- **Sources:** [Oracle, workbook.createTableColumn](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_159051899414.html) vs the verified behavior; for the name of that object, `TableColumnCondition`: [Oracle, N/workbook](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_159006350818.html) and type definitions ([the interface](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L522-L531), [the function](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L1320)) vs [Oracle, workbook.createTableColumnCondition](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_0519035345.html), which gives the return type as `workbook.TableColumnFilter`
+- **Results or issue:** [workbook-table-column-options](results/workbook-table-column-options.md), #347
+- **Decision:** An object made with `workbook.createTableColumnCondition`. Verified in a RESTlet at 2026.2: with it the call is accepted, and a `ConditionalFilter` throws `SSS_INVALID_TYPE_ARG` for `condition`. The run does not show the object's type; we call it a `TableColumnCondition`, as Oracle's module page and the type definitions do. The type definitions do not have the option (C-071). No rule checks its type.
+
+### C-074
+
+- **Status:** verified
+- **Contradiction:** What does `getCurrencyFormatter` of `N/format/i18n` throw without a `currency`, and for one that does not exist? The table of errors on Oracle's page gives `SSS_MISSING_REQD_ARGUMENT` ("Currency parameter is missing") and `SSS_INVALID_CURRENCY`; NetSuite throws neither. For a missing `currency` the page also contradicts itself: it requires one only without a `locale`, and gives `NEITHER_ARGUMENT_DEFINED` when both are missing.
+- **Sources:** [Oracle, format.getCurrencyFormatter](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1558023369.html) vs the verified behavior
+- **Results or issue:** [currency-formatter-locale](results/currency-formatter-locale.md), #347
+- **Decision:** Verified in a RESTlet at 2026.2: without a `currency` the call works with a `locale` and throws `NEITHER_ARGUMENT_DEFINED` without one, and a made-up currency throws `SSS_INVALID_CURRENCY_ID`. When `INVALID_LOCALE` and `SSS_INVALID_TYPE_ARG`, which the table lists too, are thrown was not tested. No rule reads which error this function throws.

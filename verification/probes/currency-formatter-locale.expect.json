@@ -1,0 +1,56 @@
+{
+  "cases": {
+    "both, currency and locale": "THROWS: MUTUALLY_EXCLUSIVE_ARGUMENTS: Can't use mutually exclusive arguments.",
+    "currency alone (control)": {
+      "currency": "USD",
+      "formatted": "$1,234.50",
+      "symbol": "$"
+    },
+    "currency alone, another": {
+      "currency": "EUR",
+      "formatted": "\\u20ac1\\u202f234,50",
+      "symbol": "\\u20ac"
+    },
+    "currency that does not exist (control)": "THROWS: SSS_INVALID_CURRENCY_ID: You have entered an invalid currency symbol or internal ID: getCurrencyFormatter.",
+    "invented option alone (control)": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: currency, locale",
+    "locale alone, en_US": {
+      "currency": "USD",
+      "formatted": "$1,234.50",
+      "symbol": "$"
+    },
+    "locale alone, IT_IT as in Oracle's sample": {
+      "currency": "EUR",
+      "formatted": "\\u20ac1.234,50",
+      "symbol": "\\u20ac"
+    },
+    "locale alone, it_IT": {
+      "currency": "EUR",
+      "formatted": "\\u20ac1.234,50",
+      "symbol": "\\u20ac"
+    },
+    "locale alone, one that does not exist (control)": {
+      "currency": "NOK",
+      "formatted": "NOK1,234.50",
+      "symbol": "NOK"
+    },
+    "neither": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: currency, locale"
+  },
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "locale used": {
+    "en_US and it_IT give different text": true,
+    "the locale that does not exist": "accepted, formatted NOK1,234.50"
+  },
+  "reading": {
+    "both, currency and locale": "not accepted: THROWS: MUTUALLY_EXCLUSIVE_ARGUMENTS: Can't use mutually exclusive arguments.",
+    "currency alone, another": "accepted, and the formatter works",
+    "locale alone, en_US": "accepted, and the formatter works",
+    "locale alone, IT_IT as in Oracle's sample": "accepted, and the formatter works",
+    "locale alone, it_IT": "accepted, and the formatter works",
+    "neither": "not accepted: THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: currency, locale"
+  }
+}

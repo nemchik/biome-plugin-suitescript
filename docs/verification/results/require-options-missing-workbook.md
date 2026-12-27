@@ -923,7 +923,7 @@ Accepted means that the call returned. Whether the returned object works later w
 
 The type definitions require all eleven (C-066). `createTableColumn` without `datasetColumnAlias` was refused although it had a `datasetColumnId`, while Oracle's sample gives only an id, spelled `datasetColumId`.
 
-Oracle's `createTableColumn` page also marks `conditionalFormats` "required". The type definitions do not have it, no call here gave it, and the control was accepted without it (C-070). They lack the page's optional `condition` too. [`noUnknownOptions`](../../rules/noUnknownOptions.md) reports both, and whether NetSuite reads either was not tested (C-071).
+Oracle's `createTableColumn` page also marks `conditionalFormats` "required". The type definitions do not have it, no call here gave it, and the control was accepted without it (C-070). They lack the page's optional `condition` too. [`noUnknownOptions`](../../rules/noUnknownOptions.md) reports both, which are false reports: NetSuite takes both ([workbook-table-column-options](workbook-table-column-options.md), C-071).
 
 ### Refused with another error
 
@@ -1009,7 +1009,7 @@ The controls of two functions threw `SSS_MISSING_REQD_ARGUMENT` for an option th
 | [`workbook.createConditionalFilter`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_159050988221.html) | `filteredNodesSelector`, `measure`, `otherAxisSelector`, `predicate`, `row` | `options.rowSelector` |
 | [`workbook.createDuration`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_0508035928.html)            | `start`, `end`                                                              | `options.amount`      |
 
-Which options make either call succeed was not tested, nor whether NetSuite reads the documented `filteredNodesSelector`, `otherAxisSelector`, `start` and `end` at all.
+Which options make either call succeed was not tested here, nor whether NetSuite reads the documented `filteredNodesSelector`, `otherAxisSelector`, `start` and `end` at all. Since then `createConditionalFilter` was accepted with `rowSelector`, `columnSelector`, `measure`, `predicate` and `row`, without the two documented selectors ([workbook-table-column-options](workbook-table-column-options.md)). `createDuration` is still open.
 
 ### Controls
 
@@ -1023,7 +1023,7 @@ It ran in a RESTlet, and every case ran. `require-options-missing-workbook.expec
 
 - The eleven accepted ones are false reports, if the returned object works. Whether they become requirement gaps in `scripts/typings-gaps.ts`, as `params` of `url.format` did (C-056), is the maintainer's decision.
 - The 73 refused ones are right.
-- The 13 inconclusive ones stay unverified.
+- The 13 inconclusive ones prove nothing here. The two of `createConditionalFilter` are settled since: neither option is needed for the call to return when `rowSelector` and `columnSelector` are given ([workbook-table-column-options](workbook-table-column-options.md)). The other 11 stay unverified.
 - It does not ask for `rowSelector` or `amount`, and [`noUnknownOptions`](../../rules/noUnknownOptions.md) reports both as options the functions do not take.
 
 The rule's comment and its page still call these functions unverified; they are to be updated with a change to the rule.

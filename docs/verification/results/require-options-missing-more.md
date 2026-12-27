@@ -699,7 +699,7 @@ The type definitions require all seven (C-066). Oracle's `error.create` page als
 | `ui/serverWidget.createList`       | `title`         | `TypeError`                | accepted                          |
 | `xml.escape`                       | `xmlText`       | `WRONG_PARAMETER_TYPE`     | accepted                          |
 
-The error for `getCurrencyFormatter` says "One of the following arguments is mandatory: currency, locale". [Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1558023369.html) says the same: each is required only if the other is not given. The type definitions have `currency` only, and require it. A call with `locale` alone was not tested (C-068). `requireOptions` reports it for the missing `currency`, and [`noUnknownOptions`](../../rules/noUnknownOptions.md) for the `locale`.
+The error for `getCurrencyFormatter` says "One of the following arguments is mandatory: currency, locale". [Oracle's page](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1558023369.html) says the same: each is required only if the other is not given. The type definitions have `currency` only, and require it. A call with `locale` alone was not tested here; it works ([currency-formatter-locale](currency-formatter-locale.md), C-068). `requireOptions` reports it for the missing `currency`, and [`noUnknownOptions`](../../rules/noUnknownOptions.md) for the `locale`, both false reports.
 
 ### Refused with `SSS_MISSING_REQD_ARGUMENT`
 

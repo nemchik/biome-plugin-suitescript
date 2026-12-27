@@ -145,6 +145,7 @@ What has been tested on the platform, one line per results page: its title, then
 - [https-plain-http-url](https-plain-http-url.md): `N/https` refuses an `http://` URL with `SSS_INVALID_URL` (C-054, noPlainHttpUrl, requireOptions)
 - [https-post-no-body](https-post-no-body.md): In a 2.1 Suitelet and client script, `https.post()` to a host that does not resolve throws `SSS_UNKNOWN_HOST` without a `body` too, not a missing-argument error (C-064)
 - [https-post-put-delete-headers](https-post-put-delete-headers.md): Headers Oracle lists as discarded from `https.post`, `https.put` and `https.delete` requests (C-048, noBlockedHttpsHeader)
+- [https-post-put-no-body](https-post-put-no-body.md): `https.post` and `https.put` without a `body` are not refused, plain or `.promise`: the host answers as it does with one (C-064)
 - [https-request-headers-chunked](https-request-headers-chunked.md): A Transfer-Encoding header set on an `https.request` request (noBlockedHttpsHeader)
 - [https-request-headers-harmless](https-request-headers-harmless.md): Headers Oracle lists as discarded from an `https.request` request: Connection, JSESSIONID, Trailer, Upgrade and Via (C-048, noBlockedHttpsHeader)
 - [https-request-headers-host-length](https-request-headers-host-length.md): Host and Content-Length headers set on an `https.request` request (noBlockedHttpsHeader)
@@ -226,6 +227,7 @@ What has been tested on the platform, one line per results page: its title, then
 ## Other modules and topics
 
 - [before-submit-record-reload](before-submit-record-reload.md): In `beforeSubmit` of a custom record or a task, loading the record being saved does not affect the save; saving, `submitFields` or deleting it there makes the save fail or loses the change
+- [currency-formatter-locale](currency-formatter-locale.md): `getCurrencyFormatter` of `N/format/i18n` works with `locale` alone, and refuses `currency` and `locale` together (C-068, C-074)
 - [email-send-scalar-cc](email-send-scalar-cc.md): `email.send` with a scalar `cc` or `bcc` (requireArrayOption)
 - [file-create-name-traversal](file-create-name-traversal.md): `file.create` with a path in `name` (C-047, noRequestDrivenAccess)
 - [get-permission-record-type](get-permission-record-type.md): `getPermission` with a record type's name in place of a permission key (C-059)
@@ -237,3 +239,4 @@ What has been tested on the platform, one line per results page: its title, then
 - [suitelet-runasrole-current-user](suitelet-runasrole-current-user.md): In a Suitelet with `runasrole`, `getCurrentUser().role` names the caller and `getPermission` reads the execution role, Administrator included
 - [url-resolve-internal-pages](url-resolve-internal-pages.md): `url.resolveRecord` builds the pages of scripts and deployments, not of files, roles or saved searches (noHardcodedAccountUrls)
 - [user-event-context-members](user-event-context-members.md): On custom records and a task, a user event has `form` and `request` only in `beforeLoad` and `oldRecord` only after it, and `isNew` is `false` for a record made as a copy
+- [workbook-table-column-options](workbook-table-column-options.md): `workbook.createTableColumn` takes `conditionalFormats` (an array of formats, not required) and `condition` (a `TableColumnCondition`, not a `ConditionalFilter`) (C-067, C-070, C-071, C-073)

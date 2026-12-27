@@ -1,0 +1,219 @@
+{
+  "ConditionalFilter": {
+    "rowSelector and columnSelector": "made"
+  },
+  "cases": {
+    "condition": {
+      "other": {},
+      "read": {
+        "a ConditionalFilter": true,
+        "a string": true,
+        "a TableColumnCondition": true
+      },
+      "valid": {
+        "a ConditionalFilter": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: condition"
+        },
+        "a TableColumnCondition": {
+          "accepted": "object",
+          "onColumn": {
+            "condition": "object"
+          }
+        }
+      },
+      "wrong": {
+        "a number": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: condition"
+        },
+        "a plain object": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: condition"
+        },
+        "a string": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: condition"
+        },
+        "an array of a plain object": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: condition"
+        }
+      }
+    },
+    "conditionalFormats": {
+      "other": {
+        "a format, not in an array": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.conditionalFormats"
+        },
+        "an empty array": {
+          "accepted": "object",
+          "onColumn": {
+            "conditionalFormats": "an array of 0"
+          }
+        }
+      },
+      "read": {
+        "a string": true,
+        "an array of one format": true
+      },
+      "valid": {
+        "an array of one format": {
+          "accepted": "object",
+          "onColumn": {
+            "conditionalFormats": "an array of 1"
+          }
+        }
+      },
+      "wrong": {
+        "a number": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.conditionalFormats"
+        },
+        "a plain object": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.conditionalFormats"
+        },
+        "a string": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.conditionalFormats"
+        },
+        "an array of a plain object": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.conditionalFormats"
+        }
+      }
+    },
+    "sort": {
+      "other": {},
+      "read": {
+        "a Sort": true,
+        "a string": true
+      },
+      "valid": {
+        "a Sort": {
+          "accepted": "object",
+          "onColumn": {
+            "sort": "undefined"
+          }
+        }
+      },
+      "wrong": {
+        "a number": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.sort"
+        },
+        "a plain object": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.sort"
+        },
+        "a string": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.sort"
+        },
+        "an array of a plain object": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.sort"
+        }
+      }
+    },
+    "ssvNoSuchOption": {
+      "other": {},
+      "read": {
+        "a ConditionalFilter": false,
+        "a string": false,
+        "an array of one format": false
+      },
+      "valid": {
+        "a ConditionalFilter": {
+          "accepted": "object",
+          "onColumn": {
+            "ssvNoSuchOption": "undefined"
+          }
+        },
+        "an array of one format": {
+          "accepted": "object",
+          "onColumn": {
+            "ssvNoSuchOption": "undefined"
+          }
+        }
+      },
+      "wrong": {
+        "a number": {
+          "accepted": "object",
+          "onColumn": {
+            "ssvNoSuchOption": "undefined"
+          }
+        },
+        "a plain object": {
+          "accepted": "object",
+          "onColumn": {
+            "ssvNoSuchOption": "undefined"
+          }
+        },
+        "a string": {
+          "accepted": "object",
+          "onColumn": {
+            "ssvNoSuchOption": "undefined"
+          }
+        },
+        "an array of a plain object": {
+          "accepted": "object",
+          "onColumn": {
+            "ssvNoSuchOption": "undefined"
+          }
+        }
+      }
+    },
+    "width": {
+      "other": {},
+      "read": {
+        "a number": true,
+        "a string": true
+      },
+      "valid": {
+        "a number": {
+          "accepted": "object",
+          "onColumn": {
+            "width": "number 50"
+          }
+        }
+      },
+      "wrong": {
+        "a plain object": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.width"
+        },
+        "a string": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.width"
+        },
+        "an array of a plain object": {
+          "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.width"
+        }
+      }
+    }
+  },
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "neither option (control)": {
+    "accepted": "object",
+    "onColumn": {
+      "condition": "null",
+      "conditionalFormats": "an array of 0",
+      "sort": "undefined",
+      "ssvNoSuchOption": "undefined",
+      "width": "null"
+    }
+  },
+  "reading": {
+    "condition": "taken: refuses a wrong value (a number, a plain object, a string, an array of a plain object); is on the column; is read; a valid value is accepted",
+    "conditionalFormats": "taken: refuses a wrong value (a number, a plain object, a string, an array of a plain object); is on the column; is read; a valid value is accepted",
+    "sort": "taken: refuses a wrong value (a number, a plain object, a string, an array of a plain object); is read; a valid value is accepted",
+    "width": "taken: refuses a wrong value (a plain object, a string, an array of a plain object); is on the column; is read; a valid value is accepted"
+  },
+  "together": {
+    "both valid, a ConditionalFilter": {
+      "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: condition"
+    },
+    "both valid, a TableColumnCondition": {
+      "accepted": "object",
+      "onColumn": {
+        "condition": "object",
+        "conditionalFormats": "an array of 1"
+      }
+    },
+    "both wrong": {
+      "refused": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: condition"
+    }
+  }
+}
