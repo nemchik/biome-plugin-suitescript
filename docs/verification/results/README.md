@@ -143,7 +143,7 @@ What has been tested on the platform, one line per results page: its title, then
 - [https-get-headers-harmless](https-get-headers-harmless.md): Headers Oracle lists as discarded from an `https.get` request: Connection, JSESSIONID, Trailer, Upgrade and Via (C-048, noBlockedHttpsHeader)
 - [https-get-headers-host-length](https-get-headers-host-length.md): Host and Content-Length headers set on an `https.get` request (noBlockedHttpsHeader)
 - [https-plain-http-url](https-plain-http-url.md): `N/https` refuses an `http://` URL with `SSS_INVALID_URL` (C-054, noPlainHttpUrl, requireOptions)
-- [https-post-no-body](https-post-no-body.md): `https.post()` without a `body` throws no missing-argument error in a 2.1 Suitelet or client script (C-064)
+- [https-post-no-body](https-post-no-body.md): In a 2.1 Suitelet and client script, `https.post()` to a host that does not resolve throws `SSS_UNKNOWN_HOST` without a `body` too, not a missing-argument error (C-064)
 - [https-post-put-delete-headers](https-post-put-delete-headers.md): Headers Oracle lists as discarded from `https.post`, `https.put` and `https.delete` requests (C-048, noBlockedHttpsHeader)
 - [https-request-headers-chunked](https-request-headers-chunked.md): A Transfer-Encoding header set on an `https.request` request (noBlockedHttpsHeader)
 - [https-request-headers-harmless](https-request-headers-harmless.md): Headers Oracle lists as discarded from an `https.request` request: Connection, JSESSIONID, Trailer, Upgrade and Via (C-048, noBlockedHttpsHeader)
@@ -232,3 +232,4 @@ What has been tested on the platform, one line per results page: its title, then
 - [suitelet-runasrole-current-user](suitelet-runasrole-current-user.md): In a Suitelet with `runasrole`, `getCurrentUser().role` names the caller and `getPermission` reads the execution role, Administrator included
 - [url-resolve-internal-pages](url-resolve-internal-pages.md): `url.resolveRecord` builds the pages of scripts and deployments, not of files, roles or saved searches (noHardcodedAccountUrls)
 - [user-event-context-members](user-event-context-members.md): On custom records and a task, a user event has `form` and `request` only in `beforeLoad` and `oldRecord` only after it, and `isNew` is `false` for a record made as a copy
+- [user-event-isnew-sales-order](user-event-isnew-sales-order.md): On a new sales order made by a script, `isNew` is `true` in `beforeLoad`; its other entry points were not reached

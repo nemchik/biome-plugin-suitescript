@@ -1,18 +1,18 @@
-# `https.post()` without a `body` throws no missing-argument error in a 2.1 Suitelet or client script
+# In a 2.1 Suitelet and client script, `https.post()` to a host that does not resolve throws `SSS_UNKNOWN_HOST` without a `body` too, not a missing-argument error
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox (the "Execute SuiteScript 2.x Server Scripts as" preferences were not read in this check)
 - **Date:** 2026-12-26
 - **Method:** hand check by an agent with the maintainer's authorization in that session ([ADR 0015](../../adr/0015-agents-run-hand-checks-only-when-the-maintainer-authorizes-them.md)), not a runner probe: `project:deploy` of a disposable SDF project with SuiteCloud CLI 4.1.1; the Suitelet was opened once with a same-origin request in the logged-in browser, and the client script ran twice in Chrome, with the same output, on the create page of a custom record type made for the check
 - **Script type:** Suitelet, client script
-- **Contradictions settled:** C-064 (in part: no request reached a server)
-- **Issue:** none
+- **Contradictions settled:** none; C-064 stays open, because the target host does not exist
+- **Issue:** [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347)
 
 The type definitions require `body` in the options of `https.post()` and say that it throws `SSS_MISSING_REQD_ARGUMENT` "if options.body or options.url is not specified". Oracle's page marks `options.body` "required" and gives the same error. `requireOptions` reports a missing `body` as an `error`. This page asks whether the call fails for that reason.
 
 ## Test
 
-The Suitelet. The host is under `.invalid`, a name reserved never to resolve, so no request leaves for a real server:
+The Suitelet. The host is under `.invalid`, a name reserved never to resolve. Network traffic was not captured:
 
 ```js
 /**
@@ -96,15 +96,15 @@ SSS_MISSING_REQD_ARGUMENT: request: Missing a required argument: options.url
 
 ## Explanation
 
-Without a `body` the call gets as far as looking up the host, exactly as it does with one. The control without a `url` shows that a missing argument is noticed before that. So a missing `body` is not refused the way a missing `url` is.
+Without a `body` the call fails on the unknown host, exactly as it does with one. Without a `url` it fails on the missing argument. So before the host lookup fails, a missing `body` is not refused the way a missing `url` is.
 
-That a `post()` without a `body` then succeeds against a real server is an inference: every call here stopped at the host name, so a check that comes after the lookup would not show.
+Whether a reachable host changes that is open: every call with a `url` stopped at the host name, so a check that comes after the lookup would not show.
 
-Not tested: a request that reaches a server, `https.put()`, `N/http`, other script types, and 2.0 or 2.x.
+Not tested: a host that can be reached, `https.put()`, `N/http`, other script types, and 2.0 or 2.x.
 
 ## Decision
 
-No rule was changed with this page. The error that both sources give for a missing `body` did not appear, so `requireOptions` has no verified failure behind its report on `https.post()`. Whether `body` becomes a requirement gap in `scripts/typings-gaps.ts`, as `params` of `url.format` did (C-056), is the maintainer's decision; a call that reaches a server would settle it first.
+No rule was changed with this page. The error that both sources give for a missing `body` did not appear before the host lookup failed, so `requireOptions` has no verified failure behind its report on `https.post()`. Whether `body` becomes a requirement gap in `scripts/typings-gaps.ts`, as `params` of `url.format` did (C-056), is the maintainer's decision; a call to a host that can be reached should settle it first.
 
 ## Cleanup
 

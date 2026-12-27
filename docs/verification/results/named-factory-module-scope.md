@@ -138,15 +138,15 @@ The calls inside the entry point gave the same in all three Suitelets:
 
 ## Explanation
 
-NetSuite runs the callback when it creates the script record, whichever way `define` gets it, so a use that is refused in an inline callback is refused in a named one. That this holds for the other uses NetSuite refuses is an inference from the shared error.
+NetSuite runs the callback when it creates the script record, whether `define` gets it inline or as the name of a function declaration, a `const` arrow function or a `const` function expression. So `search.create()`, which is refused in an inline callback, is refused in these three forms. That the other uses NetSuite refuses inline are refused there too is an inference from the shared error.
 
-Inside the entry point the parameters are the same modules, so the same bad calls throw. The two calls with both `fieldId` and `formula` fail for that pair (C-061), before anything is said about the missing `type`; [query-condition-sort-formula-type](query-condition-sort-formula-type.md) covers a `formula` without a `type`.
+Inside the entry point the same bad calls throw in a function declaration and a `const` arrow function as in an inline callback. The two calls with both `fieldId` and `formula` fail for that pair ([query-column-field-and-formula](query-column-field-and-formula.md)), before anything is said about the missing `type`; [query-condition-sort-formula-type](query-condition-sort-formula-type.md) covers a `formula` without a `type`.
 
 Not tested: other script types, 2.0 and 2.x, a `let` or `var`, a callback that is imported or built by a call, and a `const` function expression with the calls inside the entry point.
 
 ## Decision
 
-No rule was changed with this page. For a 2.1 Suitelet, `search.create()` at the module scope of a callback given by name in these three forms makes the file unrunnable, so [ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md) allows `minimal` to report it. Rules that check options may follow the same names into an entry point: the failures there are real. Whether a rule does either is the maintainer's decision.
+No rule was changed with this page. For a 2.1 Suitelet, `search.create()` at the module scope of a callback given by name, as a function declaration, a `const` arrow function or a `const` function expression, makes the file unrunnable, so [ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md) allows `minimal` to report it. Rules that check options may follow the name of a function declaration or a `const` arrow function into an entry point: the failures there are real. For a `const` function expression that was not tested. Whether a rule does either is the maintainer's decision.
 
 ## Cleanup
 

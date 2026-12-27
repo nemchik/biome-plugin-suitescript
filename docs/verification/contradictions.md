@@ -522,11 +522,11 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 
 ### C-064
 
-- **Status:** verified
-- **Contradiction:** Is `body` required for `https.post`? The type definitions declare it so and Oracle's page marks `options.body` "required", and both give `SSS_MISSING_REQD_ARGUMENT` when it is missing; the call without it does not throw that error.
+- **Status:** unverified
+- **Contradiction:** Is `body` required for `https.post`? The type definitions declare it so and Oracle's page marks `options.body` "required", and both give `SSS_MISSING_REQD_ARGUMENT` when it is missing; to a host that does not resolve, the call without it does not throw that error.
 - **Sources:** type definitions, [the options](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/http.d.ts#L105-L108) and [the error](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/http.d.ts#L416), and [Oracle, https.post](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4567628658.html) vs the verified behavior
-- **Results or issue:** [https-post-no-body](results/https-post-no-body.md)
-- **Decision:** Not enforced as an argument, in the cases tested. Verified in a 2.1 Suitelet and a 2.1 client script at 2026.2 with a host that does not exist: `https.post` and `https.post.promise` without a `body` throw `SSS_UNKNOWN_HOST`, as they do with one, while a call without a `url` throws `SSS_MISSING_REQD_ARGUMENT`. Not tested: a request that reaches a server, and `https.put`. `requireOptions` still reports a missing `body`; whether that changes is the maintainer's decision.
+- **Results or issue:** [https-post-no-body](results/https-post-no-body.md) (a host that does not resolve), #347
+- **Decision:** Open: whether a host that can be reached changes the result is not tested, and neither is `https.put`. Seen in a 2.1 Suitelet and a 2.1 client script at 2026.2 with a host that does not resolve: `https.post` and `https.post.promise` without a `body` throw `SSS_UNKNOWN_HOST`, as they do with one, so no missing-argument error comes before the host lookup fails, while `https.post` without a `url` throws `SSS_MISSING_REQD_ARGUMENT`. Until that is tested, `requireOptions` follows both sources and reports a missing `body`.
 
 ### C-065
 
