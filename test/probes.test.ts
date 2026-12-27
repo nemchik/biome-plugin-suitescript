@@ -308,6 +308,7 @@ async function runProbeAsync(
   slug: string,
   modules: Record<string, unknown>,
   context: Record<string, unknown> = {},
+  params: Record<string, string> = {},
 ): Promise<Result> {
   let deps: string[] = [];
   let factory: Fn | undefined;
@@ -322,7 +323,7 @@ async function runProbeAsync(
     ...deps.map((dep) => modules[dep]),
   );
   const value = await (probe.run as (...args: unknown[]) => unknown)(
-    {},
+    params,
     context,
   );
   return JSON.parse(JSON.stringify(value));
@@ -4776,4 +4777,300 @@ test("suiteql-fetch-union-more tells a FETCH on the last branch from other count
     assert.equal(FETCH, error, key);
     assert.ok(Array.isArray(control.rows), key);
   }
+});
+
+// The three probes below have not run yet, so what their stubs do is hypothetical,
+// not platform behavior: the tests check what each probe makes of an outcome.
+
+/** Runs currency-formatter-locale with a `getCurrencyFormatter` of the caller's choice. */
+function runCurrencyFormatter(make: (options: Result) => unknown) {
+  return runProbe("currency-formatter-locale", {
+    "N/format/i18n": { getCurrencyFormatter: make },
+  }) as {
+    cases: Record<string, Result | string>;
+    reading: Record<string, string>;
+  };
+}
+
+test("currency-formatter-locale tells a locale that works from one that is refused, and writes ASCII only", () => {
+  const formatter = (text: string) => ({
+    currency: "EUR",
+    format: ({ number }: { number: number }) => {
+      assert.equal(number, 1234.5);
+      return text;
+    },
+    symbol: "\u20ac",
+  });
+  const neither = () => nsError("NEITHER_ARGUMENT_DEFINED", "mandatory");
+  const works = runCurrencyFormatter(({ currency, locale }) => {
+    if (currency && locale) {
+      throw nsError("MUTUALLY_EXCLUSIVE_ARGUMENTS", "both");
+    }
+    if (!currency && !locale) throw neither();
+    if (currency === "SSV" || locale === "ssv_NO_SUCH") {
+      throw nsError("INVALID", "no such value");
+    }
+    return formatter("1.234,50\u00a0\u20ac");
+  });
+  assert.deepEqual(works.cases["locale alone, it_IT"], {
+    currency: "EUR",
+    formatted: "1.234,50\\u00a0\\u20ac",
+    symbol: "\\u20ac",
+  });
+  assert.deepEqual(works.reading, {
+    "both, currency and locale":
+      "not accepted: THROWS: MUTUALLY_EXCLUSIVE_ARGUMENTS: both",
+    "currency alone, another": "accepted, and the formatter works",
+    "locale alone, en_US": "accepted, and the formatter works",
+    "locale alone, IT_IT as in Oracle's sample":
+      "accepted, and the formatter works",
+    "locale alone, it_IT": "accepted, and the formatter works",
+    neither: "not accepted: THROWS: NEITHER_ARGUMENT_DEFINED: mandatory",
+  });
+
+  const refused = runCurrencyFormatter(({ currency }) => {
+    if (!currency) throw neither();
+    return formatter("$1,234.50");
+  });
+  assert.match(
+    String(refused.reading["locale alone, en_US"]),
+    /^not accepted: THROWS: NEITHER_ARGUMENT_DEFINED/,
+  );
+  const broken = runCurrencyFormatter(({ currency, locale }) => {
+    if (!currency && !locale) throw neither();
+    if (currency) return formatter("$1,234.50");
+    return {
+      format: () => {
+        throw nsError("ODD", "cannot format");
+      },
+    };
+  });
+  assert.equal(
+    broken.reading["locale alone, en_US"],
+    "accepted, but the formatter does not format the number",
+  );
+});
+
+test("currency-formatter-locale is inconclusive without a control to compare with", () => {
+  const locale = "locale alone, en_US";
+  const text = { format: () => "$1,234.50" };
+  const failing = runCurrencyFormatter(({ currency }) => {
+    if (currency) throw nsError("SSS_INVALID_CURRENCY", "no");
+    return text;
+  });
+  assert.match(String(failing.reading[locale]), /^INCONCLUSIVE, the control/);
+  const anything = runCurrencyFormatter(() => text);
+  assert.match(String(anything.reading[locale]), /^INCONCLUSIVE, an invented/);
+  const denied = runCurrencyFormatter(({ currency }) => {
+    if (currency) return text;
+    throw nsError("INSUFFICIENT_PERMISSION", "no");
+  });
+  assert.match(String(denied.reading[locale]), /^INCONCLUSIVE, a permission/);
+});
+
+/** Runs workbook-table-column-options with a `createTableColumn` of the caller's choice. */
+function runTableColumn(
+  createTableColumn: (options: Result) => unknown,
+  refuse: string[] = [],
+) {
+  const workbook = new Proxy({} as Result, {
+    get: (_target, key) => {
+      if (key === "createTableColumn") return createTableColumn;
+      return (options: Result) => {
+        if (refuse.includes(String(key))) throw nsError("ODD", String(key));
+        return { ...options, madeBy: key };
+      };
+    },
+  });
+  return runProbe("workbook-table-column-options", {
+    "N/workbook": workbook,
+  }) as {
+    ConditionalFilter: Record<string, string>;
+    cases: Record<string, Record<string, Record<string, unknown>>>;
+    reading: Record<string, string>;
+    together: Record<string, Result>;
+  };
+}
+
+/** A stub that checks the options it takes and puts them on the column. */
+function tableColumnTaking(taken: string[]) {
+  return (options: Result) => {
+    const column: Result = { alias: options.datasetColumnAlias };
+    for (const name of taken) {
+      const value = options[name];
+      if (value === undefined) continue;
+      const right =
+        name === "width"
+          ? typeof value === "number"
+          : name === "conditionalFormats"
+            ? Array.isArray(value) &&
+              value.every((item) => item?.madeBy === "createConditionalFormat")
+            : typeof (value as Result).madeBy === "string";
+      if (!right) throw nsError("SSS_INVALID_TYPE_ARG", `options.${name}`);
+      column[name] = value;
+    }
+    return column;
+  };
+}
+
+test("workbook-table-column-options tells an option that is taken from one accepted as an invented one is", () => {
+  const known = ["sort", "width"];
+  const taken = runTableColumn(
+    tableColumnTaking([...known, "condition", "conditionalFormats"]),
+  );
+  for (const name of ["condition", "conditionalFormats", ...known]) {
+    assert.match(
+      String(taken.reading[name]),
+      /^taken: refuses a wrong value \(.*\); is on the column; is read; a valid value is accepted$/,
+      name,
+    );
+  }
+  assert.equal(
+    taken.ConditionalFilter["rowSelector and columnSelector"],
+    "made",
+  );
+  assert.deepEqual(
+    taken.cases.conditionalFormats?.valid?.["an array of one format"],
+    {
+      accepted: "object",
+      onColumn: { conditionalFormats: "an array of 1" },
+    },
+  );
+  assert.deepEqual(taken.together["both valid, a ConditionalFilter"], {
+    accepted: "object",
+    onColumn: { condition: "object", conditionalFormats: "an array of 1" },
+  });
+  assert.match(
+    String(taken.together["both wrong"]?.refused),
+    /^THROWS: SSS_INVALID_TYPE_ARG/,
+  );
+  // A column is reported by the kind of its members, never serialised.
+  assert.doesNotMatch(JSON.stringify(taken), /madeBy/);
+
+  const ignored = runTableColumn(tableColumnTaking(known));
+  for (const name of ["condition", "conditionalFormats"]) {
+    assert.match(String(ignored.reading[name]), /^no sign/, name);
+  }
+});
+
+test("workbook-table-column-options is inconclusive when nothing can tell, or a value cannot be made", () => {
+  const reading = (
+    create: (options: Result) => unknown,
+    refuse: string[] = [],
+  ) => String(runTableColumn(create, refuse).reading.condition);
+  assert.match(
+    reading(() => ({})),
+    /^INCONCLUSIVE, an option it does take/,
+  );
+  // Every option is read and copied, so the invented one is on the column too.
+  assert.match(
+    reading((options) => ({ ...options })),
+    /^INCONCLUSIVE, an option it does take/,
+  );
+  assert.match(
+    reading(() => {
+      throw nsError("ODD", "no");
+    }),
+    /^INCONCLUSIVE, the control/,
+  );
+  const known = tableColumnTaking(["sort", "width"]);
+  assert.match(
+    reading(known, ["createConditionalFilter"]),
+    /^INCONCLUSIVE, no sign/,
+  );
+  // A permission error is no sign that an option is checked, but this stub reads it.
+  assert.equal(
+    reading((options) => {
+      if (typeof options.condition === "string") {
+        throw nsError("INSUFFICIENT_PERMISSION", "no");
+      }
+      return known(options);
+    }),
+    "taken: is read; a valid value is accepted",
+  );
+});
+
+/** Runs https-post-put-no-body with a `send` of the caller's choice, and lists what it sent. */
+async function runPostPut(
+  mode: string,
+  answer: (options: Result) => unknown,
+): Promise<{ result: Record<string, Result>; sent: string[] }> {
+  const sent: string[] = [];
+  const call = (name: string) => (options: Result) => {
+    if (options.url === undefined) {
+      throw nsError("SSS_MISSING_REQD_ARGUMENT", "options.url");
+    }
+    assert.equal(options.url, "https://example.com/");
+    assert.deepEqual(
+      Object.keys(options).filter((key) => key !== "url" && key !== "body"),
+      [],
+    );
+    sent.push(`${name}${"body" in options ? ` ${options.body}` : ""}`);
+    return answer(options);
+  };
+  const withPromise = (name: string) =>
+    Object.assign(call(name), {
+      promise: async (options: Result) => call(`${name}.promise`)(options),
+    });
+  const result = await runProbeAsync(
+    "https-post-put-no-body",
+    { "N/https": { post: withPromise("post"), put: withPromise("put") } },
+    {},
+    { send: mode },
+  );
+  return { result: result as Record<string, Result>, sent };
+}
+
+test("https-post-put-no-body sends nothing unless asked, then four requests", async () => {
+  const answer = () => ({ body: "SECRET", code: 405 });
+  const none = await runPostPut("none", answer);
+  assert.deepEqual(none.sent, []);
+  for (const name of [
+    "https.post",
+    "https.post.promise",
+    "https.put",
+    "https.put.promise",
+  ]) {
+    assert.deepEqual(none.result[name], {
+      "without url (control)": "THROWS: SSS_MISSING_REQD_ARGUMENT: options.url",
+    });
+  }
+  const plain = await runPostPut("plain", answer);
+  assert.deepEqual(plain.sent, ["post probe=1", "post", "put probe=1", "put"]);
+  assert.deepEqual(plain.result["https.put"], {
+    reading: "not refused: the host answered",
+    "with a body (control)": "status 405",
+    "without body": "status 405",
+    "without url (control)": "THROWS: SSS_MISSING_REQD_ARGUMENT: options.url",
+  });
+  const promise = await runPostPut("promise", answer);
+  assert.deepEqual(promise.sent, [
+    "post.promise probe=1",
+    "post.promise",
+    "put.promise probe=1",
+    "put.promise",
+  ]);
+  for (const { result } of [none, plain, promise]) {
+    assert.doesNotMatch(JSON.stringify(result), /SECRET/);
+  }
+});
+
+test("https-post-put-no-body tells a missing argument from a host that does not answer", async () => {
+  const reading = async (answer: (options: Result) => unknown) =>
+    String((await runPostPut("plain", answer)).result["https.post"]?.reading);
+  const refuse = (name: string) => (options: Result) => {
+    if (options.body === undefined) throw nsError(name, "options.body");
+    return { code: 200 };
+  };
+  assert.equal(
+    await reading(refuse("SSS_MISSING_REQD_ARGUMENT")),
+    "refused: a missing argument",
+  );
+  assert.match(await reading(refuse("ODD")), /^INCONCLUSIVE, no answer/);
+  assert.match(
+    await reading(() => {
+      throw nsError("SSS_REQUEST_TIME_EXCEEDED", "slow");
+    }),
+    /^INCONCLUSIVE, the control/,
+  );
 });
