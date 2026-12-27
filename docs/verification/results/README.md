@@ -203,6 +203,7 @@ What has been tested on the platform, one line per results page: its title, then
 - [restlet-string-return](restlet-string-return.md): What a SuiteScript 2.0 and a 2.1 RESTlet send for a returned string (C-029, noRestletStringReturn)
 - [serverwidget-button-no-client-script](serverwidget-button-no-client-script.md): On a form with no client script, a button's `functionName` does nothing visible, and throws a ReferenceError in the console
 - [serverwidget-client-script-conflict](serverwidget-client-script-conflict.md): Not settled: whether `clientScriptFileId` and `clientScriptModulePath` conflict (noConflictingClientScriptProps)
+- [serverwidget-client-script-conflict-real-file](serverwidget-client-script-conflict-real-file.md): Setting both `clientScriptFileId` and `clientScriptModulePath` throws `PROPERTY_VALUE_CONFLICT`, in either order
 - [serverwidget-options](serverwidget-options.md): `serverWidget` requires `addButton` `id` and `addSecretKeyField` `restrictToScriptIds`, and `FieldType.DATETIME` exists but is rejected (C-003, C-004, noInvalidEnumMember, noUnsupportedServerWidgetFieldType, requireServerWidgetOptions)
 - [suitelet-blocked-header-control](suitelet-blocked-header-control.md): A Suitelet cannot set `Server`: the refusal comes back as `SSS_INVALID_HEADER` (C-018, noBlockedResponseHeader)
 - [suitelet-hsts-header](suitelet-hsts-header.md): A Suitelet cannot set `Strict-Transport-Security`; NetSuite sends its own (C-018, noBlockedResponseHeader)
@@ -229,6 +230,10 @@ What has been tested on the platform, one line per results page: its title, then
 - [file-create-name-traversal](file-create-name-traversal.md): `file.create` with a path in `name` (C-047, noRequestDrivenAccess)
 - [get-permission-record-type](get-permission-record-type.md): `getPermission` with a record type's name in place of a permission key (C-059)
 - [require-options-missing](require-options-missing.md): A missing required option throws, except `params` of `url.format` (C-056, requireOptions)
+- [require-options-missing-certificates](require-options-missing-certificates.md): `N/crypto/certificate` refuses a call without any one of its required options, with `SSS_MISSING_REQD_ARGUMENT`
+- [require-options-missing-more](require-options-missing-more.md): Of 71 calls without one required option in 17 modules, 61 are refused and 7 accepted (`error.create`, `search.createColumn`, `crypto.createDecipher`, `N/format/i18n`) (C-066, C-068, C-069)
+- [require-options-missing-workbook](require-options-missing-workbook.md): Of 97 calls without one required option in `N/dataset`, `N/datasetLink` and `N/workbook`, 73 are refused and 11 accepted (C-066, C-067, C-070)
+- [require-options-missing-writing](require-options-missing-writing.md): Of 81 calls without one required option in `N/record`, `N/file`, `N/http`, `N/https`, `N/task`, `N/llm` and 11 more modules, 78 are refused and none accepted (C-072)
 - [suitelet-runasrole-current-user](suitelet-runasrole-current-user.md): In a Suitelet with `runasrole`, `getCurrentUser().role` names the caller and `getPermission` reads the execution role, Administrator included
 - [url-resolve-internal-pages](url-resolve-internal-pages.md): `url.resolveRecord` builds the pages of scripts and deployments, not of files, roles or saved searches (noHardcodedAccountUrls)
 - [user-event-context-members](user-event-context-members.md): On custom records and a task, a user event has `form` and `request` only in `beforeLoad` and `oldRecord` only after it, and `isNew` is `false` for a record made as a copy

@@ -398,3 +398,5 @@ There is no `serverwidget-client-script-conflict.expect.json`.
 
 - That setting both throws stays **unverified**. [`noConflictingClientScriptProps`](../../rules/noConflictingClientScriptProps.md) does not change: no source contradicts Oracle's claim, so it may ship marked as unverified ([Contradictions](../../rule-priority.md#contradictions)). Its comment says that this run could not test it.
 - What the next probe needs is lesson 39 in [`automation.md`](../automation.md#lessons-specific-to-this-repository). The item on #347 stays open.
+
+**Settled since (2026-12-27):** with files that exist, setting both throws `PROPERTY_VALUE_CONFLICT` in either order: [serverwidget-client-script-conflict-real-file](serverwidget-client-script-conflict-real-file.md).

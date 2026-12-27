@@ -535,3 +535,59 @@ Each contradiction is one section: a `### C-NNN` heading, then one line each for
 - **Sources:** [Oracle, SuiteScript 2.1 Modules](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_4220488571.html) vs the verified behavior
 - **Results or issue:** [define-list-wrong-script-type](results/define-list-wrong-script-type.md)
 - **Decision:** Yes, in the versions tested. Verified at 2026.2 in a 2.1 and a 2.x client script that list `N/error` in `define`: both were created, and in `pageInit` `error.create()` returned an error with the given name and message. Not tested: 2.0. `noWrongScriptTypeModules` still reports the module there, a false report; whether to take it out of the server-only list is the maintainer's decision.
+
+### C-066
+
+- **Status:** verified
+- **Contradiction:** Are these 18 options required? The type definitions declare each one so; a call without it is accepted. `iv` of `crypto.createDecipher`; `message` and `name` of `error.create`; `formatType` of `getPhoneNumberFormatter`, `defaultCountry` of `getPhoneNumberParser` and `locale` of `spellOut` (`N/format/i18n`); `name` of `search.createColumn`; `pageSize` of `dataset.listPaged` and `workbook.listPaged`; and in `N/workbook`, `label` of `createDataMeasure`, `dimension` of `createDimensionSelector`, `axes` and `root` of `createLegend`, `sortBys` of `createLimitingFilter`, `children` of `createSection`, `selector` of `createSortByMeasure`, `datasetColumnId` and `sort` of `createTableColumn`. Oracle's pages mark 14 of them "required", and `defaultCountry`, `label` and the `sort` of `createTableColumn` "optional"; its `createTableColumn` page does not list `datasetColumnId`.
+- **Sources:** type definitions ([`N/crypto`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/crypto.d.ts#L127-L136), [`N/error`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/error.d.ts#L7-L14), [`N/format/i18n`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/format/i18n.d.ts#L111-L143), [`N/search`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/search.d.ts#L402-L403), [`N/dataset`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/dataset.d.ts#L243-L248), [`N/workbook`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L687-L859) and [its `listPaged`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L912-L917)) and Oracle's method pages, each linked on the results pages, vs the verified behavior
+- **Results or issue:** [require-options-missing-more](results/require-options-missing-more.md), [require-options-missing-workbook](results/require-options-missing-workbook.md), #347
+- **Decision:** None is needed for the call to return. Verified in a RESTlet at 2026.2, with each option left out alone. Whether the object the call returns works later was not tested. `requireOptions` still follows the type definitions and reports all 18; whether they become requirement gaps in `scripts/typings-gaps.ts`, as in C-056, is the maintainer's decision.
+
+### C-067
+
+- **Status:** verified
+- **Contradiction:** Which options do `workbook.createConditionalFilter` and `workbook.createDuration` need? The type definitions and Oracle's pages give `filteredNodesSelector`, `measure`, `otherAxisSelector`, `predicate` and `row` for the first, and `start` and `end` for the second; with all of them, NetSuite asks for an option neither source has.
+- **Sources:** type definitions ([`CreateConditionalFilter`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L654-L660), [`CreateDuration`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L884-L889)) and Oracle ([workbook.createConditionalFilter](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_159050988221.html), [workbook.createDuration](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_0508035928.html)) vs the verified behavior
+- **Results or issue:** [require-options-missing-workbook](results/require-options-missing-workbook.md), #347
+- **Decision:** The documented options are not enough. Verified in a RESTlet at 2026.2: with all of them, `createConditionalFilter` throws `SSS_MISSING_REQD_ARGUMENT` for `options.rowSelector`, and `createDuration` for `options.amount`. Which options make either call succeed was not tested. `requireOptions` does not ask for these two, and `noUnknownOptions` reports them as unknown; both follow the type definitions and did not change.
+
+### C-068
+
+- **Status:** unverified
+- **Contradiction:** Can `getCurrencyFormatter` of `N/format/i18n` be called with `locale` and no `currency`? The type definitions require `currency` and have no `locale`; Oracle's page says each is required only if the other is not specified, and never both.
+- **Sources:** [type definitions](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/format/i18n.d.ts#L120-L123) vs [Oracle, format.getCurrencyFormatter](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1558023369.html)
+- **Results or issue:** [require-options-missing-more](results/require-options-missing-more.md) (neither option given), #347
+- **Decision:** Open: a call with `locale` alone was not tested. Seen in a RESTlet at 2026.2: with neither, it throws `NEITHER_ARGUMENT_DEFINED`, "One of the following arguments is mandatory: currency, locale", as Oracle's page says. Until that is tested, `requireOptions` follows the type definitions and reports a call with `locale` alone for the missing `currency`, and `noUnknownOptions` reports its `locale`. While a rule reports this case, under the [release gate](../rule-priority.md#contradictions) this blocks the next release.
+
+### C-069
+
+- **Status:** verified
+- **Contradiction:** Does each collection given to `translation.load` need `keys`? The type definitions make it optional; Oracle's page marks `options.collections.keys` "required".
+- **Sources:** [type definitions](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/translation.d.ts#L110-L114) vs [Oracle, translation.load](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1541708603.html)
+- **Results or issue:** [require-options-missing-more](results/require-options-missing-more.md) (the control of `translation.load`), #347
+- **Decision:** Yes, so Oracle is right. Verified in a RESTlet at 2026.2 with one collection that has an `alias` and a `collection`, whose script id is made up: without `keys` it throws `SSS_MISSING_REQD_ARGUMENT` for `collections.keys`. A call with `keys` was not run. `requireOptions` does not read the objects inside `collections`, so it does not report this, and it did not change.
+
+### C-070
+
+- **Status:** verified
+- **Contradiction:** Is `conditionalFormats` required for `workbook.createTableColumn`? Oracle's page marks it "required"; the type definitions do not have it.
+- **Sources:** [Oracle, workbook.createTableColumn](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_159051899414.html) vs [type definitions](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L850-L859)
+- **Results or issue:** [require-options-missing-workbook](results/require-options-missing-workbook.md) (the control of `createTableColumn`), #347
+- **Decision:** Not for the call to return. Verified in a RESTlet at 2026.2: with `datasetColumnAlias`, `datasetColumnId` and `sort`, and without `conditionalFormats`, the call is accepted. Whether the column works later was not tested. `requireOptions` does not ask for it, which fits. Whether the function takes the option is C-071.
+
+### C-071
+
+- **Status:** unverified
+- **Contradiction:** Does `workbook.createTableColumn` take `conditionalFormats` and `condition`? Oracle's page lists both; the type definitions have neither.
+- **Sources:** [Oracle, workbook.createTableColumn](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_159051899414.html) vs [type definitions](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/workbook.d.ts#L850-L859)
+- **Results or issue:** #347
+- **Decision:** Open: no call gave either option. `noUnknownOptions` follows the type definitions and reports both as options the function does not take. While a rule reports this case, under the [release gate](../rule-priority.md#contradictions) this blocks the next release.
+
+### C-072
+
+- **Status:** verified
+- **Contradiction:** Can `record.attach` and `record.detach` be called without `attributes`? The type definitions and Oracle's pages make it optional; between two records of a custom record type, NetSuite asks for `attributes.field`.
+- **Sources:** type definitions ([`attach`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/record.d.ts#L25-L32), [`detach`](https://github.com/headintheclouddev/typings-suitescript-2.1/blob/60d2b652fe1ca712d1e58b638285d54324ee5cf1/N/record.d.ts#L71-L78)) and Oracle ([record.attach](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4267284169.html), [record.detach](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4267284360.html)) vs the verified behavior
+- **Results or issue:** [require-options-missing-writing](results/require-options-missing-writing.md) (the controls of both functions), #347
+- **Decision:** Not between two records of the scratch custom record type. Verified in a RESTlet at 2026.2, with ids that do not exist: without `attributes` both throw `SSS_MISSING_REQD_ARGUMENT` for `attributes.field`. No other record type was tried, and no call gave `attributes`. `requireOptions` does not ask for `attributes`, and it did not change.
