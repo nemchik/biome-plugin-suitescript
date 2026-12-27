@@ -1,0 +1,293 @@
+{
+  "dataset used": "a plain object (stand-in)",
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "modules not loaded": {},
+  "N/dataset.create": {
+    "all required options (control)": "THROWS: INVALID_SEARCH_TYPE: Invalid search type: customer",
+    "without type": "THROWS: SSS_MISSING_REQD_ARGUMENT: dataset.create: Missing a required argument: options.type"
+  },
+  "N/dataset.createCondition": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without operator": "THROWS: SSS_MISSING_REQD_ARGUMENT: dataset.createCondition: Missing a required argument: options.operator"
+  },
+  "N/dataset.createJoin": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without fieldId": "THROWS: SSS_MISSING_REQD_ARGUMENT: dataset.createJoin: Missing a required argument: options.fieldId"
+  },
+  "N/dataset.createTranslation": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without collection": "THROWS: SSS_MISSING_REQD_ARGUMENT: dataset.createTranslation: Missing a required argument: options.collection",
+    "without key": "THROWS: SSS_MISSING_REQD_ARGUMENT: dataset.createTranslation: Missing a required argument: options.key"
+  },
+  "N/dataset.describe": {
+    "all required options (control)": "THROWS: UNABLE_TO_LOAD_DATASET: Unable to load dataset 'custdataset_ssv_no_such'",
+    "without id": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: id"
+  },
+  "N/dataset.listPaged": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without pageSize": "accepted, returned a value of type object"
+  },
+  "N/dataset.load": {
+    "all required options (control)": "THROWS: UNABLE_TO_LOAD_DATASET: Unable to load dataset 'custdataset_ssv_no_such'",
+    "without id": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: id"
+  },
+  "N/datasetLink.create": {
+    "all required options (control)": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.datasets",
+    "without datasets": "THROWS: SSS_MISSING_REQD_ARGUMENT: datasetLink.createDatasetLink: Missing a required argument: options.datasets",
+    "without expressions": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.datasets",
+    "without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: datasetLink.createDatasetLink: Missing a required argument: options"
+  },
+  "N/workbook.createAspect": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without measure": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createAspect: Missing a required argument: options.measure"
+  },
+  "N/workbook.createCalculatedMeasure": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without expression": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createCalculatedMeasure: Missing a required argument: options.expression"
+  },
+  "N/workbook.createCategory": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without axis": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createCategory: Missing a required argument: options.axis",
+    "without root": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createCategory: Missing a required argument: options.root"
+  },
+  "N/workbook.createChart": {
+    "all required options (control)": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.dataset",
+    "without category": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.dataset",
+    "without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createChart: Missing a required argument: options.id",
+    "without legend": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.dataset",
+    "without name": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createChart: Missing a required argument: options.name",
+    "without series": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.dataset",
+    "without type": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.dataset"
+  },
+  "N/workbook.createChartAxis": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without title": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createChartAxis: Missing a required argument: options.title"
+  },
+  "N/workbook.createConditionalFilter": {
+    "all required options (control)": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createConditionalFilter: Missing a required argument: options.rowSelector",
+    "without filteredNodesSelector": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createConditionalFilter: Missing a required argument: options.rowSelector",
+    "without measure": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createConditionalFilter: Missing a required argument: options.measure",
+    "without otherAxisSelector": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createConditionalFilter: Missing a required argument: options.rowSelector",
+    "without predicate": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createConditionalFilter: Missing a required argument: options.predicate",
+    "without row": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createConditionalFilter: Missing a required argument: options.row"
+  },
+  "N/workbook.createConditionalFormat": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without rules": "THROWS: TypeError: Cannot read property 'length' of undefined"
+  },
+  "N/workbook.createConditionalFormatRule": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without filter": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createConditionalFormatRule: Missing a required argument: options.filter",
+    "without style": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createConditionalFormatRule: Missing a required argument: options.style"
+  },
+  "N/workbook.createConstant": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without constant": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createConstant: Missing a required argument: type"
+  },
+  "N/workbook.createCurrency": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without amount": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createCurrency: Missing a required argument: options.amount",
+    "without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createCurrency: Missing a required argument: options.id"
+  },
+  "N/workbook.createDataDimension": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without items": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createDataDimension: Missing a required argument: options.items"
+  },
+  "N/workbook.createDataDimensionItem": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without expression": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createDataDimensionItem: Missing a required argument: options.expression"
+  },
+  "N/workbook.createDataMeasure": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without aggregation": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createDataMeasure: Missing a required argument: options.aggregation",
+    "without label": "accepted, returned a value of type object"
+  },
+  "N/workbook.createDimensionSelector": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without dimension": "accepted, returned a value of type object"
+  },
+  "N/workbook.createDuration": {
+    "all required options (control)": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createDuration: Missing a required argument: options.amount",
+    "without end": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createDuration: Missing a required argument: options.amount",
+    "without start": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createDuration: Missing a required argument: options.amount"
+  },
+  "N/workbook.createExpression": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without functionId": "THROWS: INVALID_EXPRESSION: Invalid expression: [object Object]"
+  },
+  "N/workbook.createFieldContext": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without name": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createFieldContext: Missing a required argument: options.name"
+  },
+  "N/workbook.createFontSize": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without size": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createFontSize: Missing a required argument: options.size",
+    "without unit": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createFontSize: Missing a required argument: options.unit"
+  },
+  "N/workbook.createLegend": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without axes": "accepted, returned a value of type object",
+    "without root": "accepted, returned a value of type object"
+  },
+  "N/workbook.createLimitingFilter": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without filteredNodesSelector": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createLimitingFilter: Missing a required argument: options.filteredNodesSelector",
+    "without limit": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createLimitingFilter: Missing a required argument: options.limit",
+    "without row": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createLimitingFilter: Missing a required argument: options.row",
+    "without sortBys": "accepted, returned a value of type object"
+  },
+  "N/workbook.createMeasureSelector": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without measures": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createMeasureSelector: Missing a required argument: options.measures"
+  },
+  "N/workbook.createMeasureValueSelector": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without columnSelector": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createMeasureValueSelector: Missing a required argument: options.columnSelector",
+    "without measureSelector": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createMeasureValueSelector: Missing a required argument: options.measureSelector",
+    "without rowSelector": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createMeasureValueSelector: Missing a required argument: options.rowSelector"
+  },
+  "N/workbook.createPathSelector": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without elements": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createPathSelector: Missing a required argument: options.elements"
+  },
+  "N/workbook.createPivot": {
+    "all required options (control)": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.dataset",
+    "without columnAxis": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.dataset",
+    "without id": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createPivot: Missing a required argument: options.id",
+    "without name": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createPivot: Missing a required argument: options.name",
+    "without rowAxis": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.dataset"
+  },
+  "N/workbook.createPivotAxis": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without root": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createPivotAxis: Missing a required argument: options.root"
+  },
+  "N/workbook.createPositionPercent": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without percentX": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createPositionPercent: Missing a required argument: options.percentX",
+    "without percentY": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createPositionPercent: Missing a required argument: options.percentY"
+  },
+  "N/workbook.createPositionUnits": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without unit": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createPositionUnits: Missing a required argument: options.unit",
+    "without x": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createPositionUnits: Missing a required argument: options.x",
+    "without y": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createPositionUnits: Missing a required argument: options.y"
+  },
+  "N/workbook.createPositionValues": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without horizontal": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createPositionValues: Missing a required argument: options.horizontal",
+    "without vertical": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createPositionValues: Missing a required argument: options.vertical"
+  },
+  "N/workbook.createRange": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without end": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createRange: Missing a required argument: options.end",
+    "without start": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createRange: Missing a required argument: options.start"
+  },
+  "N/workbook.createReportStyle": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without rules": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createReportStyle: Missing a required argument: options.rules",
+    "without selectors": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createReportStyle: Missing a required argument: options.selectors"
+  },
+  "N/workbook.createReportStyleRule": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without expression": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createReportStyleRule: Missing a required argument: options.expression",
+    "without style": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createReportStyleRule: Missing a required argument: options.style"
+  },
+  "N/workbook.createSection": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without children": "accepted, returned a value of type object"
+  },
+  "N/workbook.createSeries": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without aspects": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createSeries: Missing a required argument: options.aspects"
+  },
+  "N/workbook.createSimpleRecordKey": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without key": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createRecordKey: Missing a required argument: options.key"
+  },
+  "N/workbook.createSortByDataDimensionItem": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without item": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createSortByDataDimensionItem: Missing a required argument: options.item",
+    "without sort": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createSortByDataDimensionItem: Missing a required argument: options.sort"
+  },
+  "N/workbook.createSortByMeasure": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without measure": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createSortByMeasure: Missing a required argument: options.measure",
+    "without otherAxisSelector": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createSortByMeasure: Missing a required argument: options.otherAxisSelector",
+    "without selector": "accepted, returned a value of type object",
+    "without sort": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createSortByMeasure: Missing a required argument: options.sort"
+  },
+  "N/workbook.createSortDefinition": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without selector": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createSortDefinition: Missing a required argument: options.selector",
+    "without sortBys": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createSortDefinition: Missing a required argument: options.sortBys"
+  },
+  "N/workbook.createTable": {
+    "all required options (control)": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.dataset",
+    "without columns": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.dataset",
+    "without dataset": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createTable: Missing a required argument: options.dataset",
+    "without id": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.dataset",
+    "without name": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createTable: Missing a required argument: options.name"
+  },
+  "N/workbook.createTableColumn": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without datasetColumnAlias": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createTableColumn: Missing a required argument: options.datasetColumnAlias",
+    "without datasetColumnId": "accepted, returned a value of type object",
+    "without sort": "accepted, returned a value of type object"
+  },
+  "N/workbook.createTableColumnCondition": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without operator": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createTableColumnCondition: Missing a required argument: options.operator"
+  },
+  "N/workbook.createTableColumnFilter": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without operator": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createTableColumnFilter: Missing a required argument: options.operator"
+  },
+  "N/workbook.createTranslation": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without collection": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createTranslation: Missing a required argument: options.collection",
+    "without key": "THROWS: SSS_MISSING_REQD_ARGUMENT: workbook.createTranslation: Missing a required argument: options.key"
+  },
+  "N/workbook.listPaged": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without pageSize": "accepted, returned a value of type object"
+  },
+  "N/workbook.load": {
+    "all required options (control)": "THROWS: UNABLE_TO_LOAD_WORKBOOK: Unable to load workbook: {1}",
+    "without id": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: id"
+  },
+  "parts": {
+    "aspect": "made",
+    "axis": "made",
+    "category": "made",
+    "column": "made",
+    "columnExpression": "THROWS: TypeError: part(...).getExpressionFromColumn is not a function",
+    "dataset": "made",
+    "dataset of contact": "THROWS: INVALID_SEARCH_TYPE: Invalid search type: contact",
+    "dataset of currency": "THROWS: INVALID_SEARCH_TYPE: Invalid search type: currency",
+    "dataset of customer": "THROWS: INVALID_SEARCH_TYPE: Invalid search type: customer",
+    "dataset of transaction": "THROWS: INVALID_SEARCH_TYPE: Invalid search type: transaction",
+    "dimension": "made",
+    "expression": "made",
+    "formatRule": "made",
+    "item": "made",
+    "itemSort": "made",
+    "legend": "made",
+    "measure": "made",
+    "measureSelector": "made",
+    "pivotAxis": "made",
+    "predicate": "made",
+    "selector": "made",
+    "series": "made",
+    "sort": "made",
+    "style": "made",
+    "styleRule": "made",
+    "tableColumn": "made",
+    "tableFilter": "made",
+    "valueSelector": "made"
+  }
+}

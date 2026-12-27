@@ -1,0 +1,230 @@
+{
+  "engine": {
+    "graal": "undefined",
+    "guess": "2.1",
+    "promise": "function",
+    "toSource": "undefined"
+  },
+  "modules not loaded": {},
+  "N/commerce/recordView.viewItems": {
+    "all required options (control)": "THROWS: INVALID_VALUE_1_FOR_PARAMETER_2: Invalid value '999,999,999' for parameter 'ids'",
+    "without fields": "THROWS: FIELD_1_CANNOT_BE_EMPTY: Field 'fields' cannot be empty",
+    "without ids": "THROWS: FIELD_1_CANNOT_BE_EMPTY: Field 'ids' cannot be empty"
+  },
+  "N/commerce/recordView.viewWebsite": {
+    "all required options (control)": "THROWS: INVALID_VALUE_1_FOR_PARAMETER_2: Invalid value '999,999,999' for parameter 'id'",
+    "without fields": "THROWS: FIELD_1_CANNOT_BE_EMPTY: Field 'fields' cannot be empty",
+    "without id": "THROWS: FIELD_1_CANNOT_BE_EMPTY: Field 'id' cannot be empty"
+  },
+  "N/config.load": {
+    "all required options (control)": "THROWS: INSUFFICIENT_PERMISSION: Permission Violation: You need  the 'Set Up Company' permission to access this page. Please contact your account administrator.",
+    "without type": "THROWS: SSS_MISSING_REQD_ARGUMENT: config.load: Missing a required argument: options.type"
+  },
+  "N/crypto.checkPasswordField": {
+    "all required options (control)": "accepted, returned a value of type boolean",
+    "without fieldId": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.checkPasswordField: Missing a required argument: options.fieldId",
+    "without recordId": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.checkPasswordField: Missing a required argument: options.recordId",
+    "without recordType": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.checkPasswordField: Missing a required argument: options.recordType",
+    "without value": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.checkPasswordField: Missing a required argument: options.value"
+  },
+  "N/crypto.createCipher": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without algorithm": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.createCipher: Missing a required argument: options.algorithm",
+    "without key": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.createCipher: Missing a required argument: options.key"
+  },
+  "N/crypto.createDecipher": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without algorithm": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.createDecipher: Missing a required argument: options.algorithm",
+    "without iv": "accepted, returned a value of type object",
+    "without key": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.createDecipher: Missing a required argument: options.key"
+  },
+  "N/crypto.createHash": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without algorithm": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.createHash: Missing a required argument: options.algorithm"
+  },
+  "N/crypto.createHmac": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without algorithm": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.createHmac: Missing a required argument: options.algorithm",
+    "without key": "THROWS: SSS_MISSING_REQD_ARGUMENT: crypto.createHmac: Missing a required argument: options.key"
+  },
+  "N/crypto/random.generateBytes": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without size": "THROWS: SSS_MISSING_REQD_ARGUMENT: random.generateBytes: Missing a required argument: options.size"
+  },
+  "N/crypto/random.generateInt": {
+    "all required options (control)": "accepted, returned a value of type number",
+    "without max": "THROWS: SSS_MISSING_REQD_ARGUMENT: random.generateInt: Missing a required argument: options.max"
+  },
+  "N/currency.exchangeRate": {
+    "all required options (control)": "accepted, returned a value of type number",
+    "without source": "THROWS: SSS_MISSING_REQD_ARGUMENT: exchangeRate: Missing a required argument: source",
+    "without target": "THROWS: SSS_MISSING_REQD_ARGUMENT: exchangeRate: Missing a required argument: target"
+  },
+  "N/encode.convert": {
+    "all required options (control)": "accepted, returned a value of type string",
+    "without inputEncoding": "THROWS: SSS_MISSING_REQD_ARGUMENT: decode.encode: Missing a required argument: inputEncoding",
+    "without outputEncoding": "THROWS: SSS_MISSING_REQD_ARGUMENT: decode.encode: Missing a required argument: outputEncoding",
+    "without string": "THROWS: SSS_MISSING_REQD_ARGUMENT: decode.encode: Missing a required argument: value"
+  },
+  "N/error.create": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without message": "accepted, returned a value of type object",
+    "without name": "accepted, returned a value of type object"
+  },
+  "N/format/i18n.getCurrencyFormatter": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without currency": "THROWS: NEITHER_ARGUMENT_DEFINED: One of the following arguments is mandatory: currency, locale"
+  },
+  "N/format/i18n.getPhoneNumberFormatter": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without formatType": "accepted, returned a value of type object"
+  },
+  "N/format/i18n.getPhoneNumberParser": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without defaultCountry": "accepted, returned a value of type object"
+  },
+  "N/format/i18n.spellOut": {
+    "all required options (control)": "accepted, returned a value of type string",
+    "without locale": "accepted, returned a value of type string",
+    "without number": "THROWS: SSS_MISSING_REQD_ARGUMENT: spellOut: Missing a required argument: number"
+  },
+  "N/pgp.createMessageData": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without content": "THROWS: SSS_MISSING_REQD_ARGUMENT: pgp.createMessageData: Missing a required argument: options.content"
+  },
+  "N/pgp.createSigner": {
+    "all required options (control)": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.key",
+    "without algorithm": "INCONCLUSIVE, the control fails with the same error: THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.key",
+    "without key": "THROWS: SSS_MISSING_REQD_ARGUMENT: pgp.createSigner: Missing a required argument: options.key"
+  },
+  "N/pgp.loadKeyFromSecret": {
+    "all required options (control)": "THROWS: REFERENCED_SECRET_IS_NOT_AVAILABLE: Referenced secret: 'custsecret_ssv_no_such' is not available.",
+    "without secret": "THROWS: SSS_MISSING_REQD_ARGUMENT: pgp.loadKeyFromSecret: Missing a required argument: options.secret"
+  },
+  "N/pgp.parseKey": {
+    "all required options (control)": "THROWS: PGP_NONSTANDARD_KEY_DOES_NOT_COMPLY_WITH_PGP_KEY_FORMAT: Non-standard: Key does not comply with PGP key format.",
+    "without value": "THROWS: SSS_MISSING_REQD_ARGUMENT: pgp.parseKey: Missing a required argument: options.value"
+  },
+  "N/pgp.parseMessage": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without value": "THROWS: SSS_MISSING_REQD_ARGUMENT: pgp.parseMessage: Missing a required argument: options.value"
+  },
+  "N/query.create": {
+    "all required options (control)": "THROWS: INVALID_SEARCH_TYPE: Invalid search type: customer",
+    "without type": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.type"
+  },
+  "N/query.createPeriod": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without code": "THROWS: SSS_MISSING_REQD_ARGUMENT: query.createPeriod: Missing a required argument: options.code"
+  },
+  "N/query.createRelativeDate": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without dateId": "THROWS: SSS_MISSING_REQD_ARGUMENT: query.createRelativeDate: Missing a required argument: dateId",
+    "without value": "THROWS: SSS_MISSING_REQD_ARGUMENT: query.createRelativeDate: Missing a required argument: value"
+  },
+  "N/query.delete": {
+    "all required options (control)": "THROWS: SSS_RECORD_NOT_FOUND: Record with ID Resource not found was not found.",
+    "without id": "THROWS: WRONG_PARAMETER_TYPE: Wrong parameter type: id is expected as String. "
+  },
+  "N/query.listTables": {
+    "all required options (control)": "THROWS: SSS_RECORD_NOT_FOUND: Record with ID Resource not found was not found.",
+    "without workbookId": "THROWS: WRONG_PARAMETER_TYPE: Wrong parameter type: workbookId is expected as string. "
+  },
+  "N/query.load": {
+    "all required options (control)": "THROWS: SSS_RECORD_NOT_FOUND: Record with ID custworkbook_ssv_no_such was not found.",
+    "without id": "THROWS: WRONG_PARAMETER_TYPE: Wrong parameter type: id is expected as String. "
+  },
+  "N/query.runSuiteQL": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without query": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.query"
+  },
+  "N/query.runSuiteQLPaged": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without query": "THROWS: SSS_INVALID_TYPE_ARG: You have entered an invalid type argument: options.query"
+  },
+  "N/runtime.isFeatureInEffect": {
+    "all required options (control)": "accepted, returned a value of type boolean",
+    "without feature": "THROWS: WRONG_PARAMETER_TYPE: Wrong parameter type: feature is expected as string. "
+  },
+  "N/scriptTypes/restlet.createResponse": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without content": "THROWS: SSS_MISSING_REQD_ARGUMENT: scriptTypes/restlet.createConfig: Missing a required argument: options.content",
+    "without contentType": "THROWS: SSS_MISSING_REQD_ARGUMENT: scriptTypes/restlet.createConfig: Missing a required argument: options.contentType"
+  },
+  "N/search.createColumn": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without name": "accepted, returned a value of type object"
+  },
+  "N/search.createFilter": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without name": "THROWS: SSS_MISSING_REQD_ARGUMENT: search.createFilter: Missing a required argument: name",
+    "without operator": "THROWS: SSS_MISSING_REQD_ARGUMENT: search.createFilter: Missing a required argument: operator"
+  },
+  "N/search.delete": {
+    "all required options (control)": "THROWS: INVALID_SEARCH: That search or mass update does not exist.",
+    "without id": "INCONCLUSIVE, the control fails with the same error: THROWS: INVALID_SEARCH: That search or mass update does not exist."
+  },
+  "N/search.duplicates": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without type": "THROWS: SSS_MISSING_REQD_ARGUMENT: search.duplicates: Missing a required argument: type"
+  },
+  "N/search.global": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without keywords": "THROWS: TypeError: execute on com.netledger.app.common.scripting.api.search.SearchApiV2.nlapiSearchGlobal failed due to: Cannot convert '{}'(language: JavaScript, type: Object) to Java type 'java.lang.String': Invalid or lossy primitive coercion."
+  },
+  "N/search.load": {
+    "all required options (control)": "THROWS: INVALID_SEARCH: That search or mass update does not exist.",
+    "without id": "INCONCLUSIVE, the control fails with the same error: THROWS: INVALID_SEARCH: That search or mass update does not exist."
+  },
+  "N/suiteAppInfo.isBundleInstalled": {
+    "all required options (control)": "accepted, returned a value of type boolean",
+    "without bundleId": "THROWS: SSS_MISSING_REQD_ARGUMENT: suiteAppInfo.isBundleInstalled: Missing a required argument: options.bundleId"
+  },
+  "N/suiteAppInfo.isSuiteAppInstalled": {
+    "all required options (control)": "accepted, returned a value of type boolean",
+    "without suiteAppId": "THROWS: SSS_MISSING_REQD_ARGUMENT: suiteAppInfo.isSuiteAppInstalled: Missing a required argument: options.suiteAppId"
+  },
+  "N/suiteAppInfo.listBundlesContainingScripts": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without scriptIds": "THROWS: SSS_MISSING_REQD_ARGUMENT: suiteAppInfo.listBundlesContainingScripts: Missing a required argument: options.scriptIds"
+  },
+  "N/suiteAppInfo.listSuiteAppsContainingScripts": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without scriptIds": "THROWS: SSS_MISSING_REQD_ARGUMENT: suiteAppInfo.listSuiteAppsContainingScripts: Missing a required argument: options.scriptIds"
+  },
+  "N/translation.get": {
+    "all required options (control)": "THROWS: TRANSLATION_KEY_NOT_FOUND: Translation for key [PROBE] from collection [custcollection_ssv_no_such] could not be loaded.",
+    "without collection": "THROWS: SSS_MISSING_REQD_ARGUMENT: translations.get: Missing a required argument: key",
+    "without key": "THROWS: SSS_MISSING_REQD_ARGUMENT: translations.get: Missing a required argument: collection"
+  },
+  "N/translation.load": {
+    "all required options (control)": "THROWS: SSS_MISSING_REQD_ARGUMENT: translations.load: Missing a required argument: collections.keys",
+    "without collections": "THROWS: SSS_MISSING_REQD_ARGUMENT: translations.load: Missing a required argument: collections"
+  },
+  "N/translation.selectLocale": {
+    "all required options (control)": "THROWS: TypeError: handle.toJSON is not a function",
+    "without handle": "THROWS: SSS_MISSING_REQD_ARGUMENT: translations.localize: Missing a required argument: handle",
+    "without locale": "THROWS: SSS_MISSING_REQD_ARGUMENT: translations.localize: Missing a required argument: locale"
+  },
+  "N/ui/serverWidget.createAssistant": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without title": "THROWS: SSS_MISSING_REQD_ARGUMENT: serverWidget.createAssistant: Missing a required argument: options.title"
+  },
+  "N/ui/serverWidget.createForm": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without title": "THROWS: SSS_MISSING_REQD_ARGUMENT: serverWidget.createForm: Missing a required argument: options.title"
+  },
+  "N/ui/serverWidget.createList": {
+    "all required options (control)": "accepted, returned a value of type object",
+    "without title": "THROWS: TypeError: execute on com.netledger.app.common.scripting.api.ui.serverWidget.ServerWidgetApiV2.nlapiCreateList failed due to: Cannot convert '{}'(language: JavaScript, type: Object) to Java type 'java.lang.String': Invalid or lossy primitive coercion."
+  },
+  "N/xml.escape": {
+    "all required options (control)": "accepted, returned a value of type string",
+    "without xmlText": "THROWS: WRONG_PARAMETER_TYPE: Wrong parameter type: xmlText is expected as string. "
+  },
+  "N/xml.validate": {
+    "all required options (control)": "THROWS: RCRD_DSNT_EXIST: That record does not exist. path: SuiteScripts/ssv_no_such.xsd",
+    "without xml": "THROWS: SSS_MISSING_REQD_ARGUMENT: validate: : Missing a required argument: xml",
+    "without xsdFilePathOrId": "THROWS: SSS_MISSING_REQD_ARGUMENT: validate: : Missing a required argument: xsdFilePathOrId"
+  }
+}
