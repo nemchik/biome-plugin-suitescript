@@ -4788,6 +4788,7 @@ function runCurrencyFormatter(make: (options: Result) => unknown) {
     "N/format/i18n": { getCurrencyFormatter: make },
   }) as {
     cases: Record<string, Result | string>;
+    "locale used": Result;
     reading: Record<string, string>;
   };
 }
@@ -4828,6 +4829,20 @@ test("currency-formatter-locale tells a locale that works from one that is refus
     neither: "not accepted: THROWS: NEITHER_ARGUMENT_DEFINED: mandatory",
   });
 
+  // The same text for both locales: the call works, but the locale changed nothing.
+  assert.deepEqual(works["locale used"], {
+    "en_US and it_IT give different text": false,
+    "the locale that does not exist": "THROWS: INVALID: no such value",
+  });
+  const byLocale = runCurrencyFormatter(({ currency, locale }) => {
+    if (!currency && !locale) throw neither();
+    return formatter(locale === "it_IT" ? "1.234,50 EUR" : "$1,234.50");
+  });
+  assert.deepEqual(byLocale["locale used"], {
+    "en_US and it_IT give different text": true,
+    "the locale that does not exist": "accepted, formatted $1,234.50",
+  });
+
   const refused = runCurrencyFormatter(({ currency }) => {
     if (!currency) throw neither();
     return formatter("$1,234.50");
@@ -4835,6 +4850,10 @@ test("currency-formatter-locale tells a locale that works from one that is refus
   assert.match(
     String(refused.reading["locale alone, en_US"]),
     /^not accepted: THROWS: NEITHER_ARGUMENT_DEFINED/,
+  );
+  assert.match(
+    String(refused["locale used"]["en_US and it_IT give different text"]),
+    /^not known/,
   );
   const broken = runCurrencyFormatter(({ currency, locale }) => {
     if (!currency && !locale) throw neither();
@@ -4949,7 +4968,35 @@ test("workbook-table-column-options tells an option that is taken from one accep
 
   const ignored = runTableColumn(tableColumnTaking(known));
   for (const name of ["condition", "conditionalFormats"]) {
-    assert.match(String(ignored.reading[name]), /^no sign/, name);
+    assert.equal(
+      ignored.reading[name],
+      "ignored: never read, while sort and width are",
+      name,
+    );
+  }
+});
+
+test("workbook-table-column-options says an option is ignored although no ConditionalFilter can be made", () => {
+  const { cases, reading } = runTableColumn(
+    tableColumnTaking(["sort", "width"]),
+    ["createConditionalFilter"],
+  );
+  assert.equal(
+    reading.condition,
+    "ignored: never read, while sort and width are; not tried, since it could not be made: a ConditionalFilter",
+  );
+  assert.equal(cases.condition?.read?.["a string"], false);
+});
+
+test("workbook-table-column-options takes a default on the column for no sign", () => {
+  const known = tableColumnTaking(["sort", "width"]);
+  const { reading } = runTableColumn((options) => ({
+    condition: null,
+    conditionalFormats: [],
+    ...known(options),
+  }));
+  for (const name of ["condition", "conditionalFormats"]) {
+    assert.match(String(reading[name]), /^ignored: never read/, name);
   }
 });
 
@@ -4974,9 +5021,28 @@ test("workbook-table-column-options is inconclusive when nothing can tell, or a 
     /^INCONCLUSIVE, the control/,
   );
   const known = tableColumnTaking(["sort", "width"]);
+  // Copies the plain values without calling a getter, so nothing shows as read.
+  const unseen = (options: Result) =>
+    known(
+      Object.fromEntries(
+        Object.entries(Object.getOwnPropertyDescriptors(options)).map(
+          ([name, { value }]) => [name, value],
+        ),
+      ),
+    );
+  assert.match(reading(unseen), /^no sign that it is taken/);
   assert.match(
-    reading(known, ["createConditionalFilter"]),
+    reading(unseen, ["createConditionalFilter"]),
     /^INCONCLUSIVE, no sign/,
+  );
+  // Fails before it comes to the option, so "not read" shows nothing.
+  assert.match(
+    reading((options) => {
+      const own = Object.getOwnPropertyDescriptor(options, "condition");
+      if (own?.get) throw nsError("ODD", "a getter");
+      return known(options);
+    }),
+    /^no sign that it is taken/,
   );
   // A permission error is no sign that an option is checked, but this stub reads it.
   assert.equal(

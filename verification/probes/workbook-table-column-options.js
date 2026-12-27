@@ -9,14 +9,20 @@
  * signs are looked for that the invented option does not give:
  *
  * - a wrong value is refused, where the invented option may have the same value;
- * - the option is a property of the column that comes back;
+ * - the option is a property of the column that comes back, with something other than
+ *   what a column made without the option has there (a default is no sign);
  * - the function reads the option from the object it is given (a getter tells).
  *
- * `reading` lists the signs of each option, and whether a valid value was accepted. It
- * is INCONCLUSIVE when a column with neither option (the control) is not made, when
- * `sort` and `width` do not both give a sign, since the lack of one then shows nothing,
- * or when there is no sign and a valid value could not be made. A permission error is
- * no sign.
+ * `reading` lists the signs of each option, and whether a valid value was accepted. An
+ * option with no sign that is never read, whatever its value, is ignored, if `sort` and
+ * `width` are read; a valid value that could not be made is named. It is INCONCLUSIVE
+ * when a column with neither option (the control) is not made, when `sort` and `width`
+ * do not both give a sign, since the lack of one then shows nothing, or when nothing
+ * shows what is read, there is no sign and a valid value could not be made. A permission
+ * error is no sign.
+ *
+ * Each call gives `datasetColumnAlias` and `datasetColumnId`, which
+ * require-options-missing-workbook showed to be accepted together.
  *
  * The formats and conditions are real ones, made without a dataset: the measure of the
  * filter comes from a constant. Oracle's page says `condition` is a
@@ -47,6 +53,7 @@ define(["N/workbook"], (workbook) => ({
     const failure = (e) => `THROWS: ${e?.name}: ${clean(e?.message)}`;
     const kind = (value) => {
       if (Array.isArray(value)) return `an array of ${value.length}`;
+      if (typeof value === "number") return `number ${value}`;
       return value === null ? "null" : typeof value;
     };
 
@@ -138,9 +145,10 @@ define(["N/workbook"], (workbook) => ({
       },
     };
 
-    /** Makes a column with these options, each given as a function that builds it. */
-    const make = (builders) => {
-      const options = { datasetColumnAlias: "probe" };
+    const BASE = { datasetColumnAlias: "probe", datasetColumnId: 1 };
+    /** Makes a column with these options, each given as a function that builds it, and reads `names` on it. */
+    const make = (builders, names = Object.keys(builders)) => {
+      const options = { ...BASE };
       try {
         for (const [name, build] of Object.entries(builders)) {
           options[name] = build();
@@ -151,7 +159,7 @@ define(["N/workbook"], (workbook) => ({
       try {
         const column = workbook.createTableColumn(options);
         const onColumn = {};
-        for (const name of Object.keys(builders)) {
+        for (const name of names) {
           try {
             onColumn[name] = kind(column[name]);
           } catch (e) {
@@ -167,7 +175,7 @@ define(["N/workbook"], (workbook) => ({
     /** Whether the function reads this option. The object is not copied: a copy reads it. */
     const isRead = (name, build) => {
       let read = false;
-      const options = { datasetColumnAlias: "probe" };
+      const options = { ...BASE };
       try {
         const value = build();
         Object.defineProperty(options, name, {
@@ -182,17 +190,21 @@ define(["N/workbook"], (workbook) => ({
       }
       try {
         workbook.createTableColumn(options);
-      } catch (_e) {
-        // The other cases report the error; here only the reading counts.
+      } catch (e) {
+        // It may have failed before it came to the option.
+        if (!read) return `not read, but the call failed: ${failure(e)}`;
       }
       return read;
     };
 
-    const control = make({});
+    // What a column has under each name when the option is not given.
+    const control = make({}, Object.keys(VALID));
     const cases = {};
     for (const [name, valid] of Object.entries(VALID)) {
       const out = { other: {}, read: {}, valid: {}, wrong: {} };
       cases[name] = out;
+      // A value that can always be made, whatever becomes of the valid ones.
+      out.read["a string"] = isRead(name, WRONG["a string"]);
       for (const [label, build] of Object.entries(valid)) {
         out.valid[label] = make({ [name]: build });
         out.read[label] = isRead(name, build);
@@ -229,9 +241,15 @@ define(["N/workbook"], (workbook) => ({
       Object.values(cases[name].valid).some(
         (outcome) =>
           outcome.onColumn &&
-          !/^(undefined|THROWS)/.test(outcome.onColumn[name]),
+          !/^(undefined|THROWS)/.test(outcome.onColumn[name]) &&
+          outcome.onColumn[name] !== control.onColumn?.[name],
       );
     const wasRead = (name) => Object.values(cases[name].read).includes(true);
+    // No getter call read it, and none failed before it could.
+    const neverRead = (name) =>
+      Object.values(cases[name].read).every(
+        (seen) => seen === false || String(seen).startsWith("value not made"),
+      );
     const signsOf = (name) => {
       const signs = [];
       const refused = Object.keys(cases[name].wrong).filter(
@@ -256,15 +274,25 @@ define(["N/workbook"], (workbook) => ({
         return "INCONCLUSIVE, the control is not accepted";
       }
       const valid = Object.values(cases[name].valid);
+      const notMade = Object.keys(cases[name].valid).filter(
+        (label) => cases[name].valid[label].notMade,
+      );
       const signs = signsOf(name);
       if (signs.length > 0) {
         const accepted = valid.some((outcome) => outcome.accepted);
         return `taken: ${signs.join("; ")}; a valid value is ${accepted ? "accepted" : "not accepted"}`;
       }
+      if (KNOWN.every(wasRead) && neverRead(name)) {
+        const missing =
+          notMade.length > 0
+            ? `; not tried, since it could not be made: ${notMade.join(", ")}`
+            : "";
+        return `ignored: never read, while ${KNOWN.join(" and ")} are${missing}`;
+      }
       if (!canTell) {
         return "INCONCLUSIVE, an option it does take gives no sign either";
       }
-      return valid.some((outcome) => outcome.notMade)
+      return notMade.length > 0
         ? "INCONCLUSIVE, no sign, but a valid value could not be made"
         : "no sign that it is taken: treated as the invented option is";
     };

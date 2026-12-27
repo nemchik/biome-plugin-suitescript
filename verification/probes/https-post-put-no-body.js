@@ -23,6 +23,12 @@
  * missing argument looks like. `reading` starts with INCONCLUSIVE when a call without a
  * body fails and its control did too, or when the error is not about a missing argument.
  *
+ * A request that hangs can lose the whole run: the result is sent once, at the end, the
+ * host gives up after about 45 seconds, and the budget only stops the next request from
+ * starting. A server script has no `setTimeout` to race a request against
+ * (server-globals-browser-node). A run that times out may have sent its requests, and
+ * a rerun sends them again.
+ *
  * `@writes` because the package classes `N/https` as a writing module; the requests
  * leave nothing behind.
  *

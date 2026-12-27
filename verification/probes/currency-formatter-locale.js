@@ -16,6 +16,10 @@
  * outside ASCII, since a formatted amount can hold a currency sign or a no-break space
  * (lesson 31 in docs/verification/automation.md).
  *
+ * `locale used` states what the text shows about the locale: whether `en_US` and
+ * `it_IT` give different text, and what became of the locale that does not exist. It
+ * does not change `reading`, which is about whether the call works.
+ *
  * Nothing is read or saved, and no permission is declared, so it runs in the runner.
  *
  * @NApiVersion 2.1
@@ -94,6 +98,21 @@ define(["N/format/i18n"], (i18n) => ({
     for (const name of Object.keys(CASES)) {
       if (!name.includes("(control)")) reading[name] = read(name);
     }
+    const textOf = (name) =>
+      working.has(name) ? cases[name].formatted : undefined;
+    const american = textOf("locale alone, en_US");
+    const italian = textOf("locale alone, it_IT");
+    const unknown = cases["locale alone, one that does not exist (control)"];
+    const localeUsed = {
+      "en_US and it_IT give different text":
+        american && italian
+          ? american !== italian
+          : "not known: one of them did not format the number",
+      "the locale that does not exist":
+        typeof unknown === "object"
+          ? `accepted, formatted ${unknown.formatted}`
+          : unknown,
+    };
     return {
       cases,
       // Engine report: docs/verification/automation.md, "Engine report".
@@ -108,6 +127,7 @@ define(["N/format/i18n"], (i18n) => ({
         promise: typeof Promise,
         toSource: typeof Object.prototype.toSource,
       },
+      "locale used": localeUsed,
       reading,
     };
   },
