@@ -7,24 +7,35 @@
  *
  * For each function: one call with all its required options (the control), then one
  * call per required option with only that one left out. A call that is accepted is as
- * much a result as an error: the rule would then report code that works. A case
- * whose control ends in the same error as the call without the option settles
- * nothing. A result is reported by its type only, never its value.
+ * much a result as an error: the rule would then report code that works. An error is
+ * marked INCONCLUSIVE when the control fails with the same one, when it is a
+ * permission error, or when a function is missing. A result is reported by its type
+ * only, never its value.
+ *
+ * `--param only=all` runs every case. A module or a function, or how its name begins
+ * (`N/record`, `N/workbook.createP`), runs only those, for a rerun when the time
+ * budget skipped some.
  *
  * Nothing is saved, and the ids to load do not exist. `parts` says which of the
  * objects the calls are built from could not be made; a function that needs one of
- * them reports `options not built`. The expression comes from a dataset column where
- * the runner's role can make one, else it is a constant.
+ * them says its options were not built. The expression comes from a dataset column
+ * where the runner's role can make one, else it is a constant, and `dataset used`
+ * names the type of the dataset or says that a plain object stood in for it.
+ *
+ * Left out: `createDimensionSort`, `createMeasure`, `createMeasureSort` and
+ * `loadWorkbook`, which the type definitions declare and the server does not have
+ * (server-promise-members).
  *
  * No permission is declared, so it runs in the runner.
  *
  * @NApiVersion 2.1
  * @scriptType Restlet
  * @timeout 120
+ * @param only ^(all|N/[A-Za-z0-9/]+([.][A-Za-z0-9]+)?)$
  * @rule requireOptions
  */
 define([], () => ({
-  run() {
+  run({ only }) {
     const BUDGET_MS = 100000;
     const started = Date.now();
     const result = {};
@@ -49,8 +60,9 @@ define([], () => ({
         .slice(0, 300);
     const failure = (e) => `THROWS: ${e?.name}: ${clean(e?.message)}`;
 
-    // Each module is loaded on its own, so one that cannot load loses only its cases.
-    const m = {};
+    // Each module is loaded when first used, so one that cannot load loses only its
+    // cases, and a narrowed run loads only what it needs.
+    const loaded = {};
     const notLoaded = {};
     result["modules not loaded"] = notLoaded;
     const load = (name, requireIt) => {
@@ -58,7 +70,7 @@ define([], () => ({
       try {
         requireIt(
           (module) => {
-            m[name] = module;
+            loaded[name] = module;
             delete notLoaded[name];
           },
           (e) => {
@@ -69,9 +81,16 @@ define([], () => ({
         notLoaded[name] = failure(e);
       }
     };
-    load("N/dataset", (ok, no) => require(["N/dataset"], ok, no));
-    load("N/datasetLink", (ok, no) => require(["N/datasetLink"], ok, no));
-    load("N/workbook", (ok, no) => require(["N/workbook"], ok, no));
+    const LOADERS = {
+      "N/dataset": (ok, no) => require(["N/dataset"], ok, no),
+      "N/datasetLink": (ok, no) => require(["N/datasetLink"], ok, no),
+      "N/workbook": (ok, no) => require(["N/workbook"], ok, no),
+    };
+    const use = (name) => {
+      if (!(name in loaded) && !(name in notLoaded)) load(name, LOADERS[name]);
+      if (!loaded[name]) throw new Error(`${name} did not load`);
+      return loaded[name];
+    };
 
     // The objects other calls need, each made once, when first asked for.
     const made = {};
@@ -90,24 +109,35 @@ define([], () => ({
       if (made[name].error) throw made[name].error;
       return made[name].value;
     };
-    const wb = (fn, options) => m["N/workbook"][fn](options);
+    const wb = (fn, options) => use("N/workbook")[fn](options);
     const PARTS = {
       aspect: () => wb("createAspect", { measure: part("measure") }),
       axis: () => wb("createChartAxis", { title: "probe" }),
       category: () =>
         wb("createCategory", { axis: part("axis"), root: part("dimension") }),
+      column: () =>
+        use("N/dataset").createColumn({ alias: "probe", fieldId: "id" }),
       columnExpression: () =>
         part("dataset").getExpressionFromColumn({ alias: "probe" }),
-      dataset: () =>
-        m["N/dataset"].create({
-          columns: [
-            m["N/dataset"].createColumn({ alias: "probe", fieldId: "id" }),
-          ],
-          type: "customer",
-        }),
+      // The role may not see customers, so other types are tried, and last a plain
+      // object with a dataset's members, which still shows a missing option by name.
+      dataset: () => {
+        for (const type of ["customer", "contact", "transaction", "currency"]) {
+          try {
+            const dataset = use("N/dataset").create({
+              columns: [part("column")],
+              type,
+            });
+            result["dataset used"] = type;
+            return dataset;
+          } catch (e) {
+            parts[`dataset of ${type}`] = failure(e);
+          }
+        }
+        result["dataset used"] = "a plain object (stand-in)";
+        return { columns: [], id: "custdataset_ssv_probe", type: "customer" };
+      },
       dimension: () => wb("createDataDimension", { items: [part("item")] }),
-      dimensionSort: () =>
-        wb("createDimensionSort", { item: part("item"), sort: part("sort") }),
       expression: () => {
         try {
           return part("columnExpression");
@@ -122,6 +152,11 @@ define([], () => ({
         }),
       item: () =>
         wb("createDataDimensionItem", { expression: part("expression") }),
+      itemSort: () =>
+        wb("createSortByDataDimensionItem", {
+          item: part("item"),
+          sort: part("sort"),
+        }),
       legend: () =>
         wb("createLegend", { axes: [part("axis")], root: part("dimension") }),
       measure: () =>
@@ -169,15 +204,7 @@ define([], () => ({
         "N/dataset",
         "createCondition",
         () => ({ operator: "ANY_OF" }),
-        {
-          extra: () => ({
-            column: m["N/dataset"].createColumn({
-              alias: "probe",
-              fieldId: "id",
-            }),
-            values: [1],
-          }),
-        },
+        { extra: () => ({ column: part("column"), values: [1] }) },
       ],
       ["N/dataset", "createJoin", () => ({ fieldId: "createdby" })],
       [
@@ -263,11 +290,6 @@ define([], () => ({
         "createDimensionSelector",
         () => ({ dimension: part("dimension") }),
       ],
-      [
-        "N/workbook",
-        "createDimensionSort",
-        () => ({ item: part("item"), sort: part("sort") }),
-      ],
       ["N/workbook", "createDuration", () => ({ end: "DAYS", start: "DAYS" })],
       [
         "N/workbook",
@@ -289,34 +311,13 @@ define([], () => ({
           filteredNodesSelector: part("selector"),
           limit: 1,
           row: true,
-          sortBys: [part("dimensionSort")],
+          sortBys: [part("itemSort")],
         }),
-      ],
-      [
-        "N/workbook",
-        "createMeasure",
-        () => ({ label: "probe" }),
-        {
-          extra: () => ({
-            aggregation: "COUNT",
-            expression: part("expression"),
-          }),
-        },
       ],
       [
         "N/workbook",
         "createMeasureSelector",
         () => ({ measures: [part("measure")] }),
-      ],
-      [
-        "N/workbook",
-        "createMeasureSort",
-        () => ({
-          measure: part("measure"),
-          otherAxisSelector: part("selector"),
-          selector: part("selector"),
-          sort: part("sort"),
-        }),
       ],
       [
         "N/workbook",
@@ -394,10 +395,7 @@ define([], () => ({
       [
         "N/workbook",
         "createSortDefinition",
-        () => ({
-          selector: part("selector"),
-          sortBys: [part("dimensionSort")],
-        }),
+        () => ({ selector: part("selector"), sortBys: [part("itemSort")] }),
       ],
       [
         "N/workbook",
@@ -438,49 +436,75 @@ define([], () => ({
       ],
       ["N/workbook", "listPaged", () => ({ pageSize: 10 })],
       ["N/workbook", "load", () => ({ id: NO_WORKBOOK })],
-      ["N/workbook", "loadWorkbook", () => ({ id: NO_WORKBOOK })],
     ];
 
     const describe = (value) =>
       value === null || value === undefined
         ? `accepted, returned ${value}`
         : `accepted, returned a value of type ${typeof value}`;
+    const OUT_OF_TIME = "SKIPPED: out of time";
+    const late = () => Date.now() - started > BUDGET_MS;
     // NetSuite can add keys to the object it is given (automation.md, lesson 40): pass a copy.
     const call = (module, fn, options) => {
-      if (Date.now() - started > BUDGET_MS) return "SKIPPED: out of time";
+      if (late()) return OUT_OF_TIME;
       try {
-        return describe(m[module][fn]({ ...options }));
+        return describe(use(module)[fn]({ ...options }));
       } catch (e) {
         return failure(e);
       }
     };
+    /** Marks an error that does not show that the option left out is required. */
+    const judge = (outcome, control) => {
+      if (!outcome.startsWith("THROWS")) return outcome;
+      let why;
+      if (outcome === control) why = "the control fails with the same error";
+      else if (/permission/i.test(outcome)) why = "a permission error";
+      else if (/^THROWS: TypeError: .*is not a function/.test(outcome)) {
+        why = "a function is missing";
+      } else if (
+        (control === undefined || control === OUT_OF_TIME) &&
+        !outcome.includes("SSS_MISSING_REQD_ARGUMENT")
+      ) {
+        why = "no control to compare with";
+      }
+      return why ? `INCONCLUSIVE, ${why}: ${outcome}` : outcome;
+    };
+    let matched = 0;
     for (const [module, fn, build, how = {}] of CASES) {
-      const out = {};
-      result[`${module}.${fn}`] = out;
-      if (!m[module]) {
-        out.skipped = "the module did not load";
+      const name = `${module}.${fn}`;
+      if (only !== "all" && !name.startsWith(only)) continue;
+      matched += 1;
+      if (late()) {
+        result[name] = OUT_OF_TIME;
         continue;
       }
+      const out = {};
+      result[name] = out;
       let required;
       let extra;
       try {
+        if (typeof use(module)[fn] !== "function") {
+          out.inconclusive = "the function does not exist here";
+          continue;
+        }
         required = build();
         extra = how.extra?.() ?? {};
       } catch (e) {
-        out["options not built"] = failure(e);
+        out.inconclusive = `options not built: ${failure(e)}`;
         continue;
       }
+      let control;
       if (how.control !== false) {
-        out["all required options (control)"] = call(module, fn, {
-          ...extra,
-          ...required,
-        });
+        control = call(module, fn, { ...extra, ...required });
+        out["all required options (control)"] = control;
       }
       for (const option of how.only ?? Object.keys(required)) {
         const { [option]: _left, ...rest } = required;
-        out[`without ${option}`] = call(module, fn, { ...extra, ...rest });
+        const outcome = call(module, fn, { ...extra, ...rest });
+        out[`without ${option}`] = judge(outcome, control);
       }
     }
+    if (matched === 0) result.matched = "no function starts with that name";
     return result;
   },
 }));

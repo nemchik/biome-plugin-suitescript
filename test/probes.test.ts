@@ -2667,6 +2667,7 @@ test("require-options-missing prints no host, account or long id, and says what 
 function runRealClientScript(
   set: (page: Result, property: string, value: unknown) => void,
   save: () => number = () => 87651,
+  options: { globals?: Record<string, unknown>; page?: string } = {},
 ) {
   let saved = 0;
   const page = () =>
@@ -2701,6 +2702,8 @@ function runRealClientScript(
       },
     },
     scratchContext,
+    options.globals,
+    { page: options.page ?? "all" },
   ) as Record<string, Result>;
   assert.doesNotMatch(JSON.stringify(result), /876\d\d|SECRET|ssv-run/);
   return result;
@@ -2749,19 +2752,26 @@ test("serverwidget-client-script-conflict-real-file tells a conflict from a pair
   }
 });
 
-test("serverwidget-client-script-conflict-real-file says it has no answer when neither property can be set or no file is saved", () => {
+test("serverwidget-client-script-conflict-real-file says it has no answer when neither property can be set, and uses the deployed file when none is saved", () => {
   const refused = runRealClientScript(() => {
     throw nsError("INSUFFICIENT_PERMISSION", "no");
   });
   const none = { Assistant: false, Form: false, List: false };
   assert.deepEqual(refused.answered, none);
   const unsaved = runRealClientScript(
-    () => {},
+    (page, property, value) => {
+      page[property] = value;
+    },
     () => {
       throw nsError("INSUFFICIENT_PERMISSION", "no upload");
     },
   );
-  assert.deepEqual(unsaved.answered, none);
+  // The deployed library stands in for a script that could not be saved.
+  assert.deepEqual(unsaved.answered, {
+    Assistant: true,
+    Form: true,
+    List: true,
+  });
   assert.match(
     String(unsaved.setup?.["client script A"]),
     /^THROWS: INSUFFICIENT_PERMISSION/,
@@ -2781,6 +2791,7 @@ function runMissingOptionsOf(
   call: (name: string, options: Result) => unknown = () => ({
     getExpressionFromColumn: () => ({}),
   }),
+  options: { globals?: Record<string, unknown>; only?: string } = {},
 ) {
   const calls: Array<[string, Result]> = [];
   const module = (name: string) =>
@@ -2795,10 +2806,17 @@ function runMissingOptionsOf(
         };
       },
     });
-  const result = runProbe(slug, {}, scratchContext, {
-    require: ([name]: string[], ok: (m: unknown) => void) =>
-      ok(module(name ?? "")),
-  }) as Record<string, Record<string, string>>;
+  const result = runProbe(
+    slug,
+    {},
+    scratchContext,
+    {
+      ...options.globals,
+      require: ([name]: string[], ok: (m: unknown) => void) =>
+        ok(module(name ?? "")),
+    },
+    { only: options.only ?? "all" },
+  ) as Record<string, Record<string, string>>;
   const names = Object.keys(result).filter((key) => key.startsWith("N/"));
   return { calls, names, result };
 }
@@ -2830,6 +2848,10 @@ const NOT_CALLED: Record<string, string> = {
   "N/sso.*": "creates a login token",
   "N/transaction.*": "voids a transaction",
   "N/ui/message.*": "is a client module",
+  "N/workbook.createDimensionSort": "does not exist on the server",
+  "N/workbook.createMeasure": "does not exist on the server",
+  "N/workbook.createMeasureSort": "does not exist on the server",
+  "N/workbook.loadWorkbook": "does not exist on the server",
   "N/workflow.*": "changes a record",
 };
 
@@ -2956,15 +2978,194 @@ test("a require-options-missing probe loses only the cases of a module that does
           ? ok({ convert: () => "x" })
           : fail(nsError("MODULE_DOES_NOT_EXIST", String(name))),
     },
+    { only: "all" },
   ) as Record<string, Record<string, string>>;
   assert.equal(
     result["N/encode.convert"]?.["without string"],
     "accepted, returned a value of type string",
   );
-  assert.equal(result["N/xml.escape"]?.skipped, "the module did not load");
+  assert.match(
+    String(result["N/xml.escape"]?.inconclusive),
+    /N\/xml did not load/,
+  );
   assert.match(
     String(result["modules not loaded"]?.["N/xml"]),
     /^THROWS: MODULE_DOES_NOT_EXIST/,
+  );
+});
+
+/** A clock that moves on by `step` milliseconds each time it is read. */
+function movingClock(step: number) {
+  let now = 0;
+  return {
+    now: () => {
+      now += step;
+      return now;
+    },
+  };
+}
+
+test("serverwidget-client-script-conflict-real-file answers for each kind of page first, and lists what its budget skips", () => {
+  const keep = (page: Result, property: string, value: unknown) => {
+    page[property] = value;
+  };
+  const all = runRealClientScript(keep);
+  assert.deepEqual(all.skipped, []);
+  // Two controls and two orders for each of three kinds, before anything else.
+  const cases = (result: Result) =>
+    Object.keys(result).filter((key) => /^(Form|Assistant|List): /.test(key));
+  const first = cases(all).slice(0, 12);
+  assert.equal(first.filter((key) => key.includes(", then ")).length, 6);
+  const short = runRealClientScript(keep, undefined, {
+    globals: { Date: movingClock(1500) },
+  });
+  assert.deepEqual(short.answered, { Assistant: true, Form: true, List: true });
+  const skipped = short.skipped as unknown as string[];
+  assert.ok(skipped.length > 0);
+  assert.ok(skipped.every((key) => !(key in short)));
+  const none = runRealClientScript(keep, undefined, {
+    globals: { Date: movingClock(60000) },
+  });
+  assert.deepEqual(cases(none), []);
+  assert.deepEqual(none.answered, {
+    Assistant: false,
+    Form: false,
+    List: false,
+  });
+  const list = runRealClientScript(keep, undefined, { page: "List" });
+  assert.deepEqual(list.answered, { List: true });
+  assert.ok(cases(list).every((key) => key.startsWith("List: ")));
+});
+
+test("the require-options-missing probes call only functions the server has", () => {
+  const { without, withPromise } = JSON.parse(
+    readFileSync(join(probesDir, "server-promise-members.expect.json"), "utf8"),
+  ) as Record<string, Record<string, string[]>>;
+  const called = MISSING_OPTION_PROBES.flatMap((slug) => {
+    const { calls, names } = runMissingOptionsOf(slug);
+    return [...names, ...calls.map(([name]) => name)];
+  });
+  const absent = [...new Set(called)].filter((name) => {
+    const dot = name.lastIndexOf(".");
+    const module = name.slice(0, dot);
+    const known = [
+      ...(without?.[module] ?? []),
+      ...(withPromise?.[module] ?? []),
+    ];
+    return known.length > 0 && !known.includes(name.slice(dot + 1));
+  });
+  assert.deepEqual(absent, []);
+  // That run did not load this one, so whether it has its function is not known.
+  assert.ok(!without?.["N/scriptTypes/restlet"]);
+});
+
+for (const slug of MISSING_OPTION_PROBES) {
+  test(`${slug} marks an error that proves nothing, and keeps one that does`, () => {
+    /** Every call without an option, where the function under test throws `error`. */
+    const outcomes = (error: (options: Result) => Error) =>
+      runMissingOptionsOf(slug).names.flatMap((name) => {
+        // No function is needed to build its own options, so only its cases fail.
+        const { result } = runMissingOptionsOf(
+          slug,
+          (called, options) => {
+            if (called === name) throw error(options);
+            return { getExpressionFromColumn: () => ({}) };
+          },
+          { only: name },
+        );
+        const left = Object.entries(result[name] ?? {}).filter(([key]) =>
+          key.startsWith("without "),
+        );
+        assert.ok(left.length > 0, name);
+        return left.map(([, outcome]) => outcome);
+      });
+    const keys = (options: Result) => Object.keys(options).sort().join();
+    for (const outcome of outcomes(() => nsError("UNEXPECTED_ERROR", "same"))) {
+      assert.match(
+        outcome,
+        /^INCONCLUSIVE, (the control fails with the same error|no control to compare with): THROWS/,
+      );
+    }
+    for (const outcome of outcomes((options) =>
+      nsError("INSUFFICIENT_PERMISSION", keys(options)),
+    )) {
+      assert.match(outcome, /^INCONCLUSIVE, a permission error: THROWS/);
+    }
+    for (const outcome of outcomes((options) =>
+      nsError("TypeError", `x.${keys(options)} is not a function`),
+    )) {
+      assert.match(outcome, /^INCONCLUSIVE, a function is missing: THROWS/);
+    }
+    for (const outcome of outcomes((options) =>
+      nsError("SSS_MISSING_REQD_ARGUMENT", `given only ${keys(options)}`),
+    )) {
+      assert.match(outcome, /^THROWS: SSS_MISSING_REQD_ARGUMENT/);
+    }
+  });
+
+  test(`${slug} says what its time budget skipped, and runs only what \`only\` names`, () => {
+    const late = runMissingOptionsOf(slug, undefined, {
+      globals: { Date: movingClock(slug.endsWith("g") ? 1000 : 3000) },
+    });
+    const skipped = Object.values(late.result).filter(
+      (out) =>
+        (out as unknown) === "SKIPPED: out of time" ||
+        Object.values(out ?? {}).includes("SKIPPED: out of time"),
+    );
+    assert.ok(skipped.length > 0);
+    const all = runMissingOptionsOf(slug);
+    assert.deepEqual(late.names, all.names, "a skipped case is still listed");
+    const one = all.names.at(-1) ?? "";
+    assert.deepEqual(
+      runMissingOptionsOf(slug, undefined, { only: one }).names,
+      [one],
+    );
+    const nothing = runMissingOptionsOf(slug, undefined, { only: "N/none" });
+    assert.deepEqual(nothing.names, []);
+    assert.match(String(nothing.result.matched), /no function/);
+  });
+}
+
+test("require-options-missing-writing runs N/record and N/task first", () => {
+  const { names } = runMissingOptionsOf("require-options-missing-writing");
+  const head = names.slice(0, 11);
+  assert.ok(
+    head.every((name) => /^N\/(record|task)/.test(name)),
+    String(head),
+  );
+});
+
+test("require-options-missing-more marks a function that does not exist", () => {
+  const result = runProbe(
+    "require-options-missing-more",
+    {},
+    {},
+    { require: (_names: string[], ok: (m: unknown) => void) => ok({}) },
+    { only: "N/xml" },
+  ) as Record<string, Record<string, string>>;
+  assert.equal(
+    result["N/xml.escape"]?.inconclusive,
+    "the function does not exist here",
+  );
+});
+
+test("require-options-missing-workbook still tests every function when no dataset can be made", () => {
+  const { names, result } = runMissingOptionsOf(
+    "require-options-missing-workbook",
+    (name) => {
+      if (name === "N/dataset.create") {
+        throw nsError("INSUFFICIENT_PERMISSION", "no");
+      }
+      return {};
+    },
+  );
+  assert.equal(result["dataset used"], "a plain object (stand-in)");
+  for (const name of names) {
+    assert.equal(result[name]?.inconclusive, undefined, name);
+  }
+  assert.match(
+    String(result["N/workbook.createTable"]?.["without dataset"]),
+    /^accepted/,
   );
 });
 

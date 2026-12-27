@@ -7,9 +7,14 @@
  *
  * For each function: one call with all its required options (the control), then one
  * call per required option with only that one left out. A call that is accepted is as
- * much a result as an error: the rule would then report code that works. A case
- * whose control ends in the same error as the call without the option settles
- * nothing. A result is reported by its type only, never its value.
+ * much a result as an error: the rule would then report code that works. An error is
+ * marked INCONCLUSIVE when the control fails with the same one, when it is a
+ * permission error, or when a function is missing. A result is reported by its type
+ * only, never its value.
+ *
+ * `--param only=all` runs every case. A module or a function, or how its name begins
+ * (`N/record`, `N/workbook.createP`), runs only those, for a rerun when the time
+ * budget skipped some.
  *
  * Nothing is written, sent or fetched, even if every call is accepted:
  * - a delete, copy, load or attach names an id that does not exist, and
@@ -34,11 +39,12 @@
  * @scriptType Restlet
  * @writes
  * @timeout 45
+ * @param only ^(all|N/[A-Za-z0-9/]+([.][A-Za-z0-9]+)?)$
  * @rule requireOptions
  */
 define([], () => ({
-  run(_params, { scratch }) {
-    const BUDGET_MS = 30000;
+  run({ only }, { scratch }) {
+    const BUDGET_MS = 25000;
     const started = Date.now();
     const result = {};
     // Engine report: docs/verification/automation.md, "Engine report".
@@ -62,8 +68,9 @@ define([], () => ({
         .slice(0, 300);
     const failure = (e) => `THROWS: ${e?.name}: ${clean(e?.message)}`;
 
-    // Each module is loaded on its own, so one that cannot load loses only its cases.
-    const m = {};
+    // Each module is loaded when first used, so one that cannot load loses only its
+    // cases, and a narrowed run loads only what it needs.
+    const loaded = {};
     const notLoaded = {};
     result["modules not loaded"] = notLoaded;
     const load = (name, requireIt) => {
@@ -71,7 +78,7 @@ define([], () => ({
       try {
         requireIt(
           (module) => {
-            m[name] = module;
+            loaded[name] = module;
             delete notLoaded[name];
           },
           (e) => {
@@ -82,33 +89,34 @@ define([], () => ({
         notLoaded[name] = failure(e);
       }
     };
-    load("N/action", (ok, no) => require(["N/action"], ok, no));
-    load("N/cache", (ok, no) => require(["N/cache"], ok, no));
-    load("N/certificateControl", (ok, no) =>
-      require(["N/certificateControl"], ok, no),
-    );
-    load("N/compress", (ok, no) => require(["N/compress"], ok, no));
-    load("N/documentCapture", (ok, no) =>
-      require(["N/documentCapture"], ok, no),
-    );
-    load("N/file", (ok, no) => require(["N/file"], ok, no));
-    load("N/http", (ok, no) => require(["N/http"], ok, no));
-    load("N/https", (ok, no) => require(["N/https"], ok, no));
-    load("N/https/clientCertificate", (ok, no) =>
-      require(["N/https/clientCertificate"], ok, no),
-    );
-    load("N/keyControl", (ok, no) => require(["N/keyControl"], ok, no));
-    load("N/llm", (ok, no) => require(["N/llm"], ok, no));
-    load("N/machineTranslation", (ok, no) =>
-      require(["N/machineTranslation"], ok, no),
-    );
-    load("N/piremoval", (ok, no) => require(["N/piremoval"], ok, no));
-    load("N/plugin", (ok, no) => require(["N/plugin"], ok, no));
-    load("N/record", (ok, no) => require(["N/record"], ok, no));
-    load("N/task", (ok, no) => require(["N/task"], ok, no));
-    load("N/task/accounting/recognition", (ok, no) =>
-      require(["N/task/accounting/recognition"], ok, no),
-    );
+    const LOADERS = {
+      "N/action": (ok, no) => require(["N/action"], ok, no),
+      "N/cache": (ok, no) => require(["N/cache"], ok, no),
+      "N/certificateControl": (ok, no) =>
+        require(["N/certificateControl"], ok, no),
+      "N/compress": (ok, no) => require(["N/compress"], ok, no),
+      "N/documentCapture": (ok, no) => require(["N/documentCapture"], ok, no),
+      "N/file": (ok, no) => require(["N/file"], ok, no),
+      "N/http": (ok, no) => require(["N/http"], ok, no),
+      "N/https": (ok, no) => require(["N/https"], ok, no),
+      "N/https/clientCertificate": (ok, no) =>
+        require(["N/https/clientCertificate"], ok, no),
+      "N/keyControl": (ok, no) => require(["N/keyControl"], ok, no),
+      "N/llm": (ok, no) => require(["N/llm"], ok, no),
+      "N/machineTranslation": (ok, no) =>
+        require(["N/machineTranslation"], ok, no),
+      "N/piremoval": (ok, no) => require(["N/piremoval"], ok, no),
+      "N/plugin": (ok, no) => require(["N/plugin"], ok, no),
+      "N/record": (ok, no) => require(["N/record"], ok, no),
+      "N/task": (ok, no) => require(["N/task"], ok, no),
+      "N/task/accounting/recognition": (ok, no) =>
+        require(["N/task/accounting/recognition"], ok, no),
+    };
+    const use = (name) => {
+      if (!(name in loaded) && !(name in notLoaded)) load(name, LOADERS[name]);
+      if (!loaded[name]) throw new Error(`${name} did not load`);
+      return loaded[name];
+    };
 
     const NO_SUCH_ID = 999999999;
     const type = scratch.recordType;
@@ -116,7 +124,7 @@ define([], () => ({
     const NO_HOST = "probe";
     const certId = "custcertificate_ssv_no_such";
     const textFile = () =>
-      m["N/file"].create({
+      use("N/file").create({
         contents: "probe",
         fileType: "PLAINTEXT",
         name: `${scratch.prefix}never-saved.txt`,
@@ -125,6 +133,45 @@ define([], () => ({
     // The module, the function, all its required options, and what differs from the
     // usual: `extra` options every call gets, `only` these options left out, or no control.
     const CASES = [
+      [
+        "N/record",
+        "attach",
+        () => ({ record: noSuchRecord(), to: noSuchRecord() }),
+      ],
+      ["N/record", "copy", noSuchRecord],
+      ["N/record", "create", () => ({ type })],
+      ["N/record", "delete", noSuchRecord],
+      [
+        "N/record",
+        "detach",
+        () => ({ from: noSuchRecord(), record: noSuchRecord() }),
+      ],
+      [
+        "N/record",
+        "submitFields",
+        () => ({ ...noSuchRecord(), values: { name: "probe" } }),
+      ],
+      [
+        "N/record",
+        "transform",
+        () => ({ fromId: NO_SUCH_ID, fromType: type, toType: type }),
+      ],
+      ["N/task", "checkStatus", () => ({ taskId: "SSV_NO_SUCH_TASK" })],
+      ["N/task", "create", () => ({ taskType: "SCHEDULED_SCRIPT" })],
+      [
+        "N/task/accounting/recognition",
+        "checkStatus",
+        () => ({ taskId: "SSV_NO_SUCH_TASK" }),
+      ],
+      [
+        "N/task/accounting/recognition",
+        "create",
+        () => ({
+          taskType: Object.values(
+            use("N/task/accounting/recognition").TaskType,
+          )[0],
+        }),
+      ],
       ["N/action", "find", () => ({ recordType: "salesorder" })],
       [
         "N/action",
@@ -137,7 +184,7 @@ define([], () => ({
       [
         "N/compress",
         "gunzip",
-        () => ({ file: m["N/compress"].gzip({ file: textFile() }) }),
+        () => ({ file: use("N/compress").gzip({ file: textFile() }) }),
       ],
       ["N/compress", "gzip", () => ({ file: textFile() })],
       ["N/documentCapture", "parseResult", () => ({ file: textFile() })],
@@ -215,7 +262,7 @@ define([], () => ({
           description: "probe",
           name: "probe",
           parameters: [
-            m["N/llm"].createToolParameter({
+            use("N/llm").createToolParameter({
               description: "probe",
               name: "probe",
               type: "STRING",
@@ -253,87 +300,75 @@ define([], () => ({
         "loadImplementation",
         () => ({ type: "customscript_ssv_no_such" }),
       ],
-      [
-        "N/record",
-        "attach",
-        () => ({ record: noSuchRecord(), to: noSuchRecord() }),
-      ],
-      ["N/record", "copy", noSuchRecord],
-      ["N/record", "create", () => ({ type })],
-      ["N/record", "delete", noSuchRecord],
-      [
-        "N/record",
-        "detach",
-        () => ({ from: noSuchRecord(), record: noSuchRecord() }),
-      ],
-      [
-        "N/record",
-        "submitFields",
-        () => ({ ...noSuchRecord(), values: { name: "probe" } }),
-      ],
-      [
-        "N/record",
-        "transform",
-        () => ({ fromId: NO_SUCH_ID, fromType: type, toType: type }),
-      ],
-      ["N/task", "checkStatus", () => ({ taskId: "SSV_NO_SUCH_TASK" })],
-      ["N/task", "create", () => ({ taskType: "SCHEDULED_SCRIPT" })],
-      [
-        "N/task/accounting/recognition",
-        "checkStatus",
-        () => ({ taskId: "SSV_NO_SUCH_TASK" }),
-      ],
-      [
-        "N/task/accounting/recognition",
-        "create",
-        () => ({
-          taskType: Object.values(
-            m["N/task/accounting/recognition"].TaskType,
-          )[0],
-        }),
-      ],
     ];
 
     const describe = (value) =>
       value === null || value === undefined
         ? `accepted, returned ${value}`
         : `accepted, returned a value of type ${typeof value}`;
+    const OUT_OF_TIME = "SKIPPED: out of time";
+    const late = () => Date.now() - started > BUDGET_MS;
     // NetSuite can add keys to the object it is given (automation.md, lesson 40): pass a copy.
     const call = (module, fn, options) => {
-      if (Date.now() - started > BUDGET_MS) return "SKIPPED: out of time";
+      if (late()) return OUT_OF_TIME;
       try {
-        return describe(m[module][fn]({ ...options }));
+        return describe(use(module)[fn]({ ...options }));
       } catch (e) {
         return failure(e);
       }
     };
+    /** Marks an error that does not show that the option left out is required. */
+    const judge = (outcome, control) => {
+      if (!outcome.startsWith("THROWS")) return outcome;
+      let why;
+      if (outcome === control) why = "the control fails with the same error";
+      else if (/permission/i.test(outcome)) why = "a permission error";
+      else if (/^THROWS: TypeError: .*is not a function/.test(outcome)) {
+        why = "a function is missing";
+      } else if (
+        (control === undefined || control === OUT_OF_TIME) &&
+        !outcome.includes("SSS_MISSING_REQD_ARGUMENT")
+      ) {
+        why = "no control to compare with";
+      }
+      return why ? `INCONCLUSIVE, ${why}: ${outcome}` : outcome;
+    };
+    let matched = 0;
     for (const [module, fn, build, how = {}] of CASES) {
-      const out = {};
-      result[`${module}.${fn}`] = out;
-      if (!m[module]) {
-        out.skipped = "the module did not load";
+      const name = `${module}.${fn}`;
+      if (only !== "all" && !name.startsWith(only)) continue;
+      matched += 1;
+      if (late()) {
+        result[name] = OUT_OF_TIME;
         continue;
       }
+      const out = {};
+      result[name] = out;
       let required;
       let extra;
       try {
+        if (typeof use(module)[fn] !== "function") {
+          out.inconclusive = "the function does not exist here";
+          continue;
+        }
         required = build();
         extra = how.extra?.() ?? {};
       } catch (e) {
-        out["options not built"] = failure(e);
+        out.inconclusive = `options not built: ${failure(e)}`;
         continue;
       }
+      let control;
       if (how.control !== false) {
-        out["all required options (control)"] = call(module, fn, {
-          ...extra,
-          ...required,
-        });
+        control = call(module, fn, { ...extra, ...required });
+        out["all required options (control)"] = control;
       }
       for (const option of how.only ?? Object.keys(required)) {
         const { [option]: _left, ...rest } = required;
-        out[`without ${option}`] = call(module, fn, { ...extra, ...rest });
+        const outcome = call(module, fn, { ...extra, ...rest });
+        out[`without ${option}`] = judge(outcome, control);
       }
     }
+    if (matched === 0) result.matched = "no function starts with that name";
     return result;
   },
 }));

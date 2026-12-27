@@ -6,21 +6,26 @@
  * tell: it had no File Cabinet permission and no path that resolves, so neither
  * property was ever set (automation.md, lesson 39).
  *
- * So this probe first saves two small client scripts, A and B, in the scratch
- * folder, and reads their real ids and paths from `N/file`. They exist while the
- * probe runs, and the host deletes them afterwards. For each kind of page:
- * - the controls set each property alone: the id as a number and as a string,
- *   and the path in five forms, since which form NetSuite accepts is not known.
- *   The same is done with a file the deploy itself put beside the Suitelet host,
- *   in case a file saved a moment ago cannot be found by path yet;
- * - the pairs use the first id form and the first path form that worked alone,
- *   in both orders, once with the id and the path of one file and once with the
- *   id of A and the path of B, in case only different files conflict. The same
- *   pairs are done for the deployed file;
- * - one property set twice tells a conflict from a refusal of any second value.
- * Each case is a new page object, and both properties are read back after it.
- * `answered` says for each kind whether a pair started from two values that work
- * alone; if it is false, the pairs of that kind prove nothing.
+ * So this probe saves small client scripts in the scratch folder and reads their
+ * real ids and paths from `N/file`. They exist while the probe runs, and the host
+ * deletes them afterwards. Which form of a path NetSuite accepts is not known, so
+ * several are tried, each alone and each caught on its own.
+ *
+ * The cases that answer the question come first, for a form, an assistant and a
+ * list in turn: each property alone, trying forms until one is accepted, then
+ * those two values in both orders. If the saved script cannot be set, a library
+ * that the deploy put beside the Suitelet host is tried in its place. `answered`
+ * says for each kind of page whether both orders ran with values that work alone;
+ * where it is false, nothing is proved.
+ *
+ * The rest follows while the time budget lasts: the other forms alone, the id of
+ * one file with the path of another (in case only different files conflict), the
+ * deployed library, and one property set twice, which tells a conflict from a
+ * refusal of any second value. `skipped` lists what the budget left out. Each
+ * case is a new page object, and both properties are read back after it.
+ *
+ * `--param page=all` runs every kind of page; `Form`, `Assistant` or `List` runs
+ * one, for a rerun when the budget skipped cases.
  *
  * The page is never written, so no client script runs, and an error that comes
  * only when a page is written is not seen. No id, path or file name is returned.
@@ -35,10 +40,14 @@
  * @writes
  * @permission ADMI_ALLOW_JS_HTML_UPLOAD FULL
  * @timeout 45
+ * @param page ^(all|Form|Assistant|List)$
  * @rule noConflictingClientScriptProps
  */
 define(["N/file", "N/ui/serverWidget"], (file, ui) => ({
-  run(_params, { scratch }) {
+  run({ page: wanted }, { scratch }) {
+    // The host's sweep, the saves and the cleanup share the 45 seconds.
+    const BUDGET_MS = 25000;
+    const started = Date.now();
     const result = {};
     // A message may name a file: no path, name or id is returned.
     const clean = (text) =>
@@ -67,22 +76,24 @@ define(["N/file", "N/ui/serverWidget"], (file, ui) => ({
     const setup = {};
     result.setup = setup;
     const files = {};
-    /** Notes a file's id and path, in the forms to try, under its label. */
+    /** Notes a file's id and path, in the forms to try, likeliest first. */
     const addFile = (label, find) => {
       try {
-        const { id, path } = find();
+        const { id, path, relative } = find();
         const bare = String(path).replace(/^\//, "");
-        const parts = bare.split("/");
         const module = bare.replace(/\.js$/, "");
         files[label] = {
-          folder: parts.slice(0, -1).join("/"),
-          ids: { "id, a number": Number(id), "id, a string": String(id) },
-          paths: {
-            "path, /SuiteScripts/x": `/${module}`,
-            "path, /SuiteScripts/x.js": `/${bare}`,
-            "path, SuiteScripts/x": module,
-            "path, SuiteScripts/x.js": bare,
-          },
+          ids: [
+            ["id, a number", Number(id)],
+            ["id, a string", String(id)],
+          ],
+          paths: [
+            ["path, /SuiteScripts/x.js", `/${bare}`],
+            ["path, SuiteScripts/x.js", bare],
+            ["path, ./x.js from the host's folder", relative],
+            ["path, /SuiteScripts/x", `/${module}`],
+            ["path, SuiteScripts/x", module],
+          ],
         };
         setup[label] = "found";
       } catch (e) {
@@ -90,38 +101,28 @@ define(["N/file", "N/ui/serverWidget"], (file, ui) => ({
       }
     };
     const saveClientScript = (name) => () => {
+      const fileName = `${scratch.prefix}${name}.js`;
       const id = file
         .create({
           contents:
             "/**\n * @NApiVersion 2.1\n * @NScriptType ClientScript\n */\ndefine([], () => ({ pageInit: () => undefined }));\n",
           fileType: file.Type.JAVASCRIPT,
           folder: scratch.folderId,
-          name: `${scratch.prefix}${name}.js`,
+          name: fileName,
         })
         .save();
-      return { id, path: file.load({ id }).path };
+      const { path } = file.load({ id });
+      return { id, path, relative: `./scratch/${fileName}` };
     };
-    addFile("client script A", saveClientScript("client-a"));
-    addFile("client script B", saveClientScript("client-b"));
-    const saved = files["client script A"] ?? files["client script B"];
-    if (saved) {
-      // The scratch folder is in the runner's folder, where the Suitelet host is.
-      const host = saved.folder.split("/").slice(0, -1).join("/");
-      addFile("deployed library", () => {
-        const { id, path } = file.load({ id: `${host}/scratch.js` });
-        return { id, path };
-      });
-      const relative = {
-        "client script A": `./scratch/${scratch.prefix}client-a.js`,
-        "client script B": `./scratch/${scratch.prefix}client-b.js`,
-        "deployed library": "./scratch.js",
-      };
-      for (const [label, path] of Object.entries(relative)) {
-        if (files[label]) {
-          files[label].paths["path, ./x.js from the host's folder"] = path;
-        }
-      }
-    }
+    const A = "client script A";
+    const B = "client script B";
+    const LIBRARY = "deployed library";
+    addFile(A, saveClientScript("client-a"));
+    addFile(LIBRARY, () => {
+      // Every deploy writes this file; the hosts load it.
+      const path = "/SuiteScripts/suitescript-verify/scratch.js";
+      return { id: file.load({ id: path }).id, path, relative: "./scratch.js" };
+    });
 
     /** A property's value as a label: ours, unset or another, never the value. */
     const describe = (value, sets) => {
@@ -132,8 +133,14 @@ define(["N/file", "N/ui/serverWidget"], (file, ui) => ({
         ? "the value set"
         : `another value, a ${typeof value}`;
     };
+    const skipped = [];
+    result.skipped = skipped;
     /** Sets the properties in order on a new page; returns whether every one was accepted. */
     const attempt = (key, create, sets) => {
+      if (Date.now() - started > BUDGET_MS) {
+        skipped.push(key);
+        return false;
+      }
       const out = {};
       result[key] = out;
       let accepted = true;
@@ -167,66 +174,93 @@ define(["N/file", "N/ui/serverWidget"], (file, ui) => ({
       return accepted;
     };
 
-    const kinds = {
-      Assistant: (options) => ui.createAssistant(options),
-      Form: (options) => ui.createForm(options),
-      List: (options) => ui.createList(options),
-    };
+    const kinds = [
+      ["Form", (options) => ui.createForm(options)],
+      ["Assistant", (options) => ui.createAssistant(options)],
+      ["List", (options) => ui.createList(options)],
+    ].filter(([kind]) => wanted === "all" || wanted === kind);
     const answered = {};
     result.answered = answered;
-    for (const [kind, create] of Object.entries(kinds)) {
-      answered[kind] = false;
-      attempt(`${kind}: nothing set (control)`, create, []);
-      /** Tries every form of a file's id or path alone; gives the first accepted, else the first. */
-      const works = {};
-      const alone = (label, property, forms) => {
-        let best;
-        for (const [form, value] of Object.entries(forms)) {
-          const ok = attempt(
-            `${kind}: ${label}, ${form}, alone (control)`,
-            create,
-            [[property, value]],
-          );
-          if (ok && !best) best = { form, ok, value };
-        }
-        const [form, value] = Object.entries(forms)[0];
-        return best ?? { form, ok: false, value };
-      };
-      for (const [label, { ids, paths }] of Object.entries(files)) {
-        works[label] = {
-          id: alone(label, ID, ids),
-          path: alone(label, PATH, paths),
-        };
+    /** The first form of each file's id and path that a kind of page accepted. */
+    const works = {};
+    const tried = new Set();
+    /** Tries one form alone, once, and remembers the first that is accepted. */
+    const alone = (kind, create, label, property, [form, value]) => {
+      const key = `${kind}: ${label}, ${form}, alone (control)`;
+      if (tried.has(key)) return;
+      tried.add(key);
+      if (attempt(key, create, [[property, value]])) {
+        works[`${kind} ${label} ${property}`] ??= [form, value];
       }
-      const pair = (idLabel, pathLabel) => {
-        const id = works[idLabel]?.id;
-        const path = works[pathLabel]?.path;
-        if (!id || !path) return;
-        if (id.ok && path.ok) answered[kind] = true;
-        const name = `${idLabel} (${id.form})`;
-        const other = `${pathLabel} (${path.form})`;
-        attempt(`${kind}: ${name}, then ${other}`, create, [
-          [ID, id.value],
-          [PATH, path.value],
+    };
+    const working = (kind, label, property) =>
+      works[`${kind} ${label} ${property}`];
+    /** Sets both in each order; returns whether both orders ran with values that work alone. */
+    const pair = (kind, create, idLabel, pathLabel) => {
+      const id = working(kind, idLabel, ID);
+      const path = working(kind, pathLabel, PATH);
+      if (!id || !path) return false;
+      const name = `${idLabel} (${id[0]})`;
+      const other = `${pathLabel} (${path[0]})`;
+      const keys = [
+        `${kind}: ${name}, then ${other}`,
+        `${kind}: ${other}, then ${name}`,
+      ];
+      const sets = [
+        [ID, id[1]],
+        [PATH, path[1]],
+      ];
+      attempt(keys[0], create, sets);
+      attempt(keys[1], create, sets.toReversed());
+      return keys.every((key) => key in result);
+    };
+
+    // First what answers the question, on every kind of page.
+    for (const [kind, create] of kinds) {
+      answered[kind] = false;
+      for (const label of [A, LIBRARY]) {
+        if (!files[label] || answered[kind]) continue;
+        for (const [property, forms] of [
+          [ID, files[label].ids],
+          [PATH, files[label].paths],
+        ]) {
+          for (const form of forms) {
+            if (working(kind, label, property)) break;
+            alone(kind, create, label, property, form);
+          }
+        }
+        answered[kind] = pair(kind, create, label, label);
+      }
+    }
+    // Then the rest, while there is time.
+    if (Date.now() - started <= BUDGET_MS) {
+      addFile(B, saveClientScript("client-b"));
+    } else skipped.push(B);
+    for (const [kind, create] of kinds) {
+      attempt(`${kind}: nothing set (control)`, create, []);
+      const id = working(kind, A, ID) ?? working(kind, LIBRARY, ID);
+      const path = working(kind, A, PATH) ?? working(kind, LIBRARY, PATH);
+      for (const [name, property, value] of [
+        ["id", ID, id],
+        ["path", PATH, path],
+      ]) {
+        if (!value) continue;
+        attempt(`${kind}: the ${name} twice (control)`, create, [
+          [property, value[1]],
+          [property, value[1]],
         ]);
-        attempt(`${kind}: ${other}, then ${name}`, create, [
-          [PATH, path.value],
-          [ID, id.value],
-        ]);
-      };
-      pair("client script A", "client script A");
-      pair("client script A", "client script B");
-      pair("deployed library", "deployed library");
-      const first = works["client script A"] ?? works["client script B"];
-      if (first) {
-        attempt(`${kind}: the id twice (control)`, create, [
-          [ID, first.id.value],
-          [ID, first.id.value],
-        ]);
-        attempt(`${kind}: the path twice (control)`, create, [
-          [PATH, first.path.value],
-          [PATH, first.path.value],
-        ]);
+      }
+      for (const [label, { ids, paths }] of Object.entries(files)) {
+        for (const form of ids) alone(kind, create, label, ID, form);
+        for (const form of paths) alone(kind, create, label, PATH, form);
+      }
+      pair(kind, create, A, B);
+      if (
+        !Object.keys(result).some((key) =>
+          key.startsWith(`${kind}: ${LIBRARY} (`),
+        )
+      ) {
+        pair(kind, create, LIBRARY, LIBRARY);
       }
     }
     return result;

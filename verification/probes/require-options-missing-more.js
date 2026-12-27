@@ -10,9 +10,14 @@
  *
  * For each function: one call with all its required options (the control), then one
  * call per required option with only that one left out. A call that is accepted is as
- * much a result as an error: the rule would then report code that works. A case
- * whose control ends in the same error as the call without the option settles
- * nothing. A result is reported by its type only, never its value.
+ * much a result as an error: the rule would then report code that works. An error is
+ * marked INCONCLUSIVE when the control fails with the same one, when it is a
+ * permission error, or when a function is missing. A result is reported by its type
+ * only, never its value.
+ *
+ * `--param only=all` runs every case. A module or a function, or how its name begins
+ * (`N/record`, `N/workbook.createP`), runs only those, for a rerun when the time
+ * budget skipped some.
  *
  * Every id, script id and name is made up, so nothing is found, changed or deleted:
  * `search.delete` and `query.delete` are given an id that does not exist, or none.
@@ -27,10 +32,11 @@
  * @NApiVersion 2.1
  * @scriptType Restlet
  * @timeout 120
+ * @param only ^(all|N/[A-Za-z0-9/]+([.][A-Za-z0-9]+)?)$
  * @rule requireOptions
  */
 define([], () => ({
-  run() {
+  run({ only }) {
     const BUDGET_MS = 100000;
     const started = Date.now();
     const result = {};
@@ -55,8 +61,9 @@ define([], () => ({
         .slice(0, 300);
     const failure = (e) => `THROWS: ${e?.name}: ${clean(e?.message)}`;
 
-    // Each module is loaded on its own, so one that cannot load loses only its cases.
-    const m = {};
+    // Each module is loaded when first used, so one that cannot load loses only its
+    // cases, and a narrowed run loads only what it needs.
+    const loaded = {};
     const notLoaded = {};
     result["modules not loaded"] = notLoaded;
     const load = (name, requireIt) => {
@@ -64,7 +71,7 @@ define([], () => ({
       try {
         requireIt(
           (module) => {
-            m[name] = module;
+            loaded[name] = module;
             delete notLoaded[name];
           },
           (e) => {
@@ -75,34 +82,37 @@ define([], () => ({
         notLoaded[name] = failure(e);
       }
     };
-    load("N/commerce/recordView", (ok, no) =>
-      require(["N/commerce/recordView"], ok, no),
-    );
-    load("N/config", (ok, no) => require(["N/config"], ok, no));
-    load("N/crypto", (ok, no) => require(["N/crypto"], ok, no));
-    load("N/crypto/random", (ok, no) => require(["N/crypto/random"], ok, no));
-    load("N/currency", (ok, no) => require(["N/currency"], ok, no));
-    load("N/encode", (ok, no) => require(["N/encode"], ok, no));
-    load("N/error", (ok, no) => require(["N/error"], ok, no));
-    load("N/format/i18n", (ok, no) => require(["N/format/i18n"], ok, no));
-    load("N/pgp", (ok, no) => require(["N/pgp"], ok, no));
-    load("N/query", (ok, no) => require(["N/query"], ok, no));
-    load("N/runtime", (ok, no) => require(["N/runtime"], ok, no));
-    load("N/scriptTypes/restlet", (ok, no) =>
-      require(["N/scriptTypes/restlet"], ok, no),
-    );
-    load("N/search", (ok, no) => require(["N/search"], ok, no));
-    load("N/suiteAppInfo", (ok, no) => require(["N/suiteAppInfo"], ok, no));
-    load("N/translation", (ok, no) => require(["N/translation"], ok, no));
-    load("N/ui/serverWidget", (ok, no) =>
-      require(["N/ui/serverWidget"], ok, no),
-    );
-    load("N/xml", (ok, no) => require(["N/xml"], ok, no));
+    const LOADERS = {
+      "N/commerce/recordView": (ok, no) =>
+        require(["N/commerce/recordView"], ok, no),
+      "N/config": (ok, no) => require(["N/config"], ok, no),
+      "N/crypto": (ok, no) => require(["N/crypto"], ok, no),
+      "N/crypto/random": (ok, no) => require(["N/crypto/random"], ok, no),
+      "N/currency": (ok, no) => require(["N/currency"], ok, no),
+      "N/encode": (ok, no) => require(["N/encode"], ok, no),
+      "N/error": (ok, no) => require(["N/error"], ok, no),
+      "N/format/i18n": (ok, no) => require(["N/format/i18n"], ok, no),
+      "N/pgp": (ok, no) => require(["N/pgp"], ok, no),
+      "N/query": (ok, no) => require(["N/query"], ok, no),
+      "N/runtime": (ok, no) => require(["N/runtime"], ok, no),
+      "N/scriptTypes/restlet": (ok, no) =>
+        require(["N/scriptTypes/restlet"], ok, no),
+      "N/search": (ok, no) => require(["N/search"], ok, no),
+      "N/suiteAppInfo": (ok, no) => require(["N/suiteAppInfo"], ok, no),
+      "N/translation": (ok, no) => require(["N/translation"], ok, no),
+      "N/ui/serverWidget": (ok, no) => require(["N/ui/serverWidget"], ok, no),
+      "N/xml": (ok, no) => require(["N/xml"], ok, no),
+    };
+    const use = (name) => {
+      if (!(name in loaded) && !(name in notLoaded)) load(name, LOADERS[name]);
+      if (!loaded[name]) throw new Error(`${name} did not load`);
+      return loaded[name];
+    };
 
     const NO_SUCH_ID = 999999999;
     const NO_SUCH_SCRIPT = "customscript_ssv_no_such";
     const secretKey = () =>
-      m["N/crypto"].createSecretKey({
+      use("N/crypto").createSecretKey({
         encoding: "UTF_8",
         guid: "284CFB2D225B1D76FB94D150207E49DF",
       });
@@ -255,7 +265,7 @@ define([], () => ({
         "N/xml",
         "validate",
         () => ({
-          xml: m["N/xml"].Parser.fromString({ text: "<probe/>" }),
+          xml: use("N/xml").Parser.fromString({ text: "<probe/>" }),
           xsdFilePathOrId: "SuiteScripts/ssv_no_such.xsd",
         }),
       ],
@@ -273,42 +283,69 @@ define([], () => ({
       value === null || value === undefined
         ? `accepted, returned ${value}`
         : `accepted, returned a value of type ${typeof value}`;
+    const OUT_OF_TIME = "SKIPPED: out of time";
+    const late = () => Date.now() - started > BUDGET_MS;
     // NetSuite can add keys to the object it is given (automation.md, lesson 40): pass a copy.
     const call = (module, fn, options) => {
-      if (Date.now() - started > BUDGET_MS) return "SKIPPED: out of time";
+      if (late()) return OUT_OF_TIME;
       try {
-        return describe(m[module][fn]({ ...options }));
+        return describe(use(module)[fn]({ ...options }));
       } catch (e) {
         return failure(e);
       }
     };
+    /** Marks an error that does not show that the option left out is required. */
+    const judge = (outcome, control) => {
+      if (!outcome.startsWith("THROWS")) return outcome;
+      let why;
+      if (outcome === control) why = "the control fails with the same error";
+      else if (/permission/i.test(outcome)) why = "a permission error";
+      else if (/^THROWS: TypeError: .*is not a function/.test(outcome)) {
+        why = "a function is missing";
+      } else if (
+        (control === undefined || control === OUT_OF_TIME) &&
+        !outcome.includes("SSS_MISSING_REQD_ARGUMENT")
+      ) {
+        why = "no control to compare with";
+      }
+      return why ? `INCONCLUSIVE, ${why}: ${outcome}` : outcome;
+    };
+    let matched = 0;
     for (const [module, fn, build, how = {}] of CASES) {
-      const out = {};
-      result[`${module}.${fn}`] = out;
-      if (!m[module]) {
-        out.skipped = "the module did not load";
+      const name = `${module}.${fn}`;
+      if (only !== "all" && !name.startsWith(only)) continue;
+      matched += 1;
+      if (late()) {
+        result[name] = OUT_OF_TIME;
         continue;
       }
+      const out = {};
+      result[name] = out;
       let required;
       let extra;
       try {
+        if (typeof use(module)[fn] !== "function") {
+          out.inconclusive = "the function does not exist here";
+          continue;
+        }
         required = build();
         extra = how.extra?.() ?? {};
       } catch (e) {
-        out["options not built"] = failure(e);
+        out.inconclusive = `options not built: ${failure(e)}`;
         continue;
       }
+      let control;
       if (how.control !== false) {
-        out["all required options (control)"] = call(module, fn, {
-          ...extra,
-          ...required,
-        });
+        control = call(module, fn, { ...extra, ...required });
+        out["all required options (control)"] = control;
       }
       for (const option of how.only ?? Object.keys(required)) {
         const { [option]: _left, ...rest } = required;
-        out[`without ${option}`] = call(module, fn, { ...extra, ...rest });
+        const outcome = call(module, fn, { ...extra, ...rest });
+        out[`without ${option}`] = judge(outcome, control);
       }
     }
+    if (matched === 0) result.matched = "no function starts with that name";
     return result;
   },
 }));

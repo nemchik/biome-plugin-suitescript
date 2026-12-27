@@ -8,9 +8,14 @@
  *
  * For each function: one call with all its required options (the control), then one
  * call per required option with only that one left out. A call that is accepted is as
- * much a result as an error: the rule would then report code that works. A case
- * whose control ends in the same error as the call without the option settles
- * nothing. A result is reported by its type only, never its value.
+ * much a result as an error: the rule would then report code that works. An error is
+ * marked INCONCLUSIVE when the control fails with the same one, when it is a
+ * permission error, or when a function is missing. A result is reported by its type
+ * only, never its value.
+ *
+ * `--param only=all` runs every case. A module or a function, or how its name begins
+ * (`N/record`, `N/workbook.createP`), runs only those, for a rerun when the time
+ * budget skipped some.
  *
  * The certificate does not exist, so nothing is signed, and the controls of
  * `createSigner`, `createVerifier` and `signXml` should fail on it.
@@ -21,11 +26,12 @@
  * @NApiVersion 2.1
  * @scriptType Restlet
  * @permission LIST_CERTIFICATES VIEW
+ * @param only ^(all|N/[A-Za-z0-9/]+([.][A-Za-z0-9]+)?)$
  * @rule requireOptions
  */
 define([], () => ({
-  run() {
-    const BUDGET_MS = 30000;
+  run({ only }) {
+    const BUDGET_MS = 25000;
     const started = Date.now();
     const result = {};
     // Engine report: docs/verification/automation.md, "Engine report".
@@ -49,8 +55,9 @@ define([], () => ({
         .slice(0, 300);
     const failure = (e) => `THROWS: ${e?.name}: ${clean(e?.message)}`;
 
-    // Each module is loaded on its own, so one that cannot load loses only its cases.
-    const m = {};
+    // Each module is loaded when first used, so one that cannot load loses only its
+    // cases, and a narrowed run loads only what it needs.
+    const loaded = {};
     const notLoaded = {};
     result["modules not loaded"] = notLoaded;
     const load = (name, requireIt) => {
@@ -58,7 +65,7 @@ define([], () => ({
       try {
         requireIt(
           (module) => {
-            m[name] = module;
+            loaded[name] = module;
             delete notLoaded[name];
           },
           (e) => {
@@ -69,9 +76,15 @@ define([], () => ({
         notLoaded[name] = failure(e);
       }
     };
-    load("N/crypto/certificate", (ok, no) =>
-      require(["N/crypto/certificate"], ok, no),
-    );
+    const LOADERS = {
+      "N/crypto/certificate": (ok, no) =>
+        require(["N/crypto/certificate"], ok, no),
+    };
+    const use = (name) => {
+      if (!(name in loaded) && !(name in notLoaded)) load(name, LOADERS[name]);
+      if (!loaded[name]) throw new Error(`${name} did not load`);
+      return loaded[name];
+    };
 
     const certId = "custcertificate_ssv_no_such";
     const xmlString = "<probe><body>probe</body></probe>";
@@ -105,42 +118,69 @@ define([], () => ({
       value === null || value === undefined
         ? `accepted, returned ${value}`
         : `accepted, returned a value of type ${typeof value}`;
+    const OUT_OF_TIME = "SKIPPED: out of time";
+    const late = () => Date.now() - started > BUDGET_MS;
     // NetSuite can add keys to the object it is given (automation.md, lesson 40): pass a copy.
     const call = (module, fn, options) => {
-      if (Date.now() - started > BUDGET_MS) return "SKIPPED: out of time";
+      if (late()) return OUT_OF_TIME;
       try {
-        return describe(m[module][fn]({ ...options }));
+        return describe(use(module)[fn]({ ...options }));
       } catch (e) {
         return failure(e);
       }
     };
+    /** Marks an error that does not show that the option left out is required. */
+    const judge = (outcome, control) => {
+      if (!outcome.startsWith("THROWS")) return outcome;
+      let why;
+      if (outcome === control) why = "the control fails with the same error";
+      else if (/permission/i.test(outcome)) why = "a permission error";
+      else if (/^THROWS: TypeError: .*is not a function/.test(outcome)) {
+        why = "a function is missing";
+      } else if (
+        (control === undefined || control === OUT_OF_TIME) &&
+        !outcome.includes("SSS_MISSING_REQD_ARGUMENT")
+      ) {
+        why = "no control to compare with";
+      }
+      return why ? `INCONCLUSIVE, ${why}: ${outcome}` : outcome;
+    };
+    let matched = 0;
     for (const [module, fn, build, how = {}] of CASES) {
-      const out = {};
-      result[`${module}.${fn}`] = out;
-      if (!m[module]) {
-        out.skipped = "the module did not load";
+      const name = `${module}.${fn}`;
+      if (only !== "all" && !name.startsWith(only)) continue;
+      matched += 1;
+      if (late()) {
+        result[name] = OUT_OF_TIME;
         continue;
       }
+      const out = {};
+      result[name] = out;
       let required;
       let extra;
       try {
+        if (typeof use(module)[fn] !== "function") {
+          out.inconclusive = "the function does not exist here";
+          continue;
+        }
         required = build();
         extra = how.extra?.() ?? {};
       } catch (e) {
-        out["options not built"] = failure(e);
+        out.inconclusive = `options not built: ${failure(e)}`;
         continue;
       }
+      let control;
       if (how.control !== false) {
-        out["all required options (control)"] = call(module, fn, {
-          ...extra,
-          ...required,
-        });
+        control = call(module, fn, { ...extra, ...required });
+        out["all required options (control)"] = control;
       }
       for (const option of how.only ?? Object.keys(required)) {
         const { [option]: _left, ...rest } = required;
-        out[`without ${option}`] = call(module, fn, { ...extra, ...rest });
+        const outcome = call(module, fn, { ...extra, ...rest });
+        out[`without ${option}`] = judge(outcome, control);
       }
     }
+    if (matched === 0) result.matched = "no function starts with that name";
     return result;
   },
 }));
