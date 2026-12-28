@@ -117,4 +117,15 @@ No rule was changed with this page. For [#268](https://github.com/nemchik/biome-
 
 ## Cleanup
 
-**Not done yet.** The two event subscribers, their script records and files, the record type and its one record are still in the sandbox. Oracle documents no way to delete or switch off an event subscriber of an account customization project, and the `eventsubscriber` object has no field for it. **Still to run:** whether its script record can be deleted.
+The two event subscribers, with their script records, deployments and files, are still in the sandbox: no way to remove them was found. Oracle documents none for an account customization project, and the `eventsubscriber` object has no field to switch one off. Tried as an administrator:
+
+| Attempt                                            | Result                                                                              |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| open the script record or its deployment in the UI | `Page not found` (another script's page opens)                                      |
+| `record.load` or `record.delete` of the deployment | `USER_ERROR: Page not found` (other deployments can be deleted this way)            |
+| `record.load` with the type `eventsubscriber`      | `INVALID_RCRD_TYPE`                                                                 |
+| `record.submitFields` to set the script inactive   | `USER_ERROR: Page not found`                                                        |
+| `record.delete` of the script                      | `RECORD_CANNOT_BE_CREATED_OR_DELETED`, as for the other script records of the check |
+| `file.delete` of the script file                   | `THIS_RECORD_CANNOT_BE_DELETED_BECAUSE_IT_HAS_DEPENDENT_RECORDS`                    |
+
+What worked was to deploy the same object again with a `handle` that does nothing: a record created afterwards added no entry to either script's log. The record type could be deleted although both subscribers name it, and with it their event cannot come any more. The records and the record type are gone.

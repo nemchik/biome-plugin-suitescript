@@ -905,7 +905,7 @@ Each option the type definitions require was left out once, for 52 functions of 
 
 ### Accepted
 
-Accepted means that the call returned. Whether the returned object works later was not tested. No workbook, chart or pivot was built from one.
+Accepted means that the call returned. Whether the returned object works later was not tested here. [accepted-without-option-used-later](accepted-without-option-used-later.md) did for four: `sortBys` is needed when the pivot runs; `children`, `selector` and `dimension` are not.
 
 | Function                           | Option left out   | Oracle's page                                                                                               |
 | ---------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -1009,7 +1009,7 @@ The controls of two functions threw `SSS_MISSING_REQD_ARGUMENT` for an option th
 | [`workbook.createConditionalFilter`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_159050988221.html) | `filteredNodesSelector`, `measure`, `otherAxisSelector`, `predicate`, `row` | `options.rowSelector` |
 | [`workbook.createDuration`](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_0508035928.html)            | `start`, `end`                                                              | `options.amount`      |
 
-Which options make either call succeed was not tested here, nor whether NetSuite reads the documented `filteredNodesSelector`, `otherAxisSelector`, `start` and `end` at all. Since then `createConditionalFilter` was accepted with `rowSelector`, `columnSelector`, `measure`, `predicate` and `row`, without the two documented selectors ([workbook-table-column-options](workbook-table-column-options.md)). `createDuration` is still open.
+Which options make either call succeed was not tested here, nor whether NetSuite reads the documented `filteredNodesSelector`, `otherAxisSelector`, `start` and `end` at all. Since then `createConditionalFilter` was accepted with `rowSelector`, `columnSelector`, `measure`, `predicate` and `row`, without the two documented selectors ([workbook-table-column-options](workbook-table-column-options.md)). `createDuration` is accepted with `amount` and `units` ([accepted-without-option-used-later](accepted-without-option-used-later.md)).
 
 ### Controls
 

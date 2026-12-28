@@ -88,25 +88,43 @@ ERROR: An error occurred during custom object creation.
 Details: Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"MODULE_DOES_NOT_EXIST","message":"Module does not exist: N/auth.js","stack":[]}
 ```
 
-**Still to run:** whether each module loads in the browser on a record form, in a client script and with `require`.
+**On a record form.** A User Event set each file as the `clientScriptModulePath` of a new record's form in `beforeLoad`, which needs no script record. NetSuite took the files with `N/record`, `N/dataset` and `N/workbook`, and each module arrived in the browser as an object with its members. For the 23 others and `N/task` the assignment threw on the server:
+
+```text
+FAIL_TO_EVALUATE_SCRIPT_1: Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","name":"MODULE_DOES_NOT_EXIST","message":"Module does not exist: N/crypto.js",...}
+```
+
+**With `require` in the browser**, one module per freshly loaded form:
+
+| Module                                                       | Result                                                                                                   |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `N/currency` (control), `N/error`, `N/dataset`, `N/workbook` | loaded                                                                                                   |
+| `N/file`                                                     | `require` itself throws `INVALID_MODULE_DEPENDENCY_1: Invalid module dependency: N/file`                 |
+| the 22 others and `N/task`                                   | `Load timeout for modules: N/auth` (with the module's name) to the error callback, after 7 to 11 seconds |
+
+After several failed loads on one form, further modules got no answer at all, so each module had a form of its own.
+
+**`N/dataset` and `N/workbook` work there too.** On the form, `dataset.create()` with one column of currencies and `run()` returned results, and `dataset.list()`, `workbook.create()`, `workbook.createSort()` and `workbook.list()` returned without an error.
 
 ## Explanation
 
 When NetSuite creates the script record of a client script it loads the modules in the `define` list, and 23 of the 25 modules are not there for a client script. The error is the one a made-up module gets ([unrunnable-entry-scripts](unrunnable-entry-scripts.md)), so such a file is unrunnable.
 
-`N/dataset` and `N/workbook` are there, although Oracle's table lists them for server scripts. A script record that was created does not show that the module loads or works in the browser.
+`N/dataset` and `N/workbook` are there, although Oracle's table lists them for server scripts. They also load in the browser, and a dataset can be run there.
 
-Not tested: 2.0 and 2.x client scripts, a client script file that has no script record (one attached to a form with `clientScriptModulePath`, for example), a module that `require` loads, and a library that lists one of these modules.
+The refusal does not depend on a script record: attaching the file to a form fails in the same way, on the server. In `require` the failure comes late and only to an error callback, except for `N/file`.
+
+Not tested: 2.0 and 2.x client scripts, a library that lists one of these modules, and pivots, charts and saved workbooks in the browser. The `pageInit` of the attached files was not seen to run, for the control either, so nothing is said about it.
 
 ## Decision
 
 No rule was changed with this page. For `noWrongScriptTypeModules` and `minimal`:
 
 - A 2.1 client script that lists one of the 23 modules, or `N/task`, in `define` meets the criterion of [ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md): NetSuite refuses to create its script record.
-- `N/dataset` and `N/workbook`, like `N/error`, do not meet it. Whether the rule should report them at all depends on the browser part.
+- `N/dataset` and `N/workbook`, like `N/error`, do not meet it: the rule's reports for them in a 2.1 client script are false.
 
 Whether a rule changes is the maintainer's decision.
 
 ## Cleanup
 
-**Not done yet.** The script records, files and record types of this check are still in the sandbox, because the parts marked as still to run need them.
+The script records, deployments, files and both record types were deleted, and a SuiteQL query found none of them. Only what belongs to the event subscribers is left ([event-subscriber-entry-point](event-subscriber-entry-point.md)).

@@ -87,7 +87,7 @@ Details: Fail to evaluate script: {"type":"error.SuiteScriptModuleLoaderError","
 Details: Fail to evaluate script: {"type":"error.SuiteScriptError","name":"SUITESCRIPT_API_UNAVAILABLE_IN_DEFINE","message":"All SuiteScript API Modules are unavailable while executing your define callback.",...}
 ```
 
-**Still to run:** opening the three controls, to see that they run and that `loaded` is `N/search`.
+Opened from a logged-in browser, all three controls answered `ran: string function`: the Suitelet ran, and `loaded.create` was a function, as in `N/search`.
 
 ## Explanation
 
@@ -101,4 +101,4 @@ No rule was changed with this page. For a 2.1 Suitelet, a missing module in a li
 
 ## Cleanup
 
-**Not done yet.** The script records, files and record types of this check are still in the sandbox, because the parts marked as still to run need them.
+The script records, deployments, files and record types were deleted, and a SuiteQL query found none of them.

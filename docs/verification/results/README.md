@@ -228,9 +228,11 @@ What has been tested on the platform, one line per results page: its title, then
 
 ## Other modules and topics
 
+- [accepted-without-option-used-later](accepted-without-option-used-later.md): Of the options a call accepts without, `name` of `search.createColumn` and `sortBys` of `createLimitingFilter` are needed later; `children`, `selector` and `dimension` are not (C-066, C-067)
 - [before-submit-record-reload](before-submit-record-reload.md): In `beforeSubmit` of a custom record or a task, loading the record being saved does not affect the save; saving, `submitFields` or deleting it there makes the save fail or loses the change
 - [client-script-server-modules](client-script-server-modules.md): NetSuite refuses a 2.1 client script that lists a server-only module in `define`, except `N/dataset`, `N/workbook` and `N/error`
 - [currency-formatter-locale](currency-formatter-locale.md): `getCurrencyFormatter` of `N/format/i18n` works with `locale` alone, and refuses `currency` and `locale` together (C-068, C-074)
+- [datastore-query-operators](datastore-query-operators.md): `N/dataStore` refuses every query and update operator that Oracle does not list, when the call runs
 - [email-send-scalar-cc](email-send-scalar-cc.md): `email.send` with a scalar `cc` or `bcc` (requireArrayOption)
 - [event-subscriber-entry-point](event-subscriber-entry-point.md): SDF deploys an event subscriber whatever its script returns, but only one that returns `handle` runs
 - [file-create-name-traversal](file-create-name-traversal.md): `file.create` with a path in `name` (C-047, noRequestDrivenAccess)
