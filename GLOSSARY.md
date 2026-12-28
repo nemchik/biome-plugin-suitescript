@@ -9,8 +9,8 @@ A single lint check that a consumer enables by name.
 _Avoid_: Check, plugin (a plugin is the package or one `plugins` entry, not one check)
 
 **Fact**:
-An answer about the whole file a rule checks, such as its calls or its comments, worked out the first time a rule reads it and then shared by all the rules of a **Config** (`src/facts/`). For a file that holds several scripts (`.vue`), it is about one of them. A **Rule** is a function over facts.
-_Avoid_: Analysis, helper (a helper answers about one node, and is worked out at each call)
+An answer about the whole file a rule checks, such as its calls or its comments, worked out the first time a rule reads it and then shared by all the rules of a **Config** (`src/facts/`). For a file that holds several scripts (`.vue`), it is about one of them. A **Rule** becomes a function over facts when it moves to them, and a new one starts as one.
+_Avoid_: Analysis, helper (a helper answers about one node)
 
 **Preset**:
 A named group of rules a consumer enables together (`minimal`, `recommended`, `strict`). Presets nest: every `minimal` rule is in `recommended`, and every `recommended` rule is in `strict`. `strict` adds the **Preference rules** and the warnings that depend on the type definitions, which can lag a NetSuite release (`noUnknownOptions`, `noInvalidEnumMember`). `noUnknownModuleMember` depends on them too, but it is in `recommended`, because code that reads a misspelled member breaks. `strict` is not every rule: an **Opt-in rule** is in no preset.

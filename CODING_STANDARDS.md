@@ -16,6 +16,7 @@ For the Standards axis of a code review. It points to where this repository's st
 - [ADR 0015](docs/adr/0015-agents-run-hand-checks-only-when-the-maintainer-authorizes-them.md): hand checks need the maintainer's authorization. Applies to a verification run outside a probe.
 - [ADR 0018](docs/adr/0018-native-biome-rules-come-first.md): native Biome rules come first. Applies to a rule added, and to a native rule in a config.
 - [ADR 0019](docs/adr/0019-preference-rules-say-why-they-exist.md): a preference rule is in `strict` only and says why it exists. Applies to a `prefer...` rule.
+- [ADR 0021](docs/adr/0021-rules-read-shared-facts-about-the-file.md) and [src/facts/README.md](src/facts/README.md): how a rule and a fact are written. Applies to a new rule, a rule moved to facts, and a fact.
 - [CONTRIBUTING.md](CONTRIBUTING.md): adding or changing a rule, commits and pull request titles, and the evidence map. Applies to every pull request.
 - [GLOSSARY.md](GLOSSARY.md): the terms used across the code. Applies to a new or renamed term.
 

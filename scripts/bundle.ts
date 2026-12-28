@@ -16,7 +16,7 @@ const ON_BIOME = [WALK, join(root, "dist/facts/rule.js")];
  * Writes `dist/bundles/<name>.js`, which exports each rule under the name Biome gives the
  * rule's own file (`biome-plugin-suitescript/<rule>`), so findings and ignore comments
  * name it the same way. One more export, `biome-plugin-suitescript`, is first by name: it
- * walks the file for all of them (src/lib/walk.ts).
+ * walks the file for those not yet over facts (src/lib/walk.ts).
  */
 export async function bundle(
   name: string,

@@ -10,7 +10,7 @@ What is known about the file a rule checks. A fact is worked out the first time 
 
 ## What runs them
 
-- `rule.ts`: `rule`, which defines a rule over facts. The only module that knows how Biome calls a plugin.
+- `rule.ts`: `rule`, which defines a rule over facts. The only module here that knows how Biome calls a plugin.
 - `fact.ts`: `fact`, which defines a fact, and `File`, what a rule and a fact are given.
 
 ## Write a rule

@@ -1,4 +1,4 @@
-// Runs all the rules of a config's bundle in one walk of the file (ADR 0020). Biome walks the
+// Runs the rules of a config's bundle that are not yet over facts in one walk of the file (ADR 0020). Biome walks the
 // file again for every rule it loads.
 //
 // In a bundle, scripts/bundle.ts gives the other modules this one in place of Biome's
@@ -42,8 +42,8 @@ interface Walked {
 }
 
 /**
- * What a bundle exports for `rules`: the shared walk, which runs every rule on the file and
- * reports nothing, then for each rule one that reports what the walk found for it. A rule over
+ * What a bundle exports for `rules`: the shared walk, which runs every rule that is not
+ * over facts and reports nothing, then for each of those one that reports what the walk found for it. A rule over
  * facts (src/facts/rule.ts) takes no part in the walk, and is exported as it is.
  *
  * Biome calls a plugin's exports in the order of their names, all of them for one root before

@@ -54,7 +54,7 @@ The type definitions can lag a NetSuite release, so `noUnknownModuleMember` can 
 `configs/minimal`, `configs/recommended` and `configs/strict` each load all their rules from one file, because Biome takes time to start every plugin file, and the rules share what they work out about your file ([ADR 0020](adr/0020-each-config-loads-one-bundled-file.md), [ADR 0021](adr/0021-rules-read-shared-facts-about-the-file.md)). A rule or a preset you list under `plugins` loads a file per rule, and each works that out itself. The findings are the same. What differs:
 
 - `biome inspect plugins` and `biome lint --profile-rules` show a config's rules as one plugin. To see or time each rule, list the preset instead, such as `biome-plugin-suitescript/presets/recommended`.
-- If a rule fails on a file with an error, a config reports that once for the file. `Rule biome-plugin-suitescript errored` means that a rule failed in a way that stopped the walk they share. Each rule then walks the file itself, and the one that failed is named too: it reports nothing after the place where it failed.
+- If a rule fails on a file with an error, a config reports that once for the file. `Rule biome-plugin-suitescript errored` means that a rule failed in a way that stopped the walk most rules share. Each of those then walks the file itself, and the one that failed is named too: it reports nothing after the place where it failed.
 - Biome doesn't know that a config and a preset or rule you list hold the same rule, so that rule reports twice.
 
 ## Native Biome rules

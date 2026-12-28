@@ -12,7 +12,7 @@ export const noToSource = rule((file, report) => {
 
 - **A fact is a function of the file** (`fact` in `src/facts/fact.ts`): `calls(file)`. A rule imports the facts it reads. `src/facts/README.md` lists them all.
 - **A rule declares nothing in advance**, such as the names it reads. A name left out of such a list would lose reports without a sign.
-- **One module knows how Biome calls a plugin**, `src/facts/rule.ts`. Each rule is its own export and reports for itself, so ignore comments and code fixes need nothing special.
+- **One module of `src/facts/` knows how Biome calls a plugin**, `rule.ts`, and with the old engine gone it is the only one. Each rule is its own export and reports for itself, so ignore comments and code fixes need nothing special.
 - **A fact takes no more than linear time**, and neither it nor a rule calls itself for each level of the code. One slow fact slows every rule that reads it.
 
 ## Which file an answer is about
@@ -25,11 +25,11 @@ What Biome does, read in its source at 2.6.12 (`crates/`):
 - For one root, it calls each of the plugin's exports before it goes on (`evaluate`, same file), so in a bundle the last root is the right one for every rule but the first.
 - The model refuses a node whose root is not its own (`model_node` in `biome_js_runtime/src/semantic.rs`). Two roots are the same when they are the same syntax tree in memory (`key` in `biome_rowan/src/cursor.rs`). The `File` holds its tree, so that memory is not used for another one. An edited text and the other script of a `.vue` file are other trees. Biome can share one tree between two scripts of the same text, for which every answer is the same.
 
-Biome documents none of this, so tests check it, also on the latest Biome in CI: `test/file-memory.test.ts` counts how often a fact is worked out, over many files and over the scripts of a `.vue` file, and `test/shared-walk.test.ts` calls the exports of a bundle in orders Biome does not use, for two roots of one path. If Biome changed the order of its calls, facts would only be worked out more often. A wrong answer would need the model to accept another root.
+Biome documents none of this, so tests check it, also on the latest Biome in CI: `test/file-memory.test.ts` counts how often a fact is worked out, over many files and over the scripts of a `.vue` file, and has Biome fix one file again and again, which gives one path a new text each time in one process (an editor was not tried), and `test/shared-walk.test.ts` calls the exports of a bundle in orders Biome does not use, for two roots of one path. If Biome changed the order of its calls, facts would only be worked out more often. A wrong answer would need the model to accept another root.
 
 ## While both kinds of rules exist
 
-The rules move in groups. Until the last one has, a bundle holds both kinds: the shared walk runs the old rules, and the others are exported as they are. `src/lib/walk.ts`, `src/lib/file.ts` and the redirect of the runtime in `scripts/bundle.ts` go with the last old rule. An old helper may read `src/facts/`, but a rule over facts uses nothing that reads `src/lib/file.ts`, whose answers are about the file an old rule last started on (`test/facts.test.ts`).
+The rules move in groups. Until the last one has, a bundle holds both kinds: the shared walk runs the old rules, and the others are exported as they are. `src/lib/walk.ts`, `src/lib/file.ts` and the redirect of the runtime in `scripts/bundle.ts` go with the last old rule. An old helper may use a function of `src/facts/` that takes a node, such as `commentsIn`. It has no `File` to give a fact: the first fact both kinds of rules need must bring a way to get one (#460). In the other direction, a rule over facts uses nothing that reads `src/lib/file.ts`, whose answers are about the file an old rule last started on (`test/facts.test.ts`).
 
 ## Considered Options
 
