@@ -1,6 +1,6 @@
 // Scripts of 8,000 or more lines for `npm run speed` (scripts/speed.ts). They are made when it
 // runs, not committed. Real scripts of that size are many functions of ordinary code between
-// the API calls, most of them correct, so these are too, with a few mistakes that rules report.
+// the API calls, most of them correct, so these are too, with some mistakes that rules report.
 
 const MODULES = {
   error: "N/error",
@@ -157,6 +157,33 @@ const group = (n: number) => `
     return null;
   }
 
+  // What a review would find: each of these is a mistake that a rule reports.
+  function report${n}(ids, name) {
+    const rows = query.runSuiteQL({
+      query: "SELECT id FROM customer WHERE entityid = '" + name + "' LIMIT 10",
+    });
+    for (const id of ids) {
+      const fields = search.lookupFields({
+        type: search.Type.CUSTOMERS,
+        id,
+        columns: "email",
+      });
+      log.debug(fields.email, id);
+    }
+    search.create({ type: "customer", filter: [] }).run().each((result) => {
+      log.audit({ details: result.id });
+    });
+    const page = https.get({ url: "https://1234567.app.netsuite.com/x", header: {} });
+    try {
+      record.submitField("customer", page.code, { email: "" });
+      record.load("customer", 5);
+    } catch (e) {
+      log.error({ title: "report${n}", details: JSON.stringify(e) });
+      return e instanceof Error ? e.toSource() : rows;
+    }
+    return null;
+  }
+
   function step${n}(id) {
     const lines = findLines${n}([id]);
     const { largest, totals } = sumByName${n}(lines);
@@ -168,12 +195,13 @@ const group = (n: number) => `
     const customer = record.load({ type: record.Type.CUSTOMER });
     const copy = record.copy({ type: record.Type.SALES_ORDER, id });
     copyLines${n}(customer, copy, "item");
+    report${n}([id], largest.name);
     const labels = customersOf${n}(largest.name, today).map((c) => c.label);
     return send${n}({ labels, totals }, 0) !== null;
   }
 `;
 
-/** Each script type's entry points, which call every group's first function. */
+/** Each script type's entry points, which run every group. */
 const ENTRY_POINTS = {
   MapReduceScript: `
   const getInputData = () => findLines0([1, 2, 3]);
@@ -207,7 +235,7 @@ const ENTRY_POINTS = {
   return { afterSubmit };`,
 };
 
-const GROUPS = 55;
+const GROUPS = 44;
 
 /** One script for each of three script types, by file name. */
 export function largeScripts(): Record<string, string> {

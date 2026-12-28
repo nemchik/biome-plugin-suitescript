@@ -4,7 +4,9 @@
 // when it could not time, not when the working tree is slower or the numbers are not trusted.
 //
 // A time is that of a whole `biome lint` run, as a consumer waits for it, so it includes
-// what Biome takes with no plugin. That part is timed too, and printed beside the ratio.
+// what Biome takes with no plugin. That part is timed too, and the ratio without it is
+// printed as well. After 3.0 it compares the plugin with no plugin only (#491), so it
+// stays when scripts/differences.ts and the 2.2.0 package go.
 import {
   cpSync,
   existsSync,
@@ -63,8 +65,9 @@ export interface TimeOptions {
 /**
  * Lints each target with each version, once in every round. The order turns around from
  * round to round, so that neither version always goes first, and a first round that warms
- * up the disk cache is not kept. Throws when a version did not do its work: a run that
- * reports nothing, or not what the first one did, is not a fast one.
+ * up the disk cache is not kept. Throws when a version did not do its work: one that
+ * reports nothing where the other reports something, or not what it did at first, is not
+ * fast. When both report nothing, {@link doubts} says so.
  */
 export async function time({
   busy,
@@ -98,7 +101,7 @@ export async function time({
         samples.push(load);
         runs[version].push(run);
       }
-      const silent = VERSIONS.slice(0, 2).filter(
+      const silent = (["2.2.0", "working tree"] as const).filter(
         (version) => !expected.get(`${version} on ${target}`),
       );
       if (silent.length === 1) {
@@ -135,13 +138,17 @@ const MIN_ROUNDS = 4;
 /** Why the numbers cannot be trusted. Empty when they can. */
 export function doubts({ busy, timings }: Result): string[] {
   const found: string[] = [];
-  const average = busy.reduce((sum, b) => sum + b, 0) / busy.length;
-  if (average > MAX_BUSY) {
+  if (average(busy) > MAX_BUSY) {
     found.push(
-      `other programs used ${percent(average)} of the processors, and more than ${percent(MAX_BUSY)} is too much`,
+      `other programs used ${percent(average(busy))} of the processors, and more than ${percent(MAX_BUSY)} is too much, so close them and run it again`,
     );
   }
   for (const timing of timings) {
+    if (!timing.runs["2.2.0"][0]?.reports) {
+      found.push(
+        `neither version found anything on ${timing.target}, so nothing shows that the rules had work to do there`,
+      );
+    }
     const ratios = ratiosOf(timing);
     if (ratios.length < MIN_ROUNDS) {
       found.push(`${ratios.length} rounds are too few: use ${MIN_ROUNDS}`);
@@ -157,6 +164,8 @@ export function doubts({ busy, timings }: Result): string[] {
   return found;
 }
 
+const average = (values: readonly number[]) =>
+  values.reduce((sum, value) => sum + value, 0) / values.length;
 const percent = (part: number) => `${Math.round(part * 100)}%`;
 const seconds = (runs: readonly Run[]) => runs.map((run) => run.seconds);
 
@@ -166,6 +175,14 @@ const ratiosOf = ({ runs }: Timing) =>
     (run, round) => run.seconds / (runs["2.2.0"][round]?.seconds ?? Number.NaN),
   );
 
+/** The same ratio, less what Biome took with no plugin in that round. */
+const pluginRatiosOf = ({ runs }: Timing) =>
+  runs["no plugin"].map(({ seconds: none }, round) => {
+    const of = (version: Version) =>
+      (runs[version][round]?.seconds ?? Number.NaN) - none;
+    return of("working tree") / of("2.2.0");
+  });
+
 /** The result as Markdown, for a pull request. */
 export function report(result: Result): string {
   const lines: string[] = [];
@@ -173,12 +190,9 @@ export function report(result: Result): string {
     const { runs, target } = timing;
     const ratios = ratiosOf(timing);
     const ratio = spread(ratios);
-    const [was, is, none] = VERSIONS.map((version) =>
-      spread(seconds(runs[version])).median.toFixed(2),
-    );
-    const [before, after] = VERSIONS.map(
-      (version) => runs[version][0]?.reports,
-    );
+    const median = (version: Version) =>
+      spread(seconds(runs[version])).median.toFixed(2);
+    const reports = (version: Version) => runs[version][0]?.reports;
     lines.push(
       `### ${target}`,
       "",
@@ -190,23 +204,20 @@ export function report(result: Result): string {
         (r, round) =>
           `| ${round + 1} | ${runs["2.2.0"][round]?.seconds.toFixed(2)} | ${runs["working tree"][round]?.seconds.toFixed(2)} | ${r.toFixed(2)} |`,
       ),
-      `| Median | ${was} | ${is} | ${ratio.median.toFixed(2)} |`,
+      `| Median | ${median("2.2.0")} | ${median("working tree")} | ${ratio.median.toFixed(2)} |`,
       "",
-      `Both times include what Biome takes with no plugin, ${none} s.`,
-      before || after
-        ? `Findings of the plugin: ${before} with 2.2.0, ${after} with the working tree.`
-        : "Neither version found anything here, so nothing shows that the rules had work to do.",
+      `Both times include what Biome takes with no plugin, ${median("no plugin")} s. Without it the median ratio is ${spread(pluginRatiosOf(timing)).median.toFixed(2)}.`,
+      `Findings of the plugin: ${reports("2.2.0")} with 2.2.0, ${reports("working tree")} with the working tree.`,
       "",
     );
   }
   const { max } = spread(result.busy);
-  const average = result.busy.reduce((a, b) => a + b, 0) / result.busy.length;
   const why = doubts(result);
   lines.push(
-    `Other programs used ${percent(average)} of the processors on average between the runs, at most ${percent(max)}.`,
+    `Other programs used ${percent(average(result.busy))} of the processors on average between the runs, at most ${percent(max)}.`,
     "",
     why.length
-      ? `**DO NOT TRUST these numbers:** ${why.join("; ")}. Close other programs and run it again.`
+      ? `**DO NOT TRUST these numbers:** ${why.join("; ")}.`
       : "The computer was quiet enough to trust the median ratios.",
   );
   return lines.join("\n");
@@ -223,7 +234,9 @@ export function parseArguments(args: readonly string[]): {
   const [first = "recommended"] = names;
   const isPreset = (name: string) =>
     (PRESET_NAMES as readonly string[]).includes(name);
-  const rounds = Number(/^rounds=(\d+)$/.exec(options[0] ?? "rounds=4")?.[1]);
+  const rounds = Number(
+    /^rounds=(\d+)$/.exec(options[0] ?? `rounds=${MIN_ROUNDS}`)?.[1],
+  );
   if (
     !rounds ||
     options.length > 1 ||

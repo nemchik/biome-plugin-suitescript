@@ -155,13 +155,13 @@ npm run speed -- requireOptions noUnknownOptions # only these rules
 npm run speed -- recommended rounds=10           # more rounds than the usual 4
 ```
 
-Run it when a pull request moves rules to the new engine, with those rules, when it changes something that every rule uses, and before the 3.0 release. Put its output in the pull request. It is not part of CI, because CI machines are too uneven. A run takes two to three minutes and rewrites `dist/`. Close other programs first, plug a laptop in, and leave the computer alone until it ends.
+Run it when a pull request moves rules to the new engine, with those rules, when it changes something that every rule uses, and before the 3.0 release. Put its output in the pull request. It is not part of CI, because CI machines are too uneven. A run takes about three minutes, longer on a busy computer, and rewrites `dist/`. Close other programs first, plug a laptop in, and leave the computer alone until it ends.
 
 - **What is timed:** a whole `biome lint` run, since that is what a user waits for, on the fixtures and on generated scripts of more than 8,000 lines. Files that the list in `scripts/differences/` leaves out are not linted.
-- **The ratio** is the working tree's time divided by that of 2.2.0 in the same round. The versions take turns, in the other order each round. Both times include what Biome takes with no plugin, which the command also prints: it is the same for both, so it pulls the ratio towards 1.
+- **The ratio** is the working tree's time divided by that of 2.2.0 in the same round. The versions take turns, in the other order each round. Both times include what Biome takes with no plugin, which the command also prints: it is the same for both, so it pulls the ratio towards 1. For a short list of rules that is a large part, so read the ratio without it, printed below the table. The target for `recommended` is on the whole time.
 - **A list of rules** is bundled from each version first, since rules share their work only in a bundle. A renamed rule goes by its new name, and is found in 2.2.0 by the `renamedFrom` of its entry. With a preset, both times also include the native rules that its config sets.
-- **`DO NOT TRUST`** in the last line means that other programs used more than 20% of the processors, or that the ratios of the rounds are too far apart. Such a run is no evidence, whatever its ratio: run it again when the computer is quiet.
-- It stops when Biome or a rule fails, or when a version reports nothing or not the same in every round, so that a broken version does not look fast.
+- **`DO NOT TRUST`** in the last line comes with the reason: other programs used more than 20% of the processors (measured just before each lint), a ratio is more than 10% from the median (from 8 rounds on, one in eight on each side may be), there were fewer than 4 rounds, or neither version found anything in the files. Such a run is no evidence, whatever its ratio.
+- It stops when Biome or a rule fails, or when a version reports nothing where the other reports something, or not the same in every round, so that a broken version does not look fast.
 
 ## Before a release
 

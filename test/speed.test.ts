@@ -4,8 +4,9 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, test } from "node:test";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { requireBuild } from "../scripts/built.ts";
 import { lintProject } from "../scripts/diagnostics.ts";
 import { largeScripts } from "../scripts/large-scripts.ts";
 import {
@@ -13,6 +14,7 @@ import {
   parseArguments,
   project,
   type Result,
+  type Run,
   report,
   time,
   type Version,
@@ -95,13 +97,19 @@ test("the report has each round's ratio, their median and range, and what Biome 
   const text = report(result([4, 4, 5, 4], [2, 3, 3, 2.4]));
   assert.match(text, /\*\*Ratio: median 0\.60, range 0\.50 to 0\.75\*\*/);
   assert.match(text, /^\| 2 \| 4\.00 \| 3\.00 \| 0\.75 \|$/m);
-  assert.match(text, /Biome takes with no plugin, 0\.50 s/);
+  assert.match(
+    text,
+    /Biome takes with no plugin, 0\.50 s\. Without it the median ratio is 0\.55/,
+  );
   assert.match(text, /7 with 2\.2\.0, 7 with the working tree/);
 });
 
-test("a run where neither version found anything says so", () => {
-  const text = report(result([4, 4, 4, 4], [4, 4, 4, 4], [0], 0));
-  assert.match(text, /nothing shows that the rules had work to do/);
+test("a run where neither version found anything is not trusted", () => {
+  const same = [4, 4, 4, 4];
+  assert.match(
+    doubts(result(same, same, [0], 0)).join(),
+    /^neither version found anything on fixtures/,
+  );
 });
 
 test("the numbers are trusted on a quiet computer with ratios that agree", () => {
@@ -148,7 +156,7 @@ test("the command takes a preset or rules, and a number of rounds", () => {
   }
 });
 
-test("each large file has 8,000 or more lines, and nothing in it that NetSuite cannot run", async () => {
+test("each large file has 8,000 or more lines, and nothing in it that `minimal` reports", async () => {
   const files = largeScripts();
   assert.ok(Object.keys(files).length > 1);
   for (const [name, text] of Object.entries(files)) {
@@ -162,68 +170,67 @@ test("each large file has 8,000 or more lines, and nothing in it that NetSuite c
   assert.deepEqual(found, []);
 });
 
-describe("on Biome", { concurrency: true }, () => {
-  const versions: Version[] = ["2.2.0", "working tree", "no plugin"];
-  /** What each version reports on one file with two log calls that have no title. */
-  async function reports(
-    options: Pick<Parameters<typeof project>[0], "base" | "head" | "what"> & {
-      renames?: Map<string, string>;
-    },
-  ) {
-    const dir = folder({});
-    mkdirSync(join(dir, "some"));
+const versions: Version[] = ["2.2.0", "working tree", "no plugin"];
+/** What each version reports on one file with two log calls that have no title. */
+async function reports(
+  options: Pick<Parameters<typeof project>[0], "base" | "head" | "what"> & {
+    renames?: Map<string, string>;
+  },
+) {
+  const dir = folder({});
+  mkdirSync(join(dir, "some"));
+  writeFileSync(
+    join(dir, "some/a.js"),
+    'define(["N/log"], (log) => {\n  log.audit({ details: "x" });\n  log.debug({ details: "x" });\n});\n',
+  );
+  const lint = await project({ ...options, dir });
+  // One at a time: these runs take no place in the limit that lint() keeps.
+  const runs: Run[] = [];
+  for (const version of versions) runs.push(await lint(version, "some"));
+  assert.ok(runs.every(({ seconds }) => seconds > 0));
+  return runs.map((run) => run.reports);
+}
+
+test("a preset is linted with each version's config, and without the plugin", async () => {
+  // The config names its rules' files by path, as the real ones do.
+  const reporting = (...callees: string[]) => {
+    const names = callees.map((_, i) => `noCall${i}`);
+    const dir = builtPackage(
+      Object.fromEntries(
+        names.map((name, i) => [name, [`${callees[i]}`, "No."]]),
+      ),
+    );
+    const plugins = names.map((name) => ({
+      path: `../dist/${name}.js`,
+      resolutionKind: "config",
+    }));
     writeFileSync(
-      join(dir, "some/a.js"),
-      'define(["N/log"], (log) => {\n  log.audit({ details: "x" });\n  log.debug({ details: "x" });\n});\n',
+      join(dir, "configs/strict.json"),
+      JSON.stringify({ linter: { rules: { preset: "none" } }, plugins }),
     );
-    const lint = await project({ ...options, dir });
-    const runs = await Promise.all(
-      versions.map((version) => lint(version, "some")),
-    );
-    assert.ok(runs.every(({ seconds }) => seconds > 0));
-    return runs.map((run) => run.reports);
-  }
+    return dir;
+  };
+  const base = reporting("log.audit");
+  const head = reporting("log.audit", "log.debug");
+  assert.deepEqual(await reports({ base, head, what: "strict" }), [1, 2, 0]);
+});
 
-  test("a preset is linted with each version's config, and without the plugin", async () => {
-    // The config names its rules' files by path, as the real ones do.
-    const reporting = (...callees: string[]) => {
-      const names = callees.map((_, i) => `noCall${i}`);
-      const dir = builtPackage(
-        Object.fromEntries(
-          names.map((name, i) => [name, [`${callees[i]}`, "No."]]),
-        ),
-      );
-      const plugins = names.map((name) => ({
-        path: `../dist/${name}.js`,
-        resolutionKind: "config",
-      }));
-      writeFileSync(
-        join(dir, "configs/strict.json"),
-        JSON.stringify({ linter: { rules: { preset: "none" } }, plugins }),
-      );
-      return dir;
-    };
-    const base = reporting("log.audit");
-    const head = reporting("log.audit", "log.debug");
-    assert.deepEqual(await reports({ base, head, what: "strict" }), [1, 2, 0]);
-  });
-
-  test("a list of rules is linted with those alone, from the real packages", async () => {
-    const head = fileURLToPath(new URL("../", import.meta.url));
-    const base = join(head, "node_modules/biome-plugin-suitescript-2.2.0");
-    assert.deepEqual(
-      await reports({ base, head, what: ["requireLogTitle"] }),
-      [2, 2, 0],
-    );
-    await assert.rejects(
-      reports({ base, head, what: ["requireLogTitle", "noFoo"] }),
-      /^Error: 2\.2\.0 has no noFoo/,
-    );
-    // The old name of a renamed rule is the one looked up in 2.2.0.
-    const renames = new Map([["requireLogTitle", "noFoo"]]);
-    await assert.rejects(
-      reports({ base, head, renames, what: ["requireLogTitle"] }),
-      /^Error: 2\.2\.0 has no noFoo/,
-    );
-  });
+test("a list of rules is linted with those alone, from the real packages", async () => {
+  requireBuild();
+  const head = fileURLToPath(new URL("../", import.meta.url));
+  const base = join(head, "node_modules/biome-plugin-suitescript-2.2.0");
+  assert.deepEqual(
+    await reports({ base, head, what: ["requireLogTitle"] }),
+    [2, 2, 0],
+  );
+  await assert.rejects(
+    reports({ base, head, what: ["requireLogTitle", "noFoo"] }),
+    /^Error: 2\.2\.0 has no noFoo/,
+  );
+  // The old name of a renamed rule is the one looked up in 2.2.0.
+  const renames = new Map([["requireLogTitle", "noFoo"]]);
+  await assert.rejects(
+    reports({ base, head, renames, what: ["requireLogTitle"] }),
+    /^Error: 2\.2\.0 has no noFoo/,
+  );
 });
