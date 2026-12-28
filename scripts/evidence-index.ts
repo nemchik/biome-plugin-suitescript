@@ -1,6 +1,6 @@
 // The index of the verification results pages, docs/verification/results/README.md: one line per
-// page with its title and what cites it, from the pages, src/rules/, src/lib/, src/facts/, the rules' data and
-// docs/verification/contradictions.md. `npm run docs` writes it.
+// page with its title and what cites it, from the pages, src/rules/, src/lib/, src/facts/, the
+// rules' data and docs/verification/contradictions.md. `npm run docs` writes it.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { splitRule } from "./rule-file.ts";

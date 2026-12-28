@@ -1,7 +1,6 @@
 <!--
   This page is generated. Do not edit it by hand: manual edits will be rejected.
-  To change a row, edit the rule's data at the end of src/rules/<name>.ts, or in
-  scripts/rules/<name>.ts for a rule that still has that file (NATIVE_INFO in
+  To change a row, edit the rule's data, which is where CONTRIBUTING.md says (NATIVE_INFO in
   scripts/rule-sources.ts for a Biome rule). To change the text, edit scripts/rule-index.ts.
   Then run `npm run build` and `npm run docs` and commit the result.
 -->
