@@ -19,7 +19,12 @@ import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { type Diagnostic, FIXTURES, lint } from "./diagnostics.ts";
+import {
+  type Diagnostic,
+  FIXTURES,
+  type LintOptions,
+  lint,
+} from "./diagnostics.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
@@ -31,6 +36,11 @@ export interface Difference {
   before?: Diagnostic | undefined;
   /** What the working tree reports on the same line. */
   after?: Diagnostic | undefined;
+  /**
+   * The rules that report this alone, for a difference that only configs show. Such a
+   * rule joined or left the preset, since the rule itself did not change.
+   */
+  rules?: string[];
 }
 
 export interface Comparison {
@@ -54,6 +64,8 @@ export interface CompareOptions {
   fixtures: readonly string[];
   /** The old name of each renamed rule, by its new name. */
   renames?: ReadonlyMap<string, string>;
+  /** Whether a finding that only moved on its line is a difference. Default true. */
+  columns?: boolean;
 }
 
 /** Lints the fixtures with each rule alone and with each config, from both builds. */
@@ -62,6 +74,7 @@ export async function compare({
   head,
   fixtures,
   renames = new Map(),
+  columns = true,
 }: CompareOptions): Promise<Comparison> {
   const was = contents(base);
   const is = contents(head);
@@ -74,10 +87,14 @@ export async function compare({
     if (wrong) throw new Error(`${old}=${name}: ${wrong}`);
   }
 
+  const run = async (plugins: string[], options: LintOptions) => {
+    const found = await lint(plugins, fixtures, options);
+    return columns ? found : found.map((d) => ({ ...d, column: 1 }));
+  };
   const alone = (packageRoot: string, name: string) =>
-    lint([`biome-plugin-suitescript/${name}`], fixtures, { packageRoot });
+    run([`biome-plugin-suitescript/${name}`], { packageRoot });
   const config = (packageRoot: string, name: string) =>
-    lint([], fixtures, { extend: [name], packageRoot, pluginsOnly: false });
+    run([], { extend: [name], packageRoot, pluginsOnly: false });
 
   const oldNames = new Set(renames.values());
   const baseOnly = was.rules.filter(
@@ -102,12 +119,21 @@ export async function compare({
     Promise.all(rules.map(changes)),
     Promise.all(configs.map(changes)),
   ]);
+  const differences = merge(ruleChanges, configChanges, fixtures);
+  for (const d of differences) {
+    if (!d.runs.every((name) => name.startsWith("configs/"))) continue;
+    d.rules = [];
+    for (const { after, before, name } of rules) {
+      const found = (await (d.after ? after : before)) ?? [];
+      if (found.some((f) => same(f, d.after ?? d.before))) d.rules.push(name);
+    }
+  }
   const all = [...rules, ...configs];
   return {
     added: all.filter((run) => !run.before).map((run) => run.name),
     configs: configs.map((run) => run.name),
     deleted: all.filter((run) => !run.after).map((run) => run.name),
-    differences: merge(ruleChanges, configChanges, fixtures),
+    differences,
     rules: rules.map((run) => run.name),
   };
 }
@@ -133,14 +159,20 @@ async function changes({ after, before, name }: Run): Promise<Changes> {
 }
 
 /** The rules and presets in a built package's manifest. Each preset has a config of its name. */
-function contents(packageRoot: string): { rules: string[]; configs: string[] } {
+export function contents(packageRoot: string): {
+  rules: string[];
+  configs: string[];
+  /** The rules of each preset. */
+  presets: Record<string, string[]>;
+} {
   const { plugins } = JSON.parse(
     readFileSync(join(packageRoot, "biome-manifest.json"), "utf8"),
   ) as {
-    plugins: { presets: object; rules: object[] };
+    plugins: { presets: Record<string, string[]>; rules: object[] };
   };
   return {
     configs: Object.keys(plugins.presets),
+    presets: plugins.presets,
     rules: plugins.rules.flatMap((rule) => Object.keys(rule)),
   };
 }
@@ -278,7 +310,7 @@ export function report({
 }
 
 /** A diagnostic without its place. One of Biome's own rules is named, by its category. */
-const text = ({ category, message, severity }: Diagnostic) =>
+export const text = ({ category, message, severity }: Diagnostic) =>
   `${category === "plugin" ? "" : `${category} `}${severity}: ${message}`;
 
 /**
@@ -389,7 +421,7 @@ const git = (cwd: string, ...args: string[]) =>
   }).trim();
 
 /** Builds a checkout with its own build script. The output is shown only when it fails. */
-async function build(checkout: string, name: string): Promise<void> {
+export async function build(checkout: string, name: string): Promise<void> {
   try {
     const running = promisify(exec)("npm run build", { cwd: checkout });
     // Else, after Ctrl+C, npm.cmd waits on "Terminate batch job (Y/N)?" and holds the worktree open.

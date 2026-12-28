@@ -35,6 +35,7 @@ npm run sync-typings   # refreshes the type-definition data from @hitc/netsuite-
 npm test               # builds first, then tests the built package
 npm run breaking-notes # checks that a pull request's squash merge keeps its breaking notes (docs/maintaining.md)
 npm run compare        # shows what a change makes the rules report (see "Evidence")
+npm run differences    # fails when a difference from 2.2.0 has no reason (see "Differences from 2.2.0")
 ```
 
 ## Changing or adding a rule
@@ -59,7 +60,7 @@ In PowerShell, quote the separator (`npm run new-rule '--' noFooBar --tier 3`), 
 4. Verify each claim about what the platform does, as [docs/verification/README.md](docs/verification/README.md) describes. In the rule's comment, cite the results page for each claim or mark it "unverified", and cite the contradiction id when sources disagree. List the results page in `verifications` in the data file too, which puts it on the rule's page.
 5. Run `npm run build` and `npm run docs`, and commit the results.
 
-While you work, build and run a subset of the tests with `npm run build && node --test --test-name-pattern=<text> test/rules-extra.test.ts`. Tests that lint, and `npm run docs`, run the built rules, so they stop when `dist/` is missing, unfinished or older than what the build reads (`src/`, the rules' data files in `scripts/rules/`, the build's own scripts and the `tsconfig` files). Other tests do not check it. `npm run build`, `npm test` and `npm run compare` each rewrite `dist/`, so run one at a time in a worktree. The pattern matches test titles. The case-table tests in `rules-extra.test.ts` start with the rule name, so `<text>` can be the rule. The tests in `test/rules.test.ts` have descriptive titles, so pick a word from the title. The full `npm test` takes a few minutes, so run it once at the end. It runs every test file in one process, so the files share one limit on how many Biome processes run at once, and a test must undo any global state it changes.
+While you work, build and run a subset of the tests with `npm run build && node --test --test-name-pattern=<text> test/rules-extra.test.ts`. Tests that lint, and `npm run docs`, run the built rules, so they stop when `dist/` is missing, unfinished or older than what the build reads (`src/`, the rules' data files in `scripts/rules/`, the build's own scripts and the `tsconfig` files). Other tests do not check it. `npm run build`, `npm test`, `npm run compare` and `npm run differences` each rewrite `dist/`, so run one at a time in a worktree. The pattern matches test titles. The case-table tests in `rules-extra.test.ts` start with the rule name, so `<text>` can be the rule. The tests in `test/rules.test.ts` have descriptive titles, so pick a word from the title. The full `npm test` takes a few minutes, so run it once at the end. It runs every test file in one process, so the files share one limit on how many Biome processes run at once, and a test must undo any global state it changes.
 
 Generated files (`biome-manifest.json`, the preset configs `configs/minimal.json`, `configs/recommended.json` and `configs/strict.json`, `src/lib/modules.ts`, `src/lib/typings-data.ts`, `docs/rules/`, `docs/verification/results/README.md`, the table in `docs/migrating-from-eslint.md`) come from scripts. Change the source and regenerate; do not edit them by hand. `configs/suitescript2.json` is written by hand. [GLOSSARY.md](GLOSSARY.md) defines the terms used across the code, and [docs/adr/](docs/adr/) records the decisions that override a source.
 
@@ -96,6 +97,37 @@ It sees only the file shapes the fixtures have. When a review finds a shape that
 A reviewer, human or `/code-review`, treats a criterion with neither evidence nor a deviation as a finding.
 
 Maintainers: see [docs/maintaining.md](docs/maintaining.md) for the scheduled workflows. Agents: see [AGENTS.md](AGENTS.md).
+
+## Differences from 2.2.0
+
+While 3.0 is built ([#451](https://github.com/nemchik/biome-plugin-suitescript/issues/451)), every difference from 2.2.0 needs a reason. `npm run differences` builds the working tree, lints every fixture and every probe with it and with the published 2.2.0 (which `npm ci` installs as `biome-plugin-suitescript-2.2.0`), with each rule alone and with each preset, and compares the rule, line, severity and message. It fails for a difference that the list lacks, and for an entry that matches no difference any more. CI runs it on every pull request. It takes a few minutes and rewrites `dist/`.
+
+The list is the folder `scripts/differences/`, with one file for each ticket, so that pull requests do not conflict. Name yours `<issue>-<what>.ts`:
+
+```ts
+import type { Entry } from "../differences.ts";
+
+export default [
+    {
+        gained: { "log-aliases.js": [12, 15] },
+        reason: "#440: the module is found under any name",
+        rule: "requireLogTitle",
+    },
+] satisfies Entry[];
+```
+
+An entry has a `rule`, a `reason` and what changed. The reason names a results page (`docs/verification/results/<page>.md`) or an issue; for a decision in the spec, that is `#451`. What changed is one or more of these:
+
+| Key                                                  | Covers                                                                                                                            |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `added: true`, `removed: true`                       | a rule that is new or gone, and all it reports                                                                                    |
+| `renamedFrom: "oldName"`                             | the new name only. The rule is compared with its old name, and other entries may keep the old name                                |
+| `joined: ["strict"]`, `left: ["recommended"]`        | each preset a rule joined or left. A rule moved from `recommended` to `strict` only left `recommended`, since `strict` had it too |
+| `gained: { "file.js": [3] }`, `lost: { ... }`        | reports that are new or gone, by file and line. A probe is `probes/<name>.js`                                                     |
+| `severity: { before: "error", after: "warn" }`       | that change wherever the rule reports. Add `at: { "file.js": [3] }` to cover only some lines                                      |
+| `message: { before: "old part", after: "new part" }` | messages with these parts, everywhere or `at` some lines                                                                          |
+
+The command prints each difference with the rule, the key, the file and the line, such as `not listed: requireLogTitle gained log-aliases.js:12`. A difference that only a preset shows, and that no rule joining or leaving it explains, has the config as its rule (`configs/strict`).
 
 ## Before a release
 

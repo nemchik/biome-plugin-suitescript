@@ -9,6 +9,7 @@ import {
   applyFixes,
   type Diagnostic,
   lint,
+  probes,
   sortDiagnostics,
 } from "../scripts/diagnostics.ts";
 import { levelsOf, severityOf } from "../scripts/rule-runs.ts";
@@ -25,6 +26,14 @@ test("a diagnostic carries its file, position, severity and message", async () =
       severity: "warning",
     },
   ]);
+});
+
+test("probes are linted beside fixtures, each named by its folder", async () => {
+  const found = await lint(rule("requireLogTitle"), ["bad.js", ...probes()]);
+  assert.deepEqual(
+    found.map((d) => d.file),
+    ["bad.js", "probes/log-title-length.js"],
+  );
 });
 
 test("a TypeScript rule's severity is what it reported, even when passed as a variable", async () => {

@@ -52,3 +52,11 @@ jobs:
       # Without `pretest`, which would build again.
       - run: npm test --ignore-scripts
         if: matrix.biome == 'oldest'
+  # Until 3.0 is released (#451): CONTRIBUTING.md, "Differences from 2.2.0".
+  differences:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: npm run differences
