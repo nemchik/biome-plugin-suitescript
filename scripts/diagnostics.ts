@@ -211,11 +211,15 @@ interface Finished {
 }
 
 /** Runs Biome once. Rejects only when the process could not be run, not when Biome exits non-zero. */
-function spawnBiome(cwd: string, args: string[]): Promise<Finished> {
+export function spawnBiome(
+  cwd: string,
+  args: string[],
+  bin = biomeBin,
+): Promise<Finished> {
   return new Promise((resolve, reject) => {
     execFile(
       process.execPath,
-      [biomeBin, ...args],
+      [bin, ...args],
       { cwd, encoding: "utf8", maxBuffer: Number.POSITIVE_INFINITY },
       (error, stdout, stderr) => {
         // A non-zero exit is an error whose code is the status; a failed spawn's code
@@ -276,7 +280,11 @@ const SEVERITIES: Record<string, Severity> = {
   WARNING: "warning",
 };
 
-function parse(
+/**
+ * Reads the rdjson report of one Biome run on these files. Throws when Biome wrote none or
+ * linted nothing.
+ */
+export function parse(
   r: Finished,
   files: string[],
   failures?: string[],

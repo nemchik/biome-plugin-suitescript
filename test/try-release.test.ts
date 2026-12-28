@@ -8,12 +8,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { type TestContext, test } from "node:test";
 import { lintProject } from "../scripts/diagnostics.ts";
-import {
-  BAD_SCRIPT,
-  CONFIG,
-  EXPECTED,
-  waitUntilServed,
-} from "../scripts/try-release.ts";
+import { BAD_SCRIPT, EXPECTED, PACKAGE } from "../scripts/try-package.ts";
+import { waitUntilServed } from "../scripts/try-release.ts";
 
 /** A registry that gives these answers in order, and then the last one again and again. */
 async function registry(t: TestContext, answers: (object | number)[]) {
@@ -79,10 +75,15 @@ test("the wait fails after the time limit and says what npm still serves", async
   );
 });
 
-test("the bad script gets the expected finding from this checkout", async () => {
-  const found = await lintProject(CONFIG, { "bad.js": BAD_SCRIPT });
-  assert.ok(
-    found.some((d) => d.message.includes(EXPECTED)),
-    JSON.stringify(found),
-  );
+test("the bad script gets the expected findings from this checkout", async () => {
+  const config = JSON.stringify({
+    extends: [`${PACKAGE}/configs/recommended`],
+  });
+  const found = await lintProject(config, { "bad.js": BAD_SCRIPT });
+  for (const text of EXPECTED) {
+    assert.ok(
+      found.some((d) => d.message.includes(text)),
+      JSON.stringify(found),
+    );
+  }
 });
