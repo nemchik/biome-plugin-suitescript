@@ -60,7 +60,7 @@ after(() => {
   for (const dir of temporary) rmSync(dir, { force: true, recursive: true });
 });
 
-test("a TypeScript rule gets a rule file, a fixture and a data file, all marked, and no other file changes", async () => {
+test("a rule gets a rule file, a fixture and a data file, all marked, and no other file changes", async () => {
   const dir = sandbox();
   const before = snapshot(dir);
   const result = scaffold({ name: "noScaffoldSample", root: dir, tier: 3 });
@@ -125,37 +125,6 @@ test("a TypeScript rule gets a rule file, a fixture and a data file, all marked,
   );
 });
 
-test("--grit starts a GritQL rule and points to the preset policy too", () => {
-  const dir = sandbox();
-  const result = scaffold({
-    grit: true,
-    name: "noScaffoldGritSample",
-    root: dir,
-    tier: 5,
-  });
-  assert.equal(
-    result.created[0]?.replace(/\\/g, "/"),
-    "src/rules/noScaffoldGritSample.grit",
-  );
-  const rule = readFileSync(
-    join(dir, "src/rules/noScaffoldGritSample.grit"),
-    "utf8",
-  );
-  assert.match(
-    rule,
-    /^engine biome\(1\.0\)\r?\nlanguage js\(typescript, jsx\)/,
-  );
-  assert.match(rule, /quote the source verbatim/);
-  assert.doesNotMatch(rule, /Tier \d/, "only the data file holds the tier");
-  assert.match(
-    readFileSync(join(dir, "scripts/rules/noScaffoldGritSample.ts"), "utf8"),
-    /tier: 5,/,
-  );
-  assert.match(rule, POLICY);
-  assert.ok(rule.includes("register_diagnostic("));
-  assert.ok(!existsSync(join(dir, "src/rules/noScaffoldGritSample.ts")));
-});
-
 test("it refuses a rule that already exists, as a rule or a data file, and changes nothing", () => {
   const dir = sandbox();
   const before = snapshot(dir);
@@ -197,6 +166,12 @@ test("the command line exits with 2 and a usage message, without writing anythin
   const badTier = run("noScaffoldSample", "--tier", "9");
   assert.equal(badTier.status, 2);
   assert.match(badTier.stderr, /--tier must be 1 to 5/);
+  const unknown = run("noScaffoldSample", "--tier", "3", "--grit");
+  assert.equal(unknown.status, 2);
+  assert.match(
+    unknown.stderr,
+    /^Unknown option '--grit'.*\r?\nUsage: npm run new-rule/,
+  );
   assert.ok(!existsSync(join(root, "src/rules/noScaffoldSample.ts")));
 });
 

@@ -5,7 +5,7 @@ Biome lint rules for NetSuite SuiteScript, distributed as one npm package so con
 ## Language
 
 **Rule**:
-A single lint check, written in GritQL or JavaScript, that a consumer enables by name.
+A single lint check that a consumer enables by name.
 _Avoid_: Check, plugin (a plugin is the package or one `plugins` entry, not one check)
 
 **Preset**:

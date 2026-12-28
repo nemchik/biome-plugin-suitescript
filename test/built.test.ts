@@ -106,21 +106,6 @@ test("a script the build does not run does not make it stale", (t) => {
   assert.equal(buildProblem(dir), undefined);
 });
 
-test("a GritQL source counts, and its copy in dist/, which may keep the source's time, does not", (t) => {
-  const files = {
-    ...bundles(200),
-    "dist/rules/noBar.grit": 100,
-    "src/rules/noFoo.ts": 150,
-  };
-  const built = packageWith(t, { ...files, "src/rules/noBar.grit": 100 });
-  assert.equal(buildProblem(built), undefined);
-  const edited = packageWith(t, { ...files, "src/rules/noBar.grit": 300 });
-  assert.match(
-    buildProblem(edited) ?? "",
-    /older than src\/rules\/noBar\.grit/,
-  );
-});
-
 test("lint() and npm run docs stop on a stale build, and docs keeps the pages", (t) => {
   // A copy of the scripts, whose checkout is then the folder with the old build.
   const dir = packageWith(t, {

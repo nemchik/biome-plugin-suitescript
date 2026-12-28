@@ -30,7 +30,7 @@ const entry = (preset: string, extra = "") =>
 
 test("each preset holds the rules whose smallest preset it contains", async () => {
   const registry = await collect(
-    folders(["noA.ts", "noB.grit", "noC.ts", "noD.ts"], {
+    folders(["noA.ts", "noB.ts", "noC.ts", "noD.ts"], {
       noA: entry('"minimal"'),
       noB: entry('"recommended"'),
       noC: entry('"strict"'),

@@ -1,7 +1,7 @@
 // The data behind the manifest's presets, the rule pages, their index and the rule
 // tests. Each rule's data lives in its own file, scripts/rules/<name>.ts (`npm run new-rule`
 // creates one), so parallel rule branches touch no shared file (#251); this module collects them.
-// The data stays out of src/rules because a GritQL rule cannot hold it and src/ is published.
+// The data stays out of src/rules because everything in src/ is compiled into the package.
 import { fileURLToPath } from "node:url";
 import { collect } from "./rule-registry.ts";
 

@@ -43,7 +43,7 @@ function folder(files: Record<string, string>): string {
 /** What a rule of a tiny package reports: this message on each call of `callee`. */
 type Reports = [callee: string, message: string, severity?: string];
 
-/** A built package with GritQL rules, and one preset, `strict`, holding those not opt-in. */
+/** A built package with these rules, and one preset, `strict`, holding those not opt-in. */
 function builtPackage(
   rules: Record<string, Reports>,
   optIn: string[] = [],
@@ -54,7 +54,7 @@ function builtPackage(
       configs: [{ strict: "./configs/strict.json" }],
       plugins: {
         presets: { strict: names.filter((name) => !optIn.includes(name)) },
-        rules: names.map((name) => ({ [name]: `./dist/${name}.grit` })),
+        rules: names.map((name) => ({ [name]: `./dist/${name}.js` })),
       },
       version: 1,
     }),
@@ -68,11 +68,18 @@ function builtPackage(
       version: "0.0.0",
     }),
   };
-  for (const [name, [callee, message, severity = "warn"]] of Object.entries(
+  for (const [name, [callee, message, severity = "warning"]] of Object.entries(
     rules,
   )) {
-    files[`dist/${name}.grit`] =
-      `engine biome(1.0)\nlanguage js(typescript, jsx)\n\n\`${callee}($args)\` as $call where { register_diagnostic(span=$call, message="${message}", severity="${severity}") }\n`;
+    files[`dist/${name}.js`] =
+      `import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+export const ${name} = defineRule({
+  query: ast("JS_CALL_EXPRESSION"),
+  run(node) {
+    if (node.text.startsWith("${callee}(")) registerDiagnostic(node, "${severity}", ${JSON.stringify(message)});
+  },
+});
+`;
   }
   return folder(files);
 }
@@ -230,7 +237,7 @@ describe("compare", { concurrency: true }, () => {
   test("a rule Biome cannot run fails the comparison instead of reading as no difference", async () => {
     const good = builtPackage({ noAudit: ["log.audit", "No audit."] });
     const broken = builtPackage({ noAudit: ["log.audit", "No audit."] });
-    rmSync(join(broken, "dist/noAudit.grit"));
+    rmSync(join(broken, "dist/noAudit.js"));
     await assert.rejects(differences(good, broken), /Biome wrote no report/);
     await assert.rejects(differences(broken, broken), /Biome wrote no report/);
   });

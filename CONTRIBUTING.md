@@ -24,7 +24,7 @@ Git hooks (lefthook) run Biome on staged files before each commit and reinstall 
 The source is TypeScript in `src/`, compiled by `tsc` to `dist/`, the only code that is published. The build then bundles each preset's rules with rolldown into `dist/bundles/`, one file for each config ([ADR 0020](docs/adr/0020-each-config-loads-one-bundled-file.md), `scripts/bundle.ts`). A rule listed by name still loads its own file in `dist/rules/`, so a rule must work both ways: in a bundle, the rules run in one walk of the file and share the state a `src/lib/` module keeps, and a rule loaded from its own file has its own copy. Scripts and tests are TypeScript too and run directly on Node.
 
 ```sh
-npm run build          # compiles src/ to dist/, copies GritQL rules, bundles each preset's rules, writes biome-manifest.json and the preset configs
+npm run build          # compiles src/ to dist/, bundles each preset's rules, writes biome-manifest.json and the preset configs
 npm run typecheck      # type-checks src, scripts and tests
 npm run check          # biome check
 npm run format         # applies Biome's fixes, after a type-check
@@ -48,8 +48,7 @@ Do not walk an expression with a function that calls itself for each level, unle
 Start a new rule with the scaffold, giving it the tier of its source (1 Oracle agent skill, 2 type definitions, 3 Oracle documentation, 4 SuiteScript-specific, which may be opinionated, 5 generic JavaScript):
 
 ```sh
-npm run new-rule -- noFooBar --tier 3          # a TypeScript rule
-npm run new-rule -- noFooBar --tier 3 --grit   # a GritQL rule
+npm run new-rule -- noFooBar --tier 3
 ```
 
 In PowerShell, quote the separator (`npm run new-rule '--' noFooBar --tier 3`), because PowerShell otherwise swallows the bare `--`. The scaffold creates the rule file in `src/rules/`, a fixture in `test/fixtures/` and the rule's data file in `scripts/rules/` (its description, sources, preset and test cases), edits no other file, and prints what is left. Each placeholder is marked `TODO(new-rule)`, and `npm test` fails until none is left, because the tier, severity and preset are decisions for you:

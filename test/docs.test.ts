@@ -139,12 +139,6 @@ test("the index has no padding", () => {
   }
 });
 
-const GRIT_LEVELS: Record<string, Severity> = {
-  error: "error",
-  info: "info",
-  warn: "warning",
-};
-
 /**
  * The severities a rule's own source writes as literals. A cross-check only: the
  * severity the pages print comes from a Biome run on the rule's cases
@@ -152,17 +146,10 @@ const GRIT_LEVELS: Record<string, Severity> = {
  * a variable or from src/lib is not seen here, only there.
  */
 function literalLevels(name: string): Severity[] {
-  const dir = `${root}src/rules/`;
-  const file = readdirSync(dir).find((f) => f.split(".")[0] === name);
-  assert.ok(file, `no rule file for ${name}`);
-  const text = readFileSync(dir + file, "utf8");
-  const found = file.endsWith(".grit")
-    ? [...text.matchAll(/severity="(\w+)"/g)].map(
-        (m) => GRIT_LEVELS[m[1] ?? ""] ?? (m[1] as Severity),
-      )
-    : [...text.matchAll(/registerDiagnostic\(\s*[^,]+,\s*"(\w+)"/g)].map(
-        (m) => m[1] as Severity,
-      );
+  const text = readFileSync(`${root}src/rules/${name}.ts`, "utf8");
+  const found = [
+    ...text.matchAll(/registerDiagnostic\(\s*[^,]+,\s*"(\w+)"/g),
+  ].map((m) => m[1] as Severity);
   return [...new Set(found)];
 }
 
