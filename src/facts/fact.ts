@@ -5,10 +5,19 @@ import type { AnyJsAstNode, SemanticModel } from "@biomejs/runtime/plugin";
 /**
  * The file a rule checks, or one script of a file that holds several (`.vue`). There is one
  * object for each, so a fact can keep its answer by it. Only src/facts/rule.ts makes one.
+ *
+ * It may hold only what follows from the path and the text: two scripts of one file with the same
+ * text can share it. So it has no source language, which can differ between those two.
  */
 export interface File {
   readonly path: string;
   readonly root: AnyJsAstNode;
+  /**
+   * Whether the root is a whole module or script. A rule also runs on a `.d.ts` file and on each
+   * expression of a `.vue` template, where this is false. So a rule that reports what a file
+   * lacks, such as a tag, starts with `if (!file.isProgram) return;`.
+   */
+  readonly isProgram: boolean;
   /** Biome's semantic model of this root: which declaration a name refers to. */
   readonly model: SemanticModel;
 }

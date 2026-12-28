@@ -10,8 +10,8 @@ import { callArguments, stringValue } from "../lib/options.ts";
 // pitfall 31's `'*'` is a code sample, not advice: docs/verification/contradictions.md,
 // C-020 (not testable).
 export const noPostMessageWildcard = rule((file, report) => {
-  for (const { member, node } of calls(file)) {
-    if (member !== "postMessage") continue;
+  for (const { isPromise, member, node } of calls(file)) {
+    if (member !== "postMessage" || isPromise) continue;
     const origin = callArguments(node)[1];
     if (origin && stringValue(origin) === "*") {
       report(

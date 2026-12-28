@@ -4,8 +4,8 @@ Each rule used to find out for itself what a name holds, which function is an en
 
 ```ts
 export const noToSource = rule((file, report) => {
-    for (const { member, node } of calls(file)) {
-        if (member === "toSource") report(node, "error", "...");
+    for (const { isPromise, member, node } of calls(file)) {
+        if (member === "toSource" && !isPromise) report(node, "error", "...");
     }
 });
 ```
@@ -23,13 +23,17 @@ What Biome does, read in its source at 2.6.12 (`crates/`):
 
 - Each plugin file has a realm of its own on each thread (`ThreadLocalCell` in `biome_plugin_loader/src/analyzer_js_plugin.rs`), so two files are never checked at once with one copy of the facts. The rules of a bundle share a copy. A rule loaded by name has its own, so a fact is worked out again for each such rule that reads it.
 - For one root, it calls each of the plugin's exports before it goes on (`evaluate`, same file), so in a bundle the last root is the right one for every rule but the first.
-- The model refuses a node whose root is not its own (`model_node` in `biome_js_runtime/src/semantic.rs`). Two roots are the same when they are the same syntax tree in memory (`key` in `biome_rowan/src/cursor.rs`). The `File` holds its tree, so that memory is not used for another one. An edited text and the other script of a `.vue` file are other trees. Biome can share one tree between two scripts of the same text, for which every answer is the same.
+- The model refuses a node whose root is not its own (`model_node` in `biome_js_runtime/src/semantic.rs`). Two roots are the same when they are the same syntax tree in memory (`key` in `biome_rowan/src/cursor.rs`). The `File` holds its tree, so that memory is not used for another one. An edited text and the other script of a `.vue` file are other trees. Biome can share one tree between two scripts of the same text, for which every answer is the same. So a `File` may hold only what the path and the text decide, and not the source language, which can differ between those two.
 
 Biome documents none of this, so tests check it, also on the latest Biome in CI: `test/file-memory.test.ts` counts how often a fact is worked out, over many files and over the scripts of a `.vue` file, and has Biome fix one file again and again, which gives one path a new text each time in one process (an editor was not tried), and `test/shared-walk.test.ts` calls the exports of a bundle in orders Biome does not use, for two roots of one path. If Biome changed the order of its calls, facts would only be worked out more often. A wrong answer would need the model to accept another root.
 
 ## While both kinds of rules exist
 
-The rules move in groups. Until the last one has, a bundle holds both kinds: the shared walk runs the old rules, and the others are exported as they are. `src/lib/walk.ts`, `src/lib/file.ts` and the redirect of the runtime in `scripts/bundle.ts` go with the last old rule. An old helper may use a function of `src/facts/` that takes a node, such as `commentsIn`. It has no `File` to give a fact: the first fact both kinds of rules need must bring a way to get one (#460). In the other direction, a rule over facts uses nothing that reads `src/lib/file.ts`, whose answers are about the file an old rule last started on (`test/facts.test.ts`).
+The rules move in groups. Until the last one has, a bundle holds both kinds: the shared walk runs the old rules, and the others are exported as they are.
+
+Both kinds are on one current `File`: `rule`, the old `defineRule` and the shared walk all get it from `fileOf` in `src/facts/rule.ts`. What an old helper remembers about a file (`perFile`) is a fact read for that file (`currentFile`). So a rule over facts can use every old helper as it is, and an old helper can read a fact. Each helper moves to facts at its own pace, and a rule need not wait for it. To know the file, an old rule loaded by name now asks Biome for the semantic model too, which 40 of them did not.
+
+**A moved rule uses nothing of the old engine** means that it has no `defineRule`, `registerDiagnostic` or query, nor has any module it imports but `src/lib/file.ts` (`test/facts.test.ts`). Old helpers are allowed until they are moved. At the end (#486), these are gone: `src/lib/walk.ts`, `src/lib/file.ts` with `defineRule`, `perFile` and `perNode`, `currentFile` and the export of `fileOf`, and the redirect of the runtime in `scripts/bundle.ts`. So every helper that uses `perFile` or `perNode` is by then a fact, or takes a `File`.
 
 ## Considered Options
 

@@ -44,7 +44,8 @@ ${guidance()
   .join("\n")}
 export const ${name} = rule((file, report) => {
   // ${MARKER}: read the facts the rule needs (src/facts/README.md lists them) and decide what to
-  // report. This placeholder condition never matches.
+  // report. If it reports what a file lacks, start with \`if (!file.isProgram) return;\`: the rule
+  // also runs on .d.ts files and template expressions. This placeholder condition never matches.
   for (const { member, node } of calls(file)) {
     if (member === "${MARKER}") {
       report(node, "warning", "${MARKER}: say what is wrong and what to do instead.");

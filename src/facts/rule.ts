@@ -63,25 +63,34 @@ export type Report = typeof registerDiagnostic;
 /** A rule: it reads facts about a file and reports. */
 export type Check = (file: File, report: Report) => void;
 
-/** The last file a rule ran on: what the facts keep their answers by. */
-let last: File | undefined;
+/** The file a rule last started on: what the facts keep their answers by. */
+let current: File | undefined;
 
 /**
- * The file `root` is of: the last one again when Biome is still on the same root, so that the
- * rules of a bundle share its facts. Its nodes and its model stay valid for that root, and it
- * holds nothing else from the call.
+ * The file the rules are on now, for an old helper, which is given a node and no file
+ * (`perFile` of src/lib/file.ts). Undefined until a rule starts on one with `fileOf`.
  */
-function fileOf(root: AnyJsAstNode, context: SemanticRuleContext): File {
+export const currentFile = (): File | undefined => current;
+
+/**
+ * The file `root` is of, which is then the current one. It is the last one again when Biome is
+ * still on the same root, so that the rules of a bundle, old ones too, share its facts. Its
+ * nodes and its model stay valid for that root, and it holds nothing else from the call.
+ */
+export function fileOf(root: AnyJsAstNode, context: SemanticRuleContext): File {
   const { filePath: path, model } = context;
-  if (last?.path !== path || !isIn(last.root, context))
-    last = { model, path, root };
-  return last;
+  if (current?.path !== path || !isIn(current.root, context)) {
+    const isProgram = root.kind === "JS_MODULE" || root.kind === "JS_SCRIPT";
+    current = { isProgram, model, path, root };
+  }
+  return current;
 }
 
 /**
  * Defines a rule over facts. Export it under the rule's name, as Biome's `defineRule`:
  *
- * - `check` runs once for each file, and for each script of a file that holds several.
+ * - `check` runs once for each file, and for each script of a file that holds several. It also
+ *   runs on a `.d.ts` file and on each expression of a template: see `File.isProgram`.
  * - No fact it reads is about another file, or an earlier text of this one.
  * - When it throws, Biome reports that with the rule's name. What it reported before stays,
  *   and so does all that other rules report.

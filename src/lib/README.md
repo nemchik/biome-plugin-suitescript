@@ -72,6 +72,6 @@ What each module in this folder answers. A question about the whole file, such a
 
 ## How does a rule run and report?
 
-- `file.ts`: the `defineRule` of every rule that is not yet over facts, and `perFile`, which works an answer about the whole file out once instead of for every node a rule visits. `perNode` remembers the answer for the last node asked about, which the rules of a bundle share. Biome's plugin runtime is slow, so a rule must not read the whole file for each node (`test/file-memory.test.ts` counts it).
+- `file.ts`: the `defineRule` of every rule that is not yet over facts, and `perFile`, which works an answer about the whole file out once instead of for every node a rule visits, for old rules and rules over facts alike. `perNode` remembers the answer for the last node asked about, which the rules of a bundle share. Biome's plugin runtime is slow, so a rule must not read the whole file for each node (`test/file-memory.test.ts` counts it).
 - `split.ts`: `SplitFinding`, the finding with an `unrunnable` verdict that each split pair's shared module returns ([docs/rule-priority.md](../../docs/rule-priority.md#splitting-a-rule)).
 - `walk.ts`: runs the rules of a config's bundle that are not yet over facts in one walk of the file, and reports for each what it found. `scripts/bundle.ts` puts it in the bundles: a rule never imports it.

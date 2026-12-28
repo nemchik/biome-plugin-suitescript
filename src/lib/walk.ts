@@ -1,5 +1,5 @@
-// Runs the rules of a config's bundle that are not yet over facts in one walk of the file (ADR 0020). Biome walks the
-// file again for every rule it loads.
+// Runs the rules of a config's bundle that are not yet over facts in one walk of the file
+// (ADR 0020). Biome walks the file again for every rule it loads.
 //
 // In a bundle, scripts/bundle.ts gives the other modules this one in place of Biome's
 // runtime, so that a rule's findings can wait until Biome calls that rule.
@@ -13,8 +13,8 @@ import {
   type Rule,
   type SemanticRuleContext,
 } from "@biomejs/runtime/plugin";
-import { isIn, ROOTS } from "../facts/rule.ts";
-import { asWritten, startFile } from "./file.ts";
+import { fileOf, isIn, ROOTS } from "../facts/rule.ts";
+import { asWritten } from "./file.ts";
 
 // The rest of the runtime that the rules use. The build fails when one is missing.
 export {
@@ -43,8 +43,9 @@ interface Walked {
 
 /**
  * What a bundle exports for `rules`: the shared walk, which runs every rule that is not
- * over facts and reports nothing, then for each of those one that reports what the walk found for it. A rule over
- * facts (src/facts/rule.ts) takes no part in the walk, and is exported as it is.
+ * over facts and reports nothing, then for each of those one that reports what the walk
+ * found for it. A rule over facts (src/facts/rule.ts) takes no part in the walk, and is
+ * exported as it is.
  *
  * Biome calls a plugin's exports in the order of their names, all of them for one root before
  * the next root. It does not promise that, so no finding depends on it: a rule called for any
@@ -73,7 +74,7 @@ export function together(
       registerDiagnostic = (...finding) => {
         current.findings.push(finding);
       };
-      startFile(context.filePath);
+      fileOf(root, context);
       for (const node of [root, ...root.descendants(all)]) {
         for (const i of byKind.get(node.kind) ?? []) {
           current = found[i] as Found;
@@ -107,7 +108,7 @@ export function together(
           for (const finding of kept.findings) registerDiagnostic(...finding);
           error = kept.error;
         } else {
-          startFile(context.filePath);
+          fileOf(root, context);
           const nodes = root.descendants(own);
           for (const node of own.has(root) ? [root, ...nodes] : nodes) {
             try {

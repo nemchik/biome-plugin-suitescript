@@ -16,8 +16,8 @@ import { rule } from "../facts/rule.ts";
 // Object.prototype.toSource (docs/verification/results/client-globals-and-record-id.md).
 // That the call throws in a client script, and in every browser, is unverified.
 export const noToSource = rule((file, report) => {
-  for (const { member, node } of calls(file)) {
-    if (member !== "toSource") continue;
+  for (const { isPromise, member, node } of calls(file)) {
+    if (member !== "toSource" || isPromise) continue;
     report(
       node,
       "error",

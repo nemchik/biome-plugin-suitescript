@@ -1,8 +1,8 @@
-// A rule remembers what it worked out about a file until the next one (src/lib/file.ts,
-// and the facts of src/facts/). It
-// must never answer for one file with what it knows of another, and must do no more work for
-// each line of a long file than of a short one. The work is counted, not timed: the count is
-// the same on every machine and under any load.
+// A rule remembers what it worked out about a file until the next one: the facts of src/facts/,
+// and the old helpers of src/lib/ (`perFile`), which rules over facts use too. It must never
+// answer for one file with what it knows of another, and must do no more work for each line of a
+// long file than of a short one. The work is counted, not timed: the count is the same on every
+// machine and under any load.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -25,10 +25,10 @@ test("every rule is defined with src/facts/rule.ts's rule, or src/lib/file.ts's 
 });
 
 /**
- * What remembers something about a file, and how many rules report it for each call:
- * `perFile` of src/lib/file.ts, and a fact of src/facts/, which several rules share.
+ * What remembers something about a file, and how many rules report it for each call: a fact of
+ * src/facts/, for two rules over facts, and an old helper, for one of them and an old rule.
  */
-const MEMORIES = { "facts.ts": 2, "file-memory.ts": 1 };
+const MEMORIES = { "facts.ts": 2, "file-memory.ts": 2 };
 
 /** What the rules in a file of test/reporters/ report for each call in the files. */
 async function remembered(reporter: string, files: Record<string, string>) {
@@ -56,7 +56,7 @@ for (const [reporter, rules] of Object.entries(MEMORIES)) {
     const files = Object.fromEntries(
       Array.from({ length: count }, (_, i) => [
         `file${i}.js`,
-        `first${i}(1);\nsecond(2);\nthird(nested(3));\n`,
+        `// first${i}(1);\nfirst${i}(1);\nsecond(2);\nthird(nested(3));\n`,
       ]),
     );
     const found = await remembered(reporter, files);
@@ -82,7 +82,7 @@ for (const [reporter, rules] of Object.entries(MEMORIES)) {
   test(`an answer about one script of a .vue file is not used for its other script (${reporter})`, async () => {
     const found = await remembered(reporter, {
       "two.vue":
-        "<script>\nfirst(1);\n</script>\n<script setup>\nsecond(2);\n</script>\n",
+        "<script>\n// first(1);\nfirst(1);\n</script>\n<script setup>\n// second(2);\nsecond(2);\n</script>\n",
     });
     assert.deepEqual(
       found.map(({ text }) => text).sort(),
@@ -91,7 +91,7 @@ for (const [reporter, rules] of Object.entries(MEMORIES)) {
   });
 }
 
-test("a fact is worked out again for each text a file gets, and a code fix is made from the new one", async () => {
+test("a fact and an old helper answer anew for each text a file gets, and a code fix is made from it", async () => {
   const fixes = fileURLToPath(new URL("reporters/fixes.ts", import.meta.url));
   const fixed = await applyFixes([fixes.replace(/\\/g, "/")], "mr-mixed.js");
   assert.equal(fixed.match(/return 9;/g)?.length, 2, fixed);
@@ -126,8 +126,13 @@ interface Work {
   searches: number;
 }
 
-/** A plugin that runs every rule and reports what each read, at a last call `LAST()`. */
-const counter = `import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+/**
+ * A plugin that runs these rules and reports what each read, at a last call `LAST()`. They share
+ * what they work out about the file, and the first one that asks is charged for it.
+ */
+const counter = (
+  rules: string[],
+) => `import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 ${rules.map((name) => `import { ${name} } from "./node_modules/biome-plugin-suitescript/dist/rules/${name}.js";`).join("\n")}
 const rules = { ${rules.join(", ")} };
 const total = {};
@@ -163,7 +168,7 @@ const patch = (base, scope) => {
     };
   }
 };
-const kinds = [...new Set(Object.values(rules).flatMap((rule) => rule.query.kinds))];
+const kinds = [...new Set(["JS_CALL_EXPRESSION", ...Object.values(rules).flatMap((rule) => rule.query.kinds)])];
 export const counter = defineRule({
   query: ast(...kinds, { semantic: true }),
   run(node, context) {
@@ -283,25 +288,34 @@ ${Array.from({ length: count * 5 }, (_, i) => `var list${i} = ["./a${i}"]; requi
 `,
 };
 
-async function read(source: string): Promise<Record<string, Work>> {
+async function read(
+  source: string,
+  names = rules,
+): Promise<Record<string, Work>> {
   const found = await lintProject(
     JSON.stringify({
       linter: { rules: { preset: "none" } },
       plugins: ["./counter.mjs"],
     }),
-    { "counter.mjs": counter, "script.js": `${source}LAST();\n` },
+    { "counter.mjs": counter(names), "script.js": `${source}LAST();\n` },
   );
   const report = found.find(({ message }) => message.startsWith("read {"));
   assert.ok(report, `no report, got ${JSON.stringify(found.slice(0, 3))}`);
   return JSON.parse(report.message.slice("read ".length));
 }
 
+/** What a rule that asks for the comments reads, alone: beside others, one of them may pay for it. */
+const readComments = async (source: string) =>
+  (await read(source, ["requireApiVersion"])).requireApiVersion?.characters ??
+  0;
+
 test("the comments of a long concatenation are read without its text at each level", async () => {
   const joined = (count: number) =>
     `/** @NApiVersion 2.1 */\nconst links = ${Array.from({ length: count }, (_, i) => `"https://a.example/${i}" // ${i}\n`).join(" + ")};\n`;
-  const [short, long] = await Promise.all([read(joined(20)), read(joined(80))]);
-  const before = short.requireApiVersion?.characters ?? 0;
-  const after = long.requireApiVersion?.characters ?? 0;
+  const [before, after] = await Promise.all([
+    readComments(joined(20)),
+    readComments(joined(80)),
+  ]);
   assert.ok(before > 0);
   assert.ok(after <= 5 * before + 1000, `${before} -> ${after} characters`);
 });
@@ -309,9 +323,10 @@ test("the comments of a long concatenation are read without its text at each lev
 test("the comments of deeply nested functions are read without the text of each level", async () => {
   const nested = (depth: number) =>
     `/** @NApiVersion 2.1 */\n${"f(function () { g(); ".repeat(depth)}/* deep */${" });".repeat(depth)}\n`;
-  const [short, long] = await Promise.all([read(nested(20)), read(nested(80))]);
-  const before = short.requireApiVersion?.characters ?? 0;
-  const after = long.requireApiVersion?.characters ?? 0;
+  const [before, after] = await Promise.all([
+    readComments(nested(20)),
+    readComments(nested(80)),
+  ]);
   assert.ok(before > 0);
   assert.ok(after <= 5 * before + 1000, `${before} -> ${after} characters`);
 });

@@ -1,7 +1,8 @@
-// What a rule remembers about the file it is on, so that a question about the whole file is
-// answered once and not once per node, and what the rules of a bundle remember about a node.
+// How a rule that is not yet over facts runs, and the memory of the old helpers: about the file,
+// which they share with the facts (ADR 0021), and about a node.
 import {
   type AnyJsAstNode,
+  ast,
   defineRule as biomeDefineRule,
   type JsNodeByKind,
   nodeKinds,
@@ -9,24 +10,11 @@ import {
   type RuleContext,
   type SemanticRuleContext,
 } from "@biomejs/runtime/plugin";
-import { ROOTS } from "../facts/rule.ts";
+import { fact } from "../facts/fact.ts";
+import { currentFile, fileOf, ROOTS } from "../facts/rule.ts";
 import { fileRoot } from "./ast.ts";
 
 const ROOT_KINDS = nodeKinds(...ROOTS);
-
-/**
- * The file the rule is on and what was worked out about it. Undefined when no root was seen,
- * so nothing says when a file starts and nothing is remembered.
- *
- * A rule loaded from its own file has its own copy. The rules of a config's bundle share one,
- * so one rule's answer serves them all (ADR 0020, src/lib/walk.ts).
- */
-let current: { path: string; answers: Map<unknown, unknown> } | undefined;
-
-/** Forgets the last file: the rule is at the root of the next one. */
-export function startFile(path: string): void {
-  current = { answers: new Map(), path };
-}
 
 /** A rule of any query. */
 interface AnyRule {
@@ -37,19 +25,18 @@ interface AnyRule {
 const written = new WeakMap<object, unknown>();
 
 /**
- * The rule as its file wrote it, for a caller that walks the file and calls `startFile`.
+ * The rule as its file wrote it, for a caller that walks the file and calls `fileOf`.
  * Undefined for a rule over facts (src/facts/rule.ts), which walks nothing.
  */
 export const asWritten = (rule: object) =>
   written.get(rule) as AnyRule | undefined;
 
 /**
- * Biome's `defineRule`, for a rule that uses `perFile`: every rule not yet over facts. The rule
- * runs on what it queries, and its query also gets the file's root, which tells where a file
- * starts. Nothing else does: Biome gives a new object for the same node or model on each
- * call, and lints many files, or one file again after an edit, with one copy of the rule. It
- * visits a file from its root down, and a file to its end before the next (checked in the
- * source of Biome 2.6.11, and by test/file-memory.test.ts).
+ * Biome's `defineRule`, for every rule not yet over facts. The rule runs on what it queries, and
+ * its query also gets the file's root, which tells where a file starts: Biome visits a file from
+ * its root down, and to its end before the next (checked in the source of Biome 2.6.11, and by
+ * test/file-memory.test.ts). It also asks for the semantic model, which tells one root from
+ * another (`fileOf`), when the rule itself does not.
  */
 export function defineRule<N extends AnyJsAstNode, C extends RuleContext>(
   rule: Rule<N, C>,
@@ -58,35 +45,34 @@ export function defineRule<N extends AnyJsAstNode, C extends RuleContext>(
     kinds: readonly (keyof JsNodeByKind)[];
   };
   const asked = nodeKinds(...kinds);
-  const defined = biomeDefineRule<N, C>({
-    query: Object.assign({}, rule.query, {
-      kinds: [...new Set([...ROOTS, ...kinds])],
-    }),
+  const run = rule.run as unknown as AnyRule["run"];
+  const defined = biomeDefineRule<AnyJsAstNode, SemanticRuleContext>({
+    query: ast(...new Set([...ROOTS, ...kinds]), { semantic: true }),
     run(node, context) {
-      const path = context.filePath;
-      if (ROOT_KINDS.has(node)) {
-        startFile(path);
-        if (!asked.has(node)) return;
-      } else if (current?.path !== path) current = undefined;
-      rule.run(node, context);
+      const isRoot = ROOT_KINDS.has(node);
+      // Biome never gives a root of a kind that ROOTS lacks: the first node below it starts the
+      // file then.
+      if (isRoot || currentFile()?.path !== context.filePath)
+        fileOf(isRoot ? node : fileRoot(node), context);
+      if (asked.has(node)) run(node, context);
     },
   });
   written.set(defined, rule);
-  return defined;
+  return defined as unknown as Rule<N, C>;
 }
 
 /**
- * `compute` for the file around a node, worked out from its root the first time a rule asks
- * and remembered until the rule's next file.
+ * `compute` for the file the rule is on, worked out from its root the first time a rule asks: a
+ * fact, for a helper that is given a node. Ask it only about a node of that file.
  */
 export function perFile<T>(
   compute: (root: AnyJsAstNode) => T,
 ): (node: AnyJsAstNode) => T {
+  const answer = fact(({ root }) => compute(root));
   return (node) => {
-    if (!current) return compute(fileRoot(node));
-    const { answers } = current;
-    if (!answers.has(compute)) answers.set(compute, compute(fileRoot(node)));
-    return answers.get(compute) as T;
+    const file = currentFile();
+    // No file in a plugin that defines its rule with neither `defineRule` above nor `rule`.
+    return file ? answer(file) : compute(fileRoot(node));
   };
 }
 

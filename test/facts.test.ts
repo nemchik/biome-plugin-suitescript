@@ -1,5 +1,7 @@
 // The rules over facts (src/facts/, ADR 0021): what they may read, and that they lint long and
-// deep code in a time that grows with the code. A rule joins these tests when it moves.
+// deep code in a time that grows with the code. A rule joins these tests when it moves, but the
+// time limit says nothing about a rule that finds nothing to read in LONG: a rule that moves adds
+// a long shape of what it reads there.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -31,16 +33,21 @@ const RULES = readdirSync(new URL("rules/", src))
   )
   .map((file) => file.slice(0, -".ts".length));
 
-/** Whether a module reports with Biome's own function, which in a bundle is the old engine's. */
-const reportsItself = (module: URL) =>
+/** What defines, queries or reports for a rule of the old engine, under any name it is imported by. */
+const OLD_ENGINE = ["ast", "defineRule", "grit", "registerDiagnostic"];
+
+/** The names of the old engine that a module imports. */
+const oldNames = (module: URL) =>
   parseSync(fileURLToPath(module), readFileSync(module, "utf8"))
     .module.staticImports.flatMap(({ entries }) => entries)
-    .some(({ importName }) => importName.name === "registerDiagnostic");
+    .flatMap(({ importName }) => importName.name ?? [])
+    .filter((name) => OLD_ENGINE.includes(name));
 
-test("the facts and the rules over them use nothing of the old engine", () => {
+test("the facts and the rules over them define, query and report with nothing of the old engine", () => {
   assert.ok(RULES.length > 0);
-  const old = new Set(
-    ["lib/file.ts", "lib/walk.ts"].map((path) => new URL(path, src).href),
+  // The two that call Biome. An old helper reads file.ts, and a rule over facts may use one.
+  const engines = ["facts/rule.ts", "lib/file.ts"].map(
+    (path) => new URL(path, src).href,
   );
   const facts = readdirSync(new URL("facts/", src)).filter((file) =>
     file.endsWith(".ts"),
@@ -51,11 +58,9 @@ test("the facts and the rules over them use nothing of the old engine", () => {
   ]) {
     const seen = new Map([[new URL(start, src).href, start]]);
     for (const [href, path] of seen) {
-      assert.ok(!old.has(href), `${path} is the old engine`);
-      assert.ok(
-        href.endsWith("/facts/rule.ts") || !reportsItself(new URL(href)),
-        `${path} imports registerDiagnostic: report with what the rule is given`,
-      );
+      assert.ok(!href.endsWith("/lib/walk.ts"), `${path} is the old engine`);
+      if (!engines.includes(href))
+        assert.deepEqual(oldNames(new URL(href)), [], `${path} imports these`);
       for (const next of imports(new URL(href)))
         if (!seen.has(next.href))
           seen.set(next.href, `${path} > ${next.href.slice(src.href.length)}`);
@@ -68,6 +73,61 @@ test("a rule over facts holds its data", () => {
     existsSync(new URL(`../scripts/rules/${name}.ts`, import.meta.url)),
   );
   assert.deepEqual(twoFiles, []);
+});
+
+/** What test/reporters/shapes.ts, a rule over facts, reports on the files, and other plugins. */
+async function shapes(files: Record<string, string>, plugins: string[] = []) {
+  const path = fileURLToPath(new URL("reporters/shapes.ts", import.meta.url));
+  const found = await lintProject(
+    JSON.stringify({
+      html: { experimentalFullSupportEnabled: true },
+      linter: { rules: { preset: "none" } },
+      plugins: [path.replace(/\\/g, "/"), ...plugins],
+    }),
+    files,
+  );
+  return messages(found);
+}
+
+test("a rule over facts can tell a whole script from a declaration file and a template expression", async () => {
+  const found = await shapes({
+    "code.js": "export {};\n",
+    "types.d.ts": "declare const a: 1;\n",
+    "view.vue": "<template><p>{{ q }}</p></template>\n",
+  });
+  assert.deepEqual(found.sort(), [
+    "JS_EXPRESSION_TEMPLATE_ROOT, program: false",
+    "JS_MODULE, program: true",
+    "TS_DECLARATION_MODULE, program: false",
+  ]);
+});
+
+test("a call of a member's .promise has the member's name, and no moved rule reports it", async () => {
+  const code = [
+    "record.load({});",
+    "record.load.promise({});",
+    "load.promise({});",
+    "load({});",
+    "a.toSource.promise();",
+    'a.postMessage.promise({}, "*");',
+  ];
+  const found = await shapes(
+    { "a.js": `${code.join("\n")}\nexport {};\n` },
+    ["noToSource", "noPostMessageWildcard"].map(
+      (name) => `biome-plugin-suitescript/${name}`,
+    ),
+  );
+  assert.deepEqual(
+    found.filter((message) => !message.startsWith("JS_MODULE")),
+    [
+      "calls load, promise: false",
+      "calls load, promise: true",
+      "calls undefined, promise: true",
+      "calls undefined, promise: false",
+      "calls toSource, promise: true",
+      "calls postMessage, promise: true",
+    ],
+  );
 });
 
 /**

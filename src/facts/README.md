@@ -5,7 +5,7 @@ What is known about the file a rule checks. A fact is worked out the first time 
 ## The facts
 
 - `nodes.ts`: every syntax node of one kind (`nodes(file, "JS_CALL_EXPRESSION")`).
-- `calls.ts`: every call, with the member it calls (`calls(file)`).
+- `calls.ts`: every call, with the member it calls, and whether it calls the `.promise` of it (`calls(file)`).
 - `comments.ts`: every comment (`comments(file)`), or those below one node (`commentsIn`).
 
 ## What runs them
@@ -17,15 +17,18 @@ What is known about the file a rule checks. A fact is worked out the first time 
 
 ```ts
 export const noToSource = rule((file, report) => {
-    for (const { member, node } of calls(file)) {
-        if (member === "toSource") report(node, "error", "...");
+    for (const { isPromise, member, node } of calls(file)) {
+        if (member === "toSource" && !isPromise) report(node, "error", "...");
     }
 });
 ```
 
-- `file` has the `path`, the `root` and Biome's semantic `model`, for a question no fact answers.
+- **A rule also runs on `.d.ts` files and on each expression of a `.vue` template.** One that reports what a file lacks, such as a tag, starts with `if (!file.isProgram) return;`. So does a moved rule that queried only `JS_MODULE` and `JS_SCRIPT` (`FILE_ROOTS`).
+- `file` also has the `path`, the `root` and Biome's semantic `model`, for a question no fact answers.
+- `record.load.promise()` calls the member `load`, with `isPromise` true. Decide whether the rule means that form too.
 - `report` takes a node, token or comment, a severity, a message and a code fix, as Biome's `registerDiagnostic` does.
-- For the syntax of one node, use the helpers of [`src/lib/`](../lib/README.md), but none that reads `src/lib/file.ts`, which belongs to the old rules. `test/facts.test.ts` checks that.
+- The helpers of [`src/lib/`](../lib/README.md) work in a rule over facts, also those that remember something about the file: both kinds of rules are on the same file. Give one only nodes of `file`. A rule uses no `defineRule`, `registerDiagnostic` or query (`test/facts.test.ts`).
+- Add a long shape of what the rule reads to the time-limit test in `test/facts.test.ts`. The rule joins that test by itself, but passes without a sign when no shape there has anything it reads.
 
 ## Write a fact
 
