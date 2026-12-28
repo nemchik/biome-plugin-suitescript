@@ -188,14 +188,18 @@ const same = (
   a?.severity === b?.severity &&
   a?.message === b?.message;
 
-/** `from` less one of each diagnostic in `others`, whatever its column without `columns`. */
+/**
+ * `from` less one of each diagnostic in `others`. Without `columns`, one that has no match
+ * at its own column then takes one at any column of its line.
+ */
 function without(
   from: Diagnostic[],
   others: Diagnostic[],
   columns: boolean,
 ): Diagnostic[] {
   const left = [...from];
-  for (const other of others) take(left, other, columns);
+  const moved = others.filter((other) => !take(left, other));
+  if (!columns) for (const other of moved) take(left, other, false);
   return left;
 }
 

@@ -1,7 +1,7 @@
 // `npm run differences` (scripts/differences.ts): what the list covers and what fails, on
 // tiny packages linted by Biome. The command itself runs on the real packages in CI.
 import assert from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { check, type Entry, load } from "../scripts/differences.ts";
@@ -151,6 +151,50 @@ export const noAudit = defineRule({
       [
         "not listed: noAudit lost bad.js:4 (warning: A.)",
         "not listed: noAudit severity bad.js:4 (warning -> error)",
+      ],
+    );
+  });
+
+  test("a lost report names its own rule when another gives the same message on the line", async () => {
+    // noAudit reports the call and noCall its arguments, two columns of line 4.
+    const both = (callee: string) => {
+      const dir = builtPackage({
+        noAudit: [callee, "Same."],
+        noCall: ["log.audit", "Same."],
+      });
+      const file = join(dir, "dist/noCall.js");
+      const code = readFileSync(file, "utf8");
+      writeFileSync(file, code.replace("(node, ", "(node.arguments, "));
+      return dir;
+    };
+    assert.deepEqual(await problems(both("log.audit"), both("log.nothing")), [
+      "not listed: noAudit lost bad.js:4 (warning: Same.)",
+    ]);
+  });
+
+  test("a file that the list leaves out is not linted", async () => {
+    const changed: Rules = { noAudit: ["log.nothing", "No audit."] };
+    const leftOut = { notLinted: "bad.js", reason: "#438: 2.2.0 fails on it" };
+    assert.deepEqual(
+      await check({
+        base: builtPackage(AUDIT),
+        files: ["bad.js", "native.js"],
+        head: builtPackage(changed),
+        list: [{ entry: leftOut, file: "438.ts" }],
+      }),
+      [],
+    );
+  });
+
+  test("a file that is left out must exist, with a reason that can be looked up", async () => {
+    assert.deepEqual(
+      await problems(AUDIT, AUDIT, {
+        notLinted: "no-such-file.js",
+        reason: "It hangs.",
+      }),
+      [
+        "451.ts: no-such-file.js needs a reason that names a results page or an issue (#451 is the spec)",
+        "451.ts: no-such-file.js is not a fixture or a probe",
       ],
     );
   });

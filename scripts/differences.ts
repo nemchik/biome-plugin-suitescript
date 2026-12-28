@@ -18,8 +18,19 @@ const BASE = join(root, "node_modules/biome-plugin-suitescript-2.2.0");
 /** Line numbers by file: a fixture's name, or `probes/<name>.js`. */
 export type Places = Record<string, number[]>;
 
+/** What a file of the list holds. */
+export type Entry = RuleEntry | LeftOut;
+
+/** A file that this command does not lint, since 2.2.0 fails or hangs on it. */
+interface LeftOut {
+  /** The fixture's name, or `probes/<name>.js`. */
+  notLinted: string;
+  /** The issue, and what 2.2.0 does with the file. */
+  reason: string;
+}
+
 /** One reason, and the differences of one rule that it explains. */
-export interface Entry {
+interface RuleEntry {
   /** The rule's name now, or in 2.2.0. For what only a config shows: `configs/<preset>`. */
   rule: string;
   /** What names a results page (`docs/verification/results/...`) or an issue (`#451` is the spec). */
@@ -34,9 +45,9 @@ export interface Entry {
   joined?: string[];
   /** The presets the rule was in in 2.2.0, and is not now. */
   left?: string[];
-  /** Where it reports something that 2.2.0 does not: a line twice for two reports. */
+  /** Where it reports something that 2.2.0 does not: a line twice for two reports, unless they are identical. */
   gained?: Places;
-  /** Where 2.2.0 reports something that it does not: a line twice for two reports. */
+  /** Where 2.2.0 reports something that it does not: a line twice for two reports, unless they are identical. */
   lost?: Places;
   /** A finding's severity, wherever it changed so, or only `at` these places. */
   severity?: Changed<Severity>;
@@ -59,7 +70,7 @@ interface Listed {
 /** One thing that changed, or that an entry says did: the smallest thing an entry covers. */
 interface Change {
   rule: string;
-  kind: Exclude<keyof Entry, "rule" | "reason">;
+  kind: Exclude<keyof RuleEntry, "rule" | "reason">;
   /** The preset, the old name, or the place as `file:line`. */
   what?: string | undefined;
   before?: string;
@@ -95,7 +106,7 @@ const places = (at: Places = {}) =>
   );
 
 /** Each change an entry says there is. */
-function claimsOf(entry: Entry, rule: string): Change[] {
+function claimsOf(entry: RuleEntry, rule: string): Change[] {
   const each = (kind: Change["kind"], whats: string[] = []) =>
     whats.map((what): Change => ({ kind, rule, what }));
   const changed = (kind: "severity" | "message"): Change[] => {
@@ -123,6 +134,17 @@ function claimsOf(entry: Entry, rule: string): Change[] {
   ];
 }
 
+/** The entries that leave a file out, and those of the rules. */
+function split(list: readonly Listed[]) {
+  const leftOut: (LeftOut & { file: string })[] = [];
+  const ofRules: { file: string; entry: RuleEntry }[] = [];
+  for (const { entry, file } of list) {
+    if ("notLinted" in entry) leftOut.push({ ...entry, file });
+    else ofRules.push({ entry, file });
+  }
+  return { leftOut, ofRules };
+}
+
 export interface CheckOptions {
   /** The folder of the built package to compare with. */
   base: string;
@@ -140,17 +162,21 @@ export async function check({
   head,
   list,
 }: CheckOptions): Promise<string[]> {
+  const { leftOut, ofRules } = split(list);
   const renames = new Map(
-    list.flatMap(({ entry: { renamedFrom, rule } }) =>
+    ofRules.flatMap(({ entry: { renamedFrom, rule } }) =>
       renamedFrom ? [[rule, renamedFrom] as const] : [],
     ),
   );
-  const changes = await changesBetween(base, head, files, renames);
+  const linted = files.filter(
+    (name) => !leftOut.some(({ notLinted }) => notLinted === name),
+  );
+  const changes = await changesBetween(base, head, linted, renames);
 
   // An entry written before its rule was renamed names it by its old name.
   const { rules } = contents(head);
   const now = new Map([...renames].map(([name, old]) => [old, name]));
-  const entries = list.map(({ entry, file }) => {
+  const entries = ofRules.map(({ entry, file }) => {
     const { rule } = entry;
     const name = rules.includes(rule) ? rule : (now.get(rule) ?? rule);
     return { claims: claimsOf(entry, name), entry, file };
@@ -161,6 +187,13 @@ export async function check({
       : "covers nothing: say what changed";
     return problem ? [`${file}: ${entry.rule} ${problem}`] : [];
   });
+  for (const { file, notLinted, reason } of leftOut) {
+    const problem = reasonProblem(reason);
+    if (problem) problems.push(`${file}: ${notLinted} ${problem}`);
+    if (!files.includes(notLinted)) {
+      problems.push(`${file}: ${notLinted} is not a fixture or a probe`);
+    }
+  }
 
   const unlisted = new Set(changes);
   const stale: string[] = [];
@@ -308,8 +341,10 @@ async function main(): Promise<void> {
   console.error("Building the working tree...");
   await build(root, "the working tree");
   const files = [...FIXTURES, ...probes()];
+  const { leftOut, ofRules } = split(list);
+  const names = leftOut.map(({ notLinted }) => notLinted).join(", ");
   console.error(
-    `Linting ${files.length} fixtures and probes with 2.2.0 and the working tree...`,
+    `Linting ${files.length} fixtures and probes with 2.2.0 and the working tree, less ${leftOut.length} that the list leaves out${names && ` (${names})`}...`,
   );
   const problems = await check({ base: BASE, files, head: root, list });
   if (problems.length) {
@@ -318,7 +353,7 @@ async function main(): Promise<void> {
     );
   }
   console.log(
-    `Every difference from 2.2.0 is listed with its reason (${list.length} entries).`,
+    `Every difference from 2.2.0 is listed with its reason (${ofRules.length} entries, and ${leftOut.length} files not linted).`,
   );
 }
 
