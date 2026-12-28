@@ -28,7 +28,9 @@ jobs:
           suitecloud-sdk: "true"
       - name: Use latest Biome
         if: matrix.biome == 'latest'
-        run: npm install --no-save @biomejs/biome@latest @biomejs/runtime@latest
+        run: |
+          npm install --no-save @biomejs/biome@latest @biomejs/runtime@latest
+          npx biome --version
       # Consumers get the package built with the pinned version, whose types the source needs.
       - name: Build, then use the oldest supported Biome
         if: matrix.biome == 'oldest'
