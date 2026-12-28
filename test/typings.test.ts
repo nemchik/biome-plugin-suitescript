@@ -262,7 +262,7 @@ test("an enum member the type definitions give no value is unknown, not numbered
   assert.equal(ENUM_VALUES["N/runtime.Permission"]?.NONE, 0);
 });
 
-test("an enum-member gap is a member whose value is unknown, and a member NetSuite lacks is no member", () => {
+test("an enum-member gap is a member without a value from the type definitions, and a member NetSuite lacks is no member", () => {
   // createHash refuses MD5 (C-008) and addField refuses DATETIME (C-004).
   assert.equal(ENUM_VALUES["N/crypto.HashAlg"]?.MD5, null);
   assert.equal(ENUM_VALUES["N/ui/serverWidget.FieldType"]?.DATETIME, null);

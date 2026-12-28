@@ -10,6 +10,7 @@ import { parseSync } from "oxc-parser";
 import { MODULES } from "../src/lib/modules.ts";
 import type {
   Alternative,
+  EnumMembers,
   EnumValues,
   OptionEnums,
   Typings,
@@ -33,7 +34,7 @@ interface Shape {
   open: boolean;
   /** Options tagged `@deprecated`, with the tag's text. */
   deprecated: Map<string, string>;
-  /** Options that take a closed enum, with the enum's name. */
+  /** Options that take an enum and not any string, with the enum's name. */
   enums: Map<string, string>;
 }
 
@@ -53,7 +54,7 @@ interface FileInfo {
   interfaces: Map<string, Node>;
   aliases: Map<string, Node>;
   /** Each enum's members and their values; null when the declaration gives none. */
-  enums: Map<string, EnumValues[string]>;
+  enums: Map<string, EnumMembers>;
   values: Map<string, Node>;
   /** Every overload of a declared function, in order. */
   functionDecls: Map<string, Node[]>;
@@ -183,11 +184,11 @@ function readFile(path: string, module: string): FileInfo {
         info.kinds.set(node.id.name, "type");
         break;
       case "TSEnumDeclaration": {
-        const members: EnumValues[string] = {};
+        const members: EnumMembers = {};
         for (const member of node.body.members) {
           const name = keyName(member.id);
-          // Without an initializer, TypeScript numbers the member, which is not
-          // what NetSuite returns.
+          // Without an initializer the declaration gives no value: the number
+          // TypeScript would assign says nothing about NetSuite.
           if (name) members[name] = member.initializer?.value ?? null;
         }
         info.enums.set(node.id.name, members);
@@ -483,9 +484,9 @@ function shapeOfMembers(
       if (!member.optional) shape.required.add(name);
       const deprecated = deprecatedProperties.get(member);
       if (deprecated !== undefined) shape.deprecated.set(name, deprecated);
-      const written = declaringFile.get(member) ?? file;
-      const takes = enumOf(member.typeAnnotation, written, all);
-      if (takes) shape.enums.set(name, takes);
+      const declaredIn = declaringFile.get(member) ?? file;
+      const enumName = enumOf(member.typeAnnotation, declaredIn, all);
+      if (enumName) shape.enums.set(name, enumName);
     }
   }
   void seen;
@@ -683,10 +684,10 @@ export function extractEnums(): {
         (params) => optionShapes(params, file, files) ?? [],
       );
       const options: Record<string, string> = {};
-      for (const [option, takes] of shapes.flatMap((s) => [...s.enums])) {
+      for (const [option, enumName] of shapes.flatMap((s) => [...s.enums])) {
         const knowing = shapes.filter((s) => s.known.has(option));
-        if (knowing.every((s) => s.enums.get(option) === takes)) {
-          options[option] = takes;
+        if (knowing.every((s) => s.enums.get(option) === enumName)) {
+          options[option] = enumName;
         }
       }
       if (Object.keys(options).length > 0) functions[name] = options;

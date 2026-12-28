@@ -52,7 +52,7 @@ What each module in this folder answers. Find your question, then reuse the help
 - `record-mode.ts`: the standard or dynamic mode of a record a call returns.
 - `server-promise-members.ts`: which module functions carry `.promise` on the server.
 - `typings.ts`, `typings-data.ts`: the shape of the type-definition data, and the data itself (generated; `npm run sync-typings`).
-- `enum-data.ts`: which closed enum an option takes (`OPTION_ENUMS`), and the run-time value of each enum member, null when the type definitions do not give it (`ENUM_VALUES`). An option that also takes any string, or that takes an array, is not in it. Large, so import it only in a rule that needs it (generated; `npm run sync-typings`).
+- `enum-data.ts`: which closed enum an option takes (`OPTION_ENUMS`), and the run-time value the type definitions give each enum member, or null when they give none (`ENUM_VALUES`). An option that also takes any string, or that takes an array, is not in it. Large, so import it only in a rule that needs it (generated; `npm run sync-typings`).
 
 ## What does this call pass?
 
