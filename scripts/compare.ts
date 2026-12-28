@@ -31,6 +31,11 @@ export interface Difference {
   before?: Diagnostic | undefined;
   /** What the working tree reports on the same line. */
   after?: Diagnostic | undefined;
+  /**
+   * The rules that report this alone, for a difference that only configs show. Such a
+   * rule joined or left the preset, since the rule itself did not change.
+   */
+  reportedAloneBy?: string[];
 }
 
 export interface Comparison {
@@ -54,6 +59,8 @@ export interface CompareOptions {
   fixtures: readonly string[];
   /** The old name of each renamed rule, by its new name. */
   renames?: ReadonlyMap<string, string>;
+  /** Whether a finding that only moved on its line is a difference. Default true. */
+  columns?: boolean;
 }
 
 /** Lints the fixtures with each rule alone and with each config, from both builds. */
@@ -62,6 +69,7 @@ export async function compare({
   head,
   fixtures,
   renames = new Map(),
+  columns = true,
 }: CompareOptions): Promise<Comparison> {
   const was = contents(base);
   const is = contents(head);
@@ -99,15 +107,25 @@ export async function compare({
     }),
   );
   const [ruleChanges, configChanges] = await Promise.all([
-    Promise.all(rules.map(changes)),
-    Promise.all(configs.map(changes)),
+    Promise.all(rules.map((run) => changes(run, columns))),
+    Promise.all(configs.map((run) => changes(run, columns))),
   ]);
+  const differences = merge(ruleChanges, configChanges, fixtures);
+  for (const d of differences) {
+    if (!d.runs.every((name) => name.startsWith("configs/"))) continue;
+    d.reportedAloneBy = [];
+    for (const { after, before, name } of rules) {
+      const found = (await (d.after ? after : before)) ?? [];
+      if (found.some((f) => same(f, d.after ?? d.before)))
+        d.reportedAloneBy.push(name);
+    }
+  }
   const all = [...rules, ...configs];
   return {
     added: all.filter((run) => !run.before).map((run) => run.name),
     configs: configs.map((run) => run.name),
     deleted: all.filter((run) => !run.after).map((run) => run.name),
-    differences: merge(ruleChanges, configChanges, fixtures),
+    differences,
     rules: rules.map((run) => run.name),
   };
 }
@@ -127,42 +145,67 @@ interface Changes {
 }
 
 /** What a run lost and gained. A build that lacks the rule or config reports nothing. */
-async function changes({ after, before, name }: Run): Promise<Changes> {
+async function changes(
+  { after, before, name }: Run,
+  columns: boolean,
+): Promise<Changes> {
   const [was = [], is = []] = await Promise.all([before, after]);
-  return { gained: without(is, was), lost: without(was, is), name };
+  return {
+    gained: without(is, was, columns),
+    lost: without(was, is, columns),
+    name,
+  };
 }
 
 /** The rules and presets in a built package's manifest. Each preset has a config of its name. */
-function contents(packageRoot: string): { rules: string[]; configs: string[] } {
+export function contents(packageRoot: string): {
+  rules: string[];
+  configs: string[];
+  /** The rules of each preset. */
+  presets: Record<string, string[]>;
+} {
   const { plugins } = JSON.parse(
     readFileSync(join(packageRoot, "biome-manifest.json"), "utf8"),
   ) as {
-    plugins: { presets: object; rules: object[] };
+    plugins: { presets: Record<string, string[]>; rules: object[] };
   };
   return {
     configs: Object.keys(plugins.presets),
+    presets: plugins.presets,
     rules: plugins.rules.flatMap((rule) => Object.keys(rule)),
   };
 }
 
-const same = (a: Diagnostic | undefined, b: Diagnostic | undefined) =>
+const same = (
+  a: Diagnostic | undefined,
+  b: Diagnostic | undefined,
+  columns = true,
+) =>
   a?.file === b?.file &&
   a?.line === b?.line &&
-  a?.column === b?.column &&
+  (!columns || a?.column === b?.column) &&
   a?.category === b?.category &&
   a?.severity === b?.severity &&
   a?.message === b?.message;
 
-/** `from` less one of each diagnostic in `others`. */
-function without(from: Diagnostic[], others: Diagnostic[]): Diagnostic[] {
+/**
+ * `from` less one of each diagnostic in `others`. Without `columns`, one that has no match
+ * at its own column then takes one at any column of its line.
+ */
+function without(
+  from: Diagnostic[],
+  others: Diagnostic[],
+  columns: boolean,
+): Diagnostic[] {
   const left = [...from];
-  for (const other of others) take(left, other);
+  const moved = others.filter((other) => !take(left, other));
+  if (!columns) for (const other of moved) take(left, other, false);
   return left;
 }
 
 /** Removes a diagnostic from a list, and says whether the list had it. */
-function take(from: Diagnostic[], wanted: Diagnostic): boolean {
-  const index = from.findIndex((d) => same(d, wanted));
+function take(from: Diagnostic[], wanted: Diagnostic, columns = true): boolean {
+  const index = from.findIndex((d) => same(d, wanted, columns));
   if (index !== -1) from.splice(index, 1);
   return index !== -1;
 }
@@ -278,7 +321,7 @@ export function report({
 }
 
 /** A diagnostic without its place. One of Biome's own rules is named, by its category. */
-const text = ({ category, message, severity }: Diagnostic) =>
+export const text = ({ category, message, severity }: Diagnostic) =>
   `${category === "plugin" ? "" : `${category} `}${severity}: ${message}`;
 
 /**
@@ -389,7 +432,7 @@ const git = (cwd: string, ...args: string[]) =>
   }).trim();
 
 /** Builds a checkout with its own build script. The output is shown only when it fails. */
-async function build(checkout: string, name: string): Promise<void> {
+export async function build(checkout: string, name: string): Promise<void> {
   try {
     const running = promisify(exec)("npm run build", { cwd: checkout });
     // Else, after Ctrl+C, npm.cmd waits on "Terminate batch job (Y/N)?" and holds the worktree open.

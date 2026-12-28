@@ -26,11 +26,18 @@ export const FIXTURES = readdirSync(join(root, "test/fixtures"))
   .filter((name) => name !== "not-linted.txt")
   .sort();
 
+/** Every verification probe, by the name `lint()` takes: `probes/<name>.js`. */
+export const probes = () =>
+  readdirSync(join(root, "verification/probes"))
+    .filter((name) => name.endsWith(".js"))
+    .sort()
+    .map((name) => `probes/${name}`);
+
 export type Severity = "error" | "warning" | "info";
 
 /** One thing Biome reported. Positions are 1-based, as Biome prints them. */
 export interface Diagnostic {
-  /** The fixture's name, as passed in. */
+  /** The name of the fixture or probe, as passed in. */
   file: string;
   line: number;
   column: number;
@@ -63,7 +70,8 @@ export interface LintOptions {
 const inTurn = pool(availableParallelism());
 
 /**
- * Lints fixtures from test/fixtures with the built package installed in node_modules.
+ * Lints fixtures from test/fixtures, and probes ({@link probes}), with the built package
+ * installed in node_modules.
  * `plugins` are plugin paths as a consumer's biome.json lists them. Returns every
  * diagnostic in the order {@link sortDiagnostics} gives, never Biome's own. Throws
  * when Biome does not run, writes no report or lints nothing, so a broken run never
@@ -86,7 +94,9 @@ export async function lint(
   return inTurn(async () => {
     const dir = sharedProject(packageRoot, files);
     const config = writeConfig(dir, plugins, extend, nativePreset);
-    return parse(await run(dir, config, pluginsOnly, files), files);
+    // The probes as their folder: Windows refuses a command line over 32,767 characters.
+    const paths = [...new Set(files.map((f) => (isProbe(f) ? dirname(f) : f)))];
+    return parse(await run(dir, config, pluginsOnly, paths), files);
   });
 }
 
@@ -150,7 +160,9 @@ function sharedProject(packageRoot: string, files: readonly string[]): string {
   return dir;
 }
 
-/** A folder with a built package installed as a consumer has it, and copies of the fixtures. */
+const isProbe = (file: string) => file.startsWith("probes/");
+
+/** A folder with a built package installed as a consumer has it, and copies of the files. */
 function consumerProject(
   packageRoot: string,
   files: readonly string[],
@@ -171,7 +183,8 @@ function consumerProject(
     "junction",
   );
   for (const file of files) {
-    cpSync(join(root, "test/fixtures", file), join(dir, file));
+    const source = isProbe(file) ? "verification" : "test/fixtures";
+    cpSync(join(root, source, file), join(dir, file));
   }
   return dir;
 }

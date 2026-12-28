@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { extractTypings } from "../scripts/typings-extract.ts";
+import { extractEnums, extractTypings } from "../scripts/typings-extract.ts";
 import {
   ENUM_GAPS,
   EXPORT_GAPS,
   GAPS,
   REQUIREMENT_GAPS,
 } from "../scripts/typings-gaps.ts";
+import { ENUM_VALUES, OPTION_ENUMS } from "../src/lib/enum-data.ts";
 import { TYPINGS } from "../src/lib/typings-data.ts";
 
 test("the generated typings data matches the installed type definitions (run npm run sync-typings)", () => {
@@ -204,4 +205,73 @@ test("every overload of a function contributes its options", () => {
   const parse = TYPINGS["N/format"]?.functions.parse;
   assert.ok(Array.isArray(parse));
   assert.ok(parse.some(([, names]) => names.includes("timezone")));
+});
+
+test("the generated enum data matches the installed type definitions (run npm run sync-typings)", () => {
+  assert.deepEqual(
+    { optionEnums: OPTION_ENUMS, values: ENUM_VALUES },
+    extractEnums(),
+  );
+});
+
+test("file.create takes file.Encoding as its encoding, and file.Encoding.UTF_8 is UTF-8", () => {
+  assert.equal(OPTION_ENUMS["N/file"]?.create?.encoding, "N/file.Encoding");
+  assert.equal(ENUM_VALUES["N/file.Encoding"]?.UTF_8, "UTF-8");
+});
+
+test("an option typed as an enum or a string is not marked with the enum", () => {
+  // `type: Type | string`, and `entityType?: string | DedupeEntityType` beside closed options.
+  assert.equal(OPTION_ENUMS["N/record"], undefined);
+  const create = OPTION_ENUMS["N/task"]?.create;
+  assert.equal(create?.dedupeMode, "N/task.DedupeMode");
+  assert.equal(create?.entityType, undefined);
+});
+
+test("an option typed as an array of enum members is not marked, since it takes no single member", () => {
+  // `features?: Feature[]` beside `language?: Language`.
+  const options = OPTION_ENUMS["N/documentCapture"]?.documentToStructure;
+  assert.equal(options?.language, "N/documentCapture.Language");
+  assert.equal(options?.features, undefined);
+});
+
+test("an option typed as some members of an enum, or as the enum and its values, is marked with the enum", () => {
+  // `Type.DATE | Type.DATETIME | ...` in one overload, other members in another.
+  assert.equal(OPTION_ENUMS["N/format"]?.parse?.type, "N/format.Type");
+  // "method: Method | `${Method}`".
+  assert.equal(OPTION_ENUMS["N/http"]?.request?.method, "N/http.Method");
+  assert.equal(OPTION_ENUMS["N/https"]?.request?.method, "N/http.Method");
+});
+
+test("an option's enum is named by the module that declares it, and has values under each module that exports it", () => {
+  assert.equal(
+    OPTION_ENUMS["N/crypto"]?.createSecretKey?.encoding,
+    "N/encode.Encoding",
+  );
+  assert.equal(ENUM_VALUES["N/encode.Encoding"]?.UTF_8, "UTF_8");
+  assert.equal(ENUM_VALUES["N/crypto.Encoding"]?.UTF_8, "UTF_8");
+});
+
+test("an enum member the type definitions give no value is unknown, not numbered", () => {
+  assert.deepEqual(ENUM_VALUES["N/ui/message.Type"], {
+    CONFIRMATION: null,
+    ERROR: null,
+    INFORMATION: null,
+    WARNING: null,
+  });
+  // A number they do give, 0 included, is a value.
+  assert.equal(ENUM_VALUES["N/runtime.Permission"]?.NONE, 0);
+});
+
+test("an enum-member gap is a member without a value from the type definitions, and a member NetSuite lacks is no member", () => {
+  // createHash refuses MD5 (C-008) and addField refuses DATETIME (C-004).
+  assert.equal(ENUM_VALUES["N/crypto.HashAlg"]?.MD5, null);
+  assert.equal(ENUM_VALUES["N/ui/serverWidget.FieldType"]?.DATETIME, null);
+  for (const gap of ENUM_GAPS) {
+    const values = ENUM_VALUES[`${gap.module}.${gap.enum}`];
+    for (const member of gap.members) {
+      assert.equal(values?.[member], null, `${gap.enum}.${member}`);
+    }
+  }
+  // docs/verification/results/record-type-members.md
+  assert.ok(!Object.hasOwn(ENUM_VALUES["N/record.Type"] ?? {}, "SCRIPT"));
 });
