@@ -43,3 +43,33 @@ test("a check that uses a name of the import that is cut fails, not one that onl
   );
   splitRule("noFoo.ts", rule('// Is it safe?\nexport const noFoo = "safe";'));
 });
+
+test("a member or a key with the name of a cut import is not a use of it", () => {
+  const rule = (check: string) =>
+    `import { safe } from "../../scripts/sources.ts";\nexport const noFoo = (o) => ${check};\nexport default { sources: [safe()] };\n`;
+  for (const check of ["o.safe", "o?.safe()", "({ safe: o })"]) {
+    splitRule("noFoo.ts", rule(check));
+  }
+  for (const check of ["o[safe]", "({ [safe]: o })", "({ safe })", "safe.o"]) {
+    assert.throws(() => splitRule("noFoo.ts", rule(check)), /uses safe/, check);
+  }
+});
+
+test("a check's own variable with the name of a cut import fails, and the message says to rename it", () => {
+  assert.throws(
+    () =>
+      splitRule(
+        "noFoo.ts",
+        'import { safe } from "../../scripts/sources.ts";\nexport const noFoo = () => { const safe = 1; return safe; };\nexport default { sources: [safe()] };\n',
+      ),
+    /If it is a variable of the check's own, rename it\./,
+  );
+});
+
+test("a check can hold a BigInt", () => {
+  const check = "export const noFoo = 1n;";
+  assert.equal(
+    splitRule("noFoo.ts", `${check}\nexport default {};`).check,
+    check,
+  );
+});

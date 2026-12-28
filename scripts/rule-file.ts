@@ -39,10 +39,13 @@ export function splitRule(
       cut.push(...node.specifiers.map(({ local }) => local.name));
     } else {
       check += statement;
-      // Visits every node of the statement.
-      JSON.stringify(node, (_key, value) => {
-        if (value?.type === "Identifier") used.add(value.name);
-        return value;
+      // Visits every node of the statement. `this` is the node that holds the value.
+      JSON.stringify(node, function (key, value) {
+        // `o.name` and `{ name: 1 }` use no variable. `{ name }` has it as its value too.
+        const isLabel = (key === "property" || key === "key") && !this.computed;
+        if (value?.type === "Identifier" && !isLabel) used.add(value.name);
+        // JSON has no BigInt.
+        return typeof value === "bigint" ? String(value) : value;
       });
     }
     end = node.end;
@@ -51,7 +54,7 @@ export function splitRule(
   const lost = cut.filter((name) => used.has(name));
   if (lost.length > 0) {
     throw new Error(
-      `${file}'s check uses ${lost.join(", ")} from scripts/sources.ts, which is not published: use a name of its own.`,
+      `${file}'s check uses ${lost.join(", ")} from scripts/sources.ts, which is not published. If it is a variable of the check's own, rename it.`,
     );
   }
   return { check: check + text.slice(end), data };
