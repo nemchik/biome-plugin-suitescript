@@ -71,3 +71,27 @@ test("a rule loaded by name exports its check alone, and reads only Biome's runt
     }
   }
 });
+
+// The build does not follow imports, so it does not notice one that leaves src/.
+test("a src/lib module reads only Biome's runtime and src/lib", () => {
+  const files = published.filter((path) => path.startsWith("dist/lib/"));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const { staticExports, staticImports } = parseSync(file, read(file)).module;
+    const requests = [
+      ...staticImports.map(({ moduleRequest }) => moduleRequest),
+      // `export ... from`
+      ...staticExports.flatMap(({ entries }) =>
+        entries.map(({ moduleRequest }) => moduleRequest),
+      ),
+    ];
+    for (const request of requests) {
+      if (!request) continue;
+      assert.match(
+        request.value,
+        /^(@biomejs\/runtime\/plugin|\.\/[\w-]+\.js)$/,
+        file,
+      );
+    }
+  }
+});
