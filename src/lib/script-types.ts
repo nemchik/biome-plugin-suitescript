@@ -124,9 +124,8 @@ export const SCRIPT_TYPES: ScriptType[] = [
     sources: [`${HELP}article_160129974584.html`],
   },
   {
-    // Oracle and the type definitions document `handle(options)`. That NetSuite accepts it
-    // is unverified: Oracle says these scripts deploy only through SDF, which was not tried
-    // (docs/verification/results/nscripttype-value-case.md, note of 2026-12-23).
+    // Oracle and the type definitions document `handle(options)`. NetSuite calls it
+    // (docs/verification/results/event-subscriber-entry-point.md).
     entryPoints: ["handle"],
     name: "EventSubscriber",
     sources: [

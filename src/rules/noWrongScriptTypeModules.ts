@@ -13,8 +13,9 @@ import { wrongScriptTypeModules } from "../lib/wrong-script-type-modules.ts";
 // Promise, and confirm() returns true (server-dialog-calls.md). So `error`: the code silently
 // does the wrong thing (ADR 0013).
 // Unverified: a client-only module as a define() dependency or in the other server script
-// types, a server-only module in a client script, and a custom module in a bundle
-// installation script.
+// types, and a custom module in a bundle installation script. A server-only module in a
+// 2.1 client script is refused, except N/error, N/dataset and N/workbook, which load
+// there (client-script-server-modules.md).
 // Custom tools (C-053, verified 2026.2, docs/verification/results/custom-tool-modules.md): a tool
 // whose define() lists N/llm or N/sftp deploys, and calling it fails with "Couldn't load modules in
 // the custom tool script because it uses unsupported modules." Oracle's page (article_1185045525)

@@ -220,14 +220,14 @@ The `N/runtime` controls were created and ran.
 
 The `N/currentRecord` Suitelet matches what `require` did in a RESTlet: the module loads and gives nothing ([server-promises-other-modules](server-promises-other-modules.md)). The refusal of `N/task` in the client script is the one a made-up module gets, so the file is unrunnable.
 
-Not tested: any other client-only or server-only module, any script type or version not named above, throwing an error made with `N/error` in a client script, running the RESTlet and the scheduled script, and running the bundle installation script, which needs a bundle install.
+Not tested here: any other client-only or server-only module (the server-only ones in a client script were tested later: [client-script-server-modules](client-script-server-modules.md)), any script type or version not named above, throwing an error made with `N/error` in a client script, running the RESTlet and the scheduled script, and running the bundle installation script, which needs a bundle install.
 
 ## Decision
 
 No rule was changed with this page. For [#347](https://github.com/nemchik/biome-plugin-suitescript/issues/347) and `noWrongScriptTypeModules`:
 
 - A client-only module in a server script does the wrong thing quietly, which stays an `error` in `recommended` ([ADR 0013](../../adr/0013-rule-severity-means-it-breaks-or-it-should-not-be-done.md)). Verified for `N/currentRecord` and `N/ui/dialog` in a 2.1 Suitelet. NetSuite created the 2.1 Suitelet, RESTlet and scheduled script that list `N/ui/dialog`, so `minimal` should not report that.
-- `N/task` in a client script's `define` list meets the criterion for `minimal`. For the other server-only modules that is not tested: check each, or show the mechanism, before `minimal` reports them.
+- `N/task` in a client script's `define` list meets the criterion for `minimal`. The other server-only modules were tested the next day: all but `N/dataset` and `N/workbook` are refused too ([client-script-server-modules](client-script-server-modules.md)).
 - `N/error` in a client script works in the 2.1 and 2.x scripts tested, so the rule's report on it there is false. Taking `N/error` out of `SERVER_ONLY_MODULES` is the maintainer's decision; 2.0 was not tested.
 - A custom module does not stop NetSuite from creating a bundle installation script. Whether the script then fails is still unverified.
 
