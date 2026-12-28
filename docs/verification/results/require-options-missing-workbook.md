@@ -905,7 +905,7 @@ Each option the type definitions require was left out once, for 52 functions of 
 
 ### Accepted
 
-Accepted means that the call returned. Whether the returned object works later was not tested here. [accepted-without-option-used-later](accepted-without-option-used-later.md) did for four: `sortBys` is needed when the pivot runs; `children`, `selector` and `dimension` are not.
+Accepted means that the call returned. Whether the returned object works later was not tested here. [accepted-without-option-used-later](accepted-without-option-used-later.md) did for four: without `sortBys` the pivot throws when it runs; without `children`, `selector` or `dimension` it runs.
 
 | Function                           | Option left out   | Oracle's page                                                                                               |
 | ---------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------- |

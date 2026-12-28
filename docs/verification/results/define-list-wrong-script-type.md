@@ -220,7 +220,7 @@ The `N/runtime` controls were created and ran.
 
 The `N/currentRecord` Suitelet matches what `require` did in a RESTlet: the module loads and gives nothing ([server-promises-other-modules](server-promises-other-modules.md)). The refusal of `N/task` in the client script is the one a made-up module gets, so the file is unrunnable.
 
-Not tested: any other client-only or server-only module, any script type or version not named above, throwing an error made with `N/error` in a client script, running the RESTlet and the scheduled script, and running the bundle installation script, which needs a bundle install.
+Not tested here: any other client-only or server-only module (the server-only ones in a client script were tested later: [client-script-server-modules](client-script-server-modules.md)), any script type or version not named above, throwing an error made with `N/error` in a client script, running the RESTlet and the scheduled script, and running the bundle installation script, which needs a bundle install.
 
 ## Decision
 

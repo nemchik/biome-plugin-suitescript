@@ -20,8 +20,8 @@ import { defineRule } from "../lib/file.ts";
 // NetSuite accepted (nscripttype-value-case.md; the list is in
 // src/lib/entry-point-findings.ts). Not reported: EventSubscriber, whose documented entry
 // point is `handle` (article_9100524954) but which, Oracle says, deploys only through SDF
-// (article_8125656702), where NetSuite's check of it is unverified (the refusal of one that
-// returns `handle`, in nscripttype-value-case.md, was in the UI);
+// (article_8125656702), which does not refuse a wrong name: the script fails when its
+// event comes (event-subscriber-entry-point.md);
 // CustomRecordActionScript and SpaServerScript, never made into a script
 // record; and the plug-in types, whose entry point names NetSuite may not check. A
 // returned value whose names cannot be read (a computed key, a parameter, an object

@@ -1,4 +1,4 @@
-# NetSuite treats a `define` module list held in a variable like an inline one: a missing module and `search.create()` at module scope are refused
+# In a 2.1 Suitelet with a factory given by name, NetSuite treats a `define` module list held in a variable like an inline one: a missing module and `search.create()` at module scope are refused
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox (the "Execute SuiteScript 2.x Server Scripts as" preferences were not read in this check)

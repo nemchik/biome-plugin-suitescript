@@ -1,4 +1,4 @@
-# SDF deploys an event subscriber whatever its script returns, but only one that returns `handle` runs
+# SDF deploys an event subscriber that returns `handler` instead of `handle`, but the script fails when its event comes
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox (the "Execute SuiteScript 2.x Server Scripts as" preferences were not read in this check)
@@ -104,7 +104,7 @@ After the record type was deployed on its own, the same object passed.
 
 `handle` is the entry point, as Oracle documents, and `options.context.recordType` holds the script id of a custom record type in upper case.
 
-NetSuite does not look for the entry point of an event subscriber when SDF creates its script record, as it does for a Suitelet ([unrunnable-entry-scripts](unrunnable-entry-scripts.md)). It does when the event comes: a script without `handle` then fails before any of its functions is called, with an entry in the execution log and no error for the user who saved the record. The refusal of a script with `handle` by Create Script Record in the UI ([nscripttype-value-case](nscripttype-value-case.md)) says nothing about the entry point.
+NetSuite does not look for the entry point of an event subscriber when SDF creates its script record, as it does for a Suitelet ([unrunnable-entry-scripts](unrunnable-entry-scripts.md)). It does when the event comes: the script that returns only `handler` then failed, with an entry in the execution log, and the REST call that created the record succeeded. That it failed before any of its functions was called is inferred: the log has the interface error and nothing from the script itself. The refusal of a script with `handle` by Create Script Record in the UI ([nscripttype-value-case](nscripttype-value-case.md)) says nothing about the entry point.
 
 Not tested: a script that returns nothing or `handle` beside another name, an event of a standard record type, `UPDATED` and `DELETED`, and more than one event for the script with the wrong name.
 
@@ -113,7 +113,7 @@ Not tested: a script that returns nothing or `handle` beside another name, an ev
 No rule was changed with this page. For [#268](https://github.com/nemchik/biome-plugin-suitescript/issues/268):
 
 - `noInvalidEntryPoints` is right to accept `handle`.
-- An event subscriber without `handle` throws while it loads, before any entry point is called, which is the third form of unrunnable in [ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md). The deploy does not fail, so the mistake shows only in the execution log. So `requireEntryPoint` may report the type. Whether it does is the maintainer's decision.
+- An event subscriber that returns only a wrong name fails, as far as the log shows, before any entry point is called, which would be the third form of unrunnable in [ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md). The deploy does not fail, so the mistake shows only in the execution log. Whether `requireEntryPoint` reports the type is the maintainer's decision.
 
 ## Cleanup
 

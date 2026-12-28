@@ -1,4 +1,4 @@
-# `N/dataStore` refuses every query and update operator that Oracle does not list, when the call runs
+# `N/dataStore` refuses the operators tried that Oracle does not list (`$nin`, `$not`, `$nor`, `$regex`, `$size`, `$all`, `$type`, `$push`), when the call runs
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox (the "Execute SuiteScript 2.x Server Scripts as" preferences were not read in this check)
@@ -261,15 +261,15 @@ The collection was empty before the run (0 documents). Five documents were inser
 
 ## Explanation
 
-NetSuite checks the query before it looks at the documents, so an operator outside Oracle's list fails on every run, whatever the collection holds. The errors are thrown by the call (or its Promise), not when the script is loaded.
+`$nin` and `$foo` were refused on an empty collection too. So NetSuite seems to check the query before it looks at the documents, and an operator outside Oracle's list would fail on every run; for the other operators that is inferred. The errors are thrown by the call (or its Promise), not when the script is loaded.
 
 Two accepted queries are easy to get wrong. `{ $ne: null }` matches nothing, as the type definitions say. `{ score: undefined }` matched only the document whose `score` is `null`, not the one without a `score`.
 
-Not tested: operators in `deleteOne`, `deleteMany` and `updateMany`, a query built at run time, and other script types.
+Not tested: other operators, any operator in `deleteOne`, `deleteMany` and `updateMany`, a query built at run time, and other script types.
 
 ## Decision
 
-A rule that reports a query or update literal with one of these operators (#204) would report only calls that always throw. That is a verified failure at run time, not a file that cannot run, so it does not meet the criterion of [ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md) for `minimal`. Whether the rule is added is the maintainer's decision.
+A rule that reports a query or update literal with one of these operators (#204) would report calls that threw each time they ran here. That is a failure at run time, not a file that cannot run, so it does not meet the criterion of [ADR 0016](../../adr/0016-minimal-reports-only-verified-unrunnable-files.md) for `minimal`. Whether the rule is added is the maintainer's decision.
 
 ## Cleanup
 

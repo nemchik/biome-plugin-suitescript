@@ -1,4 +1,4 @@
-# Of the options a call accepts without, `name` of `search.createColumn` and `sortBys` of `createLimitingFilter` are needed later; `children`, `selector` and `dimension` are not
+# A search column without `name` and a limiting filter without `sortBys` throw when they are used; a section without `children`, a measure sort without `selector` and a dimension selector without `dimension` do not
 
 - **NetSuite version:** 2026.2
 - **Account type:** sandbox (the "Execute SuiteScript 2.x Server Scripts as" preferences were not read in this check)
@@ -335,7 +335,7 @@ The pivot cases ran with `aggregation=SUM&field=rate`. The first run used `MAX` 
 | `createDimensionSelector` without `dimension`, in the limiting filter            | 1; 1 (one currency)                            |
 | `createDimensionSelector` without `dimension`, in a sort definition              | as the control                                 |
 
-With a selector of the row dimension on its own, not in a path, the sort and the limit had no effect in the controls either, so those cases show only that nothing throws.
+With a selector of the row dimension on its own, not in a path, the sort and the limit had no effect in the controls. So the sort case for `dimension` shows only that nothing throws. In the limiting filter the selector without `dimension` did limit the pivot, as the path selector does and the same selector with `dimension` does not.
 
 **`workbook.createDuration`:**
 
@@ -352,14 +352,14 @@ The cases for `createDecipher` in this Suitelet had no usable key and prove noth
 ## Explanation
 
 - **Needed later:** `name` of `search.createColumn` (the search cannot run) and `sortBys` of `createLimitingFilter` (the pivot cannot run).
-- **Not needed:** `children` of `createSection` gives an axis with only its total, and `selector` of `createSortByMeasure` and `dimension` of `createDimensionSelector` gave the same result as the control.
+- **Do not throw later:** without `children`, `createSection` gives an axis with only its total, so the pivot runs but has no rows, or no values, below it. Without `selector`, `createSortByMeasure` sorted as the control did. Without `dimension`, `createDimensionSelector` works in a limiting filter, with another result than the same selector with `dimension`.
 - **`createDuration`** needs `amount` and `units`, which neither the type definitions nor Oracle's page has. `start` and `end` do not replace them.
 
 Not tested: charts (so `axes` and `root` of `createLegend` stay open), a saved workbook, larger pivots, and a `createDuration` result in a filter.
 
 ## Decision
 
-No rule was changed with this page. [`requireOptions`](../../rules/requireOptions.md) is right to report a missing `name` and `sortBys`, although the call itself returns. Its reports for `children`, `selector` and `dimension` are false. For `createDuration` it asks for `start` and `end`, and [`noUnknownOptions`](../../rules/noUnknownOptions.md) reports `amount` and `units`; both are false on a call that works.
+No rule was changed with this page. [`requireOptions`](../../rules/requireOptions.md) is right to report a missing `name` and `sortBys`, although the call itself returns. For `children`, `selector` and `dimension` it says that an option is required, and the pivots here ran without it. For `createDuration` it asks for `start` and `end`, and [`noUnknownOptions`](../../rules/noUnknownOptions.md) reports `amount` and `units`; both are false on a call that works. Whether the rules change is the maintainer's decision.
 
 ## Cleanup
 

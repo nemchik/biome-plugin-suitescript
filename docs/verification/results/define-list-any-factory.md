@@ -250,7 +250,7 @@ Two cases are inferred from this mechanism ([ADR 0016](../../adr/0016-minimal-re
 - **A UMD wrapper**, `define(["N/x"], factory)` where `factory` is the wrapper's own parameter. The list does not depend on what the parameter holds, and it is loaded when that `define` runs. That it runs was seen in a RESTlet and a library it loads: there `define.amd` is truthy, so a UMD wrapper takes its AMD branch ([umd-define-amd](umd-define-amd.md)).
 - **A custom tool** that lists `N/llm` or `N/sftp`. [custom-tool-modules](custom-tool-modules.md) shows a call of such a tool failing while NetSuite loads its modules, with an inline factory. The two were not tested together.
 
-Tested: a Suitelet, with one module in a list written in the `define` call; under 2.0 only a factory given by name. Not tested: a library, another script type, a 2.x file, a list held in a variable, a `define` with a module id, and a last argument that is neither a function nor an object (a string, a number).
+Tested: a Suitelet, with one module in a list written in the `define` call; under 2.0 only a factory given by name. Not tested: a library, another script type, a 2.x file, a `define` with a module id, and a last argument that is neither a function nor an object (a string, a number). A list held in a variable was tested later: [define-list-in-variable](define-list-in-variable.md).
 
 ## Decision
 

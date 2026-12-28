@@ -49,6 +49,93 @@ define(["N/auth"], (loaded) => {
 
 The others differ only in the module and the names. The controls are the same file with `N/record`, which client scripts support, and with `N/task`.
 
+For the record form, this User Event was deployed on a custom record type of the check. The address of the form named the file to attach, in the parameter `bpsev5m`:
+
+```js
+/**
+ * Hand check: attaches one client script file to the form of the check's own record type.
+ *
+ * @NApiVersion 2.1
+ * @NScriptType UserEventScript
+ */
+define([], () => ({
+    beforeLoad(context) {
+        const parameters =
+            (context.request && context.request.parameters) || {};
+        const slug = String(parameters.bpsev5m || "");
+        let attached = "none";
+        if (/^[a-z_]+$/.test(slug)) {
+            try {
+                context.form.clientScriptModulePath =
+                    "/SuiteScripts/bpsev5/bpsev5_cs_" + slug + ".js";
+                attached = slug;
+            } catch (e) {
+                attached = "THROWS: " + e.name + ": " + e.message;
+            }
+        }
+        // Collects what the page reports, and keeps an alert from blocking the browser.
+        const hook = [
+            "window.bpsev5attached = " +
+                JSON.stringify(attached).replace(/</g, "\\u003c"),
+            "window.bpsev5log = []",
+            "window.alert = function (m) { window.bpsev5log.push('alert: ' + m); }",
+            "window.addEventListener('error', function (e) { window.bpsev5log.push('error: ' + e.message); })",
+            "window.addEventListener('unhandledrejection', function (e) { window.bpsev5log.push('rejection: ' + (e.reason && e.reason.name) + ': ' + (e.reason && e.reason.message)); })",
+        ].join(";\n");
+        const field = context.form.addField({
+            id: "custpage_bpsev5_hook",
+            label: "hook",
+            type: "inlinehtml",
+        });
+        field.defaultValue = "<script>" + hook + ";</script>";
+    },
+}));
+```
+
+For `require`, this ran in the browser on a new form of the same record type, once for each module `m` and each time on a freshly loaded form:
+
+```js
+window.RQ = {};
+const t0 = Date.now();
+require([m], (x) => {
+    RQ[m] = typeof x + " after " + (Date.now() - t0);
+}, (e) => {
+    RQ[m] = "FAILS " + e.message + " after " + (Date.now() - t0);
+});
+```
+
+And this, once, for the calls of `N/dataset` and `N/workbook`:
+
+```js
+window.FN = {};
+require(["N/dataset", "N/workbook"], (d, wb) => {
+    const t = (k, fn) => {
+        try {
+            const v = fn();
+            FN[k] = typeof v + " " + (JSON.stringify(v) || "").slice(0, 160);
+            return v;
+        } catch (e) {
+            FN[k] = "THROWS " + e.name + ": " + e.message;
+        }
+    };
+    const c = t("createColumn", () =>
+        d.createColumn({ fieldId: "name", alias: "name" }),
+    );
+    const ds = t("create", () => d.create({ type: "currency", columns: [c] }));
+    t("run", () => {
+        const r = ds.run();
+        return r.results ? r.results.length : Object.keys(r).join(",");
+    });
+    t("list", () => d.list().length > -1);
+    t("sort", () => wb.createSort({ ascending: false }));
+    t("workbook.create", () => wb.create({ name: "x" }));
+    t("workbook.list", () => wb.list().length > -1);
+    FN.done = true;
+}, (e) => {
+    FN.failed = e.message;
+});
+```
+
 ## Results
 
 | Module                          | Script record |

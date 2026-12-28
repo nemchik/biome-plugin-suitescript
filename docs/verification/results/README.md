@@ -35,7 +35,7 @@ What has been tested on the platform, one line per results page: its title, then
 - [custom-tool-modules](custom-tool-modules.md): Which of `N/http`, `N/https`, `N/llm` and `N/sftp` can a custom tool script load? (C-053, noUnsupportedModuleInCustomTool, noWrongScriptTypeModules, module-script-types.ts, wrong-script-type-modules.ts)
 - [define-async-callback](define-async-callback.md): NetSuite refuses a 2.1 Suitelet whose `define` callback is `async` or a generator
 - [define-list-any-factory](define-list-any-factory.md): NetSuite loads the modules in a `define` list whatever the factory is (noSuiteScript21OnlyDependency, noUnknownModuleDependency, noUnsupportedModuleInCustomTool, noWrongScriptTypeModules, define.ts, suitescript-21-only.ts, unknown-modules.ts, wrong-script-type-modules.ts)
-- [define-list-in-variable](define-list-in-variable.md): NetSuite treats a `define` module list held in a variable like an inline one: a missing module and `search.create()` at module scope are refused
+- [define-list-in-variable](define-list-in-variable.md): In a 2.1 Suitelet with a factory given by name, NetSuite treats a `define` module list held in a variable like an inline one: a missing module and `search.create()` at module scope are refused
 - [define-list-wrong-script-type](define-list-wrong-script-type.md): In a `define` list, `N/error` in a 2.1 or 2.x client script, and `N/currentRecord` or `N/ui/dialog` in a 2.1 Suitelet, are accepted, and `N/task` in a 2.1 client script is refused (C-055, C-065)
 - [library-load-define-shapes](library-load-define-shapes.md): Which `define()` shapes load as a library (noMultipleDefine, requireDefine, classify.ts)
 - [library-load-tags-and-modules](library-load-tags-and-modules.md): A library with a bad header tag or a missing `N/` module (noUnknownModuleDependency, noUnsupportedScriptType, requireValidApiVersion, api-version-tag.ts, script-type-tag.ts, script-types.ts, unknown-modules.ts)
@@ -228,13 +228,13 @@ What has been tested on the platform, one line per results page: its title, then
 
 ## Other modules and topics
 
-- [accepted-without-option-used-later](accepted-without-option-used-later.md): Of the options a call accepts without, `name` of `search.createColumn` and `sortBys` of `createLimitingFilter` are needed later; `children`, `selector` and `dimension` are not (C-066, C-067)
+- [accepted-without-option-used-later](accepted-without-option-used-later.md): A search column without `name` and a limiting filter without `sortBys` throw when they are used; a section without `children`, a measure sort without `selector` and a dimension selector without `dimension` do not (C-066, C-067)
 - [before-submit-record-reload](before-submit-record-reload.md): In `beforeSubmit` of a custom record or a task, loading the record being saved does not affect the save; saving, `submitFields` or deleting it there makes the save fail or loses the change
-- [client-script-server-modules](client-script-server-modules.md): NetSuite refuses a 2.1 client script that lists a server-only module in `define`, except `N/dataset`, `N/workbook` and `N/error`
+- [client-script-server-modules](client-script-server-modules.md): NetSuite refuses a 2.1 client script that lists a server-only module in `define`, except `N/dataset`, `N/workbook` and `N/error` (noWrongScriptTypeModules)
 - [currency-formatter-locale](currency-formatter-locale.md): `getCurrencyFormatter` of `N/format/i18n` works with `locale` alone, and refuses `currency` and `locale` together (C-068, C-074)
-- [datastore-query-operators](datastore-query-operators.md): `N/dataStore` refuses every query and update operator that Oracle does not list, when the call runs
+- [datastore-query-operators](datastore-query-operators.md): `N/dataStore` refuses the operators tried that Oracle does not list (`$nin`, `$not`, `$nor`, `$regex`, `$size`, `$all`, `$type`, `$push`), when the call runs
 - [email-send-scalar-cc](email-send-scalar-cc.md): `email.send` with a scalar `cc` or `bcc` (requireArrayOption)
-- [event-subscriber-entry-point](event-subscriber-entry-point.md): SDF deploys an event subscriber whatever its script returns, but only one that returns `handle` runs
+- [event-subscriber-entry-point](event-subscriber-entry-point.md): SDF deploys an event subscriber that returns `handler` instead of `handle`, but the script fails when its event comes (requireEntryPoint, entry-point-findings.ts, script-types.ts)
 - [file-create-name-traversal](file-create-name-traversal.md): `file.create` with a path in `name` (C-047, noRequestDrivenAccess)
 - [get-permission-record-type](get-permission-record-type.md): `getPermission` with a record type's name in place of a permission key (C-059)
 - [require-options-missing](require-options-missing.md): A missing required option throws, except `params` of `url.format` (C-056, requireOptions)
