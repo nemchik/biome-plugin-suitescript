@@ -6,11 +6,15 @@ import { noSuiteQLFetchAfterUnion } from "../../src/rules/noSuiteQLFetchAfterUni
 import { noSuiteQLLimit } from "../../src/rules/noSuiteQLLimit.ts";
 import { noSuiteQLOffset } from "../../src/rules/noSuiteQLOffset.ts";
 
-const rules = [
-  noSuiteQLFetchAfterUnion,
-  noSuiteQLLimit,
-  noSuiteQLOffset,
-].flatMap((rule) => asWritten(rule) ?? []);
+const rules = [noSuiteQLFetchAfterUnion, noSuiteQLLimit, noSuiteQLOffset].map(
+  (rule) => {
+    const old = asWritten(rule);
+    // test/facts.test.ts times a rule over facts: give it a long query there.
+    if (!old)
+      throw new Error("a rule moved to facts, and is timed here no more");
+    return old;
+  },
+);
 
 export const longQueries = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),

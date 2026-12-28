@@ -1,4 +1,5 @@
-// A rule remembers what it worked out about a file until the next one (src/lib/file.ts). It
+// A rule remembers what it worked out about a file until the next one (src/lib/file.ts,
+// and the facts of src/facts/). It
 // must never answer for one file with what it knows of another, and must do no more work for
 // each line of a long file than of a short one. The work is counted, not timed: the count is
 // the same on every machine and under any load.
@@ -6,7 +7,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { lintProject } from "../scripts/diagnostics.ts";
+import { applyFixes, lintProject } from "../scripts/diagnostics.ts";
 
 const rulesDir = new URL("../src/rules/", import.meta.url);
 const rules = readdirSync(rulesDir)
@@ -89,6 +90,32 @@ for (const [reporter, rules] of Object.entries(MEMORIES)) {
     );
   });
 }
+
+test("a fact is worked out again for each text a file gets, and a code fix is made from the new one", async () => {
+  const fixes = fileURLToPath(new URL("reporters/fixes.ts", import.meta.url));
+  const fixed = await applyFixes([fixes.replace(/\\/g, "/")], "mr-mixed.js");
+  assert.equal(fixed.match(/return 9;/g)?.length, 2, fixed);
+});
+
+test("a rule over facts can give the same code fix in two scripts of one text", async () => {
+  const fixes = fileURLToPath(new URL("reporters/fixes.ts", import.meta.url));
+  const script = "<script>\nf(1);\n</script>\n";
+  const found = await lintProject(
+    JSON.stringify({
+      html: { experimentalFullSupportEnabled: true },
+      linter: { rules: { preset: "none" } },
+      plugins: [fixes.replace(/\\/g, "/")],
+    }),
+    { "same.html": script + script },
+  );
+  assert.deepEqual(
+    found.map(({ line, message }) => [line, message]),
+    [
+      [2, "1 is below 9"],
+      [5, "1 is below 9"],
+    ],
+  );
+});
 
 interface Work {
   /** Nodes and tokens read with `children()`, `childrenWithTokens()`, `ancestors()` and `descendants()`, and the bindings of a scope. */
@@ -273,6 +300,16 @@ test("the comments of a long concatenation are read without its text at each lev
   const joined = (count: number) =>
     `/** @NApiVersion 2.1 */\nconst links = ${Array.from({ length: count }, (_, i) => `"https://a.example/${i}" // ${i}\n`).join(" + ")};\n`;
   const [short, long] = await Promise.all([read(joined(20)), read(joined(80))]);
+  const before = short.requireApiVersion?.characters ?? 0;
+  const after = long.requireApiVersion?.characters ?? 0;
+  assert.ok(before > 0);
+  assert.ok(after <= 5 * before + 1000, `${before} -> ${after} characters`);
+});
+
+test("the comments of deeply nested functions are read without the text of each level", async () => {
+  const nested = (depth: number) =>
+    `/** @NApiVersion 2.1 */\n${"f(function () { g(); ".repeat(depth)}/* deep */${" });".repeat(depth)}\n`;
+  const [short, long] = await Promise.all([read(nested(20)), read(nested(80))]);
   const before = short.requireApiVersion?.characters ?? 0;
   const after = long.requireApiVersion?.characters ?? 0;
   assert.ok(before > 0);

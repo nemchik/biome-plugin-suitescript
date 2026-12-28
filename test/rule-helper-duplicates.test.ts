@@ -69,7 +69,7 @@ type Duplicate = { kind: Kind; name: string; files: string[]; message: string };
  * Names declared on purpose in several files, because each holds different data
  * or does a different job. An entry covers exactly the kind and the files it names,
  * so a new file declaring the same name fails the test. Move shared code into
- * `src/lib/` instead of listing it here, and give each entry its reason.
+ * `src/lib/` or `src/facts/` instead of listing it here, and give each entry its reason.
  */
 const ALLOWED: { name: string; kind: Kind; files: string[]; reason: string }[] =
   [
@@ -139,7 +139,7 @@ function duplicates(): Duplicate[] {
       found.push({
         files,
         kind: "rule-vs-rule",
-        message: `${name} is declared in ${files.join(", ")}: move it into src/lib/ (or allow-list it with a reason if each holds different data)`,
+        message: `${name} is declared in ${files.join(", ")}: move it into src/lib/ or src/facts/ (or allow-list it with a reason if each holds different data)`,
         name,
       });
   }

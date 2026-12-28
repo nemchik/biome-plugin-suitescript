@@ -39,7 +39,7 @@ for (const name of PRESET_NAMES) {
     const exported = module.staticExports.flatMap(({ entries }) =>
       entries.map(({ exportName }) => exportName.name ?? ""),
     );
-    // The first export by name walks the file for the others (src/lib/walk.ts).
+    // The first export by name walks the file for the rules not over facts (src/lib/walk.ts).
     assert.deepEqual(
       exported.sort(),
       ["biome-plugin-suitescript", ...rule(...names)].sort(),

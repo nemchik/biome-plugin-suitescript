@@ -31,6 +31,12 @@ const RULES = readdirSync(new URL("rules/", src))
   )
   .map((file) => file.slice(0, -".ts".length));
 
+/** Whether a module reports with Biome's own function, which in a bundle is the old engine's. */
+const reportsItself = (module: URL) =>
+  parseSync(fileURLToPath(module), readFileSync(module, "utf8"))
+    .module.staticImports.flatMap(({ entries }) => entries)
+    .some(({ importName }) => importName.name === "registerDiagnostic");
+
 test("the facts and the rules over them use nothing of the old engine", () => {
   assert.ok(RULES.length > 0);
   const old = new Set(
@@ -46,6 +52,10 @@ test("the facts and the rules over them use nothing of the old engine", () => {
     const seen = new Map([[new URL(start, src).href, start]]);
     for (const [href, path] of seen) {
       assert.ok(!old.has(href), `${path} is the old engine`);
+      assert.ok(
+        href.endsWith("/facts/rule.ts") || !reportsItself(new URL(href)),
+        `${path} imports registerDiagnostic: report with what the rule is given`,
+      );
       for (const next of imports(new URL(href)))
         if (!seen.has(next.href))
           seen.set(next.href, `${path} > ${next.href.slice(src.href.length)}`);
@@ -132,7 +142,7 @@ const LONG: [name: string, code: string, reported: number][] = [
 
 // When this was written no rule took more than 0.4 seconds, and one that read the text of each
 // callee took 5 on the chains, for each has the text of all before it.
-const LIMIT_MS = 4000;
+const LIMIT_MS = 2000;
 
 test("the rules over facts lint long and deeply nested code in time", async (t) => {
   const found = await lintProject(

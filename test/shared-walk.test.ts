@@ -1,4 +1,5 @@
-// The rules of a config's bundle share one walk of each file (ADR 0020, src/lib/walk.ts).
+// The rules of a config's bundle share one walk of each file (ADR 0020, src/lib/walk.ts), or
+// the facts about it (ADR 0021, src/facts/).
 // That works when Biome calls the bundle's exports by name, all of them for one root before the
 // next. Biome does not promise that, so here they are called in other orders, and some never:
 // the findings must stay what the rules' own files report, on the same root.
