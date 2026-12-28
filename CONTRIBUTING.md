@@ -36,6 +36,7 @@ npm test               # builds first, then tests the built package
 npm run breaking-notes # checks that a pull request's squash merge keeps its breaking notes (docs/maintaining.md)
 npm run compare        # shows what a change makes the rules report (see "Evidence")
 npm run differences    # fails when a difference from 2.2.0 has no reason (see "Differences from 2.2.0")
+npm run speed          # times the working tree against 2.2.0 (see "Speed")
 ```
 
 ## Changing or adding a rule
@@ -66,7 +67,7 @@ The scaffold makes a rule in two files, as most rules still are. A rule can also
 2. Keep the data and the check apart: neither may use a name that the other declares or imports, and the build fails when one does. The build cuts the data and its import from the compiled rule, so that they are not published (`scripts/rule-file.ts`). Put a comment about the data inside the `export default` or above it: one after it stays in the published file.
 3. Run `npm run build` and `npm run docs`. Neither changes a committed file.
 
-While you work, build and run a subset of the tests with `npm run build && node --test --test-name-pattern=<text> test/rules-extra.test.ts`. Tests that lint, and `npm run docs`, run the built rules, so they stop when `dist/` is missing, unfinished or older than what the build reads (`src/`, the data files in `scripts/rules/`, the build's own scripts and the `tsconfig` files). Other tests do not check it. `npm run build`, `npm test`, `npm run compare` and `npm run differences` each rewrite `dist/`, so run one at a time in a worktree. The pattern matches test titles. The case-table tests in `rules-extra.test.ts` start with the rule name, so `<text>` can be the rule. The tests in `test/rules.test.ts` have descriptive titles, so pick a word from the title. The full `npm test` takes a few minutes, so run it once at the end. It runs every test file in one process, so the files share one limit on how many Biome processes run at once, and a test must undo any global state it changes.
+While you work, build and run a subset of the tests with `npm run build && node --test --test-name-pattern=<text> test/rules-extra.test.ts`. Tests that lint, and `npm run docs`, run the built rules, so they stop when `dist/` is missing, unfinished or older than what the build reads (`src/`, the data files in `scripts/rules/`, the build's own scripts and the `tsconfig` files). Other tests do not check it. `npm run build`, `npm test`, `npm run compare`, `npm run differences` and `npm run speed` each rewrite `dist/`, so run one at a time in a worktree. The pattern matches test titles. The case-table tests in `rules-extra.test.ts` start with the rule name, so `<text>` can be the rule. The tests in `test/rules.test.ts` have descriptive titles, so pick a word from the title. The full `npm test` takes a few minutes, so run it once at the end. It runs every test file in one process, so the files share one limit on how many Biome processes run at once, and a test must undo any global state it changes.
 
 Generated files (`biome-manifest.json`, the preset configs `configs/minimal.json`, `configs/recommended.json` and `configs/strict.json`, `src/lib/modules.ts`, `src/lib/typings-data.ts`, `src/lib/enum-data.ts`, `docs/rules/`, `docs/verification/results/README.md`, the table in `docs/migrating-from-eslint.md`) come from scripts. Change the source and regenerate; do not edit them by hand. `configs/suitescript2.json` is written by hand. [GLOSSARY.md](GLOSSARY.md) defines the terms used across the code, and [docs/adr/](docs/adr/) records the decisions that override a source.
 
@@ -142,6 +143,25 @@ A file that 2.2.0 fails on stops the command, and Biome's error names the rule b
 ```
 
 This command then lints that file with neither version, and prints how many files are left out and their names. The fixture's own tests still lint it. An entry for a file that does not exist fails.
+
+## Speed
+
+3.0 has a speed target ([#451](https://github.com/nemchik/biome-plugin-suitescript/issues/451)): `recommended` takes at most 60% of the time of 2.2.0 on the fixtures (a ratio of 0.60), and is not slower on files of 8,000 or more lines. `npm run speed` builds the working tree and times both versions in the same run.
+
+```sh
+npm run speed                                    # configs/recommended
+npm run speed -- strict                          # another preset
+npm run speed -- requireOptions noUnknownOptions # only these rules
+npm run speed -- recommended rounds=10           # more rounds than the usual 4
+```
+
+Run it when a pull request moves rules to the new engine, with those rules, when it changes something that every rule uses, and before the 3.0 release. Put its output in the pull request. It is not part of CI, because CI machines are too uneven. A run takes two to three minutes and rewrites `dist/`. Close other programs first, plug a laptop in, and leave the computer alone until it ends.
+
+- **What is timed:** a whole `biome lint` run, since that is what a user waits for, on the fixtures and on generated scripts of more than 8,000 lines. Files that the list in `scripts/differences/` leaves out are not linted.
+- **The ratio** is the working tree's time divided by that of 2.2.0 in the same round. The versions take turns, in the other order each round. Both times include what Biome takes with no plugin, which the command also prints: it is the same for both, so it pulls the ratio towards 1.
+- **A list of rules** is bundled from each version first, since rules share their work only in a bundle. A renamed rule goes by its new name, and is found in 2.2.0 by the `renamedFrom` of its entry. With a preset, both times also include the native rules that its config sets.
+- **`DO NOT TRUST`** in the last line means that other programs used more than 20% of the processors, or that the ratios of the rounds are too far apart. Such a run is no evidence, whatever its ratio: run it again when the computer is quiet.
+- It stops when Biome or a rule fails, or when a version reports nothing or not the same in every round, so that a broken version does not look fast.
 
 ## Before a release
 

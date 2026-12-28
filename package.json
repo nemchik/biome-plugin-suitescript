@@ -48,6 +48,7 @@
     "skills:install": "skills install",
     "skills:list": "skills list",
     "skills:update": "skills update --project --yes",
+    "speed": "node scripts/speed.ts",
     "sync-modules": "node scripts/sync-modules.ts",
     "sync-typings": "node scripts/sync-typings.ts",
     "pretest": "npm run build",
