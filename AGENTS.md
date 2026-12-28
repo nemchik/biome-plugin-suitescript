@@ -3,6 +3,7 @@
 - `CONTRIBUTING.md`: read it before you change code, a rule or a test, or open a pull request.
 - `CODING_STANDARDS.md`: read it before you review a change.
 - `docs/verification/results/README.md`, the evidence index: what has been tested on the platform, by module and topic. Start here, not with a text search of the results pages.
+- `src/facts/README.md`: the facts about a file that rules read, and how to write a rule or a fact. Start here for a new or moved rule.
 - `src/lib/README.md`: the shared helpers by the question they answer. Start here, not with a search for exports.
 
 ## Agent skills

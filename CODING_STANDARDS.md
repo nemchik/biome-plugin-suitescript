@@ -28,7 +28,8 @@ Do not re-run these by hand; a failing one fails `npm test` or CI.
 - The rule pages and their index (`docs/rules/README.md`) in sync with the rules, and each description within the limit: `test/docs.test.ts`.
 - The evidence index (`docs/verification/results/README.md`) in sync with the results pages and what cites them: `test/verification.test.ts`.
 - A rule's data in one place, and not in the published files: `test/rule-registry.test.ts`, `test/published-files.test.ts`.
-- Every `src/lib` module listed in `src/lib/README.md`, and every listed one exists: `test/lib-readme.test.ts`.
+- Every module of `src/facts` and `src/lib` listed in the `README.md` of its folder, and every listed one exists: `test/lib-readme.test.ts`.
+- A rule over facts uses nothing of the old engine, holds its data and lints long code in time: `test/facts.test.ts`.
 - Every rule the README and the guides name exists: `test/readme.test.ts`.
 - Biome accepts every sample config in the README and the guides: `test/sample-configs.test.ts`.
 - The 2.0 upgrade table lists every 1.x rule that is gone, and only current names replace them: `test/upgrading.test.ts`.
