@@ -133,7 +133,7 @@ test("a rule with its data in both places, or in neither, fails and names the fi
   );
   await assert.rejects(
     collect(folders(["noA.ts", "noB.ts"], { noA: entry('"strict"') })),
-    /noB has no data: end src\/rules\/noB\.ts with .*, or add scripts\/rules\/noB\.ts/,
+    /noB has no data: end src\/rules\/noB\.ts with .* satisfies RuleData/,
   );
 });
 
