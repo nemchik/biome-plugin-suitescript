@@ -1,7 +1,8 @@
 // Times the working tree against 2.2.0, in turns in one run, and prints the ratio of each
 // round: `npm run speed -- [preset | rule ...] [rounds=N]`. CONTRIBUTING.md ("Speed") says
 // when to run it. By hand only: CI machines are too uneven (#451). It exits non-zero only
-// when it could not time, not when the working tree is slower or the numbers are not trusted.
+// when it could not time, or could not remove its temporary folder: a slower working tree or
+// a number that is not trusted is not a failure.
 //
 // A time is that of a whole `biome lint` run, as a consumer waits for it, so it includes
 // what Biome takes with no plugin. That part is timed too, and the ratio without it is
@@ -62,8 +63,8 @@ export interface TimeOptions {
  * Lints each target with each version, once in every round. The order turns around from
  * round to round, so that neither version always goes first, and a first round that warms
  * up the disk cache is not kept. Throws when a version did not do its work: one that
- * reports nothing where the other reports something, or not what it did at first, is not
- * fast.
+ * does not report what it did at first, or a working tree that reports nothing where 2.2.0
+ * reports something, is not fast.
  */
 export async function time({
   busy,
@@ -97,12 +98,12 @@ export async function time({
         loads.push(load);
         runs[version].push(run);
       }
-      const silent = (["2.2.0", "working tree"] as const).filter(
-        (version) => !expected.get(`${version} on ${target}`),
-      );
-      if (silent.length === 1) {
+      if (
+        expected.get(`2.2.0 on ${target}`) &&
+        !expected.get(`working tree on ${target}`)
+      ) {
         throw new Error(
-          `${silent[0]} reported nothing on ${target}, and the other version did: its time means nothing.`,
+          `The working tree reported nothing on ${target}, and 2.2.0 did: its time means nothing.`,
         );
       }
     }
@@ -130,17 +131,21 @@ const MAX_BUSY = 0.2;
 /** How far the ratios may lie from their median, as a part of it. One in eight on each side may lie farther. */
 const MAX_SPREAD = 0.1;
 const MIN_ROUNDS = 4;
-/** What the plugin adds to a run must be at least this part of what Biome takes alone. */
+/** What a version adds to Biome's own time can be measured from this part of that time on. */
 const MIN_ADDED = 0.1;
+const TOO_SMALL = "too small to measure";
+
+/** What was timed: a preset, or the working tree's names of the rules. */
+type What = string | readonly string[];
 
 /**
  * Why the numbers cannot be trusted. Empty when they can. It judges the ratio that the
  * report has in bold: without Biome's own time for a list of rules, else of the whole time.
  */
-export function doubts(timings: readonly Timing[], isList: boolean): string[] {
+export function doubts(timings: readonly Timing[], what: What): string[] {
   const found: string[] = [];
   // On one target it is no doubt: a rule that finds nothing there still does its work.
-  if (!timings.some(({ runs }) => runs["2.2.0"][0]?.reports)) {
+  if (!timings.some(({ runs }) => runs["working tree"][0]?.reports)) {
     found.push(
       "neither version found anything, so nothing shows that the rules had work to do",
     );
@@ -157,11 +162,14 @@ export function doubts(timings: readonly Timing[], isList: boolean): string[] {
         `other programs used ${percent(average(busy))} of the processors during ${target}, and more than ${percent(MAX_BUSY)} is too much, so close them and run it again`,
       );
     }
-    const ratios = isList ? pluginRatiosOf(timing) : ratiosOf(timing);
+    const ratios =
+      typeof what === "string" ? ratiosOf(timing) : pluginRatiosOf(timing);
+    if (ratios === TOO_SMALL) {
+      found.push(`what the rules take on ${target} is ${TOO_SMALL}`);
+    }
+    if (typeof ratios === "string") continue;
     const { high, low, median } = spread(ratios);
-    if (ratios.some(Number.isNaN)) {
-      found.push(`what the rules take on ${target} is too small to measure`);
-    } else if (Math.max(high - median, median - low) > MAX_SPREAD * median) {
+    if (Math.max(high - median, median - low) > MAX_SPREAD * median) {
       found.push(
         `the ratios on ${target} are too far apart, ${low.toFixed(2)} to ${high.toFixed(2)}, and more than ${percent(MAX_SPREAD)} from their median is too much`,
       );
@@ -182,56 +190,64 @@ const ratiosOf = ({ runs }: Timing) =>
   );
 
 /**
- * The same ratio, less what Biome took with no plugin in that round. NaN when so little is
- * left, or less than nothing, that the ratio would be noise.
+ * The same ratios, less what Biome took with no plugin in each round, or in words why there
+ * are none: a version whose median is so close to Biome's own time would give noise.
  */
-const pluginRatiosOf = ({ runs }: Timing) =>
-  runs["no plugin"].map(({ seconds: none }, round) => {
-    const of = (version: Version) => {
-      const added = (runs[version][round]?.seconds ?? Number.NaN) - none;
-      return added >= MIN_ADDED * none ? added : Number.NaN;
-    };
-    return of("working tree") / of("2.2.0");
-  });
+function pluginRatiosOf({ runs }: Timing): number[] | string {
+  /** What a version added in each round, as a part of Biome's own time. */
+  const added = (version: Version) =>
+    runs["no plugin"].map(
+      (none, round) =>
+        (runs[version][round]?.seconds ?? Number.NaN) / none.seconds - 1,
+    );
+  const was = added("2.2.0");
+  const is = added("working tree");
+  if (spread(was).median < MIN_ADDED) return TOO_SMALL;
+  if (spread(is).median < MIN_ADDED) {
+    return `the working tree adds less than ${percent(MIN_ADDED)} to Biome's own time`;
+  }
+  return is.map((part, round) => part / (was[round] ?? Number.NaN));
+}
 
 /** The result as Markdown, for a pull request. The ratio to read is in bold. */
-export function report(timings: readonly Timing[], isList: boolean): string {
+export function report(timings: readonly Timing[], what: What): string {
   const lines: string[] = [];
   for (const timing of timings) {
     const { busy, runs, target } = timing;
     const whole = ratiosOf(timing);
     const plugin = pluginRatiosOf(timing);
-    const line = (name: string, ratios: number[], bold: boolean) => {
-      const { max, median, min } = spread(ratios);
-      const text = `${name}: ${
-        ratios.some(Number.isNaN)
-          ? "too small to measure"
-          : `median ${median.toFixed(2)}, range ${min.toFixed(2)} to ${max.toFixed(2)}`
-      }`;
+    const line = (name: string, ratios: number[] | string, bold: boolean) => {
+      let text = `${name}: ${ratios}`;
+      if (typeof ratios !== "string") {
+        const { max, median, min } = spread(ratios);
+        text = `${name}: median ${median.toFixed(2)}, range ${min.toFixed(2)} to ${max.toFixed(2)}`;
+      }
       return bold ? `**${text}**` : text;
     };
     const time = (version: Version, round: number) =>
       runs[version][round]?.seconds.toFixed(2);
+    const reports = (version: Version) => runs[version][0]?.reports;
+    const isPreset = typeof what === "string";
     lines.push(
       `### ${target}`,
       "",
-      line("Ratio of the whole time", whole, !isList),
+      line("Ratio of the whole time", whole, isPreset),
       "",
-      line("Ratio without Biome's own time", plugin, isList),
+      line("Ratio without Biome's own time", plugin, !isPreset),
       "",
       "| Round | 2.2.0 (s) | Working tree (s) | No plugin (s) | Ratio | Without Biome |",
       "| --- | --- | --- | --- | --- | --- |",
-      ...whole.map((ratio, round) => {
-        const without = plugin[round] ?? Number.NaN;
-        return `| ${round + 1} | ${time("2.2.0", round)} | ${time("working tree", round)} | ${time("no plugin", round)} | ${ratio.toFixed(2)} | ${Number.isNaN(without) ? "too small" : without.toFixed(2)} |`;
-      }),
+      ...whole.map(
+        (ratio, round) =>
+          `| ${round + 1} | ${time("2.2.0", round)} | ${time("working tree", round)} | ${time("no plugin", round)} | ${ratio.toFixed(2)} | ${typeof plugin === "string" ? "-" : plugin[round]?.toFixed(2)} |`,
+      ),
       "",
-      `Findings of the plugin: ${runs["2.2.0"][0]?.reports} with 2.2.0, ${runs["working tree"][0]?.reports} with the working tree.`,
+      `Findings of the plugin: ${reports("2.2.0")} with 2.2.0, ${reports("working tree")} with the working tree.${reports("2.2.0") || !reports("working tree") ? "" : " Only the working tree found something here."}`,
       `Other programs used ${percent(average(busy))} of the processors on average between the runs, at most ${percent(Math.max(...busy))}.`,
       "",
     );
   }
-  const why = doubts(timings, isList);
+  const why = doubts(timings, what);
   lines.push(
     why.length
       ? `**DO NOT TRUST these numbers:** ${why.join("; ")}.`
@@ -275,7 +291,7 @@ export interface ProjectOptions {
   /** The folders of the two built packages. */
   base: string;
   head: string;
-  what: string | readonly string[];
+  what: What;
   /** The name 2.2.0 has for each renamed rule, by its new name. */
   renames?: ReadonlyMap<string, string>;
 }
@@ -424,7 +440,7 @@ async function main(): Promise<void> {
       const name =
         typeof what === "string" ? `configs/${what}` : what.join(", ");
       console.log(
-        `## ${name}: the working tree against 2.2.0\n\nBiome ${version}, ${availableParallelism()} processors, ${process.platform}. \`fixtures\` is ${fixtures.length} files of \`test/fixtures/\`, \`large\` is ${large.length} generated files of ${large.map(([, text]) => text.split("\n").length).join(", ")} lines. A ratio below 1 means that the working tree is faster.\n\n${report(timings, typeof what !== "string")}`,
+        `## ${name}: the working tree against 2.2.0\n\nBiome ${version}, ${availableParallelism()} processors, ${process.platform}. \`fixtures\` is ${fixtures.length} files of \`test/fixtures/\`, \`large\` is ${large.length} generated files of ${large.map(([, text]) => text.split("\n").length).join(", ")} lines. A ratio below 1 means that the working tree is faster.\n\n${report(timings, what)}`,
       );
     },
   );

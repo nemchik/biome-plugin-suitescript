@@ -43,18 +43,18 @@ const same = [4, 4, 4, 4];
 /** Times one target with made-up runs: what each version reports, given how often it ran before. */
 async function timed(
   reports: (version: Version, before: number) => number,
-  rounds = 2,
+  { rounds = 2, targets = ["fixtures"] } = {},
 ) {
   const turns: Version[] = [];
   const found = await time({
-    busy: async () => 0,
+    busy: async () => turns.length,
     lint: async (version) => {
       const before = turns.filter((turn) => turn === version).length;
       turns.push(version);
       return { reports: reports(version, before), seconds: turns.length };
     },
     rounds,
-    targets: ["fixtures"],
+    targets,
   });
   return { found, turns };
 }
@@ -71,12 +71,26 @@ test("the versions take turns, in the other order each round, and the warm-up is
     found[0]?.runs[version].map((run) => run.seconds);
   assert.deepEqual(seconds("2.2.0"), [4, 9]);
   assert.deepEqual(seconds("working tree"), [5, 8]);
+  const targets = ["fixtures", "large"];
+  const both = await timed(() => 1, { rounds: 1, targets });
+  assert.deepEqual(
+    both.found.map(({ busy }) => busy),
+    [
+      [6, 7, 8],
+      [9, 10, 11],
+    ],
+  );
 });
 
-test("a version that reports nothing where the other reports something has no time", async () => {
+test("a working tree that reports nothing where 2.2.0 reports something has no time", async () => {
   await assert.rejects(
     timed((version) => (version === "2.2.0" ? 3 : 0)),
-    /^Error: working tree reported nothing on fixtures/,
+    /^Error: The working tree reported nothing on fixtures/,
+  );
+  const { found } = await timed((version) => (version === "2.2.0" ? 0 : 3));
+  assert.match(
+    report(found, "strict"),
+    /Only the working tree found something/,
   );
 });
 
@@ -95,78 +109,96 @@ test("the report has each round's ratio, and both ratios' median and range", () 
   const plugin =
     "Ratio without Biome's own time: median 0.55, range 0.43 to 0.71";
   // The one in bold is the one to read.
-  const preset = report(timings, false);
+  const preset = report(timings, "strict");
   assert.ok(
     preset.includes(`**${whole}**`) && preset.includes(`\n${plugin}\n`),
   );
-  const list = report(timings, true);
-  assert.ok(list.includes(`\n${whole}\n`) && list.includes(`**${plugin}**`));
-  assert.match(list, /^\| 2 \| 4\.00 \| 3\.00 \| 0\.50 \| 0\.75 \| 0\.71 \|$/m);
-  assert.match(list, /7 with 2\.2\.0, 7 with the working tree/);
+  const rules = report(timings, ["noFoo"]);
+  assert.ok(rules.includes(`\n${whole}\n`) && rules.includes(`**${plugin}**`));
+  assert.match(
+    rules,
+    /^\| 2 \| 4\.00 \| 3\.00 \| 0\.50 \| 0\.75 \| 0\.71 \|$/m,
+  );
+  assert.match(rules, /7 with 2\.2\.0, 7 with the working tree/);
 });
 
-test("a run where neither version found anything on any target is not trusted", () => {
-  const silent = timing(same, same, { reports: 0 });
-  assert.match(
-    doubts([silent, silent], true).join(),
-    /^neither version found anything, /,
-  );
-  assert.deepEqual(doubts([timing(same, same), silent], true), []);
-});
-
-test("the numbers are trusted on a quiet computer with ratios that agree", () => {
-  // With eight rounds, one far off does not count.
-  const quiet = [
-    timing(Array(8).fill(4), [4, 4.1, 3.9, 4, 4, 4, 4, 9], {
-      busy: [0.1, 0.25],
-    }),
-  ];
-  assert.deepEqual(doubts(quiet, false), []);
-  assert.match(
-    report(quiet, false),
-    /on average between the runs, at most 25%/,
-  );
-  assert.match(report(quiet, false), /quiet enough to trust/);
-});
-
-test("the numbers are not trusted on a computer busy during one target, with ratios far apart, or after few rounds", () => {
-  const busy = [timing(same, same), timing(same, same, { busy: [0.1, 0.5] })];
-  assert.match(doubts(busy, false).join(), /^other programs used 30%/);
-  assert.match(
-    report(busy, false),
-    /DO NOT TRUST these numbers:\*\* other programs/,
-  );
-  assert.match(
-    doubts([timing(same, same, { busy: [Number.NaN] })], false).join(),
-    /^other programs used an unknown part/,
-  );
-  assert.match(
-    doubts([timing(same, [4, 4, 4, 5])], false).join(),
-    /^the ratios on fixtures are too far apart/,
-  );
-  assert.match(
-    doubts([timing([4], [4])], false).join(),
-    /^1 rounds are too few/,
-  );
-});
-
-test("for a list of rules, the ratio without Biome's own time must be stable and measurable", () => {
+const list = ["noFoo"];
+/** Four rounds in which Biome alone takes 1 second. */
+const added = (was: number, is: number[]) =>
+  timing([was, was, was, was], is, { none: 1 });
+const silent = timing(same, same, { reports: 0 });
+const off = (count: number) => [
+  ...Array(8 - count).fill(4),
+  ...Array(count).fill(9),
+];
+for (const [name, timings, what, doubt] of [
+  ["nothing found on one target", [timing(same, same), silent], list],
+  ["nothing found at all", [silent, silent], list, /^neither version found/],
+  [
+    "the load at its limit",
+    [timing(same, same, { busy: [0.1, 0.3] })],
+    "strict",
+  ],
+  [
+    "a load over its limit on one target",
+    [timing(same, same), timing(same, same, { busy: [0.21] })],
+    "strict",
+    /^other programs used 21%/,
+  ],
+  [
+    "a load that is no number",
+    [timing(same, same, { busy: [Number.NaN] })],
+    "strict",
+    /used an unknown part/,
+  ],
+  ["too few rounds", [timing([4], [4])], "strict", /^1 rounds are too few/],
+  ["a slow round within the limit", [timing(same, [4, 4, 4, 4.39])], "strict"],
+  ["a slow round", [timing(same, [4, 4, 4, 4.41])], "strict", /too far apart/],
+  ["a fast round", [timing(same, [4, 4, 4, 3.59])], "strict", /too far apart/],
+  ["one of eight rounds far off", [timing(Array(8).fill(4), off(1))], "strict"],
+  [
+    "two of eight rounds far off",
+    [timing(Array(8).fill(4), off(2))],
+    "strict",
+    /too far apart/,
+  ],
   // The whole times agree within 5%, and what the rules add does not.
-  const unstable = [timing(same, [4, 4, 4, 4.2], { none: 3 })];
-  assert.deepEqual(doubts(unstable, false), []);
-  assert.match(doubts(unstable, true).join(), /too far apart, 1\.00 to 1\.20/);
-  for (const none of [3.9, 4.1]) {
-    const small = [timing(same, same, { none })];
-    assert.deepEqual(doubts(small, false), []);
+  [
+    "an unstable list, as a preset",
+    [added(1.3, [1.3, 1.3, 1.3, 1.36])],
+    "strict",
+  ],
+  [
+    "an unstable list",
+    [added(1.3, [1.3, 1.3, 1.3, 1.36])],
+    list,
+    /too far apart/,
+  ],
+  ["rules that add 9%", [added(1.09, same)], list, /is too small to measure/],
+  ["rules that add 11%", [added(1.11, [1.11, 1.11, 1.11, 1.11])], list],
+  ["rules that now add 9%", [added(3, [1.09, 1.09, 1.09, 1.5])], list],
+] as [string, Timing[], string | string[], RegExp?][]) {
+  test(`${name}: ${doubt ? "not trusted" : "trusted"}`, () => {
+    assert.match(doubts(timings, what).join(), doubt ?? /^$/);
     assert.match(
-      doubts(small, true).join(),
-      /fixtures is too small to measure/,
+      report(timings, what),
+      doubt ? /DO NOT TRUST these numbers/ : /quiet enough to trust/,
     );
-    assert.match(
-      report(small, true),
-      /\*\*Ratio without Biome's own time: too small to measure\*\*/,
-    );
-  }
+  });
+}
+
+test("the ratio without Biome's own time is in words when it would be noise", () => {
+  const text = (was: number, is: number) =>
+    report([added(was, [is, is, is, is])], list);
+  assert.match(text(1.09, 1.5), /own time: too small to measure\*\*/);
+  assert.match(
+    text(3, 1.09),
+    /own time: the working tree adds less than 10% to/,
+  );
+  assert.match(text(3, 1.11), /own time: median 0\.0[56], /);
+  // The median counts, not a single round.
+  const oneLow = timing([3, 3, 3, 1.05], [1.5, 1.5, 1.5, 1.05], { none: 1 });
+  assert.match(report([oneLow], list), /own time: median 0\.25, /);
 });
 
 test("the command takes a preset or rules, and a number of rounds", () => {
@@ -278,10 +310,5 @@ test("a list of rules is linted as one bundle with those alone, from the real pa
       what: ["requireLogTitle"],
     }),
     [1, 2, 0],
-  );
-  const renames = new Map([["requireLogTitle", "noFoo"]]);
-  await assert.rejects(
-    reports({ base, head, renames, what: ["requireLogTitle"] }),
-    /^Error: 2\.2\.0 has no noFoo/,
   );
 });

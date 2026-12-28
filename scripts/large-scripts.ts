@@ -5,44 +5,28 @@
 
 /** One group of functions, as a developer writes them for one kind of document. */
 const group = (n: number) => `
-  /**
-   * Reads the open lines of document type ${n}.
-   *
-   * @param {number[]} ids the internal ids to look for
-   * @returns {{ id: string, name: string, amount: number }[]}
-   */
+  /** Reads the open lines of document type ${n}. */
   const findLines${n} = (ids) => {
     const lines = [];
-    if (!ids || ids.length === 0) {
-      return lines;
-    }
     const found = search.create({
       type: search.Type.TRANSACTION,
       filters: [["internalid", "anyof", ids], "and", ["mainline", "is", "F"]],
-      columns: [
-        search.createColumn({ name: "tranid", sort: search.Sort.ASC }),
-        search.createColumn({ name: "amount" }),
-        "entity",
-      ],
+      columns: [search.createColumn({ name: "tranid", sort: search.Sort.ASC }), "amount"],
     });
     found.run().each((result) => {
-      lines.push({
-        id: result.id,
-        name: result.getValue({ name: "tranid" }),
-        amount: Number(result.getValue({ name: "amount" })) || 0,
-      });
+      const amount = Number(result.getValue({ name: "amount" })) || 0;
+      lines.push({ name: result.getValue({ name: "tranid" }), amount });
       return lines.length < ${100 + n};
     });
     return lines;
   };
 
-  /** Adds up the lines by name, with the discount of type ${n}. */
+  // The discount of type ${n} is for large amounts only.
   const sumByName${n} = (lines) => {
     const totals = {};
     let largest = null;
     for (const line of lines) {
-      const discount = line.amount > ${1000 + n} ? 0.05 : 0;
-      const net = line.amount * (1 - discount);
+      const net = line.amount * (line.amount > ${1000 + n} ? 0.95 : 1);
       if (!totals[line.name]) {
         totals[line.name] = { count: 0, net: 0 };
       }
@@ -55,143 +39,55 @@ const group = (n: number) => `
     return { largest, totals };
   };
 
-  // Lines without an item are descriptions, so they are copied as they are.
-  function copyLines${n}(source, target, sublistId) {
-    const count = source.getLineCount({ sublistId });
-    for (let line = 0; line < count; line++) {
-      const item = source.getSublistValue({ sublistId, fieldId: "item", line });
-      const quantity = source.getSublistValue({
-        sublistId,
-        fieldId: "quantity",
-        line,
-      });
-      target.selectNewLine({ sublistId });
-      if (item) {
-        target.setCurrentSublistValue({ sublistId, fieldId: "item", value: item });
-        target.setCurrentSublistValue({
-          sublistId,
-          fieldId: "quantity",
-          value: Math.max(quantity, 1),
-        });
-      } else {
-        log.debug("no item on line " + line);
-      }
-      target.commitLine({ sublistId });
-    }
-    return count;
-  }
-
-  const updateOrder${n} = (id, values) => {
-    try {
-      const order = record.load({
-        type: record.Type.SALES_ORDER,
-        id,
-        isDynamic: true,
-      });
-      Object.keys(values).forEach((fieldId) => {
-        const before = order.getValue({ fieldId });
-        if (before !== values[fieldId]) {
-          order.setValue({ fieldId, value: values[fieldId] });
-        }
-      });
-      order.setValue({ fieldId: "memo", value: \`Updated by step ${n}\` });
-      return order.save({ ignoreMandatoryFields: true });
-    } catch (e) {
-      log.error({ title: "updateOrder${n}", details: e });
-      if (e.name === "RCRD_HAS_BEEN_CHANGED") {
-        return null;
-      }
-      throw error.create({
-        name: "UPDATE_FAILED_${n}",
-        message: "Order " + id + " was not updated: " + e.message,
-      });
-    }
-  };
-
-  const customersOf${n} = (subsidiary, from) => {
-    const sql = \`
-      SELECT customer.id, customer.entityid, customer.email
-      FROM customer
-      WHERE customer.subsidiary = ?
-        AND customer.datecreated > TO_DATE(?, 'YYYY-MM-DD')
-      ORDER BY customer.id\`;
-    const rows = query
-      .runSuiteQL({ query: sql, params: [subsidiary, from] })
-      .asMappedResults();
-    return rows
-      .filter((row) => row.email && row.email.indexOf("@") > 0)
-      .map((row) => ({ id: row.id, label: \`\${row.entityid} (\${row.email})\` }));
-  };
-
-  /** Sends the totals to the warehouse, and tries again when it is busy. */
   function send${n}(totals, attempt) {
     const script = runtime.getCurrentScript();
-    const url = script.getParameter({ name: "custscript_warehouse_url_${n}" });
     const response = https.post({
-      url,
+      url: script.getParameter({ name: "custscript_warehouse_url_${n}" }),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sent: new Date().toISOString(), totals }),
     });
-    switch (response.code) {
-      case 200:
-      case 201:
-        return JSON.parse(response.body);
-      case 429:
-        if (attempt < 3 && script.getRemainingUsage() > 100) {
-          return send${n}(totals, attempt + 1);
-        }
-        break;
-      default:
-        log.audit({ title: "send${n}", details: response.body });
+    if (response.code === 429 && attempt < 3) {
+      return send${n}(totals, attempt + 1);
     }
-    return null;
+    log.audit({ title: "send${n}", details: response.body });
+    return response.code === 200 ? JSON.parse(response.body) : null;
   }
 
   // What a review would find.
   function report${n}(ids, name) {
     const rows = query.runSuiteQL({
-      query: "SELECT id FROM customer WHERE entityid = '" + name + "' LIMIT 10",
+      query: "SELECT id FROM customer WHERE entityid = '" + name + "'",
     });
     for (const id of ids) {
-      const fields = search.lookupFields({
-        type: search.Type.CUSTOMERS,
-        id,
-        columns: "email",
-      });
-      log.debug(fields.email, id);
+      const order = record.load({ type: record.Type.SALES_ORDER, id });
+      order.setValue({ fieldId: "memo", value: \`Checked by step ${n}\` });
+      order.save();
     }
     search.create({ type: "customer", filter: [] }).run().each((result) => {
       log.audit({ details: result.id });
     });
-    const page = https.get({ url: "https://1234567.app.netsuite.com/x", header: {} });
     try {
-      record.submitField("customer", page.code, { email: "" });
+      https.get({ url: "https://1234567.app.netsuite.com/x", header: {} });
       record.load("customer", 5);
     } catch (e) {
-      log.error({ title: "report${n}", details: JSON.stringify(e) });
       return e instanceof Error ? e.toSource() : rows;
     }
     return null;
   }
 
   function step${n}(id) {
-    const lines = findLines${n}([id]);
-    const { largest, totals } = sumByName${n}(lines);
-    if (!largest) {
-      return false;
-    }
-    const today = format.format({ value: new Date(), type: format.Type.DATE });
-    updateOrder${n}(id, { custbody_largest: largest.name, custbody_checked: today });
-    const customer = record.load({ type: record.Type.CUSTOMER });
-    const copy = record.copy({ type: record.Type.SALES_ORDER, id });
-    copyLines${n}(customer, copy, "item");
+    const { largest, totals } = sumByName${n}(findLines${n}([id]));
+    const sql = \`
+      SELECT customer.id, customer.email
+      FROM customer
+      WHERE customer.entityid = ?\`;
+    const rows = query.runSuiteQL({ query: sql, params: [largest.name] }).asMappedResults();
     report${n}([id], largest.name);
-    const labels = customersOf${n}(largest.name, today).map((c) => c.label);
-    return send${n}({ labels, totals }, 0) !== null;
+    return rows.length > 0 && send${n}(totals, 0) !== null;
   }
 `;
 
-const GROUPS = 44;
+const GROUPS = 100;
 
 /** Three files with the same script, by name: Biome lints files at the same time. */
 export function largeScripts(): Record<string, string> {
@@ -200,12 +96,10 @@ export function largeScripts(): Record<string, string> {
  * @NApiVersion 2.1
  * @NScriptType Suitelet
  */
-define(["N/error", "N/format", "N/https", "N/log", "N/query", "N/record", "N/runtime", "N/search"], (error, format, https, log, query, record, runtime, search) => {${numbers.map(group).join("")}
+define(["N/https", "N/log", "N/query", "N/record", "N/runtime", "N/search"], (https, log, query, record, runtime, search) => {${numbers.map(group).join("")}
   const steps = [${numbers.map((n) => `step${n}`).join(", ")}];
-
   const onRequest = (context) => {
-    const { id } = context.request.parameters;
-    const done = steps.filter((step) => step(id));
+    const done = steps.filter((step) => step(context.request.parameters.id));
     context.response.write({ output: String(done.length) });
   };
   return { onRequest };
