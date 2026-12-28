@@ -33,3 +33,13 @@ test("a file without a default export has no data and keeps its text", () => {
     data: undefined,
   });
 });
+
+test("a check that uses a name of the import that is cut fails, not one that only writes it", () => {
+  const rule = (check: string) =>
+    `import { owasp, safe } from "../../scripts/sources.ts";\n${check}\nexport default { sources: [owasp(), safe()] };\n`;
+  assert.throws(
+    () => splitRule("noFoo.ts", rule("export const noFoo = () => safe();")),
+    /noFoo\.ts's check uses safe from scripts\/sources\.ts, which is not published/,
+  );
+  splitRule("noFoo.ts", rule('// Is it safe?\nexport const noFoo = "safe";'));
+});

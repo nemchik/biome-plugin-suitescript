@@ -1,4 +1,4 @@
-// A rule in one file (src/rules/<name>.ts) ends with its data, as its default export: what
+// A rule in one file (src/rules/<name>.ts) holds its data as its default export, by custom last: what
 // scripts/rules/<name>.ts holds for a rule that is still in two files. The data is for the docs and
 // the tests, so the build cuts it from the rule's compiled file, before it makes the bundles.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseSync } from "oxc-parser";
 
-/** The module a rule's data gets its types and helpers from, which nothing else may use. */
+/** The module a rule's data gets its types and helpers from. The check may not use it. */
 const SOURCES = /\/scripts\/sources\.[jt]s$/;
 
 /**
@@ -26,14 +26,33 @@ export function splitRule(
   let check = "";
   let data = "";
   let end = 0;
+  const cut: string[] = [];
+  const used = new Set<string>();
   for (const node of body) {
     const statement = text.slice(end, node.end);
-    const isData =
-      node.type === "ExportDefaultDeclaration" ||
-      (node.type === "ImportDeclaration" && SOURCES.test(node.source.value));
-    if (isData) data += statement;
-    else check += statement;
+    if (node.type === "ExportDefaultDeclaration") data += statement;
+    else if (
+      node.type === "ImportDeclaration" &&
+      SOURCES.test(node.source.value)
+    ) {
+      data += statement;
+      cut.push(...node.specifiers.map(({ local }) => local.name));
+    } else {
+      check += statement;
+      // Visits every node of the statement.
+      JSON.stringify(node, (_key, value) => {
+        if (value?.type === "Identifier") used.add(value.name);
+        return value;
+      });
+    }
     end = node.end;
+  }
+  // Without the import, only the line that uses the name would fail, and only in Biome.
+  const lost = cut.filter((name) => used.has(name));
+  if (lost.length > 0) {
+    throw new Error(
+      `${file}'s check uses ${lost.join(", ")} from scripts/sources.ts, which is not published: use a name of its own.`,
+    );
   }
   return { check: check + text.slice(end), data };
 }

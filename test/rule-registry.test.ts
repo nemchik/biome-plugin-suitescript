@@ -79,7 +79,7 @@ test("cases, examples and the per-rule lists are keyed by rule", async () => {
 });
 
 /** A rule in one file. Node cannot load Biome's runtime, so only its data may be run. */
-const whole = (data: string) =>
+const oneFile = (data: string) =>
   [
     'import { ast } from "@biomejs/runtime/plugin";',
     `import { opinion, type RuleData } from "${new URL("../scripts/sources.ts", import.meta.url).href}";`,
@@ -104,7 +104,7 @@ test("a rule's own file can hold its data, beside rules with a data file", async
     folders(
       ["noA.ts", "noB.ts"],
       { noA: entry('"strict"', ', cases: [["a.js", 1]]') },
-      { "noB.ts": whole(data) },
+      { "noB.ts": oneFile(data) },
     ),
   );
   assert.equal(registry.RULES.noB?.description, "in the rule");
@@ -126,7 +126,7 @@ test("a rule with its data in both places, or in neither, fails and names the fi
       folders(
         ["noB.ts"],
         { noB: entry('"strict"') },
-        { "noB.ts": whole(entry('"strict"')) },
+        { "noB.ts": oneFile(entry('"strict"')) },
       ),
     ),
     /noB has its data twice, in src\/rules\/noB\.ts and in scripts\/rules\/noB\.ts: remove scripts\/rules\/noB\.ts/,
@@ -140,7 +140,7 @@ test("a rule with its data in both places, or in neither, fails and names the fi
 test("a mistake in the data is reported for the file that holds it", async () => {
   await assert.rejects(
     collect(
-      folders(["noB.ts"], {}, { "noB.ts": whole(entry('"recomended"')) }),
+      folders(["noB.ts"], {}, { "noB.ts": oneFile(entry('"recomended"')) }),
     ),
     /noB has an unknown preset "recomended" in src\/rules\/noB\.ts/,
   );

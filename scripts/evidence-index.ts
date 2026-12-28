@@ -107,7 +107,8 @@ export function renderEvidenceIndex(): string {
   const rules = citationsIn(
     readdirSync(new URL("src/rules/", root)).map((file) => [
       file.replace(/\.\w+$/, ""),
-      // The data lists its pages below, and names those of other repositories by file name.
+      // Without the data: its own pages are cited from `verifications` below, and a file name in it
+      // can be a page of another repository.
       splitRule(file, read(`src/rules/${file}`)).check,
     ]),
   );

@@ -48,16 +48,16 @@ export async function collect({
 }: Folders): Promise<Registry> {
   const rules = names(rulesDir);
   const data = names(dataDir);
-  const whole = new Set(
+  const inOneFile = new Set(
     rules.filter((name) => holdsData(join(rulesDir, `${name}.ts`))),
   );
   for (const name of rules) {
-    if (whole.has(name) && data.includes(name)) {
+    if (inOneFile.has(name) && data.includes(name)) {
       throw new Error(
         `${name} has its data twice, in src/rules/${name}.ts and in scripts/rules/${name}.ts: remove scripts/rules/${name}.ts.`,
       );
     }
-    if (!whole.has(name) && !data.includes(name)) {
+    if (!inOneFile.has(name) && !data.includes(name)) {
       throw new Error(
         `${name} has no data: end src/rules/${name}.ts with \`export default { ... } satisfies RuleData\`, or add scripts/rules/${name}.ts (npm run new-rule creates one).`,
       );
@@ -82,7 +82,7 @@ export async function collect({
     VERIFICATIONS: {},
   };
   for (const name of rules) {
-    const inRule = whole.has(name);
+    const inRule = inOneFile.has(name);
     /** The file to correct when the data is wrong. */
     const where = `${inRule ? "src" : "scripts"}/rules/${name}.ts`;
     const url = inRule

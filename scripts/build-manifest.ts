@@ -13,7 +13,7 @@ const rules = Object.keys(RULES).map((name) => ({
   [name]: `./dist/rules/${name}.js`,
 }));
 
-// First, so that a build that stops later leaves none behind.
+// Before the bundles, which are made from these files.
 cutData(fileURLToPath(new URL("dist/rules/", root)));
 
 // Each rule's data names the smallest preset it is in, and the presets nest: `minimal` is in

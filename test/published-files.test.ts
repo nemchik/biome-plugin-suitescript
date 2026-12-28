@@ -1,12 +1,14 @@
 // What a consumer downloads: a rule's data (its description, sources and cases) is for the docs
-// and the tests, so none of it may be in the package, whichever of the two forms the rule has.
+// and the tests, so none of it may be in the package, whichever of the two forms the rule has. The
+// first test looks for its texts, and the second for the export and the import that would bring it.
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parseSync } from "oxc-parser";
 import { requireBuild } from "../scripts/built.ts";
+import { holdsData } from "../scripts/rule-file.ts";
 import { CASES, RULES } from "../scripts/rule-sources.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -24,11 +26,6 @@ const published = files
           .map((file) => `${entry}/${String(file).replaceAll("\\", "/")}`)
           .filter((file) => /\.\w+$/.test(file)),
   );
-
-/** The rules whose own file holds their data: they have no file in scripts/rules/. */
-const whole = Object.keys(RULES).filter(
-  (name) => !existsSync(join(root, `scripts/rules/${name}.ts`)),
-);
 
 test("no published file holds a rule's description, details, opt-in reason or cases", () => {
   const texts = Object.values(RULES)
@@ -50,7 +47,12 @@ test("no published file holds a rule's description, details, opt-in reason or ca
 });
 
 test("a rule loaded by name exports its check alone, and reads only Biome's runtime and src/lib", () => {
-  assert.ok(whole.length > 0);
+  // At least one rule has data that the build had to cut.
+  assert.ok(
+    Object.keys(RULES).some((name) =>
+      holdsData(join(root, `src/rules/${name}.ts`)),
+    ),
+  );
   for (const name of Object.keys(RULES)) {
     const file = `dist/rules/${name}.js`;
     const { staticExports, staticImports } = parseSync(file, read(file)).module;
