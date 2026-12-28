@@ -1,27 +1,12 @@
 // Waits until npm serves the version in package.json, then installs it in an empty folder and
-// lints a bad script with it, as a consumer would. The Release workflow runs it after
+// lints with it, as a consumer would (scripts/try-package.ts). The Release workflow runs it after
 // `npm publish`, because npm accepts a package minutes before anyone can install it.
 // It publishes nothing. docs/maintaining.md says what to do when it fails.
-import { execSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
+import { PACKAGE, tryOut } from "./try-package.ts";
 
-const PACKAGE = "biome-plugin-suitescript";
 const REGISTRY = "https://registry.npmjs.org";
-
-export const CONFIG = JSON.stringify({
-  extends: [`${PACKAGE}/configs/recommended`],
-  root: true,
-});
-export const BAD_SCRIPT = `/**
- * @NApiVersion 2.1
- */
-define(["N/nope"], (nope) => ({ run: () => nope.run() }));
-`;
-/** Part of what the plugin reports on {@link BAD_SCRIPT}. */
-export const EXPECTED = "NetSuite has no module 'N/nope'";
 
 /** Why npm cannot install the version as `latest` yet, or undefined when it can. */
 async function whyNotServed(
@@ -69,36 +54,6 @@ export async function waitUntilServed(
   }
 }
 
-/** Installs the version from npm in an empty folder and throws unless it reports the bad script. */
-function tryOut(version: string): void {
-  const dir = mkdtempSync(join(tmpdir(), "bps-release-"));
-  try {
-    // Without its own package.json, npm can install into a folder above this one.
-    writeFileSync(join(dir, "package.json"), "{}");
-    // One string, because Windows runs npm.cmd only through a shell.
-    execSync(
-      `npm install --save-dev --prefer-online ${PACKAGE}@${version} @biomejs/biome`,
-      { cwd: dir, stdio: "inherit" },
-    );
-    writeFileSync(join(dir, "biome.json"), CONFIG);
-    writeFileSync(join(dir, "bad.js"), BAD_SCRIPT);
-    // Not through scripts/diagnostics.ts, which lints with this checkout and its Biome, not npm's.
-    const biome = join(dir, "node_modules/@biomejs/biome/bin/biome");
-    const { stderr, stdout } = spawnSync(
-      process.execPath,
-      [biome, "lint", "--reporter=rdjson", "bad.js"],
-      { cwd: dir, encoding: "utf8" },
-    );
-    if (!stdout?.includes(EXPECTED)) {
-      throw new Error(
-        `${PACKAGE} ${version} installs, but does not report "${EXPECTED}". Biome printed:\n${stdout}${stderr}`,
-      );
-    }
-  } finally {
-    rmSync(dir, { force: true, recursive: true });
-  }
-}
-
 async function main(): Promise<void> {
   const { version } = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -106,8 +61,10 @@ async function main(): Promise<void> {
   try {
     await waitUntilServed(version);
     console.log(`npm serves ${PACKAGE} ${version} as latest.`);
-    tryOut(version);
-    console.log(`${PACKAGE} ${version} installs and reports "${EXPECTED}".`);
+    await tryOut(
+      `npm install --save-dev --prefer-online ${PACKAGE}@${version} @biomejs/biome`,
+    );
+    console.log(`${PACKAGE} ${version} installs and works.`);
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     // The workflow sets this. A run started again skips the publish job.

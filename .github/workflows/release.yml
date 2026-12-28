@@ -38,8 +38,10 @@ jobs:
           cache: "false"
       # Regenerate the docs first, so a stale rule page can't fail the tests and stop the publish.
       - run: npm run build && npm run docs && npm test
+      - run: npm pack && node scripts/try-package.ts ./biome-plugin-suitescript-*.tgz
+      # Publishes the archive just tested, not a new one.
       # Authenticates with npm trusted publishing (OIDC); there is no token secret.
-      - run: npm publish --provenance --access public
+      - run: npm publish ./biome-plugin-suitescript-*.tgz --provenance --access public
   # A job of its own, so "Re-run failed jobs" repeats the check and never the publish.
   try-release:
     needs: [release-please, publish]
