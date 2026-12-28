@@ -172,6 +172,9 @@ test("the command line exits with 2 and a usage message, without writing anythin
     unknown.stderr,
     /^Unknown option '--grit'.*\r?\nUsage: npm run new-rule/,
   );
+  const noValue = run("noScaffoldSample", "--tier");
+  assert.equal(noValue.status, 2);
+  assert.match(noValue.stderr, /argument missing\r?\nUsage: npm run new-rule/);
   assert.ok(!existsSync(join(root, "src/rules/noScaffoldSample.ts")));
 });
 

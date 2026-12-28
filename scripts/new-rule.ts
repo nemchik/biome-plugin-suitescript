@@ -127,7 +127,7 @@ function orExit<T>(step: () => T, usage = ""): T {
 }
 
 function main(): void {
-  // parseArgs throws on an option it does not know.
+  // parseArgs throws on an option it does not know, or one without its value.
   const { positionals, values } = orExit(
     () =>
       parseArgs({
