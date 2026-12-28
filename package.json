@@ -31,7 +31,7 @@
   "scripts": {
     "breaking-notes": "node scripts/breaking-notes.ts",
     "prebuild": "node -e \"require(\\\"node:fs\\\").rmSync(\\\"dist\\\",{recursive:true,force:true})\"",
-    "build": "tsc -p tsconfig.build.json && node scripts/build-manifest.ts",
+    "build": "tsc && tsc -p tsconfig.build.json && node scripts/build-manifest.ts",
     "check": "biome check",
     "compare": "node scripts/compare.ts",
     "differences": "node scripts/differences.ts",

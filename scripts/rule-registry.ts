@@ -1,8 +1,10 @@
-// Collects every rule's data file (scripts/rules/<name>.ts) into the maps the build, the
-// docs and the tests read. A rule branch adds its own data file and edits no shared one (#251).
+// Collects every rule's data into the maps the build, the docs and the tests read. The data is in
+// the rule's own file (scripts/rule-file.ts) or, for a rule not yet in that form, in its data file,
+// scripts/rules/<name>.ts. A rule branch edits no shared file (#251).
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { dataUrl, holdsData } from "./rule-file.ts";
 import {
   PRESET_NAMES,
   type Preset,
@@ -28,7 +30,7 @@ export interface Registry {
 export interface Folders {
   /** src/rules: one `<name>.ts` file per rule. */
   rulesDir: string;
-  /** scripts/rules: one `<name>.ts` data file per rule. */
+  /** scripts/rules: a `<name>.ts` data file for each rule whose own file does not hold its data. */
   dataDir: string;
 }
 
@@ -46,10 +48,18 @@ export async function collect({
 }: Folders): Promise<Registry> {
   const rules = names(rulesDir);
   const data = names(dataDir);
+  const inOneFile = new Set(
+    rules.filter((name) => holdsData(join(rulesDir, `${name}.ts`))),
+  );
   for (const name of rules) {
-    if (!data.includes(name)) {
+    if (inOneFile.has(name) && data.includes(name)) {
       throw new Error(
-        `${name} has no data file: add scripts/rules/${name}.ts (npm run new-rule creates one).`,
+        `${name} has its data twice, in src/rules/${name}.ts and in scripts/rules/${name}.ts: remove scripts/rules/${name}.ts.`,
+      );
+    }
+    if (!inOneFile.has(name) && !data.includes(name)) {
+      throw new Error(
+        `${name} has no data: end src/rules/${name}.ts with \`export default { ... } satisfies RuleData\`, or add scripts/rules/${name}.ts (npm run new-rule creates one).`,
       );
     }
   }
@@ -72,7 +82,12 @@ export async function collect({
     VERIFICATIONS: {},
   };
   for (const name of rules) {
-    const url = pathToFileURL(join(dataDir, `${name}.ts`)).href;
+    const inRule = inOneFile.has(name);
+    /** The file to correct when the data is wrong. */
+    const where = `${inRule ? "src" : "scripts"}/rules/${name}.ts`;
+    const url = inRule
+      ? dataUrl(join(rulesDir, `${name}.ts`))
+      : pathToFileURL(join(dataDir, `${name}.ts`)).href;
     const { default: rule } = (await import(url)) as { default?: RuleData };
     if (!rule) {
       throw new Error(
@@ -86,14 +101,14 @@ export async function collect({
     if (rule.details) info.details = rule.details;
     if (!rule.preset) {
       throw new Error(
-        `${name} has no preset: give scripts/rules/${name}.ts the smallest preset it is in, or { optIn: "<reason>" }.`,
+        `${name} has no preset: give ${where} the smallest preset it is in, or { optIn: "<reason>" }.`,
       );
     }
     if (typeof rule.preset === "string") {
       const smallest = PRESET_NAMES.indexOf(rule.preset);
       if (smallest < 0) {
         throw new Error(
-          `${name} has an unknown preset "${rule.preset}": use ${PRESET_NAMES.join(", ")} or { optIn: "<reason>" }.`,
+          `${name} has an unknown preset "${rule.preset}" in ${where}: use ${PRESET_NAMES.join(", ")} or { optIn: "<reason>" }.`,
         );
       }
       for (const preset of PRESET_NAMES.slice(smallest)) {
@@ -102,7 +117,7 @@ export async function collect({
     } else {
       if (!rule.preset.optIn?.trim()) {
         throw new Error(
-          `${name} is opt-in without a reason: give scripts/rules/${name}.ts a preset or an optIn reason.`,
+          `${name} is opt-in without a reason: give ${where} a preset or an optIn reason.`,
         );
       }
       info.optIn = rule.preset.optIn;

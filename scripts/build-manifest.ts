@@ -1,10 +1,11 @@
-// Bundles each preset's rules, and writes biome-manifest.json and the preset configs from the
-// rule files in src/rules. Run after `tsc` (see the `build` script).
+// Cuts the rules' data from dist/, bundles each preset's rules, and writes biome-manifest.json and
+// the preset configs from the rules. Run after `tsc` (see the `build` script).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { formatWithBiome } from "./biome.ts";
 import { bundle } from "./bundle.ts";
 import { NATIVE_RULES } from "./native-rules.ts";
+import { cutData } from "./rule-file.ts";
 import { PRESETS, RULES } from "./rule-sources.ts";
 
 const root = new URL("../", import.meta.url);
@@ -12,9 +13,12 @@ const rules = Object.keys(RULES).map((name) => ({
   [name]: `./dist/rules/${name}.js`,
 }));
 
-// Each rule's data file (scripts/rules/<name>.ts) names the smallest preset it is in, and the
-// presets nest: `minimal` is in `recommended`, which is in `strict`. docs/rule-priority.md
-// ("Severity and presets") says which preset a rule belongs in.
+// Before the bundles, which are made from these files.
+cutData(fileURLToPath(new URL("dist/rules/", root)));
+
+// Each rule's data names the smallest preset it is in, and the presets nest: `minimal` is in
+// `recommended`, which is in `strict`. docs/rule-priority.md ("Severity and presets") says which
+// preset a rule belongs in.
 
 const manifest = {
   $schema: "./node_modules/@biomejs/biome/manifest_schema.json",

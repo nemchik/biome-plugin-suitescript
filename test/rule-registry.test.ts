@@ -10,15 +10,24 @@ after(() => {
   for (const dir of temporary) rmSync(dir, { force: true, recursive: true });
 });
 
-/** A rules folder and a data folder holding the given files. */
-function folders(rules: string[], data: Record<string, string>) {
+/**
+ * A rules folder and a data folder holding the given files. A rule's text is empty unless
+ * `texts` gives it.
+ */
+function folders(
+  rules: string[],
+  data: Record<string, string>,
+  texts: Record<string, string> = {},
+) {
   const root = mkdtempSync(join(tmpdir(), "bps-registry-"));
   temporary.push(root);
   const rulesDir = join(root, "src", "rules");
   const dataDir = join(root, "scripts", "rules");
   mkdirSync(rulesDir, { recursive: true });
   mkdirSync(dataDir, { recursive: true });
-  for (const file of rules) writeFileSync(join(rulesDir, file), "");
+  for (const file of rules) {
+    writeFileSync(join(rulesDir, file), texts[file] ?? "");
+  }
   for (const [name, body] of Object.entries(data)) {
     writeFileSync(join(dataDir, `${name}.ts`), `export default ${body};\n`);
   }
@@ -69,11 +78,75 @@ test("cases, examples and the per-rule lists are keyed by rule", async () => {
   assert.deepEqual(registry.UNCONFIRMED, { noA: ["u1"] });
 });
 
-test("a rule without a data file, or a data file without a rule, fails by name", async () => {
+/** A rule in one file. Node cannot load Biome's runtime, so only its data may be run. */
+const oneFile = (data: string) =>
+  [
+    'import { ast } from "@biomejs/runtime/plugin";',
+    `import { opinion, type RuleData } from "${new URL("../scripts/sources.ts", import.meta.url).href}";`,
+    'import { helper } from "../lib/missing.ts";',
+    "",
+    "// The evidence.",
+    'export const noB = helper(ast("JS_MODULE"));',
+    "",
+    `export default ${data} satisfies RuleData;`,
+    "",
+  ].join("\n");
+
+test("a rule's own file can hold its data, beside rules with a data file", async () => {
+  const data = `{
+    cases: [["b.js", 2]],
+    description: "in the rule",
+    preset: "minimal",
+    sources: [opinion("ours")],
+    verifications: ["v1"],
+  }`;
+  const registry = await collect(
+    folders(
+      ["noA.ts", "noB.ts"],
+      { noA: entry('"strict"', ', cases: [["a.js", 1]]') },
+      { "noB.ts": oneFile(data) },
+    ),
+  );
+  assert.equal(registry.RULES.noB?.description, "in the rule");
+  assert.deepEqual(
+    registry.RULES.noB?.sources.map(({ label, tier }) => [label, tier]),
+    [["ours", 4]],
+  );
+  assert.deepEqual(registry.CASES, [
+    ["noA", "a.js", 1],
+    ["noB", "b.js", 2],
+  ]);
+  assert.deepEqual(registry.PRESETS.strict, ["noA", "noB"]);
+  assert.deepEqual(registry.VERIFICATIONS, { noB: ["v1"] });
+});
+
+test("a rule with its data in both places, or in neither, fails and names the files", async () => {
+  await assert.rejects(
+    collect(
+      folders(
+        ["noB.ts"],
+        { noB: entry('"strict"') },
+        { "noB.ts": oneFile(entry('"strict"')) },
+      ),
+    ),
+    /noB has its data twice, in src\/rules\/noB\.ts and in scripts\/rules\/noB\.ts: remove scripts\/rules\/noB\.ts/,
+  );
   await assert.rejects(
     collect(folders(["noA.ts", "noB.ts"], { noA: entry('"strict"') })),
-    /noB has no data file/,
+    /noB has no data: end src\/rules\/noB\.ts with .*, or add scripts\/rules\/noB\.ts/,
   );
+});
+
+test("a mistake in the data is reported for the file that holds it", async () => {
+  await assert.rejects(
+    collect(
+      folders(["noB.ts"], {}, { "noB.ts": oneFile(entry('"recomended"')) }),
+    ),
+    /noB has an unknown preset "recomended" in src\/rules\/noB\.ts/,
+  );
+});
+
+test("a data file without a rule fails by name", async () => {
   await assert.rejects(
     collect(
       folders(["noA.ts"], {

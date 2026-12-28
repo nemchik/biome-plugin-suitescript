@@ -27,9 +27,7 @@ async function runCases(name: string): Promise<Diagnostic[]> {
   const example = EXAMPLES[name];
   if (example) fixtures.unshift(example);
   if (fixtures.length === 0) {
-    throw new Error(
-      `${name} has no case that reports it: give scripts/rules/${name}.ts one`,
-    );
+    throw new Error(`${name} has no case that reports it: give its data one`);
   }
   const found = await lint([`biome-plugin-suitescript/${name}`], fixtures);
   if (found.length === 0) {

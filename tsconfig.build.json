@@ -1,8 +1,12 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
+    // Only turns src/ into JavaScript: the build runs tsconfig.json first, which checks the types.
+    // Following an import would also compile scripts/sources.ts, which a rule's data uses.
     "allowImportingTsExtensions": false,
+    "noCheck": true,
     "noEmit": false,
+    "noResolve": true,
     "outDir": "dist",
     "rewriteRelativeImportExtensions": true,
     "rootDir": "src",

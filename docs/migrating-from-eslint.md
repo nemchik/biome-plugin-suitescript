@@ -63,7 +63,7 @@ Every ESLint rule that a rule here was ported from, and the rules of [hannasdev/
 
 <!-- END GENERATED TABLE -->
 
-The table above is generated from the rule data files in `scripts/rules/` by `npm run docs`; change those files, not the table.
+The table above is generated from the rules' data (`src/rules/` and `scripts/rules/`) by `npm run docs`; change that data, not the table.
 
 ## Rules with no direct replacement
 

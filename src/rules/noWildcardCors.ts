@@ -1,4 +1,5 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { owasp, type RuleData } from "../../scripts/sources.ts";
 import { defineRule } from "../lib/file.ts";
 import { headerCall } from "../lib/headers.ts";
 import { stringValue } from "../lib/options.ts";
@@ -23,3 +24,13 @@ export const noWildcardCors = defineRule({
     }
   },
 });
+
+export default {
+  cases: [
+    ["r-server.js", 1],
+    ["matrix-split-after-dot.js", 1],
+  ],
+  description: "No `Access-Control-Allow-Origin: *` response header",
+  preset: "recommended",
+  sources: [owasp()],
+} satisfies RuleData;

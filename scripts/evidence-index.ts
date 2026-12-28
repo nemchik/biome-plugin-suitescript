@@ -1,8 +1,9 @@
 // The index of the verification results pages, docs/verification/results/README.md: one line per
-// page with its title and what cites it, from the pages, src/rules/, src/lib/, scripts/rules/ and
+// page with its title and what cites it, from the pages, src/rules/, src/lib/, the rules' data and
 // docs/verification/contradictions.md. `npm run docs` writes it.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { splitRule } from "./rule-file.ts";
 import { UNCONFIRMED, VERIFICATIONS } from "./rule-sources.ts";
 
 const root = new URL("../", import.meta.url);
@@ -106,7 +107,9 @@ export function renderEvidenceIndex(): string {
   const rules = citationsIn(
     readdirSync(new URL("src/rules/", root)).map((file) => [
       file.replace(/\.\w+$/, ""),
-      read(`src/rules/${file}`),
+      // Without the data: its own pages are cited from `verifications` below, and a file name in it
+      // can be a page of another repository.
+      splitRule(file, read(`src/rules/${file}`)).check,
     ]),
   );
   for (const listed of [VERIFICATIONS, UNCONFIRMED])
