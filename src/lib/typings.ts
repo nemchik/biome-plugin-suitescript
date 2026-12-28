@@ -1,4 +1,4 @@
-// The shape of the data generated from @hitc/netsuite-types (see typings-data.ts).
+// The shape of the data generated from @hitc/netsuite-types (see typings-data.ts and enum-data.ts).
 
 /** One way to call a function: the options it requires and every option it knows. */
 export type Alternative = [required: string[], known: string[], open?: 1];
@@ -16,3 +16,15 @@ export interface ModuleTypings {
 }
 
 export type Typings = Record<string, ModuleTypings>;
+
+/** Module to function to option to the closed enum it takes, such as `N/file.Encoding`. */
+export type OptionEnums = Record<
+  string,
+  Record<string, Record<string, string>>
+>;
+
+/**
+ * Enum, such as `N/file.Encoding`, to the run-time value of each member. The value is null
+ * when it is unknown, because the type definitions do not give it.
+ */
+export type EnumValues = Record<string, Record<string, string | number | null>>;

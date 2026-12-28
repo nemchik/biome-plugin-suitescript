@@ -1,13 +1,19 @@
 // Reads the N/ declaration files of @hitc/netsuite-types and extracts, for every
 // loadable module, what a lint rule can check without types: the options each
 // module-level function takes, its enums, its runtime exports, and which exports
-// and options carry a `@deprecated` tag.
+// and options carry a `@deprecated` tag. Apart from that, the enum each option takes
+// and the value of each enum member.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSync } from "oxc-parser";
 import { MODULES } from "../src/lib/modules.ts";
-import type { Alternative, Typings } from "../src/lib/typings.ts";
+import type {
+  Alternative,
+  EnumValues,
+  OptionEnums,
+  Typings,
+} from "../src/lib/typings.ts";
 import {
   ENUM_GAPS,
   EXPORT_GAPS,
@@ -27,19 +33,27 @@ interface Shape {
   open: boolean;
   /** Options tagged `@deprecated`, with the tag's text. */
   deprecated: Map<string, string>;
+  /** Options that take a closed enum, with the enum's name. */
+  enums: Map<string, string>;
 }
 
 const emptyShape = (): Shape => ({
   deprecated: new Map(),
+  enums: new Map(),
   known: new Set(),
   open: false,
   required: new Set(),
 });
 
 interface FileInfo {
+  /** The module the file declares, such as `N/file`. */
+  module: string;
+  /** Each name imported from another declaration file. */
+  imports: Map<string, { module: string; name: string }>;
   interfaces: Map<string, Node>;
   aliases: Map<string, Node>;
-  enums: Map<string, string[]>;
+  /** Each enum's members and their values; null when the declaration gives none. */
+  enums: Map<string, EnumValues[string]>;
   values: Map<string, Node>;
   /** Every overload of a declared function, in order. */
   functionDecls: Map<string, Node[]>;
@@ -75,6 +89,9 @@ function deprecatedText(comment: string): string | undefined {
  * re-export is resolved there.
  */
 const deprecatedProperties = new WeakMap<Node, string>();
+
+/** The file each property signature is written in, whose names its type uses (see above). */
+const declaringFile = new WeakMap<Node, FileInfo>();
 
 /** Every TSPropertySignature under a node. */
 function* propertySignatures(node: Node): Generator<Node> {
@@ -113,7 +130,11 @@ function walk(dir: string): string[] {
   });
 }
 
-function readFile(path: string): FileInfo {
+/** The module that a relative path in another module's declaration file names. */
+const moduleAt = (from: string, source: string) =>
+  `N/${join(dirname(from.slice(2)), source).replaceAll("\\", "/")}`;
+
+function readFile(path: string, module: string): FileInfo {
   const source = readFileSync(path, "utf8");
   const { program, comments } = parseSync(path, source, {
     lang: "ts",
@@ -138,8 +159,10 @@ function readFile(path: string): FileInfo {
     exportedNames: [],
     exportedValues: [],
     functionDecls: new Map(),
+    imports: new Map(),
     interfaces: new Map(),
     kinds: new Map(),
+    module,
     reexportSpecs: [],
     reexports: false,
     values: new Map(),
@@ -160,10 +183,14 @@ function readFile(path: string): FileInfo {
         info.kinds.set(node.id.name, "type");
         break;
       case "TSEnumDeclaration": {
-        const members = (node.body?.members ?? node.members ?? []).map(
-          (m: Node) => keyName(m.id),
-        );
-        info.enums.set(node.id.name, members.filter(Boolean));
+        const members: EnumValues[string] = {};
+        for (const member of node.body.members) {
+          const name = keyName(member.id);
+          // Without an initializer, TypeScript numbers the member, which is not
+          // what NetSuite returns.
+          if (name) members[name] = member.initializer?.value ?? null;
+        }
+        info.enums.set(node.id.name, members);
         info.kinds.set(node.id.name, "value");
         deprecated(node.id.name);
         if (exported) info.exportedValues.push(node.id.name);
@@ -203,6 +230,7 @@ function readFile(path: string): FileInfo {
     }
   };
   for (const property of propertySignatures(program.body)) {
+    declaringFile.set(property, info);
     const text = info.deprecationAt(property.start);
     if (text !== undefined) deprecatedProperties.set(property, text);
   }
@@ -222,6 +250,14 @@ function readFile(path: string): FileInfo {
         if (item.source)
           info.reexportSpecs.push({ ...spec, source: item.source.value });
         else specifiers.push(spec);
+      }
+    } else if (item.type === "ImportDeclaration") {
+      for (const s of item.specifiers) {
+        const name = keyName(s.imported);
+        if (name) {
+          const from = moduleAt(module, item.source.value);
+          info.imports.set(s.local.name, { module: from, name });
+        }
       }
     } else if (
       item.type === "ExportAllDeclaration" ||
@@ -258,6 +294,46 @@ function readFile(path: string): FileInfo {
     }
   }
   return info;
+}
+
+/**
+ * The one enum a type is made of, such as `N/file.Encoding`, named by the module that
+ * declares it. A union of some of its members, or with its values as strings, is that enum
+ * too. Undefined for any other type: an enum or a string, two enums, or an array.
+ */
+function enumOf(
+  type: Node,
+  file: FileInfo,
+  all: Map<string, FileInfo>,
+): string | undefined {
+  switch (type?.type) {
+    case "TSTypeAnnotation":
+    case "TSParenthesizedType":
+      return enumOf(type.typeAnnotation, file, all);
+    case "TSUnionType": {
+      const names = new Set<string | undefined>(
+        type.types.map((member: Node) => enumOf(member, file, all)),
+      );
+      return names.size === 1 ? [...names][0] : undefined;
+    }
+    case "TSTemplateLiteralType":
+      // `${Method}` is the values of Method.
+      return type.quasis.every((q: Node) => q.value.raw === "")
+        ? enumOf(type.types[0], file, all)
+        : undefined;
+    case "TSTypeReference": {
+      // `Type`, or its member `Type.DATE`.
+      const name = type.typeName.left?.name ?? type.typeName.name;
+      const from = file.imports.get(name);
+      const owner = from ? all.get(from.module) : file;
+      const declared = from?.name ?? name;
+      return owner?.enums.has(declared)
+        ? `${owner.module}.${declared}`
+        : undefined;
+    }
+    default:
+      return undefined;
+  }
 }
 
 /** The properties of a type, or undefined when they cannot be worked out. */
@@ -299,6 +375,7 @@ function shapesOf(
         combined = combined.flatMap((a) =>
           shapes.map((b) => ({
             deprecated: new Map([...a.deprecated, ...b.deprecated]),
+            enums: new Map([...a.enums, ...b.enums]),
             known: new Set([...a.known, ...b.known]),
             open: a.open || b.open,
             required: new Set([...a.required, ...b.required]),
@@ -336,6 +413,7 @@ function shapesOf(
           deprecated: new Map(
             [...s.deprecated].filter(([k]) => !dropped.has(k)),
           ),
+          enums: new Map([...s.enums].filter(([k]) => !dropped.has(k))),
           known: new Set([...s.known].filter((k) => !dropped.has(k))),
           open: s.open,
           required: new Set([...s.required].filter((k) => !dropped.has(k))),
@@ -369,6 +447,7 @@ function shapesOf(
           result = result.flatMap((a) =>
             parents.map((b) => ({
               deprecated: new Map([...b.deprecated, ...a.deprecated]),
+              enums: new Map([...b.enums, ...a.enums]),
               known: new Set([...a.known, ...b.known]),
               open: a.open || b.open,
               required: new Set([...a.required, ...b.required]),
@@ -404,10 +483,11 @@ function shapeOfMembers(
       if (!member.optional) shape.required.add(name);
       const deprecated = deprecatedProperties.get(member);
       if (deprecated !== undefined) shape.deprecated.set(name, deprecated);
+      const written = declaringFile.get(member) ?? file;
+      const takes = enumOf(member.typeAnnotation, written, all);
+      if (takes) shape.enums.set(name, takes);
     }
   }
-  void file;
-  void all;
   void seen;
   return shape;
 }
@@ -454,20 +534,19 @@ function alternativesOf(shapes: Shape[] | undefined): Alternative[] | 0 {
   });
 }
 
-export function extractTypings(applyGaps = true): Typings {
+/** Every declaration file, by the module it declares. */
+function readFiles(): Map<string, FileInfo> {
   const files = new Map<string, FileInfo>();
   for (const path of walk(typesDir)) {
     const name = `N/${relative(typesDir, path)
       .replaceAll("\\", "/")
       .replace(/\.d\.ts$/, "")}`;
-    files.set(name, readFile(path));
+    files.set(name, readFile(path, name));
   }
   // `export { get } from './http'` brings the other module's declarations along.
   for (const [name, file] of files) {
     for (const spec of file.reexportSpecs) {
-      const target = files.get(
-        `N/${join(dirname(name.slice(2)), spec.source).replaceAll("\\", "/")}`,
-      );
+      const target = files.get(moduleAt(name, spec.source));
       if (target?.kinds.get(spec.local) !== "value") continue;
       file.exportedValues.push(spec.exported);
       const value = target.values.get(spec.local);
@@ -485,6 +564,11 @@ export function extractTypings(applyGaps = true): Typings {
       if (texts) file.deprecations.set(spec.exported, texts);
     }
   }
+  return files;
+}
+
+export function extractTypings(applyGaps = true): Typings {
+  const files = readFiles();
   const out: Typings = {};
   for (const module of Object.keys(MODULES).sort()) {
     const file = files.get(module);
@@ -523,7 +607,7 @@ export function extractTypings(applyGaps = true): Typings {
     const enums: Record<string, string[]> = {};
     for (const name of file.exportedValues) {
       const members = file.enums.get(name);
-      if (members) enums[name] = [...members].sort();
+      if (members) enums[name] = Object.keys(members).sort();
     }
     out[module] = {
       ...(Object.keys(deprecated).length > 0 ? { deprecated } : {}),
@@ -577,4 +661,44 @@ export function extractTypings(applyGaps = true): Typings {
     }
   }
   return out;
+}
+
+/** The enum each option takes, and the value of each enum member. */
+export function extractEnums(): {
+  optionEnums: OptionEnums;
+  values: EnumValues;
+} {
+  const files = readFiles();
+  const optionEnums: OptionEnums = {};
+  const values: EnumValues = {};
+  for (const module of Object.keys(MODULES).sort()) {
+    const file = files.get(module);
+    if (!file) continue;
+    for (const [name, members] of file.enums) {
+      values[`${module}.${name}`] = members;
+    }
+    const functions: Record<string, Record<string, string>> = {};
+    for (const name of file.exportedValues) {
+      const shapes = (signaturesOf(name, file) ?? []).flatMap(
+        (params) => optionShapes(params, file, files) ?? [],
+      );
+      const options: Record<string, string> = {};
+      for (const [option, takes] of shapes.flatMap((s) => [...s.enums])) {
+        const knowing = shapes.filter((s) => s.known.has(option));
+        if (knowing.every((s) => s.enums.get(option) === takes)) {
+          options[option] = takes;
+        }
+      }
+      if (Object.keys(options).length > 0) functions[name] = options;
+    }
+    if (Object.keys(functions).length > 0) optionEnums[module] = functions;
+  }
+  for (const gap of ENUM_GAPS) {
+    const members = values[`${gap.module}.${gap.enum}`];
+    if (!members) {
+      throw new Error(`${gap.module} has no enum ${gap.enum} to add to`);
+    }
+    for (const member of gap.members) members[member] ??= null;
+  }
+  return { optionEnums, values };
 }
