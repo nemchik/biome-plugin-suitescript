@@ -19,12 +19,7 @@ import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import {
-  type Diagnostic,
-  FIXTURES,
-  type LintOptions,
-  lint,
-} from "./diagnostics.ts";
+import { type Diagnostic, FIXTURES, lint } from "./diagnostics.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
@@ -40,7 +35,7 @@ export interface Difference {
    * The rules that report this alone, for a difference that only configs show. Such a
    * rule joined or left the preset, since the rule itself did not change.
    */
-  rules?: string[];
+  reportedAloneBy?: string[];
 }
 
 export interface Comparison {
@@ -87,14 +82,10 @@ export async function compare({
     if (wrong) throw new Error(`${old}=${name}: ${wrong}`);
   }
 
-  const run = async (plugins: string[], options: LintOptions) => {
-    const found = await lint(plugins, fixtures, options);
-    return columns ? found : found.map((d) => ({ ...d, column: 1 }));
-  };
   const alone = (packageRoot: string, name: string) =>
-    run([`biome-plugin-suitescript/${name}`], { packageRoot });
+    lint([`biome-plugin-suitescript/${name}`], fixtures, { packageRoot });
   const config = (packageRoot: string, name: string) =>
-    run([], { extend: [name], packageRoot, pluginsOnly: false });
+    lint([], fixtures, { extend: [name], packageRoot, pluginsOnly: false });
 
   const oldNames = new Set(renames.values());
   const baseOnly = was.rules.filter(
@@ -116,16 +107,17 @@ export async function compare({
     }),
   );
   const [ruleChanges, configChanges] = await Promise.all([
-    Promise.all(rules.map(changes)),
-    Promise.all(configs.map(changes)),
+    Promise.all(rules.map((run) => changes(run, columns))),
+    Promise.all(configs.map((run) => changes(run, columns))),
   ]);
   const differences = merge(ruleChanges, configChanges, fixtures);
   for (const d of differences) {
     if (!d.runs.every((name) => name.startsWith("configs/"))) continue;
-    d.rules = [];
+    d.reportedAloneBy = [];
     for (const { after, before, name } of rules) {
       const found = (await (d.after ? after : before)) ?? [];
-      if (found.some((f) => same(f, d.after ?? d.before))) d.rules.push(name);
+      if (found.some((f) => same(f, d.after ?? d.before)))
+        d.reportedAloneBy.push(name);
     }
   }
   const all = [...rules, ...configs];
@@ -153,9 +145,16 @@ interface Changes {
 }
 
 /** What a run lost and gained. A build that lacks the rule or config reports nothing. */
-async function changes({ after, before, name }: Run): Promise<Changes> {
+async function changes(
+  { after, before, name }: Run,
+  columns: boolean,
+): Promise<Changes> {
   const [was = [], is = []] = await Promise.all([before, after]);
-  return { gained: without(is, was), lost: without(was, is), name };
+  return {
+    gained: without(is, was, columns),
+    lost: without(was, is, columns),
+    name,
+  };
 }
 
 /** The rules and presets in a built package's manifest. Each preset has a config of its name. */
@@ -177,24 +176,32 @@ export function contents(packageRoot: string): {
   };
 }
 
-const same = (a: Diagnostic | undefined, b: Diagnostic | undefined) =>
+const same = (
+  a: Diagnostic | undefined,
+  b: Diagnostic | undefined,
+  columns = true,
+) =>
   a?.file === b?.file &&
   a?.line === b?.line &&
-  a?.column === b?.column &&
+  (!columns || a?.column === b?.column) &&
   a?.category === b?.category &&
   a?.severity === b?.severity &&
   a?.message === b?.message;
 
-/** `from` less one of each diagnostic in `others`. */
-function without(from: Diagnostic[], others: Diagnostic[]): Diagnostic[] {
+/** `from` less one of each diagnostic in `others`, whatever its column without `columns`. */
+function without(
+  from: Diagnostic[],
+  others: Diagnostic[],
+  columns: boolean,
+): Diagnostic[] {
   const left = [...from];
-  for (const other of others) take(left, other);
+  for (const other of others) take(left, other, columns);
   return left;
 }
 
 /** Removes a diagnostic from a list, and says whether the list had it. */
-function take(from: Diagnostic[], wanted: Diagnostic): boolean {
-  const index = from.findIndex((d) => same(d, wanted));
+function take(from: Diagnostic[], wanted: Diagnostic, columns = true): boolean {
+  const index = from.findIndex((d) => same(d, wanted, columns));
   if (index !== -1) from.splice(index, 1);
   return index !== -1;
 }

@@ -9,7 +9,6 @@ import {
   applyFixes,
   type Diagnostic,
   lint,
-  probes,
   sortDiagnostics,
 } from "../scripts/diagnostics.ts";
 import { levelsOf, severityOf } from "../scripts/rule-runs.ts";
@@ -29,7 +28,10 @@ test("a diagnostic carries its file, position, severity and message", async () =
 });
 
 test("probes are linted beside fixtures, each named by its folder", async () => {
-  const found = await lint(rule("requireLogTitle"), ["bad.js", ...probes()]);
+  const found = await lint(rule("requireLogTitle"), [
+    "bad.js",
+    "probes/log-title-length.js",
+  ]);
   assert.deepEqual(
     found.map((d) => d.file),
     ["bad.js", "probes/log-title-length.js"],

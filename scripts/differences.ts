@@ -8,8 +8,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { build, compare, contents, text } from "./compare.ts";
-import { FIXTURES, probes } from "./diagnostics.ts";
+import { build, type Comparison, compare, contents, text } from "./compare.ts";
+import { FIXTURES, probes, type Severity } from "./diagnostics.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const LIST = join(root, "scripts/differences");
@@ -26,7 +26,7 @@ export interface Entry {
   reason: string;
   /** The rule's name in 2.2.0. What it reports is still compared. */
   renamedFrom?: string;
-  /** The rule is new. This covers all it reports. */
+  /** The rule is new. This covers all it reports, but not its presets (`joined`). */
   added?: true;
   /** The rule is gone. This covers all it reported. */
   removed?: true;
@@ -34,13 +34,13 @@ export interface Entry {
   joined?: string[];
   /** The presets the rule was in in 2.2.0, and is not now. */
   left?: string[];
-  /** Where it reports something that 2.2.0 does not. */
+  /** Where it reports something that 2.2.0 does not: a line twice for two reports. */
   gained?: Places;
-  /** Where 2.2.0 reports something that it does not. */
+  /** Where 2.2.0 reports something that it does not: a line twice for two reports. */
   lost?: Places;
   /** A finding's severity, wherever it changed so, or only `at` these places. */
-  severity?: Changed<"error" | "warn" | "info">;
-  /** A part of the message before and after, wherever it changed so, or only `at` these places. */
+  severity?: Changed<Severity>;
+  /** The part of the message that changed, before and after, wherever it changed so, or only `at` these places. */
   message?: Changed<string>;
 }
 
@@ -78,21 +78,24 @@ const show = ({ after, before, kind, rule, what }: Change) =>
         : []),
   ].join(" ");
 
-/** Whether what an entry says covers a change. */
-const covers = (said: Change, change: Change) =>
-  said.rule === change.rule &&
-  said.kind === change.kind &&
-  (said.what === undefined || said.what === change.what) &&
-  (said.before === undefined || !!change.before?.includes(said.before)) &&
-  (said.after === undefined || !!change.after?.includes(said.after));
+/** Whether an entry's claim covers a change. */
+const covers = (claim: Change, change: Change) =>
+  claim.rule === change.rule &&
+  claim.kind === change.kind &&
+  (claim.what === undefined || claim.what === change.what) &&
+  (claim.before === undefined ||
+    claim.after === undefined ||
+    // The whole message, so that another report on the same line is not taken for it.
+    (!!change.before?.includes(claim.before) &&
+      change.before.split(claim.before).join(claim.after) === change.after));
 
 const places = (at: Places = {}) =>
   Object.entries(at).flatMap(([file, lines]) =>
     lines.map((line) => `${file}:${line}`),
   );
 
-/** Everything an entry says changed. */
-function said(entry: Entry, rule: string): Change[] {
+/** Each change an entry says there is. */
+function claimsOf(entry: Entry, rule: string): Change[] {
   const each = (kind: Change["kind"], whats: string[] = []) =>
     whats.map((what): Change => ({ kind, rule, what }));
   const changed = (kind: "severity" | "message"): Change[] => {
@@ -150,24 +153,34 @@ export async function check({
   const entries = list.map(({ entry, file }) => {
     const { rule } = entry;
     const name = rules.includes(rule) ? rule : (now.get(rule) ?? rule);
-    return { entry, file, said: said(entry, name) };
+    return { claims: claimsOf(entry, name), entry, file };
   });
-  const everythingSaid = entries.flatMap((e) => e.said);
+  const problems = entries.flatMap(({ claims, entry, file }) => {
+    const problem = claims.length
+      ? reasonProblem(entry.reason)
+      : "covers nothing: say what changed";
+    return problem ? [`${file}: ${entry.rule} ${problem}`] : [];
+  });
+
+  const unlisted = new Set(changes);
+  const stale: string[] = [];
+  for (const { claims, file } of entries) {
+    for (const claim of claims) {
+      let found = changes.filter((change) => covers(claim, change));
+      // One line number is one report, so that a second one there is not missed.
+      if (claim.kind === "gained" || claim.kind === "lost") {
+        found = found.filter((change) => unlisted.has(change)).slice(0, 1);
+      }
+      for (const change of found) unlisted.delete(change);
+      if (!found.length) {
+        stale.push(`no longer a difference: ${file}: ${show(claim)}`);
+      }
+    }
+  }
   return [
-    ...entries.flatMap(({ entry, file, said }) => {
-      const problem = said.length
-        ? reasonProblem(entry.reason)
-        : "covers nothing: say what changed";
-      return problem ? [`${file}: ${entry.rule} ${problem}`] : [];
-    }),
-    ...changes
-      .filter((change) => !everythingSaid.some((s) => covers(s, change)))
-      .map((change) => `not listed: ${show(change)}`),
-    ...entries.flatMap(({ file, said }) =>
-      said
-        .filter((s) => !changes.some((change) => covers(s, change)))
-        .map((s) => `no longer a difference: ${file}: ${show(s)}`),
-    ),
+    ...problems,
+    ...[...unlisted].map((change) => `not listed: ${show(change)}`),
+    ...stale,
   ];
 }
 
@@ -187,78 +200,94 @@ async function changesBetween(
   files: readonly string[],
   renames: ReadonlyMap<string, string>,
 ): Promise<Change[]> {
-  const { added, configs, deleted, differences, rules } = await compare({
+  const found = await compare({
     base,
     columns: false,
     fixtures: files,
     head,
     renames,
   });
-  const oneSided = new Set([...added, ...deleted]);
-  const changes: Change[] = [
+  const moves = presetMoves(base, head, found, renames);
+  return [
     ...[...renames].map(
       ([rule, what]): Change => ({ kind: "renamedFrom", rule, what }),
     ),
-    ...added.map((rule): Change => ({ kind: "added", rule })),
-    ...deleted.map((rule): Change => ({ kind: "removed", rule })),
+    ...found.added.map((rule): Change => ({ kind: "added", rule })),
+    ...found.deleted.map((rule): Change => ({ kind: "removed", rule })),
+    ...moves,
+    ...reportChanges(found, moves),
   ];
+}
 
+/** The presets each rule joined or left. A removed rule left them all, which goes without saying. */
+function presetMoves(
+  base: string,
+  head: string,
+  { added, configs, deleted, rules }: Comparison,
+  renames: ReadonlyMap<string, string>,
+): Change[] {
   const was = contents(base).presets;
   const is = contents(head).presets;
-  const moved = new Set<string>();
-  for (const rule of rules.filter((name) => !oneSided.has(name))) {
-    for (const config of configs.filter((name) => !oneSided.has(name))) {
-      const what = config.replace("configs/", "");
-      const before = was[what]?.includes(renames.get(rule) ?? rule);
-      const after = is[what]?.includes(rule);
-      if (before === after) continue;
-      changes.push({ kind: after ? "joined" : "left", rule, what });
-      moved.add(`${after ? "gained" : "lost"} ${rule} ${config}`);
-    }
-  }
+  const presets = configs
+    .filter((name) => !added.includes(name) && !deleted.includes(name))
+    .map((name) => name.replace("configs/", ""));
+  return rules
+    .filter((name) => !deleted.includes(name))
+    .flatMap((rule) =>
+      presets.flatMap((what): Change[] => {
+        const before = was[what]?.includes(renames.get(rule) ?? rule);
+        const after = is[what]?.includes(rule);
+        if (before === after) return [];
+        return [{ kind: after ? "joined" : "left", rule, what }];
+      }),
+    );
+}
 
-  for (const { after, before, rules: alone, runs } of differences) {
+/** What the rules, and the configs beyond their rules, report differently. */
+function reportChanges(
+  { added, deleted, differences }: Comparison,
+  moves: Change[],
+): Change[] {
+  const oneSided = new Set([...added, ...deleted]);
+  return differences.flatMap(({ after, before, reportedAloneBy, runs }) => {
     const place = after ?? before;
-    if (!place) continue;
+    if (!place) return [];
     const what = `${place.file}:${place.line}`;
-    const kind = after ? "gained" : "lost";
-    for (const rule of runs) {
-      // A config repeats what its rules show, which is reported for the rule.
-      if (oneSided.has(rule) || (!alone && rule.startsWith("configs/"))) {
-        continue;
+    return runs.flatMap((run): Change[] => {
+      const config = run.startsWith("configs/");
+      // A config repeats what its rules show, which is a change of the rule.
+      if (oneSided.has(run) || (config && !reportedAloneBy)) return [];
+      if (before && after) {
+        return (["severity", "message"] as const)
+          .filter((kind) => before[kind] !== after[kind])
+          .map((kind) => ({
+            after: after[kind],
+            before: before[kind],
+            kind,
+            rule: run,
+            what,
+          }));
       }
-      if (alone?.some((name) => moved.has(`${kind} ${name} ${rule}`))) continue;
-      if (!before || !after) {
-        const by = alone?.length ? `${alone.join(" or ")} ` : "";
-        changes.push({
+      const explained = moves.some(
+        (move) =>
+          move.kind === (after ? "joined" : "left") &&
+          `configs/${move.what}` === run &&
+          reportedAloneBy?.includes(move.rule),
+      );
+      if (explained) return [];
+      const by = reportedAloneBy?.length
+        ? `${reportedAloneBy.join(" or ")} `
+        : "";
+      return [
+        {
           [after ? "after" : "before"]: by + text(place),
-          kind,
-          rule,
+          kind: after ? "gained" : "lost",
+          rule: run,
           what,
-        });
-        continue;
-      }
-      if (before.severity !== after.severity) {
-        changes.push({
-          after: after.severity,
-          before: before.severity,
-          kind: "severity",
-          rule,
-          what,
-        });
-      }
-      if (before.message !== after.message) {
-        changes.push({
-          after: after.message,
-          before: before.message,
-          kind: "message",
-          rule,
-          what,
-        });
-      }
-    }
-  }
-  return changes;
+        },
+      ];
+    });
+  });
 }
 
 /** Every entry in the list's folder, one file for each ticket. No folder is an empty list. */

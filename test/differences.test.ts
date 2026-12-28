@@ -1,6 +1,8 @@
 // `npm run differences` (scripts/differences.ts): what the list covers and what fails, on
 // tiny packages linted by Biome. The command itself runs on the real packages in CI.
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, test } from "node:test";
 import { check, type Entry, load } from "../scripts/differences.ts";
 import { builtPackage, folder, type Reports } from "./tiny-package.ts";
@@ -63,8 +65,8 @@ describe("differences", { concurrency: true }, () => {
 
   test("a changed severity and a changed message on one finding are listed apart", async () => {
     const changed: Rules = { noAudit: ["log.audit", "Avoid audit.", "error"] };
-    const severity = { after: "error", before: "warn" } as const;
-    const message = { after: "Avoid", before: "No audit" };
+    const severity = { after: "error", before: "warning" } as const;
+    const message = { after: "Avoid", before: "No" };
     assert.deepEqual(await problems(AUDIT, changed), [
       "not listed: noAudit severity bad.js:4 (warning -> error)",
       "not listed: noAudit message bad.js:4 (No audit. -> Avoid audit.)",
@@ -84,7 +86,72 @@ describe("differences", { concurrency: true }, () => {
     );
     assert.deepEqual(
       await problems(AUDIT, AUDIT, { message, reason, rule: "noAudit" }),
-      ["no longer a difference: 451.ts: noAudit message (No audit -> Avoid)"],
+      ["no longer a difference: 451.ts: noAudit message (No -> Avoid)"],
+    );
+  });
+
+  test("a message entry covers only messages that differ in that part alone", async () => {
+    assert.deepEqual(
+      await problems(
+        { noAudit: ["log.audit", "Missing option id."] },
+        { noAudit: ["log.audit", "Required option type."] },
+        {
+          message: { after: "Required", before: "Missing" },
+          reason,
+          rule: "noAudit",
+        },
+      ),
+      [
+        "not listed: noAudit message bad.js:4 (Missing option id. -> Required option type.)",
+        "no longer a difference: 451.ts: noAudit message (Missing -> Required)",
+      ],
+    );
+  });
+
+  test("a second report on a listed line, and one that only moved on its line", async () => {
+    // `call` and `args` are two columns of line 4.
+    const reports = (...found: string[]) => {
+      const dir = builtPackage(AUDIT);
+      writeFileSync(
+        join(dir, "dist/noAudit.js"),
+        `import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+export const noAudit = defineRule({
+  query: ast("JS_CALL_EXPRESSION"),
+  run(node) {
+    if (!node.text.startsWith("log.audit(")) return;
+    const at = { args: node.arguments, call: node };
+    ${found.join("\n    ")}
+  },
+});
+`,
+      );
+      return dir;
+    };
+    const a = (at: string, level = "warning") =>
+      `registerDiagnostic(at.${at}, "${level}", "A.");`;
+    const b = (at: string, level = "warning") =>
+      `registerDiagnostic(at.${at}, "${level}", "B.");`;
+    assert.deepEqual(
+      await problems(reports(a("call")), reports(a("args"))),
+      [],
+    );
+    assert.deepEqual(
+      await problems(reports(), reports(a("call"), b("args")), {
+        gained: { "bad.js": [4] },
+        reason,
+        rule: "noAudit",
+      }),
+      ["not listed: noAudit gained bad.js:4 (warning: B.)"],
+    );
+    assert.deepEqual(
+      await problems(
+        reports(a("call"), b("args")),
+        reports(b("args", "error")),
+      ),
+      [
+        "not listed: noAudit lost bad.js:4 (warning: A.)",
+        "not listed: noAudit severity bad.js:4 (warning -> error)",
+      ],
     );
   });
 
@@ -93,12 +160,13 @@ describe("differences", { concurrency: true }, () => {
     assert.deepEqual(await problems(AUDIT, other), [
       "not listed: noDebug added",
       "not listed: noAudit removed",
+      "not listed: noDebug joined strict",
     ]);
     assert.deepEqual(
       await problems(
         AUDIT,
         other,
-        { added: true, reason, rule: "noDebug" },
+        { added: true, joined: ["strict"], reason, rule: "noDebug" },
         { reason, removed: true, rule: "noAudit" },
       ),
       [],

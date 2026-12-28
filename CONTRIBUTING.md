@@ -100,7 +100,7 @@ Maintainers: see [docs/maintaining.md](docs/maintaining.md) for the scheduled wo
 
 ## Differences from 2.2.0
 
-While 3.0 is built ([#451](https://github.com/nemchik/biome-plugin-suitescript/issues/451)), every difference from 2.2.0 needs a reason. `npm run differences` builds the working tree, lints every fixture and every probe with it and with the published 2.2.0 (which `npm ci` installs as `biome-plugin-suitescript-2.2.0`), with each rule alone and with each preset, and compares the rule, line, severity and message. It fails for a difference that the list lacks, and for an entry that matches no difference any more. CI runs it on every pull request. It takes a few minutes and rewrites `dist/`.
+While 3.0 is built ([#451](https://github.com/nemchik/biome-plugin-suitescript/issues/451)), every difference from 2.2.0 needs a reason. `npm run differences` builds the working tree, lints every fixture and every probe with it and with the published 2.2.0 (which `npm ci` installs as `biome-plugin-suitescript-2.2.0`), with each rule alone and with each preset's config, and compares the rule, line, severity and message. It fails for a difference that the list lacks, and for an entry that matches no difference any more. CI runs it on every pull request. It takes a few minutes and rewrites `dist/`.
 
 The list is the folder `scripts/differences/`, with one file for each ticket, so that pull requests do not conflict. Name yours `<issue>-<what>.ts`:
 
@@ -120,14 +120,14 @@ An entry has a `rule`, a `reason` and what changed. The reason names a results p
 
 | Key                                                  | Covers                                                                                                                            |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `added: true`, `removed: true`                       | a rule that is new or gone, and all it reports                                                                                    |
+| `added: true`, `removed: true`                       | a rule that is new or gone, and all it reports. A new rule also lists its presets in `joined`                                     |
 | `renamedFrom: "oldName"`                             | the new name only. The rule is compared with its old name, and other entries may keep the old name                                |
 | `joined: ["strict"]`, `left: ["recommended"]`        | each preset a rule joined or left. A rule moved from `recommended` to `strict` only left `recommended`, since `strict` had it too |
-| `gained: { "file.js": [3] }`, `lost: { ... }`        | reports that are new or gone, by file and line. A probe is `probes/<name>.js`                                                     |
-| `severity: { before: "error", after: "warn" }`       | that change wherever the rule reports. Add `at: { "file.js": [3] }` to cover only some lines                                      |
-| `message: { before: "old part", after: "new part" }` | messages with these parts, everywhere or `at` some lines                                                                          |
+| `gained: { "file.js": [3] }`, `lost: { ... }`        | reports that are new or gone, by file and line, with a line twice for two reports. A probe is `probes/<name>.js`                  |
+| `severity: { before: "error", after: "warning" }`    | that change wherever the rule reports. Add `at: { "file.js": [3] }` to cover only some lines                                      |
+| `message: { before: "old part", after: "new part" }` | messages in which only this part changed, everywhere or `at` some lines                                                           |
 
-The command prints each difference with the rule, the key, the file and the line, such as `not listed: requireLogTitle gained log-aliases.js:12`. A difference that only a preset shows, and that no rule joining or leaving it explains, has the config as its rule (`configs/strict`).
+The command prints each difference with the rule, the key, the file and the line, such as `not listed: requireLogTitle gained log-aliases.js:12`. A difference that only a config shows, and that no rule joining or leaving its preset explains, has the config as its rule (`configs/strict`). A fixture that 2.2.0 hangs or fails on would stop the command, so write such code in the test itself, as `test/long-expressions.test.ts` does.
 
 ## Before a release
 
