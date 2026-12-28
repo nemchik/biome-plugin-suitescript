@@ -10,6 +10,11 @@
   ],
   "packageRules": [
     {
+      "description": "The release that `npm run differences` compares with: it stays at 2.2.0.",
+      "enabled": false,
+      "matchDepNames": ["biome-plugin-suitescript-2.2.0"]
+    },
+    {
       "description": "Biome and its plugin runtime must always be the same version.",
       "groupName": "biome",
       "matchPackageNames": ["@biomejs/biome", "@biomejs/runtime"]

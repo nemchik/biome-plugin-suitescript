@@ -4,17 +4,9 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { after, describe, test } from "node:test";
+import { describe, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import {
   compare,
@@ -24,65 +16,7 @@ import {
   withWorktree,
 } from "../scripts/compare.ts";
 import type { Diagnostic } from "../scripts/diagnostics.ts";
-
-const temporary: string[] = [];
-after(() => {
-  for (const dir of temporary) rmSync(dir, { force: true, recursive: true });
-});
-
-function folder(files: Record<string, string>): string {
-  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "bps-test-")));
-  temporary.push(dir);
-  for (const [name, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(dir, name)), { recursive: true });
-    writeFileSync(join(dir, name), text);
-  }
-  return dir;
-}
-
-/** What a rule of a tiny package reports: this message on each call of `callee`. */
-type Reports = [callee: string, message: string, severity?: string];
-
-/** A built package with these rules, and one preset, `strict`, holding those not opt-in. */
-function builtPackage(
-  rules: Record<string, Reports>,
-  optIn: string[] = [],
-): string {
-  const names = Object.keys(rules);
-  const files: Record<string, string> = {
-    "biome-manifest.json": JSON.stringify({
-      configs: [{ strict: "./configs/strict.json" }],
-      plugins: {
-        presets: { strict: names.filter((name) => !optIn.includes(name)) },
-        rules: names.map((name) => ({ [name]: `./dist/${name}.js` })),
-      },
-      version: 1,
-    }),
-    "configs/strict.json": JSON.stringify({
-      linter: { rules: { preset: "none" } },
-      plugins: ["biome-plugin-suitescript/presets/strict"],
-    }),
-    "package.json": JSON.stringify({
-      exports: { biome: "./biome-manifest.json" },
-      name: "biome-plugin-suitescript",
-      version: "0.0.0",
-    }),
-  };
-  for (const [name, [callee, message, severity = "warning"]] of Object.entries(
-    rules,
-  )) {
-    files[`dist/${name}.js`] =
-      `import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
-export const ${name} = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
-    if (node.text.startsWith("${callee}(")) registerDiagnostic(node, "${severity}", ${JSON.stringify(message)});
-  },
-});
-`;
-  }
-  return folder(files);
-}
+import { builtPackage, folder, type Reports } from "./tiny-package.ts";
 
 // It calls log.debug on line 2, log.error on line 3 and log.audit on line 4.
 const FIXTURES = ["bad.js"];

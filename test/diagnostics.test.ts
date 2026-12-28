@@ -27,6 +27,17 @@ test("a diagnostic carries its file, position, severity and message", async () =
   ]);
 });
 
+test("probes are linted beside fixtures, each named by its folder", async () => {
+  const found = await lint(rule("requireLogTitle"), [
+    "bad.js",
+    "probes/log-title-length.js",
+  ]);
+  assert.deepEqual(
+    found.map((d) => d.file),
+    ["bad.js", "probes/log-title-length.js"],
+  );
+});
+
 test("a TypeScript rule's severity is what it reported, even when passed as a variable", async () => {
   // repeatedTag (src/lib/tags.ts) gives `same ? "warning" : "error"`, and the rule passes it on.
   const found = await lint(rule("requireScriptType"), [
