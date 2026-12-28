@@ -29,7 +29,7 @@ The code-owner rule in `.github/CODEOWNERS` makes review of `.agents/` and `skil
 These are repository settings, so no file shows them ([#49](https://github.com/nemchik/biome-plugin-suitescript/issues/49)):
 
 - **Pull requests:** squash merging only. The squash commit takes the pull request title and the commit messages ("Pull request title and commit details"), so the title that `PR title` checked is the one release-please reads.
-- **Ruleset "main CI":** `main` cannot be deleted or force-pushed, and a merge needs `test (locked)`, `test (latest)`, `quality`, `typecheck`, `PR title` and `Breaking notes`. It names each check by its job name, so rename a job in both places.
+- **Ruleset "main CI":** `main` cannot be deleted or force-pushed, and a merge needs `test (locked)`, `test (latest)`, `quality`, `typecheck`, `differences`, `PR title` and `Breaking notes`. It names each check by its job name, so rename a job in both places.
 - **Ruleset "code owner review":** changes go through a pull request, with code owner review for the paths in `.github/CODEOWNERS`.
 
 Admins can bypass both rulesets. `renovate-typings.yml` cannot dispatch `PR title`, which reads the pull request event: after its push, approve the held run or close and reopen the pull request.
