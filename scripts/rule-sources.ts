@@ -1,6 +1,6 @@
 // The data behind the manifest's presets, the rule pages, their index and the rule
 // tests. Each rule's data is at the end of its own file, src/rules/<name>.ts, or still in a data
-// file, scripts/rules/<name>.ts (`npm run new-rule` creates one), so parallel rule branches touch no
+// file, scripts/rules/<name>.ts for a rule that has not moved, so parallel rule branches touch no
 // shared file (#251); this module collects them. The build cuts it from the compiled rule
 // (scripts/rule-file.ts).
 import { fileURLToPath } from "node:url";

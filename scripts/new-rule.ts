@@ -1,7 +1,7 @@
 // Starts a new rule: `npm run new-rule -- noFoo --tier 3`.
-// Creates the rule file, a fixture and the rule's data file (scripts/rules/<name>.ts: its
-// sources, preset and test cases), each marked `TODO(new-rule)`, and edits no existing file
-// (#251). The marker is a decision for a human (source, severity, preset), and
+// Creates the rule's file (its evidence, its check over the facts of src/facts/, and its data:
+// sources, preset and test cases) and a fixture, both marked `TODO(new-rule)`, and edits no
+// existing file (#251). The marker is a decision for a human (source, severity, preset), and
 // `test/new-rule.test.ts` fails while any marker is left. docs/rule-priority.md has the policy.
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,41 +26,31 @@ const NAME = /^[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+$/;
 /** Where the severity and preset policy is stated. The scaffold points there instead of repeating it. */
 const POLICY = 'docs/rule-priority.md, "Severity and presets"';
 
-function guidance(name: string): string[] {
+function guidance(): string[] {
   return [
-    `${MARKER}: quote the source verbatim and say which file or page it came from. Its tier is already in scripts/rules/${name}.ts: confirm it there. This comment need not repeat it (docs/rule-priority.md, "Recording the source").`,
+    `${MARKER}: quote the source verbatim and say which file or page it came from. Its tier is already in the data below: confirm it there. This comment need not repeat it (docs/rule-priority.md, "Recording the source").`,
     `${MARKER}: severity and preset. Choose both from ${POLICY}, and say here why.`,
     `${MARKER}: verification. For each claim about what the platform does, cite its results page (docs/verification/results/<slug>.md) or mark it unverified, and cite the contradiction (C-001 style id in docs/verification/contradictions.md) when sources disagree. Ask the maintainer to run the test if you cannot (docs/rule-priority.md, "Verified facts").`,
   ];
 }
 
-function rule(name: string): string {
-  return `import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { defineRule } from "../lib/file.ts";
+function rule(name: string, tier: number): string {
+  return `import type { RuleData } from "../../scripts/sources.ts";
+import { calls } from "../facts/calls.ts";
+import { rule } from "../facts/rule.ts";
 
-${guidance(name)
+${guidance()
   .map((line) => `// ${line}`)
   .join("\n")}
-export const ${name} = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
-    // ${MARKER}: decide what to report. This placeholder condition never matches.
-    if (node.text === "${MARKER}") {
-      registerDiagnostic(node, "warning", "${MARKER}: say what is wrong and what to do instead.");
+export const ${name} = rule((file, report) => {
+  // ${MARKER}: read the facts the rule needs (src/facts/README.md lists them) and decide what to
+  // report. This placeholder condition never matches.
+  for (const { member, node } of calls(file)) {
+    if (member === "${MARKER}") {
+      report(node, "warning", "${MARKER}: say what is wrong and what to do instead.");
     }
-  },
+  }
 });
-`;
-}
-
-function fixture(name: string): string {
-  return `// ${MARKER}: write the SuiteScript that ${name} should report (and, below it, code it must leave alone),
-// then set the expected count for it in scripts/rules/${name}.ts.
-`;
-}
-
-function data(name: string, tier: number): string {
-  return `import type { RuleData } from "../sources.ts";
 
 export default {
   // ${MARKER}: make test/fixtures/${name}.js report ${name} and set the expected count.
@@ -77,6 +67,12 @@ export default {
     },
   ],
 } satisfies RuleData;
+`;
+}
+
+function fixture(name: string): string {
+  return `// ${MARKER}: write the SuiteScript that ${name} should report (and, below it, code it must leave alone),
+// then set the expected count for it at the end of src/rules/${name}.ts.
 `;
 }
 
@@ -99,18 +95,16 @@ export function scaffold(options: Options): Result {
 
   const rulePath = join("src", "rules", `${name}.ts`);
   const fixturePath = join("test", "fixtures", `${name}.js`);
-  const dataPath = join("scripts", "rules", `${name}.ts`);
   const at = (path: string) => join(root, path);
 
-  for (const path of [rulePath, fixturePath, dataPath]) {
+  for (const path of [rulePath, fixturePath]) {
     if (existsSync(at(path))) throw new Error(`${shown(path)} already exists.`);
   }
 
-  writeFileSync(at(rulePath), rule(name));
+  writeFileSync(at(rulePath), rule(name, tier));
   writeFileSync(at(fixturePath), fixture(name));
-  writeFileSync(at(dataPath), data(name, tier));
 
-  return { created: [rulePath, fixturePath, dataPath] };
+  return { created: [rulePath, fixturePath] };
 }
 
 const USAGE = "Usage: npm run new-rule -- <ruleName> --tier <1-5>";
@@ -146,9 +140,9 @@ function main(): void {
     ...result.created.map((file) => `created ${shown(file)}`),
     "",
     `Every ${MARKER} is a decision for you, and npm test fails until none is left:`,
-    `1. Choose the severity and preset from docs/rule-priority.md, and confirm the tier, which is already in scripts/rules/${name}.ts. Set the preset there (or keep \`optIn\` with a reason).`,
-    `2. Quote the source and give the reason for the severity in the rule's comment, and fill in its description and sources in scripts/rules/${name}.ts. Verify any claim about what the platform does, or mark it unverified (docs/verification/README.md).`,
-    `3. Write the rule, make its fixture report it, and set the expected count in scripts/rules/${name}.ts.`,
+    `1. Choose the severity and preset from docs/rule-priority.md, and confirm the tier, which is already in the data at the end of src/rules/${name}.ts. Set the preset there (or keep \`optIn\` with a reason).`,
+    `2. Quote the source and give the reason for the severity in the rule's comment, and fill in its description and sources in the data. Verify any claim about what the platform does, or mark it unverified (docs/verification/README.md).`,
+    `3. Write the rule, make its fixture report it, and set the expected count in the data.`,
     "4. Run: npm run build, npm run docs, npm run format, npm test.",
   ];
   console.log(lines.join("\n"));
