@@ -8,6 +8,7 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
@@ -81,9 +82,12 @@ test("one built file older than one source makes the build stale, and the source
   );
 });
 
-// The build reads a rule's preset from its data file, and the native rules from a script.
+// The build reads a rule's preset from its own file or its data file, cuts the data from the
+// compiled rule, and reads the native rules from a script.
 for (const source of [
+  "src/rules/noBar.ts",
   "scripts/rules/noFoo.ts",
+  "scripts/rule-file.ts",
   "scripts/native-rules.ts",
   "tsconfig.build.json",
 ]) {
@@ -120,6 +124,12 @@ test("lint() and npm run docs stop on a stale build, and docs keeps the pages", 
     const from = fileURLToPath(new URL(`../${name}`, import.meta.url));
     cpSync(from, join(dir, name), { recursive: true });
   }
+  // The docs read each rule's file with oxc-parser.
+  symlinkSync(
+    fileURLToPath(new URL("../node_modules", import.meta.url)),
+    join(dir, "node_modules"),
+    "junction",
+  );
   const run = (...args: string[]) =>
     spawnSync(process.execPath, args, { cwd: dir, encoding: "utf8" });
 

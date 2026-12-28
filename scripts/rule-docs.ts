@@ -1,5 +1,6 @@
-// Writes one page per plugin rule and their index (scripts/rule-index.ts) to docs/rules/ from the rule data in scripts/rules/<name>.ts, the
-// manifest and a real run of the rule on its case fixtures. Run `npm run build` first, then `npm run docs`.
+// Writes one page per plugin rule and their index (scripts/rule-index.ts) to docs/rules/ from the
+// rules' data, the manifest and a real run of the rule on its case fixtures. Run
+// `npm run build` first, then `npm run docs`.
 import {
   mkdirSync,
   readdirSync,
@@ -44,7 +45,7 @@ async function example(name: string): Promise<string> {
   const fixture = EXAMPLES[name];
   if (!fixture)
     throw new Error(
-      `${name} has no example: give scripts/rules/${name}.ts a case that reports it, or an \`example\``,
+      `${name} has no example: give its data a case that reports it, or an \`example\``,
     );
   const first = (await caseDiagnostics(name)).find((d) => d.file === fixture);
   if (!first) throw new Error(`${name} reports nothing on ${fixture}`);

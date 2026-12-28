@@ -6,8 +6,9 @@ import { fileURLToPath } from "node:url";
 import { PRESET_NAMES } from "./sources.ts";
 
 /**
- * What `npm run build` reads: the rules, their data files, which name the presets, the
- * scripts that write the manifest, the preset configs and the bundles, and tsc's settings.
+ * What `npm run build` reads: the rules, their data (in `src` or in a data file), which names
+ * the presets, the scripts that cut the data from the compiled rules and write the manifest, the
+ * preset configs and the bundles, and tsc's settings.
  * Add a script here when scripts/build-manifest.ts starts to import it. Not
  * scripts/biome.ts, which only formats what the build wrote.
  */
@@ -17,6 +18,7 @@ const SOURCES = [
   "scripts/build-manifest.ts",
   "scripts/bundle.ts",
   "scripts/native-rules.ts",
+  "scripts/rule-file.ts",
   "scripts/rule-registry.ts",
   "scripts/rule-sources.ts",
   "scripts/sources.ts",

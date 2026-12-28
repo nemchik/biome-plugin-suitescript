@@ -27,6 +27,7 @@ Do not re-run these by hand; a failing one fails `npm test` or CI.
 - Characters that are not typed on a keyboard in any tracked file: `test/keyboard-characters.test.ts`.
 - The rule pages and their index (`docs/rules/README.md`) in sync with the rules, and each description within the limit: `test/docs.test.ts`.
 - The evidence index (`docs/verification/results/README.md`) in sync with the results pages and what cites them: `test/verification.test.ts`.
+- A rule's data in one place, and not in the published files: `test/rule-registry.test.ts`, `test/published-files.test.ts`.
 - Every `src/lib` module listed in `src/lib/README.md`, and every listed one exists: `test/lib-readme.test.ts`.
 - Every rule the README and the guides name exists: `test/readme.test.ts`.
 - Biome accepts every sample config in the README and the guides: `test/sample-configs.test.ts`.

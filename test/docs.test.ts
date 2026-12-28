@@ -124,7 +124,7 @@ test("the index names the smallest preset each rule is in", () => {
   }
 });
 
-test(`every description in the index has ${DESCRIPTION_LIMIT} characters at most (put the rest in the data file's details)`, () => {
+test(`every description in the index has ${DESCRIPTION_LIMIT} characters at most (put the rest in the data's details)`, () => {
   assert.deepEqual(
     Object.entries({ ...RULES, ...NATIVE_INFO })
       .filter(([, info]) => info.description.length > DESCRIPTION_LIMIT)
@@ -159,7 +159,7 @@ for (const name of Object.keys(RULES)) {
     for (const level of literalLevels(name)) {
       assert.ok(
         reached.includes(level),
-        `${name} writes "${level}" but none of its cases reports at that level (reached: ${reached.join(", ")}): add a case that reaches this path to scripts/rules/${name}.ts`,
+        `${name} writes "${level}" but none of its cases reports at that level (reached: ${reached.join(", ")}): add a case that reaches this path to its data`,
       );
     }
   });

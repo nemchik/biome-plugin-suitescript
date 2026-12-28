@@ -1,5 +1,6 @@
-// The types and helpers a rule's data file (scripts/rules/<name>.ts) uses to name its sources.
-// `scripts/rule-registry.ts` collects the data files; `scripts/rule-sources.ts` exports the result.
+// The types and helpers a rule's data uses to name its sources, whether it is in the rule's own
+// file (src/rules/<name>.ts) or in a data file (scripts/rules/<name>.ts).
+// `scripts/rule-registry.ts` collects the data; `scripts/rule-sources.ts` exports the result.
 // Shared helpers belong here: every file in scripts/rules/ is read as one rule's data.
 
 /** 1 Oracle agent skills, 2 type definitions, 3 Oracle documentation, 4 SuiteScript-specific rules, 5 generic JavaScript rules. */
@@ -34,7 +35,7 @@ export type Preset = (typeof PRESET_NAMES)[number];
 /** The most characters a description may have: it is a row in docs/rules/README.md. */
 export const DESCRIPTION_LIMIT = 150;
 
-/** What a rule's data file (scripts/rules/<name>.ts) exports as its default. */
+/** A rule's data: the default export of its own file or of its data file. */
 export interface RuleData {
   /** One line for the rules index, DESCRIPTION_LIMIT characters at most, with no full stop at the end. */
   description: string;

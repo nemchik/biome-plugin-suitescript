@@ -1,7 +1,8 @@
 // The data behind the manifest's presets, the rule pages, their index and the rule
-// tests. Each rule's data lives in its own file, scripts/rules/<name>.ts (`npm run new-rule`
-// creates one), so parallel rule branches touch no shared file (#251); this module collects them.
-// The data stays out of src/rules because everything in src/ is compiled into the package.
+// tests. Each rule's data is at the end of its own file, src/rules/<name>.ts, or still in a data
+// file, scripts/rules/<name>.ts (`npm run new-rule` creates one), so parallel rule branches touch no
+// shared file (#251); this module collects them. The build cuts it from the compiled rule
+// (scripts/rule-file.ts).
 import { fileURLToPath } from "node:url";
 import { collect } from "./rule-registry.ts";
 
@@ -23,7 +24,7 @@ const registry = await collect({
 
 /** Every rule's description, details, sources and opt-in reason, by rule name. */
 export const RULES = registry.RULES;
-/** Each preset's rules; a rule's data file names the smallest preset it is in. */
+/** Each preset's rules; a rule's data names the smallest preset it is in. */
 export const PRESETS = registry.PRESETS;
 /** [rule, fixture, expected diagnostics], read by the tests. */
 export const CASES = registry.CASES;

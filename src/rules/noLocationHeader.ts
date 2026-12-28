@@ -1,4 +1,5 @@
 import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
+import { owasp, type RuleData } from "../../scripts/sources.ts";
 import { defineRule } from "../lib/file.ts";
 import { headerCall } from "../lib/headers.ts";
 import { isStaticString } from "../lib/suitescript.ts";
@@ -28,3 +29,14 @@ export const noLocationHeader = defineRule({
     }
   },
 });
+
+export default {
+  cases: [["r-server.js", 1]],
+  description: "No `Location` header built from a variable; use `N/redirect`",
+  preset: {
+    optIn:
+      "the value may already be validated, and the skill's references still set `Location` after sanitising it",
+  },
+  sources: [owasp()],
+  tierZero: ["0005-guessing-rules-are-in-no-preset"],
+} satisfies RuleData;

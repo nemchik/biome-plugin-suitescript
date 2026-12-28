@@ -1,7 +1,6 @@
 // The index of the rule pages, docs/rules/README.md: one short row per rule, unpadded, from the
-// rule data in scripts/rules/<name>.ts, the manifest, scripts/native-rules.ts and each rule's
-// severity from a real run (scripts/rule-runs.ts). `npm run docs` writes it with the pages
-// (scripts/rule-docs.ts).
+// rules' data, the manifest, scripts/native-rules.ts and each rule's severity from a real run
+// (scripts/rule-runs.ts). `npm run docs` writes it with the pages (scripts/rule-docs.ts).
 import { NATIVE_RULES } from "./native-rules.ts";
 import { severityOf } from "./rule-runs.ts";
 import { BIOME, NATIVE_INFO, RULES } from "./rule-sources.ts";
