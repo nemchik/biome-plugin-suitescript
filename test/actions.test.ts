@@ -73,6 +73,19 @@ test("only the setup action sets the license variable, off by default, and skips
   assert.match(setup, /npm ci --ignore-scripts/);
 });
 
+test("ci runs weekly with only the latest Biome, and with all three on every other event", () => {
+  const workflow = readFileSync(join(github, "workflows", "ci.yml"), "utf8");
+  assert.match(
+    workflow,
+    /^ {2}schedule:\r?\n {4}- cron: "\d+ \d+ \* \* 1"\r?$/m,
+  );
+  const biome = workflow.match(/^ {8}biome: (.*?)\r?$/m)?.[1];
+  assert.equal(
+    biome,
+    `\${{ fromJSON(github.event_name == 'schedule' && '["latest"]' || '["oldest", "locked", "latest"]') }}`,
+  );
+});
+
 test("the PR title check runs on every title change under a stable job name a ruleset can require", () => {
   const workflow = readFileSync(
     join(github, "workflows", "pr-title.yml"),

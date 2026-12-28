@@ -5,6 +5,10 @@ on:
   pull_request:
   # Dispatched by renovate-typings.yml after it pushes regenerated data.
   workflow_dispatch:
+  # Runs only `test (latest)`: Biome can change its plugin API in a patch release.
+  # Give a job that needs no weekly run `if: github.event_name != 'schedule'`.
+  schedule:
+    - cron: "30 9 * * 1"
 permissions:
   contents: read
 jobs:
@@ -16,7 +20,7 @@ jobs:
         # `oldest` is the minimum in package.json's peerDependencies; `locked` is the
         # pinned version from package-lock.json; `latest` catches breakage in the JS
         # plugin preview early.
-        biome: [oldest, locked, latest]
+        biome: ${{ fromJSON(github.event_name == 'schedule' && '["latest"]' || '["oldest", "locked", "latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
