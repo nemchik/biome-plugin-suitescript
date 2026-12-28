@@ -383,41 +383,59 @@ export async function withWorktree<T>(
   let linked = false;
 
   const remove = () => {
+    // The link itself first, so that no later delete can follow it into the real folder.
+    if (linked) unlinkSync(modules);
+    linked = false;
+    removeFolder(parent);
+    // Asked, not remembered: a hook that fails after the checkout leaves it registered.
+    const listed = git(repository, "worktree", "list", "--porcelain");
+    if (listed.includes(worktree.replaceAll("\\", "/"))) {
+      git(repository, "worktree", "remove", "--force", worktree);
+    }
+  };
+  return thenRemove(worktree, remove, () => {
+    git(repository, "worktree", "add", "--detach", worktree, commit);
+    symlinkSync(join(repository, "node_modules"), modules, "junction");
+    linked = true;
+    return use(worktree);
+  });
+}
+
+/** Deletes a folder, and waits for a program that still has it open. */
+export const removeFolder = (folder: string) =>
+  rmSync(folder, {
+    force: true,
+    maxRetries: 10,
+    recursive: true,
+    retryDelay: 200,
+  });
+
+/** Calls `remove`, which removes a temporary folder, when `use` ends, fails or is interrupted. */
+export async function thenRemove<T>(
+  folder: string,
+  remove: () => void,
+  use: () => Promise<T>,
+): Promise<T> {
+  const tryRemove = () => {
     try {
-      // The link itself first, so that no later delete can follow it into the real folder.
-      if (linked) unlinkSync(modules);
-      linked = false;
-      rmSync(parent, {
-        force: true,
-        maxRetries: 10,
-        recursive: true,
-        retryDelay: 200,
-      });
-      // Asked, not remembered: a hook that fails after the checkout leaves it registered.
-      const listed = git(repository, "worktree", "list", "--porcelain");
-      if (listed.includes(worktree.replaceAll("\\", "/"))) {
-        git(repository, "worktree", "remove", "--force", worktree);
-      }
+      remove();
     } catch (error) {
       console.error(
-        `Could not remove the temporary worktree ${worktree}: ${(error as Error).message}`,
+        `Could not remove the temporary folder ${folder}: ${(error as Error).message}`,
       );
       process.exitCode = 1;
     }
   };
   const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
   const interrupted = (signal: NodeJS.Signals) => {
-    remove();
+    tryRemove();
     process.exit(128 + constants.signals[signal]);
   };
   for (const signal of signals) process.on(signal, interrupted);
   try {
-    git(repository, "worktree", "add", "--detach", worktree, commit);
-    symlinkSync(join(repository, "node_modules"), modules, "junction");
-    linked = true;
-    return await use(worktree);
+    return await use();
   } finally {
-    remove();
+    tryRemove();
     for (const signal of signals) process.off(signal, interrupted);
   }
 }
