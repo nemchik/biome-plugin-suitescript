@@ -1,17 +1,7 @@
 // Scripts of 8,000 or more lines for `npm run speed` (scripts/speed.ts). They are made when it
 // runs, not committed. Real scripts of that size are many functions of ordinary code between
-// the API calls, most of them correct, so these are too, with some mistakes that rules report.
-
-const MODULES = {
-  error: "N/error",
-  format: "N/format",
-  https: "N/https",
-  log: "N/log",
-  query: "N/query",
-  record: "N/record",
-  runtime: "N/runtime",
-  search: "N/search",
-};
+// the API calls, most of them correct, so these are too, with some mistakes. Rules report most
+// of the mistakes, not all, and many rules find nothing here.
 
 /** One group of functions, as a developer writes them for one kind of document. */
 const group = (n: number) => `
@@ -157,7 +147,7 @@ const group = (n: number) => `
     return null;
   }
 
-  // What a review would find: each of these is a mistake that a rule reports.
+  // What a review would find.
   function report${n}(ids, name) {
     const rows = query.runSuiteQL({
       query: "SELECT id FROM customer WHERE entityid = '" + name + "' LIMIT 10",
@@ -201,59 +191,25 @@ const group = (n: number) => `
   }
 `;
 
-/** Each script type's entry points, which run every group. */
-const ENTRY_POINTS = {
-  MapReduceScript: `
-  const getInputData = () => findLines0([1, 2, 3]);
-  const map = (context) => {
-    const line = JSON.parse(context.value);
-    context.write({ key: line.name, value: line.id });
-  };
-  const reduce = (context) => {
-    for (const id of context.values) {
-      steps.forEach((step) => step(id));
-    }
-  };
-  const summarize = (summary) => {
-    log.audit({ title: "usage", details: summary.usage });
-  };
-  return { getInputData, map, reduce, summarize };`,
-  Suitelet: `
+const GROUPS = 44;
+
+/** Three files with the same script, by name: Biome lints files at the same time. */
+export function largeScripts(): Record<string, string> {
+  const numbers = Array.from({ length: GROUPS }, (_, n) => n);
+  const script = `/**
+ * @NApiVersion 2.1
+ * @NScriptType Suitelet
+ */
+define(["N/error", "N/format", "N/https", "N/log", "N/query", "N/record", "N/runtime", "N/search"], (error, format, https, log, query, record, runtime, search) => {${numbers.map(group).join("")}
+  const steps = [${numbers.map((n) => `step${n}`).join(", ")}];
+
   const onRequest = (context) => {
     const { id } = context.request.parameters;
     const done = steps.filter((step) => step(id));
     context.response.write({ output: String(done.length) });
   };
-  return { onRequest };`,
-  UserEventScript: `
-  const afterSubmit = (context) => {
-    if (context.type === context.UserEventType.DELETE) {
-      return;
-    }
-    steps.forEach((step) => step(context.newRecord.id));
-  };
-  return { afterSubmit };`,
-};
-
-const GROUPS = 44;
-
-/** One script for each of three script types, by file name. */
-export function largeScripts(): Record<string, string> {
-  const numbers = Array.from({ length: GROUPS }, (_, n) => n);
-  const names = Object.keys(MODULES).join(", ");
-  const list = Object.values(MODULES).map((name) => `"${name}"`);
-  return Object.fromEntries(
-    Object.entries(ENTRY_POINTS).map(([type, entryPoints]) => [
-      `${type}.js`,
-      `/**
- * @NApiVersion 2.1
- * @NScriptType ${type}
- */
-define([${list.join(", ")}], (${names}) => {${numbers.map(group).join("")}
-  const steps = [${numbers.map((n) => `step${n}`).join(", ")}];
-${entryPoints}
+  return { onRequest };
 });
-`,
-    ]),
-  );
+`;
+  return { "a.js": script, "b.js": script, "c.js": script };
 }

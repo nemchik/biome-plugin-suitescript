@@ -14,15 +14,15 @@ import {
   mkdtempSync,
   readFileSync,
   realpathSync,
-  rmSync,
   writeFileSync,
 } from "node:fs";
 import { availableParallelism, cpus, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { bundle } from "./bundle.ts";
-import { build, contents } from "./compare.ts";
+import { build, contents, removeFolder, thenRemove } from "./compare.ts";
 import { FIXTURES, parse, spawnBiome } from "./diagnostics.ts";
 import { load } from "./differences.ts";
 import { largeScripts } from "./large-scripts.ts";
@@ -46,10 +46,6 @@ export interface Timing {
   target: string;
   /** Each version's runs, one for each round. */
   runs: Record<Version, Run[]>;
-}
-
-export interface Result {
-  timings: Timing[];
   /** How busy the computer was with other work just before each run, from 0 to 1. */
   busy: number[];
 }
@@ -67,25 +63,25 @@ export interface TimeOptions {
  * round to round, so that neither version always goes first, and a first round that warms
  * up the disk cache is not kept. Throws when a version did not do its work: one that
  * reports nothing where the other reports something, or not what it did at first, is not
- * fast. When both report nothing, {@link doubts} says so.
+ * fast.
  */
 export async function time({
   busy,
   lint,
   rounds,
   targets,
-}: TimeOptions): Promise<Result> {
+}: TimeOptions): Promise<Timing[]> {
   const timings = targets.map(
     (target): Timing => ({
+      busy: [],
       runs: { "2.2.0": [], "no plugin": [], "working tree": [] },
       target,
     }),
   );
-  const samples: number[] = [];
   const expected = new Map<string, number>();
   for (let round = 0; round <= rounds; round++) {
     const order = round % 2 ? VERSIONS : VERSIONS.toReversed();
-    for (const { runs, target } of timings) {
+    for (const { busy: loads, runs, target } of timings) {
       for (const version of order) {
         const load = await busy();
         const run = await lint(version, target);
@@ -98,7 +94,7 @@ export async function time({
         }
         expected.set(key, before);
         if (round === 0) continue;
-        samples.push(load);
+        loads.push(load);
         runs[version].push(run);
       }
       const silent = (["2.2.0", "working tree"] as const).filter(
@@ -111,7 +107,7 @@ export async function time({
       }
     }
   }
-  return { busy: samples, timings };
+  return timings;
 }
 
 /** The range and the median, and the range without the farthest eighth on each side. */
@@ -134,30 +130,40 @@ const MAX_BUSY = 0.2;
 /** How far the ratios may lie from their median, as a part of it. One in eight on each side may lie farther. */
 const MAX_SPREAD = 0.1;
 const MIN_ROUNDS = 4;
+/** What the plugin adds to a run must be at least this part of what Biome takes alone. */
+const MIN_ADDED = 0.1;
 
-/** Why the numbers cannot be trusted. Empty when they can. */
-export function doubts({ busy, timings }: Result): string[] {
+/**
+ * Why the numbers cannot be trusted. Empty when they can. It judges the ratio that the
+ * report has in bold: without Biome's own time for a list of rules, else of the whole time.
+ */
+export function doubts(timings: readonly Timing[], isList: boolean): string[] {
   const found: string[] = [];
-  if (average(busy) > MAX_BUSY) {
+  // On one target it is no doubt: a rule that finds nothing there still does its work.
+  if (!timings.some(({ runs }) => runs["2.2.0"][0]?.reports)) {
     found.push(
-      `other programs used ${percent(average(busy))} of the processors, and more than ${percent(MAX_BUSY)} is too much, so close them and run it again`,
+      "neither version found anything, so nothing shows that the rules had work to do",
     );
   }
+  const rounds = timings[0]?.runs["2.2.0"].length ?? 0;
+  if (rounds < MIN_ROUNDS) {
+    found.push(`${rounds} rounds are too few: use ${MIN_ROUNDS}`);
+  }
   for (const timing of timings) {
-    if (!timing.runs["2.2.0"][0]?.reports) {
+    const { busy, target } = timing;
+    // Written so that a load that is no number is a doubt too.
+    if (!(average(busy) <= MAX_BUSY)) {
       found.push(
-        `neither version found anything on ${timing.target}, so nothing shows that the rules had work to do there`,
+        `other programs used ${percent(average(busy))} of the processors during ${target}, and more than ${percent(MAX_BUSY)} is too much, so close them and run it again`,
       );
     }
-    const ratios = ratiosOf(timing);
-    if (ratios.length < MIN_ROUNDS) {
-      found.push(`${ratios.length} rounds are too few: use ${MIN_ROUNDS}`);
-      break;
-    }
+    const ratios = isList ? pluginRatiosOf(timing) : ratiosOf(timing);
     const { high, low, median } = spread(ratios);
-    if (Math.max(high - median, median - low) > MAX_SPREAD * median) {
+    if (ratios.some(Number.isNaN)) {
+      found.push(`what the rules take on ${target} is too small to measure`);
+    } else if (Math.max(high - median, median - low) > MAX_SPREAD * median) {
       found.push(
-        `the ratios on ${timing.target} are too far apart, ${low.toFixed(2)} to ${high.toFixed(2)}, and more than ${percent(MAX_SPREAD)} from their median is too much`,
+        `the ratios on ${target} are too far apart, ${low.toFixed(2)} to ${high.toFixed(2)}, and more than ${percent(MAX_SPREAD)} from their median is too much`,
       );
     }
   }
@@ -166,8 +172,8 @@ export function doubts({ busy, timings }: Result): string[] {
 
 const average = (values: readonly number[]) =>
   values.reduce((sum, value) => sum + value, 0) / values.length;
-const percent = (part: number) => `${Math.round(part * 100)}%`;
-const seconds = (runs: readonly Run[]) => runs.map((run) => run.seconds);
+const percent = (part: number) =>
+  Number.isNaN(part) ? "an unknown part" : `${Math.round(part * 100)}%`;
 
 /** The working tree's time divided by that of 2.2.0 in the same round. */
 const ratiosOf = ({ runs }: Timing) =>
@@ -175,50 +181,61 @@ const ratiosOf = ({ runs }: Timing) =>
     (run, round) => run.seconds / (runs["2.2.0"][round]?.seconds ?? Number.NaN),
   );
 
-/** The same ratio, less what Biome took with no plugin in that round. */
+/**
+ * The same ratio, less what Biome took with no plugin in that round. NaN when so little is
+ * left, or less than nothing, that the ratio would be noise.
+ */
 const pluginRatiosOf = ({ runs }: Timing) =>
   runs["no plugin"].map(({ seconds: none }, round) => {
-    const of = (version: Version) =>
-      (runs[version][round]?.seconds ?? Number.NaN) - none;
+    const of = (version: Version) => {
+      const added = (runs[version][round]?.seconds ?? Number.NaN) - none;
+      return added >= MIN_ADDED * none ? added : Number.NaN;
+    };
     return of("working tree") / of("2.2.0");
   });
 
-/** The result as Markdown, for a pull request. */
-export function report(result: Result): string {
+/** The result as Markdown, for a pull request. The ratio to read is in bold. */
+export function report(timings: readonly Timing[], isList: boolean): string {
   const lines: string[] = [];
-  for (const timing of result.timings) {
-    const { runs, target } = timing;
-    const ratios = ratiosOf(timing);
-    const ratio = spread(ratios);
-    const median = (version: Version) =>
-      spread(seconds(runs[version])).median.toFixed(2);
-    const reports = (version: Version) => runs[version][0]?.reports;
+  for (const timing of timings) {
+    const { busy, runs, target } = timing;
+    const whole = ratiosOf(timing);
+    const plugin = pluginRatiosOf(timing);
+    const line = (name: string, ratios: number[], bold: boolean) => {
+      const { max, median, min } = spread(ratios);
+      const text = `${name}: ${
+        ratios.some(Number.isNaN)
+          ? "too small to measure"
+          : `median ${median.toFixed(2)}, range ${min.toFixed(2)} to ${max.toFixed(2)}`
+      }`;
+      return bold ? `**${text}**` : text;
+    };
+    const time = (version: Version, round: number) =>
+      runs[version][round]?.seconds.toFixed(2);
     lines.push(
       `### ${target}`,
       "",
-      `**Ratio: median ${ratio.median.toFixed(2)}, range ${ratio.min.toFixed(2)} to ${ratio.max.toFixed(2)}** (below 1, the working tree is faster)`,
+      line("Ratio of the whole time", whole, !isList),
       "",
-      "| Round | 2.2.0 (s) | Working tree (s) | Ratio |",
-      "| --- | --- | --- | --- |",
-      ...ratios.map(
-        (r, round) =>
-          `| ${round + 1} | ${runs["2.2.0"][round]?.seconds.toFixed(2)} | ${runs["working tree"][round]?.seconds.toFixed(2)} | ${r.toFixed(2)} |`,
-      ),
-      `| Median | ${median("2.2.0")} | ${median("working tree")} | ${ratio.median.toFixed(2)} |`,
+      line("Ratio without Biome's own time", plugin, isList),
       "",
-      `Both times include what Biome takes with no plugin, ${median("no plugin")} s. Without it the median ratio is ${spread(pluginRatiosOf(timing)).median.toFixed(2)}.`,
-      `Findings of the plugin: ${reports("2.2.0")} with 2.2.0, ${reports("working tree")} with the working tree.`,
+      "| Round | 2.2.0 (s) | Working tree (s) | No plugin (s) | Ratio | Without Biome |",
+      "| --- | --- | --- | --- | --- | --- |",
+      ...whole.map((ratio, round) => {
+        const without = plugin[round] ?? Number.NaN;
+        return `| ${round + 1} | ${time("2.2.0", round)} | ${time("working tree", round)} | ${time("no plugin", round)} | ${ratio.toFixed(2)} | ${Number.isNaN(without) ? "too small" : without.toFixed(2)} |`;
+      }),
+      "",
+      `Findings of the plugin: ${runs["2.2.0"][0]?.reports} with 2.2.0, ${runs["working tree"][0]?.reports} with the working tree.`,
+      `Other programs used ${percent(average(busy))} of the processors on average between the runs, at most ${percent(Math.max(...busy))}.`,
       "",
     );
   }
-  const { max } = spread(result.busy);
-  const why = doubts(result);
+  const why = doubts(timings, isList);
   lines.push(
-    `Other programs used ${percent(average(result.busy))} of the processors on average between the runs, at most ${percent(max)}.`,
-    "",
     why.length
       ? `**DO NOT TRUST these numbers:** ${why.join("; ")}.`
-      : "The computer was quiet enough to trust the median ratios.",
+      : "The computer was quiet enough to trust the ratios in bold.",
   );
   return lines.join("\n");
 }
@@ -229,7 +246,9 @@ export function parseArguments(args: readonly string[]): {
   what: string | string[];
   rounds: number;
 } {
-  const names = args.filter((arg) => arg !== "--" && !arg.includes("="));
+  const names = [
+    ...new Set(args.filter((arg) => arg !== "--" && !arg.includes("="))),
+  ];
   const options = args.filter((arg) => arg.includes("="));
   const [first = "recommended"] = names;
   const isPreset = (name: string) =>
@@ -265,7 +284,8 @@ export interface ProjectOptions {
  * Writes a Biome config for each version and returns what lints a folder of the project
  * with one. A preset is timed as `configs/<preset>`, with the native rules it sets. A list
  * of rules is bundled from each package first, as the build does for a preset: rules loaded
- * by name share nothing, so their time would not be what they take in a preset.
+ * by name share nothing, so their time would not be what they take in a preset. Prints a
+ * note when the native rules of a preset are not the same in both versions.
  */
 export async function project({
   base,
@@ -283,10 +303,16 @@ export async function project({
     const config = (folder: string) => join(folder, `configs/${what}.json`);
     configs["2.2.0"] = { extends: [config(base)] };
     configs["working tree"] = { extends: [config(head)] };
-    const { plugins: _, ...native } = JSON.parse(
-      readFileSync(config(head), "utf8"),
-    ) as { plugins: unknown };
-    configs["no plugin"] = native;
+    const native = (folder: string) => ({
+      ...JSON.parse(readFileSync(config(folder), "utf8")),
+      plugins: [],
+    });
+    configs["no plugin"] = native(head);
+    if (!isDeepStrictEqual(native(base), native(head))) {
+      console.log(
+        `The native rules of configs/${what} are not those of 2.2.0. The ratios include that difference, and "no plugin" has those of the working tree.\n`,
+      );
+    }
   } else {
     const linter = { rules: { preset: "none" } };
     configs["no plugin"] = { linter };
@@ -363,36 +389,45 @@ async function main(): Promise<void> {
   await build(root, "the working tree");
 
   const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "bps-speed-")));
-  try {
-    const fixtures = FIXTURES.filter((name) => !leftOut.includes(name));
-    mkdirSync(join(dir, "fixtures"));
-    for (const name of fixtures) {
-      cpSync(join(root, "test/fixtures", name), join(dir, "fixtures", name));
-    }
-    const large = Object.entries(largeScripts());
-    mkdirSync(join(dir, "large"));
-    for (const [name, text] of large) {
-      writeFileSync(join(dir, "large", name), text);
-    }
-    const lint = await project({ base: BASE, dir, head: root, renames, what });
-    console.error(
-      `Linting ${fixtures.length} fixtures and ${large.length} large files, ${rounds} rounds and one to warm up. Leave the computer alone...`,
-    );
-    const targets = ["fixtures", "large"];
-    const result = await time({ busy: busyNow, lint, rounds, targets });
-    const { version } = JSON.parse(
-      readFileSync(
-        join(root, "node_modules/@biomejs/biome/package.json"),
-        "utf8",
-      ),
-    ) as { version: string };
-    const name = typeof what === "string" ? `configs/${what}` : what.join(", ");
-    console.log(
-      `## ${name}: the working tree against 2.2.0\n\nBiome ${version}, ${availableParallelism()} processors, ${process.platform}. \`fixtures\` is ${fixtures.length} files of \`test/fixtures/\`, \`large\` is ${large.length} generated files of ${large.map(([, text]) => text.split("\n").length).join(", ")} lines.\n\n${report(result)}`,
-    );
-  } finally {
-    rmSync(dir, { force: true, maxRetries: 10, recursive: true });
-  }
+  await thenRemove(
+    dir,
+    () => removeFolder(dir),
+    async () => {
+      const fixtures = FIXTURES.filter((name) => !leftOut.includes(name));
+      mkdirSync(join(dir, "fixtures"));
+      for (const name of fixtures) {
+        cpSync(join(root, "test/fixtures", name), join(dir, "fixtures", name));
+      }
+      const large = Object.entries(largeScripts());
+      mkdirSync(join(dir, "large"));
+      for (const [name, text] of large) {
+        writeFileSync(join(dir, "large", name), text);
+      }
+      const lint = await project({
+        base: BASE,
+        dir,
+        head: root,
+        renames,
+        what,
+      });
+      console.error(
+        `Linting ${fixtures.length} fixtures and ${large.length} large files, ${rounds} rounds and one to warm up. Leave the computer alone...`,
+      );
+      const targets = ["fixtures", "large"];
+      const timings = await time({ busy: busyNow, lint, rounds, targets });
+      const { version } = JSON.parse(
+        readFileSync(
+          join(root, "node_modules/@biomejs/biome/package.json"),
+          "utf8",
+        ),
+      ) as { version: string };
+      const name =
+        typeof what === "string" ? `configs/${what}` : what.join(", ");
+      console.log(
+        `## ${name}: the working tree against 2.2.0\n\nBiome ${version}, ${availableParallelism()} processors, ${process.platform}. \`fixtures\` is ${fixtures.length} files of \`test/fixtures/\`, \`large\` is ${large.length} generated files of ${large.map(([, text]) => text.split("\n").length).join(", ")} lines. A ratio below 1 means that the working tree is faster.\n\n${report(timings, typeof what !== "string")}`,
+      );
+    },
+  );
 }
 
 if (import.meta.main) {

@@ -14,7 +14,8 @@ const RUNTIME = "@biomejs/runtime/plugin";
  * rule's own file (`biome-plugin-suitescript/<rule>`), so findings and ignore comments
  * name it the same way. One more export, `biome-plugin-suitescript`, is first by name: it
  * walks the file for all of them (src/lib/walk.ts). `npm run speed` bundles a list of rules
- * from another built package, `packageRoot`, or to another `file`.
+ * from another built package, `packageRoot`, or to another `file`. It does so with 2.2.0,
+ * which has `dist/lib/walk.js`, so keep this form for it when the shared walk is removed.
  */
 export async function bundle(
   name: string,
