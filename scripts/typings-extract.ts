@@ -680,9 +680,12 @@ export function extractEnums(): {
     }
     const functions: Record<string, Record<string, string>> = {};
     for (const name of file.exportedValues) {
-      const shapes = (signaturesOf(name, file) ?? []).flatMap(
-        (params) => optionShapes(params, file, files) ?? [],
+      const read = (signaturesOf(name, file) ?? []).map((params) =>
+        optionShapes(params, file, files),
       );
+      // A call shape that cannot be read may take any string.
+      if (read.includes(undefined)) continue;
+      const shapes = read.flatMap((shape) => shape ?? []);
       const options: Record<string, string> = {};
       for (const [option, enumName] of shapes.flatMap((s) => [...s.enums])) {
         const knowing = shapes.filter((s) => s.known.has(option));
