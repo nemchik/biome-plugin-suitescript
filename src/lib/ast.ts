@@ -4,12 +4,21 @@
 import type {
   AnyJsAstNode,
   JsArrowFunctionExpression,
+  JsAstElement,
+  JsAstToken,
   JsCallExpression,
   JsFunctionDeclaration,
   JsFunctionExpression,
   JsMethodObjectMember,
 } from "@biomejs/runtime/plugin";
 import { propertyKeyName } from "./options.ts";
+
+/** Whether an element is a token (a leaf), not a node. */
+export const isToken = (
+  element: JsAstElement | undefined,
+): element is JsAstToken =>
+  !!element &&
+  typeof (element as { children?: unknown }).children !== "function";
 
 /** The file root above `node`, or `node` itself when it is the root. */
 export function fileRoot(node: AnyJsAstNode): AnyJsAstNode {

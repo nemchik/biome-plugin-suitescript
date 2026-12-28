@@ -70,7 +70,8 @@ describe("concurrent", { concurrency: true }, () => {
     // only a comment before it that moves it, and the same.
     const two = (first: string, second: string) =>
       `<script>\n${first}</script>\n<script>\n${second}</script>\n`;
-    const script = 'define(["N/nope"], () => {});\n';
+    // Reported by a rule of the walk and by a rule over facts (src/facts/).
+    const script = 'define(["N/nope"], () => {});\nthing.toSource();\n';
     const files = {
       "code.html": two(script, `${script}log.debug("x");\n`),
       "comment.html": two(script, `// moved\n${script}`),
@@ -180,21 +181,23 @@ export const plugin = defineRule({
     };
     const all = (call: string, ...rules: string[]) =>
       rules.map((name) => `${name} ${call}()`);
+    // A rule over facts stops where it failed, in both cases.
+    const facts = ["facts", "factsFail"];
     assert.deepEqual(await run("throw_"), {
-      failed: ["rules/throws"],
+      failed: ["rules/factsFail", "rules/throws"],
       found: [
-        ...all("before", "first", "last", "nests", "throws"),
-        ...all("throw_", "first", "last", "nests"),
-        ...all("after", "first", "last", "nests", "throws"),
+        ...all("before", ...facts, "first", "last", "nests", "throws"),
+        ...all("throw_", "facts", "first", "last", "nests"),
+        ...all("after", "facts", "first", "last", "nests", "throws"),
       ],
     });
     // Biome ends the call, so the walk fails too and the rule stops where it failed.
     assert.deepEqual(await run("nest"), {
-      failed: ["rules", "rules/nests"],
+      failed: ["rules", "rules/factsFail", "rules/nests"],
       found: [
-        ...all("before", "first", "last", "nests", "throws"),
-        ...all("nest", "first", "last", "throws"),
-        ...all("after", "first", "last", "throws"),
+        ...all("before", ...facts, "first", "last", "nests", "throws"),
+        ...all("nest", "facts", "first", "last", "throws"),
+        ...all("after", "facts", "first", "last", "throws"),
       ],
     });
   });
@@ -207,7 +210,7 @@ test("every kind of root this Biome has is one that the rules' queries ask for",
   );
   const [, union = ""] = /export type AnyJsRoot =([^;]*);/.exec(types) ?? [];
   const source = readFileSync(
-    new URL("../src/lib/file.ts", import.meta.url),
+    new URL("../src/facts/rule.ts", import.meta.url),
     "utf8",
   );
   const kinds = [...union.matchAll(/\w+/g)].map(([type]) => {

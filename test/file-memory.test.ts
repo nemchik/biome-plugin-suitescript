@@ -13,20 +13,26 @@ const rules = readdirSync(rulesDir)
   .filter((file) => file.endsWith(".ts"))
   .map((file) => file.slice(0, -".ts".length));
 
-test("every rule is defined with src/lib/file.ts's defineRule, which tells where a file starts", () => {
+test("every rule is defined with src/facts/rule.ts's rule, or src/lib/file.ts's defineRule, which tell where a file starts", () => {
   const without = rules.filter((name) => {
     const source = readFileSync(new URL(`${name}.ts`, rulesDir), "utf8");
-    return !/import \{[^}]*\bdefineRule\b[^}]*\} from "\.\.\/lib\/file\.ts"/.test(
+    return !/import \{ rule \} from "\.\.\/facts\/rule\.ts"|import \{[^}]*\bdefineRule\b[^}]*\} from "\.\.\/lib\/file\.ts"/.test(
       source,
     );
   });
   assert.deepEqual(without, []);
 });
 
-/** What the rule in test/reporters/file-memory.ts reports for each call in the files. */
-async function remembered(files: Record<string, string>) {
+/**
+ * What remembers something about a file, and how many rules report it for each call:
+ * `perFile` of src/lib/file.ts, and a fact of src/facts/, which several rules share.
+ */
+const MEMORIES = { "facts.ts": 2, "file-memory.ts": 1 };
+
+/** What the rules in a file of test/reporters/ report for each call in the files. */
+async function remembered(reporter: string, files: Record<string, string>) {
   const path = fileURLToPath(
-    new URL("reporters/file-memory.ts", import.meta.url),
+    new URL(`reporters/${reporter}`, import.meta.url),
   ).replace(/\\/g, "/");
   const found = await lintProject(
     JSON.stringify({
@@ -42,45 +48,47 @@ async function remembered(files: Record<string, string>) {
   });
 }
 
-test("an answer about a file is worked out once, and is never another file's", async () => {
-  // Far more files than Biome has threads, so each thread lints several with one copy.
-  const count = 200;
-  const files = Object.fromEntries(
-    Array.from({ length: count }, (_, i) => [
-      `file${i}.js`,
-      `first${i}(1);\nsecond(2);\nthird(nested(3));\n`,
-    ]),
-  );
-  const found = await remembered(files);
-  assert.equal(found.length, 4 * count);
-  const answers = new Map<string, number>();
-  for (const { file, text, worked } of found) {
-    assert.equal(text, `first${file.replace(/\D/g, "")}(1);`);
-    // The same count at each of the file's calls: it was worked out once.
-    assert.equal(
-      worked,
-      answers.get(file) ?? worked,
-      `${file} is worked out once`,
+for (const [reporter, rules] of Object.entries(MEMORIES)) {
+  test(`an answer about a file is worked out once, and is never another file's (${reporter})`, async () => {
+    // Far more files than Biome has threads, so each thread lints several with one copy.
+    const count = 200;
+    const files = Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [
+        `file${i}.js`,
+        `first${i}(1);\nsecond(2);\nthird(nested(3));\n`,
+      ]),
     );
-    answers.set(file, worked);
-  }
-  assert.ok(
-    Math.max(...answers.values()) > 1,
-    "one copy of the rule linted several files",
-  );
-});
-
-// The path stays the same, as when an editor lints a file again after an edit.
-test("an answer about one script of a .vue file is not used for its other script", async () => {
-  const found = await remembered({
-    "two.vue":
-      "<script>\nfirst(1);\n</script>\n<script setup>\nsecond(2);\n</script>\n",
+    const found = await remembered(reporter, files);
+    assert.equal(found.length, 4 * rules * count);
+    const answers = new Map<string, number>();
+    for (const { file, text, worked } of found) {
+      assert.equal(text, `first${file.replace(/\D/g, "")}(1);`);
+      // The same count at each of the file's calls, for every rule: it was worked out once.
+      assert.equal(
+        worked,
+        answers.get(file) ?? worked,
+        `${file} is worked out once`,
+      );
+      answers.set(file, worked);
+    }
+    assert.ok(
+      Math.max(...answers.values()) > 1,
+      "one copy of the rule linted several files",
+    );
   });
-  assert.deepEqual(found.map(({ text }) => text).sort(), [
-    "first(1);",
-    "second(2);",
-  ]);
-});
+
+  // The path stays the same, as when an editor lints a file again after an edit.
+  test(`an answer about one script of a .vue file is not used for its other script (${reporter})`, async () => {
+    const found = await remembered(reporter, {
+      "two.vue":
+        "<script>\nfirst(1);\n</script>\n<script setup>\nsecond(2);\n</script>\n",
+    });
+    assert.deepEqual(
+      found.map(({ text }) => text).sort(),
+      ["first(1);", "second(2);"].flatMap((text) => Array(rules).fill(text)),
+    );
+  });
+}
 
 interface Work {
   /** Nodes and tokens read with `children()`, `childrenWithTokens()`, `ancestors()` and `descendants()`, and the bindings of a scope. */

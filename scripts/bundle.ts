@@ -9,6 +9,8 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const ENTRY = "bundled-rules";
 const RUNTIME = "@biomejs/runtime/plugin";
 const WALK = join(root, "dist/lib/walk.js");
+/** The modules that get Biome's own runtime. The others get it through the walk. */
+const ON_BIOME = [WALK, join(root, "dist/facts/rule.js")];
 
 /**
  * Writes `dist/bundles/<name>.js`, which exports each rule under the name Biome gives the
@@ -48,9 +50,11 @@ export async function bundle(
         name: ENTRY,
         resolveId(id, importer) {
           if (id === ENTRY) return id;
-          // Biome provides the runtime, and the rules get it through the walk.
+          // Biome provides the runtime.
           if (id === RUNTIME) {
-            return importer === WALK ? { external: true, id } : WALK;
+            return ON_BIOME.includes(importer ?? "")
+              ? { external: true, id }
+              : WALK;
           }
           return importer === ENTRY ? join(root, id) : null;
         },

@@ -1,6 +1,8 @@
-// A bundle as scripts/bundle.ts makes one, of rules that report every call and two of which
-// fail on one, for test/shared-walk.test.ts.
+// A bundle as scripts/bundle.ts makes one, of rules that report every call, some of which fail
+// on one, for test/shared-walk.test.ts. Two of them are rules over facts (src/facts/).
 import { ast, type JsCallExpression } from "@biomejs/runtime/plugin";
+import { calls } from "../../src/facts/calls.ts";
+import { rule } from "../../src/facts/rule.ts";
 import { defineRule } from "../../src/lib/file.ts";
 import { registerDiagnostic, together } from "../../src/lib/walk.ts";
 
@@ -13,21 +15,40 @@ const reports = (name: string, before: (call: string) => void = () => {}) =>
     },
   });
 
-const nest = (calls: number): number => (calls ? 1 + nest(calls - 1) : 0);
+const readsFacts = (name: string, before: (call: string) => void = () => {}) =>
+  rule((file, report) => {
+    for (const { node } of calls(file)) {
+      before(node.text);
+      report(node, "information", `${name} ${node.text}`);
+    }
+  });
 
-const [walk, first, throws, nests, last] = together([
+const throwsOnOne = (call: string) => {
+  if (call === "throw_()") throw new Error("thrown");
+};
+
+const nest = (depth: number): number => (depth ? 1 + nest(depth - 1) : 0);
+
+// Biome refuses more than 512 nested calls, and no `catch` sees that.
+const nestsOnOne = (call: string) => {
+  if (call === "nest()") nest(600);
+};
+
+const [walk, facts, factsFail, first, throws, nests, last] = together([
+  readsFacts("facts"),
+  readsFacts("factsFail", (call) => {
+    throwsOnOne(call);
+    nestsOnOne(call);
+  }),
   reports("first"),
-  reports("throws", (call) => {
-    if (call === "throw_()") throw new Error("thrown");
-  }),
-  // Biome refuses more than 512 nested calls, and no `catch` sees that.
-  reports("nests", (call) => {
-    if (call === "nest()") nest(600);
-  }),
+  reports("throws", throwsOnOne),
+  reports("nests", nestsOnOne),
   reports("last"),
 ]);
 
 export {
+  facts as "rules/facts",
+  factsFail as "rules/factsFail",
   first as "rules/first",
   last as "rules/last",
   nests as "rules/nests",

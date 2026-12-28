@@ -3,9 +3,10 @@
 import type {
   AnyJsAstNode,
   JsAstElement,
-  JsAstToken,
   TriviaPiece,
 } from "@biomejs/runtime/plugin";
+import { commentsIn } from "../facts/comments.ts";
+import { isToken } from "./ast.ts";
 import { perFile } from "./file.ts";
 import { netSuiteRefusesScriptType } from "./script-types.ts";
 
@@ -19,47 +20,6 @@ export interface Tag {
   value: string | undefined;
   /** The block comment the tag is in, to report on. */
   comment: TriviaPiece;
-}
-
-/** Whether an element is a token (a leaf), not a node. */
-export const isToken = (
-  element: JsAstElement | undefined,
-): element is JsAstToken =>
-  !!element &&
-  typeof (element as { children?: unknown }).children !== "function";
-
-/** What starts a comment in JavaScript, also one of the two HTML forms a script may have. */
-const COMMENT_STARTS = ["//", "/*", "<!--", "-->"];
-
-/** Whether `text` may have a comment in it. A string can hold what starts one too. */
-const mayHoldComment = (text: string): boolean =>
-  COMMENT_STARTS.some((start) => text.includes(start));
-
-/** Every comment below `node`, in source order, those before and after it on its line included. */
-export function commentsIn(node: AnyJsAstNode): TriviaPiece[] {
-  const comments: TriviaPiece[] = [];
-  // Only the text of what stands in a list (statements, arguments) says whether to go into it:
-  // each `+` and each call of a long chain has the text of all before it.
-  const left: { element: JsAstElement; inList: boolean }[] = [
-    { element: node, inList: false },
-  ];
-  for (let entry = left.pop(); entry; entry = left.pop()) {
-    const next = entry.element;
-    if (isToken(next)) {
-      comments.push(...next.leadingComments(), ...next.trailingComments());
-    } else if (!entry.inList || mayHoldComment(next.text)) {
-      const inList = next.kind.endsWith("_LIST");
-      for (const element of next.childrenWithTokens().toReversed())
-        left.push({ element, inList });
-    } else {
-      // Its text leaves out what stands before its first token and after its last.
-      comments.push(
-        ...next.leadingTrivia().filter((piece) => piece.isComment()),
-        ...next.trailingTrivia().filter((piece) => piece.isComment()),
-      );
-    }
-  }
-  return comments;
 }
 
 /** Every comment in the file around a node, end-of-file comments included. */

@@ -9,33 +9,9 @@ import {
   type RuleContext,
   type SemanticRuleContext,
 } from "@biomejs/runtime/plugin";
+import { ROOTS } from "../facts/rule.ts";
 import { fileRoot } from "./ast.ts";
 
-/** Every kind of root Biome gives a file, or a script inside one (`.vue`, `.svelte`). */
-const KNOWN_ROOTS = [
-  "JS_EXPRESSION_SNIPPET",
-  "JS_EXPRESSION_TEMPLATE_ROOT",
-  "JS_MODULE",
-  "JS_SCRIPT",
-  "JS_SVELTE_AWAIT_BINDING_ROOT",
-  "JS_SVELTE_DECLARATION_ROOT",
-  "JS_SVELTE_EACH_BINDING_ROOT",
-  "JS_SVELTE_LEGACY_CONST_ROOT",
-  "JS_SVELTE_SNIPPET_ROOT",
-  "JS_VUE_GENERIC_ROOT",
-  "JS_VUE_SLOT_PROPS_ROOT",
-  "JSX_SINGLE_TAG_ROOT",
-  "TS_DECLARATION_MODULE",
-] as (keyof JsNodeByKind)[];
-
-/** The ones the running Biome has: it refuses a kind it does not know (2.6.12 added one). */
-export const ROOTS = KNOWN_ROOTS.filter((kind) => {
-  try {
-    return nodeKinds(kind);
-  } catch {
-    return false;
-  }
-});
 const ROOT_KINDS = nodeKinds(...ROOTS);
 
 /**
@@ -60,11 +36,15 @@ interface AnyRule {
 
 const written = new WeakMap<object, unknown>();
 
-/** The rule as its file wrote it, for a caller that walks the file and calls `startFile`. */
-export const asWritten = (rule: object) => written.get(rule) as AnyRule;
+/**
+ * The rule as its file wrote it, for a caller that walks the file and calls `startFile`.
+ * Undefined for a rule over facts (src/facts/rule.ts), which walks nothing.
+ */
+export const asWritten = (rule: object) =>
+  written.get(rule) as AnyRule | undefined;
 
 /**
- * Biome's `defineRule`, for a rule that uses `perFile`: every rule of this package. The rule
+ * Biome's `defineRule`, for a rule that uses `perFile`: every rule not yet over facts. The rule
  * runs on what it queries, and its query also gets the file's root, which tells where a file
  * starts. Nothing else does: Biome gives a new object for the same node or model on each
  * call, and lints many files, or one file again after an edit, with one copy of the rule. It

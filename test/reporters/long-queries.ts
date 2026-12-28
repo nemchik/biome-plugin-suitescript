@@ -6,9 +6,11 @@ import { noSuiteQLFetchAfterUnion } from "../../src/rules/noSuiteQLFetchAfterUni
 import { noSuiteQLLimit } from "../../src/rules/noSuiteQLLimit.ts";
 import { noSuiteQLOffset } from "../../src/rules/noSuiteQLOffset.ts";
 
-const rules = [noSuiteQLFetchAfterUnion, noSuiteQLLimit, noSuiteQLOffset].map(
-  asWritten,
-);
+const rules = [
+  noSuiteQLFetchAfterUnion,
+  noSuiteQLLimit,
+  noSuiteQLOffset,
+].flatMap((rule) => asWritten(rule) ?? []);
 
 export const longQueries = defineRule({
   query: ast("JS_CALL_EXPRESSION", { semantic: true }),

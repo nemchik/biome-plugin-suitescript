@@ -13,7 +13,8 @@ import {
   type Rule,
   type SemanticRuleContext,
 } from "@biomejs/runtime/plugin";
-import { asWritten, ROOTS, startFile } from "./file.ts";
+import { isIn, ROOTS } from "../facts/rule.ts";
+import { asWritten, startFile } from "./file.ts";
 
 // The rest of the runtime that the rules use. The build fails when one is missing.
 export {
@@ -34,22 +35,6 @@ interface Found {
   findings: Parameters<typeof registerDiagnostic>[];
 }
 
-/**
- * Whether `root` is the root `context` is about. Biome gives a new object for the same root on
- * each call, but its model refuses a node of any other root. Two roots of one file with the same
- * short text can count as one, and the rules find the same on both. Biome documents only that
- * a node must be the model's own: that it refuses others was read in its source (2.6.10 to
- * 2.6.12), and test/shared-walk.test.ts fails when it stops.
- */
-const isIn = (root: AnyJsAstNode, { model }: SemanticRuleContext): boolean => {
-  try {
-    model.scope(root);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 /** The last root walked, and what is left to report of what each rule found there. */
 interface Walked {
   found: (Found | undefined)[];
@@ -58,7 +43,8 @@ interface Walked {
 
 /**
  * What a bundle exports for `rules`: the shared walk, which runs every rule on the file and
- * reports nothing, then for each rule one that reports what the walk found for it.
+ * reports nothing, then for each rule one that reports what the walk found for it. A rule over
+ * facts (src/facts/rule.ts) takes no part in the walk, and is exported as it is.
  *
  * Biome calls a plugin's exports in the order of their names, all of them for one root before
  * the next root. It does not promise that, so no finding depends on it: a rule called for any
@@ -70,8 +56,8 @@ export function together(
 ): Rule<AnyJsAstNode, SemanticRuleContext>[] {
   const written = rules.map(asWritten);
   const byKind = new Map<string, number[]>();
-  for (const [i, { query }] of written.entries()) {
-    for (const kind of query.kinds) {
+  for (const [i, old] of written.entries()) {
+    for (const kind of old?.query.kinds ?? []) {
       byKind.set(kind, [...(byKind.get(kind) ?? []), i]);
     }
   }
@@ -104,8 +90,10 @@ export function together(
     },
   });
 
-  const report = written.map(({ query: { kinds }, run }, i) => {
-    const own = nodeKinds(...kinds);
+  const report = written.map((old, i) => {
+    if (!old) return rules[i] as Rule<AnyJsAstNode, SemanticRuleContext>;
+    const { query: asked, run } = old;
+    const own = nodeKinds(...asked.kinds);
     return biomeDefineRule<AnyJsAstNode, SemanticRuleContext>({
       query,
       run(root, context) {

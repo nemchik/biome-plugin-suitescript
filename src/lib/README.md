@@ -1,11 +1,11 @@
 # Shared helpers
 
-What each module in this folder answers. Find your question, then reuse the helper before writing your own (`test/rule-helper-duplicates.test.ts` fails when a rule redeclares a `src/lib` export or another rule's top-level name, or two `src/lib` modules declare the same name). When you add, rename or delete a module, change its line here: `test/lib-readme.test.ts` checks the list.
+What each module in this folder answers. A question about the whole file, such as every call in it, is a fact: see [`src/facts/`](../facts/README.md), which the rules move to one group at a time ([#451](https://github.com/nemchik/biome-plugin-suitescript/issues/451)). Find your question, then reuse the helper before writing your own (`test/rule-helper-duplicates.test.ts` fails when a rule redeclares a name of `src/lib` or `src/facts` or another rule's top-level name, or two of their modules declare the same name). When you add, rename or delete a module, change its line here: `test/lib-readme.test.ts` checks the list.
 
 ## What is this file?
 
 - `classify.ts`: what a file is, asked once through `classify(node)`: script or library, its declared and inferred script types, its side, whether it is SuiteScript at all (`isSuiteScript`, the one answer for every rule that checks SuiteScript only), whether it is an ES module NetSuite reads through the `define` its build makes (`esScript`), whether a node is its first `define`, the function that `define` is given by name (`namedFactory`), and the names the module around a node returns (or the file's module, wherever a node is: `fileReturnedNames`). Use it rather than reading `@NScriptType` or returned names yourself.
-- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file (`fileComments`; `commentsIn` reads those below one node), its top-level items (`rootItems`), and the line of the first node that matches (`firstLine`); escape text for a regular expression (`escapeRegExp`).
+- `tags.ts`: read `@NApiVersion`, `@NScriptType` and other JSDoc tags from a file (`fileComments`), its top-level items (`rootItems`), and the line of the first node that matches (`firstLine`); escape text for a regular expression (`escapeRegExp`).
 - `script-types.ts`: script types, valid `@NScriptType` values and their entry points.
 - `api-version-tag.ts`: what is wrong with a file's `@NApiVersion` tag (empty, invalid, missing or repeated), and which is unrunnable (a split pair's shared module).
 - `script-type-tag.ts`: what is wrong with a file's `@NScriptType` tag (a bad value, missing or repeated), and which is unrunnable (a split pair's shared module).
@@ -65,13 +65,13 @@ What each module in this folder answers. Find your question, then reuse the help
 
 ## How do I read the syntax tree?
 
-- `ast.ts`: the file root, every node below one, a function's name, the name a value is stored under (`storedName`, `assignedProperty`), and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, the name a call calls, which rules most calls out quicker than `calleeText` (`calledMember`, `calledFunction`, `calledObject`, `calledOn`, `calledName`), whether a name is read as a value, and whether a node is a function (`isFunction`) or one of any kind, class members and accessors included (`isAnyFunction`).
+- `ast.ts`: the file root, every node below one, whether an element is a token (`isToken`), a function's name, the name a value is stored under (`storedName`, `assignedProperty`), and an expression on one line (`oneLine`), a call's callee as text to match, however the call is split over lines (`calleeText`), a callee without `.promise`, the name a call calls, which rules most calls out quicker than `calleeText` (`calledMember`, `calledFunction`, `calledObject`, `calledOn`, `calledName`), whether a name is read as a value, and whether a node is a function (`isFunction`) or one of any kind, class members and accessors included (`isAnyFunction`).
 - `strings.ts`: what makes a string at run time (literals, templates, `+`), and a literal's text with its escapes resolved (`decodeEscapes`).
 - `suitescript.ts`: static strings, SuiteScript 1.0 names and the equality operators.
 - `modern-syntax.ts`: recognise ECMAScript 2015+ syntax, and whether NetSuite was seen refusing it under 2.0 (a split pair's shared module).
 
 ## How does a rule run and report?
 
-- `file.ts`: the `defineRule` every rule uses, and `perFile`, which works an answer about the whole file out once instead of for every node a rule visits. `perNode` remembers the answer for the last node asked about, which the rules of a bundle share. Biome's plugin runtime is slow, so a rule must not read the whole file for each node (`test/file-memory.test.ts` counts it).
+- `file.ts`: the `defineRule` of every rule that is not yet over facts, and `perFile`, which works an answer about the whole file out once instead of for every node a rule visits. `perNode` remembers the answer for the last node asked about, which the rules of a bundle share. Biome's plugin runtime is slow, so a rule must not read the whole file for each node (`test/file-memory.test.ts` counts it).
 - `split.ts`: `SplitFinding`, the finding with an `unrunnable` verdict that each split pair's shared module returns ([docs/rule-priority.md](../../docs/rule-priority.md#splitting-a-rule)).
-- `walk.ts`: runs the rules of a config's bundle in one walk of the file, and reports for each what it found. `scripts/bundle.ts` puts it in the bundles: a rule never imports it.
+- `walk.ts`: runs the rules of a config's bundle that are not yet over facts in one walk of the file, and reports for each what it found. `scripts/bundle.ts` puts it in the bundles: a rule never imports it.
