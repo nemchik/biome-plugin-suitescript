@@ -111,15 +111,15 @@ export async function time({
   return { busy: samples, timings };
 }
 
-/** The smallest, the middle and the largest value, and the ends of the middle half. */
+/** The range and the median, and the range without the farthest eighth on each side. */
 function spread(values: readonly number[]) {
   const sorted = values.toSorted((a, b) => a - b);
   const at = (index: number) => sorted[index] ?? Number.NaN;
   const last = sorted.length - 1;
-  const quarter = Math.floor(sorted.length / 4);
+  const cut = Math.floor(sorted.length / 8);
   return {
-    high: at(last - quarter),
-    low: at(quarter),
+    high: at(last - cut),
+    low: at(cut),
     max: at(last),
     median: (at(Math.floor(last / 2)) + at(Math.ceil(last / 2))) / 2,
     min: at(0),
@@ -128,7 +128,7 @@ function spread(values: readonly number[]) {
 
 /** With more other work than this, on average, Biome does not get the processors it uses. */
 const MAX_BUSY = 0.2;
-/** How far the middle half of the ratios may lie from their median, as a part of it. */
+/** How far the ratios may lie from their median, as a part of it. One in eight on each side may lie farther. */
 const MAX_SPREAD = 0.1;
 const MIN_ROUNDS = 4;
 
@@ -150,7 +150,7 @@ export function doubts({ busy, timings }: Result): string[] {
     const { high, low, median } = spread(ratios);
     if (Math.max(high - median, median - low) > MAX_SPREAD * median) {
       found.push(
-        `the ratios on ${timing.target} are too far apart: half of them are outside ${low.toFixed(2)} to ${high.toFixed(2)}`,
+        `the ratios on ${timing.target} are too far apart, ${low.toFixed(2)} to ${high.toFixed(2)}, and more than ${percent(MAX_SPREAD)} from their median is too much`,
       );
     }
   }

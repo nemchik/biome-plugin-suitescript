@@ -105,8 +105,12 @@ test("a run where neither version found anything says so", () => {
 });
 
 test("the numbers are trusted on a quiet computer with ratios that agree", () => {
-  // One round far off does not move the median.
-  const quiet = result([4, 4, 4, 4, 4, 4], [4, 4.1, 3.9, 4, 4, 9], [0.1, 0.25]);
+  // With eight rounds, one far off does not count.
+  const quiet = result(
+    Array(8).fill(4),
+    [4, 4.1, 3.9, 4, 4, 4, 4, 9],
+    [0.1, 0.25],
+  );
   assert.deepEqual(doubts(quiet), []);
   assert.match(report(quiet), /on average between the runs, at most 25%/);
   assert.match(report(quiet), /quiet enough to trust/);
@@ -118,7 +122,7 @@ test("the numbers are not trusted on a busy computer, with ratios far apart, or 
   assert.match(doubts(busy).join(), /^other programs used 30%/);
   assert.match(report(busy), /DO NOT TRUST these numbers:\*\* other programs/);
   assert.match(
-    doubts(result(same, [2, 2.1, 6, 6.1])).join(),
+    doubts(result(same, [4, 4, 4, 5])).join(),
     /^the ratios on fixtures are too far apart/,
   );
   assert.match(doubts(result([4], [4])).join(), /^1 rounds are too few/);
