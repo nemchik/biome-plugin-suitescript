@@ -1,7 +1,7 @@
 // Installs a packed archive of this package with npm and with pnpm, each in an empty folder, and
-// lints with it as a consumer would: every config and preset, one rule by name, one ignore
-// comment. CI runs it on every pull request, and the Release workflow on the archive it then
-// publishes, so a file missing from the package fails before anyone can install it:
+// lints with it as a consumer would: every config and preset, one rule by name, the rules in no
+// preset, one ignore comment. CI runs it on every pull request, and the Release workflow on the
+// archive it then publishes, so a file missing from the package fails before anyone can install it:
 //   npm pack
 //   node scripts/try-package.ts biome-plugin-suitescript-<version>.tgz
 import { execSync } from "node:child_process";
@@ -41,7 +41,10 @@ export const EXPECTED = ["N/nope", "N/gone"].map(
 /** The part of biome-manifest.json that names what a consumer can extend or list. */
 interface Manifest {
   configs: Record<string, string>[];
-  plugins: { presets: Record<string, string[]> };
+  plugins: {
+    presets: Record<string, string[]>;
+    rules: Record<string, string>[];
+  };
 }
 
 /**
@@ -64,6 +67,11 @@ export async function tryOut(install: string): Promise<void> {
     // From the installed package, so a new config or preset is covered.
     const manifest = read(exports.biome) as Manifest;
     const presets = Object.keys(manifest.plugins.presets);
+    const inPresets = new Set(Object.values(manifest.plugins.presets).flat());
+    // By name only, so no preset would notice that one of their files is missing.
+    const optIn = manifest.plugins.rules
+      .flatMap(Object.keys)
+      .filter((name) => !inPresets.has(name));
     const byName = { plugins: [`${PACKAGE}/${RULE}`] };
     const checks: Check[] = [
       ...manifest.configs.flatMap(Object.keys).map((name) => ({
@@ -78,6 +86,13 @@ export async function tryOut(install: string): Promise<void> {
         what: `presets/${name}`,
       })),
       { config: byName, expected: EXPECTED, what: `${RULE} by name` },
+      {
+        config: {
+          plugins: [RULE, ...optIn].map((name) => `${PACKAGE}/${name}`),
+        },
+        expected: EXPECTED,
+        what: `the ${optIn.length} rules in no preset, by name`,
+      },
       {
         config: byName,
         expected: EXPECTED.slice(1),
