@@ -73,7 +73,7 @@ function citing(): string[] {
     }
   };
   walk(join(root, "docs"), [".md"]);
-  walk(join(root, "src", "rules"), [".ts", ".grit"]);
+  walk(join(root, "src", "rules"), [".ts"]);
   walk(join(root, "scripts", "rules"), [".ts"]);
   return files;
 }
@@ -237,8 +237,7 @@ test("every probe declares its script type and what it verifies", () => {
         : tag;
       if (!rule) continue;
       assert.ok(
-        existsSync(join(root, "src", "rules", `${rule}.ts`)) ||
-          existsSync(join(root, "src", "rules", `${rule}.grit`)),
+        existsSync(join(root, "src", "rules", `${rule}.ts`)),
         `${file} cites rule ${rule}, which does not exist in src/rules`,
       );
     }

@@ -11,15 +11,11 @@ import { rule } from "./helpers.ts";
 
 const root = new URL("../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
-const { presets, rules } = (
+const { presets } = (
   JSON.parse(read("biome-manifest.json")) as {
-    plugins: {
-      presets: Record<string, string[]>;
-      rules: Record<string, string>[];
-    };
+    plugins: { presets: Record<string, string[]> };
   }
 ).plugins;
-const files = new Map(rules.flatMap((entry) => Object.entries(entry)));
 
 /** The plugin entries of a config. */
 const plugins = (config: string) =>
@@ -31,16 +27,10 @@ const plugins = (config: string) =>
 
 for (const name of PRESET_NAMES) {
   test(`configs/${name} loads one bundle, which exports the rules of its preset`, () => {
-    // No bundle can hold a GritQL rule, so the config lists it by name.
-    const [grit, js] = [true, false].map((want) =>
-      (presets[name] ?? []).filter(
-        (r) => files.get(r)?.endsWith(".grit") === want,
-      ),
-    ) as [string[], string[]];
-    assert.ok(js.length > 0);
+    const names = presets[name] ?? [];
+    assert.ok(names.length > 0);
     assert.deepEqual(plugins(name), [
       { path: `../dist/bundles/${name}.js`, resolutionKind: "config" },
-      ...rule(...grit),
     ]);
     // Read, not imported: Biome's runtime does not load in Node.
     const file = `dist/bundles/${name}.js`;
@@ -52,7 +42,7 @@ for (const name of PRESET_NAMES) {
     // The first export by name walks the file for the others (src/lib/walk.ts).
     assert.deepEqual(
       exported.sort(),
-      ["biome-plugin-suitescript", ...rule(...js)].sort(),
+      ["biome-plugin-suitescript", ...rule(...names)].sort(),
     );
     // Biome provides the runtime, and nothing else is there for a consumer.
     assert.deepEqual(

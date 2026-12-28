@@ -43,8 +43,6 @@ function files(
 /**
  * What is wrong with a package folder's build, or undefined when it has each preset's
  * bundle, which the build writes last, and every built file is as new as every source.
- * Only the .js files of dist/ are looked at: the build writes each of them anew, but copies
- * a GritQL rule, and a copy can keep its source's time.
  */
 export function buildProblem(packageRoot: string): string | undefined {
   const build = "run `npm run build` first";
@@ -58,7 +56,7 @@ export function buildProblem(packageRoot: string): string | undefined {
   }
   const oldest = Math.min(...built.map((f) => f.time));
   const newer = SOURCES.flatMap((source) =>
-    files(join(packageRoot, source), [".ts", ".grit", ".json"]),
+    files(join(packageRoot, source), [".ts", ".json"]),
   ).find((f) => f.time > oldest);
   return newer
     ? `dist/ is older than ${relative(packageRoot, newer.path).replaceAll("\\", "/")}: ${build}`

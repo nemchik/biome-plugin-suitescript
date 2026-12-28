@@ -1,4 +1,4 @@
-// Starts a new rule: `npm run new-rule -- noFoo --tier 3 [--grit]`.
+// Starts a new rule: `npm run new-rule -- noFoo --tier 3`.
 // Creates the rule file, a fixture and the rule's data file (scripts/rules/<name>.ts: its
 // sources, preset and test cases), each marked `TODO(new-rule)`, and edits no existing file
 // (#251). The marker is a decision for a human (source, severity, preset), and
@@ -13,7 +13,6 @@ export const MARKER = "TODO(new-rule)";
 export interface Options {
   name: string;
   tier: number;
-  grit?: boolean;
   /** Repository root; defaults to this repository. */
   root?: string;
 }
@@ -35,7 +34,7 @@ function guidance(name: string): string[] {
   ];
 }
 
-function typescriptRule(name: string): string {
+function rule(name: string): string {
   return `import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
 import { defineRule } from "../lib/file.ts";
 
@@ -51,19 +50,6 @@ export const ${name} = defineRule({
     }
   },
 });
-`;
-}
-
-function gritRule(name: string): string {
-  return `engine biome(1.0)
-language js(typescript, jsx)
-
-${guidance(name)
-  .map((line) => `// ${line}`)
-  .join("\n")}
-\`TODO_new_rule_pattern($args)\` where {
-  register_diagnostic(span=$args, message="${MARKER}: say what is wrong and what to do instead.", severity="warn")
-}
 `;
 }
 
@@ -98,7 +84,7 @@ export default {
 const shown = (path: string) => path.replace(/\\/g, "/");
 
 export function scaffold(options: Options): Result {
-  const { name, tier, grit = false } = options;
+  const { name, tier } = options;
   const root = options.root ?? fileURLToPath(new URL("../", import.meta.url));
   if (!NAME.test(name)) {
     throw new Error(
@@ -111,50 +97,51 @@ export function scaffold(options: Options): Result {
     );
   }
 
-  const rulePath = join("src", "rules", `${name}.${grit ? "grit" : "ts"}`);
+  const rulePath = join("src", "rules", `${name}.ts`);
   const fixturePath = join("test", "fixtures", `${name}.js`);
   const dataPath = join("scripts", "rules", `${name}.ts`);
   const at = (path: string) => join(root, path);
 
-  for (const other of [`${name}.ts`, `${name}.grit`]) {
-    if (existsSync(join(root, "src", "rules", other))) {
-      throw new Error(`src/rules/${other} already exists.`);
-    }
-  }
-  for (const path of [fixturePath, dataPath]) {
+  for (const path of [rulePath, fixturePath, dataPath]) {
     if (existsSync(at(path))) throw new Error(`${shown(path)} already exists.`);
   }
 
-  writeFileSync(at(rulePath), grit ? gritRule(name) : typescriptRule(name));
+  writeFileSync(at(rulePath), rule(name));
   writeFileSync(at(fixturePath), fixture(name));
   writeFileSync(at(dataPath), data(name, tier));
 
   return { created: [rulePath, fixturePath, dataPath] };
 }
 
-function main(): void {
-  const { positionals, values } = parseArgs({
-    allowPositionals: true,
-    options: { grit: { type: "boolean" }, tier: { type: "string" } },
-  });
-  const name = positionals[0];
-  if (!name || positionals.length > 1 || values.tier === undefined) {
-    console.error(
-      "Usage: npm run new-rule -- <ruleName> --tier <1-5> [--grit]",
-    );
-    process.exit(2);
-  }
-  let result: Result;
+const USAGE = "Usage: npm run new-rule -- <ruleName> --tier <1-5>";
+
+/** Runs `step`, or prints what it threw and exits with 2. */
+function orExit<T>(step: () => T, usage = ""): T {
   try {
-    result = scaffold({
-      grit: values.grit ?? false,
-      name,
-      tier: Number(values.tier),
-    });
+    return step();
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
+    if (usage) console.error(usage);
     process.exit(2);
   }
+}
+
+function main(): void {
+  // parseArgs throws on an option it does not know, or one without its value.
+  const { positionals, values } = orExit(
+    () =>
+      parseArgs({
+        allowPositionals: true,
+        options: { tier: { type: "string" } },
+      }),
+    USAGE,
+  );
+  const name = positionals[0];
+  if (!name || positionals.length > 1 || values.tier === undefined) {
+    console.error(USAGE);
+    process.exit(2);
+  }
+  const result = orExit(() => scaffold({ name, tier: Number(values.tier) }));
   const lines = [
     ...result.created.map((file) => `created ${shown(file)}`),
     "",

@@ -26,16 +26,17 @@ export interface Registry {
 }
 
 export interface Folders {
-  /** src/rules: one `.ts` or `.grit` file per rule. */
+  /** src/rules: one `<name>.ts` file per rule. */
   rulesDir: string;
   /** scripts/rules: one `<name>.ts` data file per rule. */
   dataDir: string;
 }
 
-const names = (dir: string, extensions: string[]) =>
+/** The names of the `.ts` files in a folder, sorted. */
+const names = (dir: string) =>
   readdirSync(dir)
     .map((file) => file.split("."))
-    .filter(([name, ext]) => name && ext && extensions.includes(ext))
+    .filter(([name, ext]) => name && ext === "ts")
     .map(([name]) => name as string)
     .sort();
 
@@ -43,8 +44,8 @@ export async function collect({
   rulesDir,
   dataDir,
 }: Folders): Promise<Registry> {
-  const rules = names(rulesDir, ["ts", "grit"]);
-  const data = names(dataDir, ["ts"]);
+  const rules = names(rulesDir);
+  const data = names(dataDir);
   for (const name of rules) {
     if (!data.includes(name)) {
       throw new Error(
