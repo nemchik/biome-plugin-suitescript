@@ -64,7 +64,7 @@
     "biome-plugin-suitescript-2.2.0": "npm:biome-plugin-suitescript@2.2.0",
     "git-pull-run": "2.1.0",
     "lefthook": "2.3.3",
-    "oxc-parser": "0.164.0",
+    "oxc-parser": "0.165.0",
     "pnpm": "12.31.0",
     "release-please": "17.13.1",
     "rolldown": "1.6.0",
