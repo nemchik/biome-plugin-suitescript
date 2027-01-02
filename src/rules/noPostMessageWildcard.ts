@@ -1,6 +1,6 @@
-import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { calledMember } from "../lib/ast.ts";
-import { defineRule } from "../lib/file.ts";
+import { owasp, type RuleData } from "../../scripts/sources.ts";
+import { calls } from "../facts/calls.ts";
+import { rule } from "../facts/rule.ts";
 import { callArguments, stringValue } from "../lib/options.ts";
 
 // Oracle's OWASP skill: "`postMessage` uses specific origin (never `'*'`)".
@@ -9,17 +9,27 @@ import { callArguments, stringValue } from "../lib/options.ts";
 // whose bad example is `postMessage(sensitiveData, '*')` (OSCP-038, High). SAFE
 // pitfall 31's `'*'` is a code sample, not advice: docs/verification/contradictions.md,
 // C-020 (not testable).
-export const noPostMessageWildcard = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
-    if (calledMember(node) !== "postMessage") return;
+export const noPostMessageWildcard = rule((file, report) => {
+  for (const { isPromise, member, node } of calls(file)) {
+    if (member !== "postMessage" || isPromise) continue;
     const origin = callArguments(node)[1];
-    if (stringValue(origin) === "*") {
-      registerDiagnostic(
-        origin ?? node,
+    if (origin && stringValue(origin) === "*") {
+      report(
+        origin,
         "error",
         "Pass postMessage() a specific target origin, never '*'.",
       );
     }
-  },
+  }
 });
+
+export default {
+  cases: [
+    ["r-client.js", 1],
+    ["matrix-split-calls-client.js", 1],
+    ["matrix-split-after-dot-client.js", 1],
+  ],
+  description: "No `'*'` target origin in `postMessage`",
+  preset: "recommended",
+  sources: [owasp()],
+} satisfies RuleData;

@@ -7,7 +7,12 @@ import { parseSync } from "oxc-parser";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const rulesDir = join(root, "src/rules");
-const libDir = join(root, "src/lib");
+/** The modules of src/lib and src/facts, by the path a message shows. */
+const shared = ["src/lib", "src/facts"].flatMap((dir) =>
+  readdirSync(join(root, dir))
+    .filter((file) => file.endsWith(".ts"))
+    .map((file) => `${dir}/${file}`),
+);
 
 type Node = { type: string; [key: string]: unknown };
 
@@ -64,18 +69,18 @@ type Duplicate = { kind: Kind; name: string; files: string[]; message: string };
  * Names declared on purpose in several files, because each holds different data
  * or does a different job. An entry covers exactly the kind and the files it names,
  * so a new file declaring the same name fails the test. Move shared code into
- * `src/lib/` instead of listing it here, and give each entry its reason.
+ * `src/lib/` or `src/facts/` instead of listing it here, and give each entry its reason.
  */
 const ALLOWED: { name: string; kind: Kind; files: string[]; reason: string }[] =
   [
     {
-      files: ["ast.ts", "define.ts"],
+      files: ["src/lib/ast.ts", "src/lib/define.ts"],
       kind: "lib-vs-lib",
       name: "FUNCTION_KINDS",
       reason: "a different set of function node kinds in each module",
     },
     {
-      files: ["script-types.ts", "typings-data.ts"],
+      files: ["src/lib/script-types.ts", "src/lib/typings-data.ts"],
       kind: "lib-vs-lib",
       name: "TYPINGS",
       reason:
@@ -106,11 +111,11 @@ const ALLOWED: { name: string; kind: Kind; files: string[]; reason: string }[] =
 
 const unique = (names: string[]) => [...new Set(names)];
 
-/** Every top-level name declared in two modules: two rules, two lib modules, or a rule and a lib module. */
+/** Every top-level name declared in two modules: two rules, two shared modules, or a rule and a shared module. */
 function duplicates(): Duplicate[] {
   const libDeclared = new Map<string, string[]>();
-  for (const file of readdirSync(libDir).filter((f) => f.endsWith(".ts"))) {
-    const source = readFileSync(join(libDir, file), "utf8");
+  for (const file of shared) {
+    const source = readFileSync(join(root, file), "utf8");
     for (const name of unique(declared(source, file)))
       libDeclared.set(name, [...(libDeclared.get(name) ?? []), file]);
   }
@@ -122,19 +127,19 @@ function duplicates(): Duplicate[] {
   }
   const found: Duplicate[] = [];
   for (const [name, files] of rules) {
-    const shared = libDeclared.get(name);
-    if (shared)
+    const inLib = libDeclared.get(name);
+    if (inLib)
       found.push({
         files,
         kind: "rule-vs-lib",
-        message: `${files.join(", ")} declares ${name}, which is also declared in ${shared.map((f) => `src/lib/${f}`).join(" and ")}: import it (export it there first if it is private)`,
+        message: `${files.join(", ")} declares ${name}, which is also declared in ${inLib.join(" and ")}: import it (export it there first if it is private)`,
         name,
       });
     if (files.length > 1)
       found.push({
         files,
         kind: "rule-vs-rule",
-        message: `${name} is declared in ${files.join(", ")}: move it into src/lib/ (or allow-list it with a reason if each holds different data)`,
+        message: `${name} is declared in ${files.join(", ")}: move it into src/lib/ or src/facts/ (or allow-list it with a reason if each holds different data)`,
         name,
       });
   }
@@ -143,7 +148,7 @@ function duplicates(): Duplicate[] {
       found.push({
         files,
         kind: "lib-vs-lib",
-        message: `${name} is declared in ${files.map((f) => `src/lib/${f}`).join(" and ")}: export one and import it in the other (or allow-list it with a reason)`,
+        message: `${name} is declared in ${files.join(" and ")}: export one and import it in the other (or allow-list it with a reason)`,
         name,
       });
   }
@@ -158,7 +163,7 @@ const allows = (d: Duplicate) =>
       a.name === d.name && a.kind === d.kind && sameFiles(a.files, d.files),
   );
 
-test("a rule does not redeclare a src/lib name or another rule's top-level name, and lib modules do not repeat each other", () => {
+test("a rule does not redeclare a src/lib or src/facts name or another rule's top-level name, and those modules do not repeat each other", () => {
   assert.deepEqual(
     duplicates()
       .filter((d) => !allows(d))

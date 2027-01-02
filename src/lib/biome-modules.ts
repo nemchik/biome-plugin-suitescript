@@ -1,8 +1,9 @@
 // Helpers over Biome's JS plugin AST for AMD `define()` and ES `import`/`export`.
 import type { AnyJsAstNode } from "@biomejs/runtime/plugin";
+import { isToken } from "./ast.ts";
 import { type Dependency, defineDependencies } from "./define.ts";
 import { unquote } from "./options.ts";
-import { isToken, rootItems } from "./tags.ts";
+import { rootItems } from "./tags.ts";
 
 /**
  * The modules a node loads: a define() call's dependencies, whatever its factory is

@@ -7,7 +7,7 @@
 
 # Verification results
 
-What has been tested on the platform, one line per results page: its title, then the contradictions, rules and `src/lib` modules (`.ts`) that cite it. Search it for an `N/` module, a method or a rule, then open the page: a claim is only as wide as its test.
+What has been tested on the platform, one line per results page: its title, then the contradictions, rules and `src/lib` or `src/facts` modules (`.ts`) that cite it. Search it for an `N/` module, a method or a rule, then open the page: a claim is only as wide as its test.
 
 ## Module scope and entry points
 

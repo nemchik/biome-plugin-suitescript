@@ -7,7 +7,13 @@ import { noSuiteQLLimit } from "../../src/rules/noSuiteQLLimit.ts";
 import { noSuiteQLOffset } from "../../src/rules/noSuiteQLOffset.ts";
 
 const rules = [noSuiteQLFetchAfterUnion, noSuiteQLLimit, noSuiteQLOffset].map(
-  asWritten,
+  (rule) => {
+    const old = asWritten(rule);
+    // test/facts.test.ts times a rule over facts: give it a long query there.
+    if (!old)
+      throw new Error("a rule moved to facts, and is timed here no more");
+    return old;
+  },
 );
 
 export const longQueries = defineRule({

@@ -60,17 +60,13 @@ after(() => {
   for (const dir of temporary) rmSync(dir, { force: true, recursive: true });
 });
 
-test("a rule gets a rule file, a fixture and a data file, all marked, and no other file changes", async () => {
+test("a rule gets a rule file with its data and a fixture, both marked, and no other file changes", async () => {
   const dir = sandbox();
   const before = snapshot(dir);
   const result = scaffold({ name: "noScaffoldSample", root: dir, tier: 3 });
   assert.deepEqual(
     result.created.map((f) => f.replace(/\\/g, "/")),
-    [
-      "src/rules/noScaffoldSample.ts",
-      "test/fixtures/noScaffoldSample.js",
-      "scripts/rules/noScaffoldSample.ts",
-    ],
+    ["src/rules/noScaffoldSample.ts", "test/fixtures/noScaffoldSample.js"],
   );
   const later = snapshot(dir);
   for (const [path, text] of Object.entries(before)) {
@@ -80,23 +76,21 @@ test("a rule gets a rule file, a fixture and a data file, all marked, and no oth
     Object.keys(later)
       .filter((path) => !(path in before))
       .sort(),
-    [
-      "scripts/rules/noScaffoldSample.ts",
-      "src/rules/noScaffoldSample.ts",
-      "test/fixtures/noScaffoldSample.js",
-    ],
+    ["src/rules/noScaffoldSample.ts", "test/fixtures/noScaffoldSample.js"],
   );
 
   const rule = readFileSync(join(dir, "src/rules/noScaffoldSample.ts"), "utf8");
-  assert.match(rule, /export const noScaffoldSample = defineRule\(/);
+  // A rule over facts, as src/facts/README.md describes.
+  assert.match(
+    rule,
+    /export const noScaffoldSample = rule\(\(file, report\) =>/,
+  );
+  assert.match(rule, /from "\.\.\/facts\/rule\.ts"/);
   assert.match(rule, /quote the source verbatim/);
   assert.match(rule, /severity and preset\. .* say here why/);
   assert.match(rule, /cite its results page/);
-  assert.match(
-    rule,
-    /tier is already in scripts\/rules\/noScaffoldSample\.ts: confirm it there/,
-  );
-  assert.doesNotMatch(rule, /Tier \d/, "only the data file holds the tier");
+  assert.match(rule, /tier is already in the data below: confirm it there/);
+  assert.doesNotMatch(rule, /Tier \d/, "only the data holds the tier");
   assert.match(rule, POLICY);
   assert.ok(rule.includes(MARKER));
   assert.ok(
@@ -106,11 +100,6 @@ test("a rule gets a rule file, a fixture and a data file, all marked, and no oth
     ).includes(MARKER),
   );
 
-  const data = readFileSync(
-    join(dir, "scripts/rules/noScaffoldSample.ts"),
-    "utf8",
-  );
-  assert.match(data, POLICY);
   const registry = await collect({
     dataDir: join(dir, "scripts/rules"),
     rulesDir: join(dir, "src/rules"),
@@ -125,19 +114,19 @@ test("a rule gets a rule file, a fixture and a data file, all marked, and no oth
   );
 });
 
-test("it refuses a rule that already exists, as a rule or a data file, and changes nothing", () => {
+test("it refuses a rule or a fixture that already exists, and changes nothing", () => {
   const dir = sandbox();
   const before = snapshot(dir);
   assert.throws(
     () => scaffold({ name: "noExistingRule", root: dir, tier: 3 }),
     /already exists/,
   );
-  writeFileSync(join(dir, "scripts/rules/noOrphanData.ts"), "");
+  writeFileSync(join(dir, "test/fixtures/noOrphanFixture.js"), "");
   assert.throws(
-    () => scaffold({ name: "noOrphanData", root: dir, tier: 1 }),
-    /scripts\/rules\/noOrphanData\.ts already exists/,
+    () => scaffold({ name: "noOrphanFixture", root: dir, tier: 1 }),
+    /test\/fixtures\/noOrphanFixture\.js already exists/,
   );
-  rmSync(join(dir, "scripts/rules/noOrphanData.ts"));
+  rmSync(join(dir, "test/fixtures/noOrphanFixture.js"));
   assert.deepEqual(snapshot(dir), before);
 });
 

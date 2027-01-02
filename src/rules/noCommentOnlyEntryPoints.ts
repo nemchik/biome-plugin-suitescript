@@ -4,12 +4,12 @@ import {
   registerDiagnostic,
   type SemanticModel,
 } from "@biomejs/runtime/plugin";
+import { commentsIn } from "../facts/comments.ts";
 import { entryPointsOf } from "../lib/entry-point-lookup.ts";
 import { defineRule } from "../lib/file.ts";
 import { ALL_ENTRY_POINTS, GENERIC_ENTRY_POINTS } from "../lib/inference.ts";
 import { functionsOutsideDefineCopies } from "../lib/module-functions.ts";
 import { CLIENT_VALIDATORS } from "../lib/script-types.ts";
-import { commentsIn } from "../lib/tags.ts";
 
 /** The entry point `fn` is, when its body holds only comments. */
 function commentOnlyEntryPoint(

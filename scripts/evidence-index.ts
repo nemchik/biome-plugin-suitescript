@@ -1,6 +1,6 @@
 // The index of the verification results pages, docs/verification/results/README.md: one line per
-// page with its title and what cites it, from the pages, src/rules/, src/lib/, the rules' data and
-// docs/verification/contradictions.md. `npm run docs` writes it.
+// page with its title and what cites it, from the pages, src/rules/, src/lib/, src/facts/, the
+// rules' data and docs/verification/contradictions.md. `npm run docs` writes it.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { splitRule } from "./rule-file.ts";
@@ -121,11 +121,15 @@ export function renderEvidenceIndex(): string {
       .slice(1)
       .map((section) => [section.slice(0, "C-000".length), section]),
   );
-  const helpers = citationsIn(
-    readdirSync(new URL("src/lib/", root))
+  const modules = (dir: string, shown: string): [string, string][] =>
+    readdirSync(new URL(dir, root))
       .filter((file) => file.endsWith(".ts"))
-      .map((file) => [file, read(`src/lib/${file}`)]),
-  );
+      .map((file) => [`${shown}${file}`, read(`${dir}${file}`)]);
+  const helpers = citationsIn([
+    ...modules("src/lib/", ""),
+    // With the folder: both may have a module of the same name.
+    ...modules("src/facts/", "facts/"),
+  ]);
   const line = (slug: string) => {
     const citing = [contradictions, rules, helpers].flatMap((citations) =>
       [...(citations.get(slug) ?? [])].sort(),
@@ -141,7 +145,7 @@ export function renderEvidenceIndex(): string {
     "",
     "# Verification results",
     "",
-    "What has been tested on the platform, one line per results page: its title, then the contradictions, rules and `src/lib` modules (`.ts`) that cite it. Search it for an `N/` module, a method or a rule, then open the page: a claim is only as wide as its test.",
+    "What has been tested on the platform, one line per results page: its title, then the contradictions, rules and `src/lib` or `src/facts` modules (`.ts`) that cite it. Search it for an `N/` module, a method or a rule, then open the page: a claim is only as wide as its test.",
     "",
     ...GROUPS.flatMap(([heading]) => {
       const lines = slugs.filter((slug) => groupOf(slug) === heading).map(line);

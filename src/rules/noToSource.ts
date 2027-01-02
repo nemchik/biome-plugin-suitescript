@@ -1,5 +1,6 @@
-import { ast, registerDiagnostic } from "@biomejs/runtime/plugin";
-import { defineRule } from "../lib/file.ts";
+import { help, type RuleData } from "../../scripts/sources.ts";
+import { calls } from "../facts/calls.ts";
+import { rule } from "../facts/rule.ts";
 
 // Tier 3 (Oracle help, "The toSource Method", subsect_159526567170, under "Differences
 // Between SuiteScript 2.0 and SuiteScript 2.1"): "In SuiteScript 2.0, a script that
@@ -14,16 +15,27 @@ import { defineRule } from "../lib/file.ts";
 // user's browser. Seen there: a deployed 2.1 client script had no
 // Object.prototype.toSource (docs/verification/results/client-globals-and-record-id.md).
 // That the call throws in a client script, and in every browser, is unverified.
-export const noToSource = defineRule({
-  query: ast("JS_CALL_EXPRESSION"),
-  run(node) {
-    const callee = node.callee;
-    if (callee?.kind !== "JS_STATIC_MEMBER_EXPRESSION") return;
-    if (callee.children()[1]?.text !== "toSource") return;
-    registerDiagnostic(
+export const noToSource = rule((file, report) => {
+  for (const { isPromise, member, node } of calls(file)) {
+    if (member !== "toSource" || isPromise) continue;
+    report(
       node,
       "error",
       "toSource() throws in SuiteScript 2.1; use JSON.stringify() or toString() instead.",
     );
-  },
+  }
 });
+
+export default {
+  cases: [
+    ["noToSource.js", 2],
+    ["noToSource-client.js", 1],
+    ["noToSource-client.ts", 1],
+    ["noToSource-library.js", 1],
+  ],
+  description:
+    "No `toSource()`: it throws in SuiteScript 2.1 (verified in a server script, unverified in a client script)",
+  preset: "recommended",
+  sources: [help("The toSource Method", "subsect_159526567170")],
+  verifications: ["to-source", "client-globals-and-record-id"],
+} satisfies RuleData;

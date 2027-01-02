@@ -59,7 +59,7 @@ export async function collect({
     }
     if (!inOneFile.has(name) && !data.includes(name)) {
       throw new Error(
-        `${name} has no data: end src/rules/${name}.ts with \`export default { ... } satisfies RuleData\`, or add scripts/rules/${name}.ts (npm run new-rule creates one).`,
+        `${name} has no data: end src/rules/${name}.ts with \`export default { ... } satisfies RuleData\`.`,
       );
     }
   }

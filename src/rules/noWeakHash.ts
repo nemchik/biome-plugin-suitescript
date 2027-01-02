@@ -20,7 +20,7 @@ import { optionsObject, propertyValue, stringValue } from "../lib/options.ts";
 // docs/verification/results/https-securestring-hash.md) and the PGP signing APIs (not
 // verified). Oracle's OWASP skill (Tier 1) says MD5 and SHA-1 "are broken and must
 // never be used for security-sensitive operations".
-type Call = {
+type HashCall = {
   module: string;
   /** The weak algorithms reported, by `HashAlg` member name. */
   weak: readonly string[];
@@ -29,14 +29,14 @@ type Call = {
   message: (name: string) => string;
 };
 const NAMES: Record<string, string> = { MD5: "MD5", SHA1: "SHA-1" };
-const cryptoCall = (member: string): Call => ({
+const cryptoCall = (member: string): HashCall => ({
   anyCase: false,
   message: (name) =>
     `crypto.${member}() rejects ${name} at runtime (HASHING_ALGORITHM_IS_NO_LONGER_VALID); use SHA256 or SHA512.`,
   module: "N/crypto",
   weak: ["MD5", "SHA1"],
 });
-const CALLS: Record<string, Call> = {
+const CALLS: Record<string, HashCall> = {
   createHash: cryptoCall("createHash"),
   createHmac: cryptoCall("createHmac"),
   createSigner: {

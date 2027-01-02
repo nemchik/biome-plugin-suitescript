@@ -16,6 +16,7 @@ For the Standards axis of a code review. It points to where this repository's st
 - [ADR 0015](docs/adr/0015-agents-run-hand-checks-only-when-the-maintainer-authorizes-them.md): hand checks need the maintainer's authorization. Applies to a verification run outside a probe.
 - [ADR 0018](docs/adr/0018-native-biome-rules-come-first.md): native Biome rules come first. Applies to a rule added, and to a native rule in a config.
 - [ADR 0019](docs/adr/0019-preference-rules-say-why-they-exist.md): a preference rule is in `strict` only and says why it exists. Applies to a `prefer...` rule.
+- [ADR 0021](docs/adr/0021-rules-read-shared-facts-about-the-file.md) and [src/facts/README.md](src/facts/README.md): how a rule and a fact are written. Applies to a new rule, a rule moved to facts, and a fact.
 - [CONTRIBUTING.md](CONTRIBUTING.md): adding or changing a rule, commits and pull request titles, and the evidence map. Applies to every pull request.
 - [GLOSSARY.md](GLOSSARY.md): the terms used across the code. Applies to a new or renamed term.
 
@@ -28,7 +29,8 @@ Do not re-run these by hand; a failing one fails `npm test` or CI.
 - The rule pages and their index (`docs/rules/README.md`) in sync with the rules, and each description within the limit: `test/docs.test.ts`.
 - The evidence index (`docs/verification/results/README.md`) in sync with the results pages and what cites them: `test/verification.test.ts`.
 - A rule's data in one place, and not in the published files: `test/rule-registry.test.ts`, `test/published-files.test.ts`.
-- Every `src/lib` module listed in `src/lib/README.md`, and every listed one exists: `test/lib-readme.test.ts`.
+- Every module of `src/facts` and `src/lib` listed in the `README.md` of its folder, and every listed one exists: `test/lib-readme.test.ts`.
+- A rule over facts has no `defineRule`, `registerDiagnostic` or query, holds its data and lints long code in time: `test/facts.test.ts`. Not checked: that a moved rule added its own long shape there.
 - Every rule the README and the guides name exists: `test/readme.test.ts`.
 - Biome accepts every sample config in the README and the guides: `test/sample-configs.test.ts`.
 - The 2.0 upgrade table lists every 1.x rule that is gone, and only current names replace them: `test/upgrading.test.ts`.

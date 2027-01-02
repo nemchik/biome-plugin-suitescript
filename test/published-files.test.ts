@@ -46,7 +46,7 @@ test("no published file holds a rule's description, details, opt-in reason or ca
   assert.deepEqual(found, []);
 });
 
-test("a rule loaded by name exports its check alone, and reads only Biome's runtime and src/lib", () => {
+test("a rule loaded by name exports its check alone, and reads only Biome's runtime, src/facts and src/lib", () => {
   // At least one rule has data that the build had to cut.
   assert.ok(
     Object.keys(RULES).some((name) =>
@@ -65,7 +65,7 @@ test("a rule loaded by name exports its check alone, and reads only Biome's runt
     for (const { moduleRequest } of staticImports) {
       assert.match(
         moduleRequest.value,
-        /^(@biomejs\/runtime\/plugin|\.\.\/lib\/[\w-]+\.js)$/,
+        /^(@biomejs\/runtime\/plugin|\.\.\/(facts|lib)\/[\w-]+\.js)$/,
         file,
       );
     }
@@ -73,8 +73,8 @@ test("a rule loaded by name exports its check alone, and reads only Biome's runt
 });
 
 // The build does not follow imports, so it does not notice one that leaves src/.
-test("a src/lib module reads only Biome's runtime and src/lib", () => {
-  const files = published.filter((path) => path.startsWith("dist/lib/"));
+test("a src/facts or src/lib module reads only Biome's runtime, src/facts and src/lib", () => {
+  const files = published.filter((path) => /^dist\/(facts|lib)\//.test(path));
   assert.ok(files.length > 0);
   for (const file of files) {
     const { staticExports, staticImports } = parseSync(file, read(file)).module;
@@ -89,7 +89,7 @@ test("a src/lib module reads only Biome's runtime and src/lib", () => {
       if (!request) continue;
       assert.match(
         request.value,
-        /^(@biomejs\/runtime\/plugin|\.\/[\w-]+\.js)$/,
+        /^(@biomejs\/runtime\/plugin|(\.|\.\.\/(facts|lib))\/[\w-]+\.js)$/,
         file,
       );
     }

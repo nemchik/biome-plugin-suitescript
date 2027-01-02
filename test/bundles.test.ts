@@ -39,7 +39,7 @@ for (const name of PRESET_NAMES) {
     const exported = module.staticExports.flatMap(({ entries }) =>
       entries.map(({ exportName }) => exportName.name ?? ""),
     );
-    // The first export by name walks the file for the others (src/lib/walk.ts).
+    // The first export by name walks the file for the rules not over facts (src/lib/walk.ts).
     assert.deepEqual(
       exported.sort(),
       ["biome-plugin-suitescript", ...rule(...names)].sort(),
@@ -66,10 +66,11 @@ describe("concurrent", { concurrency: true }, () => {
   }
 
   test("an opt-in rule added by name beside a config reports, and only where its includes say", async () => {
-    const added = "noHardcodedSecrets";
-    assert.ok(!presets.strict?.includes(added));
+    // One rule of each engine: src/lib/file.ts, and the facts of src/facts/.
+    const added = ["noHardcodedSecrets", "noPublicFileUpload"];
+    for (const name of added) assert.ok(!presets.strict?.includes(name));
     const script =
-      'define(["N/nope"], (nope) => {\n  const password = "x";\n});\n';
+      'define(["N/nope"], (nope) => {\n  const password = "x";\n  nope.isOnline = true;\n});\n';
     const reported = async (plugins: unknown[]) =>
       (
         await lintProject(
@@ -83,61 +84,75 @@ describe("concurrent", { concurrency: true }, () => {
     const bundled = ["client/a.js:1", "server/a.js:1"];
     const [none, all, included] = await Promise.all([
       reported([]),
-      reported(rule(added)),
-      reported([{ includes: ["client/**"], path: rule(added)[0] }]),
+      reported(rule(...added)),
+      reported(
+        rule(...added).map((path) => ({ includes: ["client/**"], path })),
+      ),
     ]);
     assert.deepEqual(none, bundled);
     assert.deepEqual(all, [
       "client/a.js:1",
       "client/a.js:2",
+      "client/a.js:3",
       "server/a.js:1",
       "server/a.js:2",
+      "server/a.js:3",
     ]);
     assert.deepEqual(included, [
       "client/a.js:1",
       "client/a.js:2",
+      "client/a.js:3",
       "server/a.js:1",
     ]);
   });
 
   // README, "Choosing what to enforce", and the adoption guide, step 2.
-  for (const [how, config] of [
-    ["a config", { extends: ["biome-plugin-suitescript/configs/minimal"] }],
+  // A rule of each engine: src/lib/file.ts, and the facts of src/facts/.
+  for (const [name, define, message] of [
     [
-      "a rule listed by name",
-      {
-        linter: { rules: { preset: "none" } },
-        plugins: rule("noUnknownModuleDependency"),
-      },
+      "noUnknownModuleDependency",
+      'define(["N/nope"], () => {});\n',
+      /NetSuite has no module/,
     ],
+    ["noToSource", "define([], () => ({}).toSource());\n", /^toSource/],
   ] as const) {
-    test(`an ignore comment can name a rule of ours, with ${how}`, async () => {
-      const define = 'define(["N/nope"], () => {});\n';
-      const named = "lint/plugin/biome-plugin-suitescript";
-      const ours = `${named}/noUnknownModuleDependency: reason`;
-      const other = `${named}/requireEntryPoint: reason`;
-      const found = await lintProject(JSON.stringify(config), {
-        "all-other.js": `// biome-ignore-all ${other}\n${define}`,
-        "all-ours.js": `// biome-ignore-all ${ours}\n${define}`,
-        "bare.js": `// biome-ignore lint/plugin: reason\n${define}`,
-        "none.js": define,
-        "other.js": `// biome-ignore ${other}\n${define}`,
-        "ours.js": `// biome-ignore ${ours}\n${define}`,
-        "range.js": `// biome-ignore-start ${ours}\n${define}// biome-ignore-end ${ours}\n${define}`,
-        "short.js": `// biome-ignore lint/plugin/noUnknownModuleDependency: reason\n${define}`,
+    for (const [how, config] of [
+      [
+        "a config",
+        { extends: ["biome-plugin-suitescript/configs/recommended"] },
+      ],
+      [
+        "a rule listed by name",
+        { linter: { rules: { preset: "none" } }, plugins: rule(name) },
+      ],
+    ] as const) {
+      test(`an ignore comment can name ${name}, with ${how}`, async () => {
+        const named = "lint/plugin/biome-plugin-suitescript";
+        const ours = `${named}/${name}: reason`;
+        const other = `${named}/requireEntryPoint: reason`;
+        const found = await lintProject(JSON.stringify(config), {
+          "all-other.js": `// biome-ignore-all ${other}\n${define}`,
+          "all-ours.js": `// biome-ignore-all ${ours}\n${define}`,
+          "bare.js": `// biome-ignore lint/plugin: reason\n${define}`,
+          "none.js": define,
+          "other.js": `// biome-ignore ${other}\n${define}`,
+          "ours.js": `// biome-ignore ${ours}\n${define}`,
+          "range.js": `// biome-ignore-start ${ours}\n${define}// biome-ignore-end ${ours}\n${define}`,
+          "short.js": `// biome-ignore lint/plugin/${name}: reason\n${define}`,
+        });
+        assert.deepEqual(
+          found
+            .filter((d) => message.test(d.message))
+            .map((d) => `${d.file}:${d.line}`),
+          [
+            "all-other.js:2",
+            "none.js:1",
+            "other.js:2",
+            "range.js:4",
+            "short.js:2",
+          ],
+        );
       });
-      assert.deepEqual(
-        found
-          .filter((d) => d.category === "plugin")
-          .map((d) => `${d.file}:${d.line}`),
-        [
-          "all-other.js:2",
-          "none.js:1",
-          "other.js:2",
-          "range.js:4",
-          "short.js:2",
-        ],
-      );
-    });
+    }
   }
 });
