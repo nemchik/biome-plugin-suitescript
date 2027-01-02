@@ -8,20 +8,24 @@ import { rolldown } from "rolldown";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const ENTRY = "bundled-rules";
 const RUNTIME = "@biomejs/runtime/plugin";
-const WALK = join(root, "dist/lib/walk.js");
 
 /**
  * Writes `dist/bundles/<name>.js`, which exports each rule under the name Biome gives the
  * rule's own file (`biome-plugin-suitescript/<rule>`), so findings and ignore comments
  * name it the same way. One more export, `biome-plugin-suitescript`, is first by name: it
- * walks the file for all of them (src/lib/walk.ts).
+ * walks the file for all of them (src/lib/walk.ts). `npm run speed` bundles a list of rules
+ * from another built package, `packageRoot`, or to another `file`. It does so with 2.2.0,
+ * which has `dist/lib/walk.js`, so keep this form for it when the shared walk is removed.
  */
 export async function bundle(
   name: string,
   rules: readonly string[],
+  packageRoot: string = root,
+  file: string = join(packageRoot, `dist/bundles/${name}.js`),
 ): Promise<void> {
+  const walk = join(packageRoot, "dist/lib/walk.js");
   const build = await rolldown({
-    cwd: root,
+    cwd: packageRoot,
     input: ENTRY,
     // A bundle that rolldown has anything to say about must not ship.
     onLog(_level, log) {
@@ -50,13 +54,13 @@ export async function bundle(
           if (id === ENTRY) return id;
           // Biome provides the runtime, and the rules get it through the walk.
           if (id === RUNTIME) {
-            return importer === WALK ? { external: true, id } : WALK;
+            return importer === walk ? { external: true, id } : walk;
           }
-          return importer === ENTRY ? join(root, id) : null;
+          return importer === ENTRY ? join(packageRoot, id) : null;
         },
       },
     ],
   });
-  await build.write({ file: `dist/bundles/${name}.js`, format: "esm" });
+  await build.write({ file, format: "esm" });
   await build.close();
 }
